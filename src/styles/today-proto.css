@@ -105,7 +105,7 @@
 .td-next.is-rest { border-style: dashed; }
 .td-next-title { font-family: var(--serif); font-size: 32px; line-height: 1.05; }
 .td-ok { color: #bfe8d4; }
-.td-ready { font-size: 15px; color: color-mix(in srgb, var(--text) 85%, transparent); padding-left: 10px; border-left: 3px solid var(--sage); }
+.td-ready { font-size: 15px; color: color-mix(in srgb, var(--text) 85%, transparent); }
 .td-start { margin-top: 4px; }
 .td-week { display: flex; align-items: center; gap: 6px; font-size: 14px; }
 .td-week i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--text) 50%, transparent); }
