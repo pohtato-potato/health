@@ -8,6 +8,7 @@ import { landmarkFor } from '../../walk/art/landmarks';
 import { positionAt } from '../../domain/walk';
 import { regionAt } from '../../domain/regions';
 import type { PartOfDay } from '../../domain/dates';
+import { CreatureFigure, NILGAI, PEACOCK, TANUKI, type Creature } from './creatures';
 import '../../styles/today-proto.css';
 
 /**
@@ -383,7 +384,8 @@ function Flip({ value }: { value: string }) {
 
 function RingsCard({ rs, look, theme, perfect, closedN, time, onToast }: { rs: ReturnType<typeof rings>; look: RingsLook; theme: boolean; perfect: boolean; closedN: number; time: Time; onToast: (s: string) => void }) {
   const [poke, setPoke] = useState(false);
-  const [steps, setSteps] = useState(false);
+  // Numbers only at rest; a tapped row shows its target and its action.
+  const [shown, setShown] = useState<string | null>(null);
   const progress: [number, number, number] = [rs[0].p, rs[1].p, rs[2].p];
   return (
     <div className={`td-card td-rings${perfect ? ' perfect' : ''}`}>
@@ -405,36 +407,42 @@ function RingsCard({ rs, look, theme, perfect, closedN, time, onToast }: { rs: R
       <div className="td-ringrows">
         {perfect && <span className="td-kicker gold">Perfect day</span>}
         {rs.map((r) => (
-          <button
-            key={r.key}
-            type="button"
-            className={`td-ringrow${r.closed ? ' closed' : ''}`}
-            onClick={() => (r.key === 'steps' ? setSteps(!steps) : onToast('Opens Food'))}
-            aria-expanded={r.key === 'steps' ? steps : undefined}
-          >
-            <i style={{ background: r.ink }} />
-            <span className="td-ringval">
-              <span className="td-ringline">
-                <b className="num tn">
-                  <Flip value={r.value} />
-                </b>
-                {r.unit !== 'protein' && <span className="td-unit">{r.unit}</span>}
-              </span>
-              <span className="td-small">{r.target}</span>
-              {look === 'stages' && <span className={`td-stage${r.closed ? ' closed' : ''}`}>{stage(r.p, r.closed)}</span>}
-            </span>
-            {look === 'headline' && <span className="td-pct num tn">{r.closed ? '✓' : `${Math.round(Math.min(r.p, 1) * 100)}%`}</span>}
-          </button>
-        ))}
-        {steps && (
-          <div className="td-stepin">
-            <input type="number" inputMode="numeric" aria-label="Steps today" defaultValue={rs[2].value.replace(/,/g, '')} />
-            <button type="button" className="td-btn" onClick={() => setSteps(false)}>
-              Save
+          <div key={r.key} className="td-ringslot">
+            <button
+              type="button"
+              className={`td-ringrow${r.closed ? ' closed' : ''}`}
+              style={{ color: r.ink }}
+              onClick={() => setShown(shown === r.key ? null : r.key)}
+              aria-expanded={shown === r.key}
+              aria-label={`${r.name}: ${r.value}${r.key === 'protein' ? '' : ' ' + r.unit}${r.closed ? ', closed' : ''}. Show target`}
+            >
+              <b className="num tn">
+                <Flip value={r.key === 'protein' ? String(r.value).replace(/ g$/, '') : r.value} />
+              </b>
+              <span className="td-unit">{r.key === 'protein' ? 'g' : r.unit}</span>
+              {r.closed && <span className="td-closed">Closed</span>}
+              {look === 'stages' && !r.closed && <span className="td-stage">{stage(r.p, r.closed)}</span>}
             </button>
-            {(time === 'evening' || time === 'closed') && <span className="td-small">Copy today's total from Samsung Health.</span>}
+            {shown === r.key && (
+              <div className="td-ringmore">
+                <span className="td-small">{r.target}</span>
+                {r.key === 'steps' ? (
+                  <span className="td-stepin">
+                    <input type="number" inputMode="numeric" aria-label="Steps today" defaultValue={rs[2].value.replace(/,/g, '')} />
+                    <button type="button" className="td-btn" onClick={() => setShown(null)}>
+                      Save
+                    </button>
+                  </span>
+                ) : (
+                  <button type="button" className="td-btn" onClick={() => onToast('Opens Food')}>
+                    Log food
+                  </button>
+                )}
+                {r.key === 'steps' && (time === 'evening' || time === 'closed') && <span className="td-small">Copy today's total from Samsung Health.</span>}
+              </div>
+            )}
           </div>
-        )}
+        ))}
       </div>
     </div>
   );
@@ -731,29 +739,81 @@ function DetailHome({ kind, time, moment, onClose }: { kind: Detail; time: Time;
 
 /* ---------- the morning reveal (Pokémon Sleep), after the morning log is saved ---------- */
 
+type RevealCard = { tint: string; body: ReactNode } | { tint: string; creature: Creature; label: string };
+
 function Reveal({ onClose }: { onClose: () => void }) {
-  const items = [
-    ['Asleep', '6 h 40 min', 'twenty minutes under your usual'],
-    ['Weight', 'steady', 'the week’s trend holds'],
-    ['Readiness', 'Ready', 'a normal session tonight'],
-    ['The walk', '+3.1 km', 'yesterday’s steps, carried overnight'],
+  const y = TOTALS.closed;
+  const cards: RevealCard[] = [
+    { tint: 'night', body: <><span className="rv-label">Last night</span><b className="rv-big" style={{ color: '#b9c4ff' }}>7 h 20 m</b><p className="rv-note">A long, unbroken night. Long nights bring the slow and the watchful.</p></> },
+    { tint: PEACOCK.tint, creature: PEACOCK, label: 'Visitor 1 of 3' },
+    { tint: NILGAI.tint, creature: NILGAI, label: 'Visitor 2 of 3' },
+    { tint: TANUKI.tint, creature: TANUKI, label: 'Visitor 3 of 3 · rare' },
+    { tint: 'walk', body: <><span className="rv-label">The walk</span><b className="rv-big" style={{ color: '#9fe6a8' }}>+6.8 km</b><p className="rv-note">Yesterday's {y.steps.toLocaleString('en-IN')} steps carried you to day 32. The Taj is 9 km away.</p></> },
+    { tint: 'rings', body: (
+      <>
+        <span className="rv-label">Yesterday</span>
+        <div className="rv-rings">
+          <span style={{ color: 'var(--apricot)' }}><b className="tn">{y.kcal.toLocaleString('en-IN')}</b> kcal <em>Closed</em></span>
+          <span style={{ color: 'var(--lavender)' }}><b className="tn">{y.protein}</b> g</span>
+          <span style={{ color: 'var(--sage)' }}><b className="tn">{y.steps.toLocaleString('en-IN')}</b> steps <em>Closed</em></span>
+        </div>
+        <p className="rv-note">Two of three closed.</p>
+      </>
+    ) },
+    { tint: 'theme', body: <><span className="rv-label">Today</span><b className="rv-mid" style={{ color: '#ffd9a8' }}>Orionids peak</b><p className="rv-note">Dust from Halley's comet, burning up overhead. Look east after midnight.</p></> },
   ];
+  const [i, setI] = useState(0);
+  const c = cards[i];
+  const last = i === cards.length - 1;
+  const next = () => (last ? onClose() : setI(i + 1));
   return (
-    <div className="td-full td-reveal" role="dialog" aria-label="Last night">
-      <div className="td-full-body">
-        <span className="td-kicker">Morning log saved · last night</span>
-        <h2 className="td-full-title">Here's what the night brought</h2>
-        {items.map(([k, v, s], i) => (
-          <div key={k} className="td-rv" style={{ animationDelay: `${0.3 + i * 0.6}s` }}>
-            <span className="td-small">{k}</span>
-            <b>{v}</b>
-            <span className="td-small">{s}</span>
-          </div>
-        ))}
-        <button type="button" className="lc-primary" onClick={onClose}>
-          Start the day
+    <div
+      className={`rv rv-t-${c.tint}`}
+      role="dialog"
+      aria-label="Morning reveal"
+      tabIndex={0}
+      onClick={next}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          next();
+        } else if (e.key === 'Escape') onClose();
+      }}
+    >
+      <div className="rv-aurora" aria-hidden="true" />
+      <div className="rv-top">
+        <div className="rv-dots" aria-label={`Card ${i + 1} of ${cards.length}`}>
+          {cards.map((_, n) => (
+            <i key={n} className={n <= i ? 'on' : ''} />
+          ))}
+        </div>
+        <button
+          type="button"
+          className="rv-skip"
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
+        >
+          Skip
         </button>
       </div>
+      <div key={i} className="rv-card" aria-live="polite">
+        {'creature' in c ? (
+          <>
+            <span className="rv-label">{c.label}</span>
+            <CreatureFigure c={c.creature} />
+            <b className="rv-mid" style={{ color: c.creature.tier === 'rare' ? 'var(--gold)' : c.creature.main }}>{c.creature.name}</b>
+            <span className="rv-tag" style={{ color: c.creature.tier === 'rare' ? 'var(--gold)' : c.creature.main }}>
+              {c.creature.tier === 'rare' ? `Rare guest · from ${c.creature.from}` : c.creature.seen > 1 ? `Everyday · seen ${c.creature.seen} times` : 'Everyday · first sighting'}
+            </span>
+            <p className="rv-note">{c.creature.note}</p>
+          </>
+        ) : (
+          c.body
+        )}
+      </div>
+      <span className="rv-hint">{last ? 'Tap to start the day' : 'Tap anywhere'}</span>
     </div>
   );
 }
