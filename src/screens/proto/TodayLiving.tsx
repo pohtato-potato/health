@@ -18,40 +18,40 @@ import '../../styles/today-proto.css';
  * (time, moment, shape, rings, detail, open, dev=0) so screenshots can be taken directly.
  */
 
-type Time = 'morning' | 'afternoon' | 'evening' | 'closed';
-type Moment = 'none' | 'ring' | 'perfect' | 'record' | 'arrival' | 'theme' | 'sick';
+export type Time = 'morning' | 'afternoon' | 'evening' | 'closed';
+export type Moment = 'none' | 'ring' | 'perfect' | 'record' | 'arrival' | 'theme' | 'sick';
 type Shape = 'glance' | 'log';
 type RingsLook = 'headline' | 'stages';
 type Detail = 'drawer' | 'page';
 type Open = 'none' | 'detail' | 'walk' | 'reveal';
 
-const TIMES: [Time, string][] = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['closed', 'After close']];
-const MOMENTS: [Moment, string][] = [['none', 'No moment'], ['ring', 'Ring closed'], ['perfect', 'Perfect day'], ['record', 'Record night'], ['arrival', 'Walk arrival'], ['theme', 'Theme day'], ['sick', 'Sick day']];
-const PART: Record<Time, PartOfDay> = { morning: 'dawn', afternoon: 'day', evening: 'dusk', closed: 'night' };
-const CLOCK: Record<Time, string> = { morning: '7:40', afternoon: '14:10', evening: '21:30', closed: '23:50' };
+export const TIMES: [Time, string][] = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['closed', 'After close']];
+export const MOMENTS: [Moment, string][] = [['none', 'No moment'], ['ring', 'Ring closed'], ['perfect', 'Perfect day'], ['record', 'Record night'], ['arrival', 'Walk arrival'], ['theme', 'Theme day'], ['sick', 'Sick day']];
+export const PART: Record<Time, PartOfDay> = { morning: 'dawn', afternoon: 'day', evening: 'dusk', closed: 'night' };
+export const CLOCK: Record<Time, string> = { morning: '7:40', afternoon: '14:10', evening: '21:30', closed: '23:50' };
 
 /** Targets are invented for the prototype. */
 const KCAL = [1800, 2000];
 const PROTEIN = 120;
 const STEPS = 8000;
-const WALK_KM = 214;
+export const WALK_KM = 214;
 
 type Totals = { kcal: number; protein: number; steps: number };
-const TOTALS: Record<Time, Totals> = {
+export const TOTALS: Record<Time, Totals> = {
   morning: { kcal: 310, protein: 21, steps: 1240 },
   afternoon: { kcal: 1060, protein: 58, steps: 4120 },
   evening: { kcal: 1640, protein: 98, steps: 7310 },
   closed: { kcal: 1880, protein: 112, steps: 8460 },
 };
 
-function totalsFor(time: Time, moment: Moment): Totals {
+export function totalsFor(time: Time, moment: Moment): Totals {
   const t = TOTALS[time];
   if (moment === 'perfect') return { kcal: 1910, protein: 124, steps: 8650 };
   if (moment === 'ring') return { ...t, protein: Math.max(t.protein, 121) };
   return t;
 }
 
-const rings = (t: Totals, eased: boolean) => {
+export const rings = (t: Totals, eased: boolean) => {
   const stepsGoal = eased ? 4000 : STEPS;
   return [
     { key: 'kcal', name: 'Calories', ink: 'var(--apricot)', value: t.kcal.toLocaleString('en-IN'), unit: 'kcal', target: `of ${KCAL[0].toLocaleString('en-IN')}–${KCAL[1].toLocaleString('en-IN')}`, p: t.kcal / KCAL[0], closed: t.kcal >= KCAL[0] && t.kcal <= KCAL[1] },
@@ -218,7 +218,7 @@ export function TodayProto() {
 
 /* ---------- the sky: moments painted into the aurora ---------- */
 
-function Sky({ time, moment }: { time: Time; moment: Moment }) {
+export function Sky({ time, moment }: { time: Time; moment: Moment }) {
   return (
     <div className="td-sky" aria-hidden="true">
       {time === 'closed' && Array.from({ length: 9 }, (_, i) => <i key={i} className="td-star" style={{ left: `${8 + ((i * 37) % 84)}%`, top: `${6 + ((i * 23) % 40)}%`, animationDelay: `${i * 0.4}s` }} />)}
@@ -238,7 +238,7 @@ function Sky({ time, moment }: { time: Time; moment: Moment }) {
 
 /* ---------- the walk scene, sharing the page's sky ---------- */
 
-function walkAt(km: number) {
+export function walkAt(km: number) {
   const pos = positionAt(km);
   const ahead = pos.to ?? pos.from;
   const lm = landmarkFor(ahead.name);
@@ -267,7 +267,7 @@ function WalkBand({ time, sick, onOpen }: { time: Time; sick: boolean; onOpen: (
   );
 }
 
-function WalkFull({ arrival, time, sick, onClose }: { arrival: boolean; time: Time; sick: boolean; onClose: () => void }) {
+export function WalkFull({ arrival, time, sick, onClose }: { arrival: boolean; time: Time; sick: boolean; onClose: () => void }) {
   const km = arrival ? 230 : WALK_KM;
   const w = walkAt(km);
   const here = arrival ? w.pos.from : undefined;
@@ -333,13 +333,13 @@ function WalkFull({ arrival, time, sick, onClose }: { arrival: boolean; time: Ti
 
 /* ---------- headline: the At a Glance line, or the voice at a moment ---------- */
 
-const GLANCE: Record<Time, string> = {
+export const GLANCE: Record<Time, string> = {
   morning: 'Session C tonight. Log the morning when you’re up.',
   afternoon: 'On track. Session C tonight, after a walk.',
   evening: 'Two rings in reach before bed.',
   closed: 'Day closed. Session D on Saturday.',
 };
-const VOICE: Partial<Record<Moment, string>> = {
+export const VOICE: Partial<Record<Moment, string>> = {
   ring: 'Protein closed. That one took the whole day.',
   perfect: 'All three. Every ring, one day.',
   record: 'Two records tonight. The deadlift moved.',
@@ -379,7 +379,7 @@ function ThemeCard() {
 
 /* ---------- the rings, as the headline ---------- */
 
-function Flip({ value }: { value: string }) {
+export function Flip({ value }: { value: string }) {
   return (
     <span className="td-flip" aria-label={value}>
       {value.split('').map((c, i) => (
@@ -596,13 +596,13 @@ function Records() {
 
 /* ---------- Glance + log: logging below the fold ---------- */
 
-const MEAL: Record<Time, string> = { morning: 'breakfast', afternoon: 'lunch', evening: 'dinner', closed: 'dinner' };
-const USUAL: Record<string, [string, string][]> = {
+export const MEAL: Record<Time, string> = { morning: 'breakfast', afternoon: 'lunch', evening: 'dinner', closed: 'dinner' };
+export const USUAL: Record<string, [string, string][]> = {
   breakfast: [['Poha', '1 plate'], ['Chai', '1 cup'], ['Eggs', '2'], ['Banana', '1']],
   lunch: [['Dal', '1 bowl'], ['Roti', '2'], ['Rice', '1 cup'], ['Curd', '1 bowl']],
   dinner: [['Chicken curry', '1 bowl'], ['Roti', '2'], ['Salad', '1 plate'], ['Paneer', '100 g']],
 };
-const MEALS: { name: string; kcal: number; protein: number; on: Time[] }[] = [
+export const MEALS: { name: string; kcal: number; protein: number; on: Time[] }[] = [
   { name: 'Breakfast', kcal: 310, protein: 21, on: ['morning', 'afternoon', 'evening', 'closed'] },
   { name: 'Lunch', kcal: 620, protein: 28, on: ['afternoon', 'evening', 'closed'] },
   { name: 'Snacks', kcal: 130, protein: 9, on: ['evening', 'closed'] },
@@ -663,7 +663,7 @@ function LogBelow({ time, onToast }: { time: Time; onToast: (s: string) => void 
   );
 }
 
-function HoldChip({ name, done: start }: { name: string; done: boolean }) {
+export function HoldChip({ name, done: start }: { name: string; done: boolean }) {
   const [done, setDone] = useState(start);
   const [holding, setHolding] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -749,7 +749,7 @@ function DetailHome({ kind, time, moment, onClose }: { kind: Detail; time: Time;
 
 type RevealCard = { tint: string; body: ReactNode } | { tint: string; creature: Creature; label: string };
 
-function Reveal({ onClose }: { onClose: () => void }) {
+export function Reveal({ onClose }: { onClose: () => void }) {
   const y = TOTALS.closed;
   const cards: RevealCard[] = [
     { tint: 'night', body: <><span className="rv-label">Last night</span><b className="rv-big" style={{ color: '#b9c4ff' }}>7 h 20 m</b><p className="rv-note">A long, unbroken night. Long nights bring the slow and the watchful.</p></> },

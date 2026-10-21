@@ -1,6 +1,7 @@
 import { TrainProto } from './screens/proto/TrainLiving';
 import { SessionProto } from './screens/proto/SessionLiving';
 import { TodayProto } from './screens/proto/TodayLiving';
+import { HomeProto } from './screens/proto/TodayHome';
 import { prefOn } from './domain/types';
 import { Suspense, lazy, useEffect, type ComponentType, type ReactNode } from 'react';
 import { findSession } from './domain/plan';
@@ -142,6 +143,7 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/proto/session': { el: () => <SessionProto /> },
   '/proto/train': { el: () => <TrainProto /> },
   '/proto/today': { el: () => <TodayProto /> },
+  '/proto/home': { el: () => <HomeProto />, tab: 'today' },
 };
 
 export function App() {

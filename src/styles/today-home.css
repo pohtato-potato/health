@@ -1,0 +1,139 @@
+/* Today, round 2: a varied page in the Train world. Only the moment card is a card; everything else sits on the sky
+   in its own form: the scene melts into the aurora, the lede and the rings are set straight on it, Next up is a strip,
+   logging is a quiet section below the fold, and the drawer handle rides above the tab bar. */
+
+.th { --th-ink-quiet: color-mix(in srgb, var(--text) 80%, transparent); --th-line: color-mix(in srgb, var(--text) 18%, transparent); }
+.th .th-dev { position: relative; z-index: 6; flex: none; }
+.th .th-ab { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--th-ink-quiet); }
+.th-scroll { position: relative; z-index: 2; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 18px; padding: 0 16px calc(var(--tab-h) + var(--safe-bottom) + 92px); }
+.th .grow { flex: 1; min-width: 0; }
+.th .goldtxt { color: var(--gold); }
+.th button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.th button:focus-visible, .th input:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 10px; }
+
+/* Top A: the scene melts into the sky; the caption sits on a dark band so it reads. */
+.th-top { position: relative; display: block; flex: none; color: var(--text); }
+.th-top-a { margin: 0 -16px; height: 236px; }
+.th-top-a .th-scene { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 70%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0, #000 70%, transparent 100%); }
+.th-top-a .th-cap { position: absolute; left: 16px; bottom: 14px; padding: 10px 14px; border-radius: 14px; background: rgba(8, 10, 22, 0.66); }
+/* Top B: the scene as a rounded band, the caption under it. */
+.th-top-b { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.th-top-b .th-scene { height: 190px; border-radius: 22px; overflow: hidden; }
+.th-cap { display: flex; flex-direction: column; gap: 2px; }
+.th-date { font-size: 14px; font-weight: 600; color: var(--th-ink-quiet); }
+.th-near { font-family: var(--serif); font-size: 30px; line-height: 1.1; }
+.th-dist { font-size: 15px; }
+.th-dist b { font-weight: 700; }
+
+/* Banners: one, always in this spot, as a line across the page rather than a card. */
+.th-banner { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--th-line); border-bottom: 1px solid var(--th-line); margin-top: -6px; }
+.th-banner-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.th-banner-text b { font-size: 16px; }
+.th-banner-text span { font-size: 14px; color: var(--th-ink-quiet); }
+.th .th-banner-act { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--lv-accent) 60%, transparent); color: var(--lv-accent); font-weight: 700; font-size: 15px; }
+
+/* The lede: the day's line, set large on the sky; the clock trails it quietly. */
+.th-lede-wrap { display: flex; flex-direction: column; gap: 8px; }
+.th-lede { margin: 0; font-family: var(--serif); font-size: 26px; line-height: 1.2; text-wrap: balance; }
+.th-lede.is-voice { font-style: italic; }
+.th-lede.gold { color: var(--gold); }
+.th-clock { font-family: var(--sans); font-style: normal; font-size: 15px; color: var(--th-ink-quiet); white-space: nowrap; }
+.th-touch { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 15px; color: #ffd9a8; }
+.th-touch svg { flex: none; margin-top: 3px; }
+
+/* Rings A: rings and numbers on the sky, no card. */
+.th-rings { display: flex; flex-direction: column; gap: 10px; }
+.th-rings-row { display: flex; align-items: center; gap: 22px; }
+.th-nums { display: flex; flex-direction: column; }
+.th .th-num { display: flex; align-items: baseline; gap: 6px; min-height: 50px; }
+.th-num b, .th-dial b { font-family: var(--serif); font-weight: 400; font-size: 34px; line-height: 1; }
+.th-num > span, .th-dial > span { font-size: 14px; color: var(--th-ink-quiet); }
+/* Rings B: three dials, each with its number under it. */
+.th-dials { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.th .th-dial { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 44px; padding: 4px 0; }
+.th-dial b { font-size: 28px; }
+.th-ringmore { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 15px; color: var(--th-ink-quiet); }
+.th-stepin { display: flex; gap: 8px; }
+.th-stepin input { width: 120px; min-height: 44px; font-size: 18px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--th-line); background: color-mix(in srgb, var(--lv-b) 70%, transparent); color: var(--text); }
+.th .th-btn { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--th-line); font-weight: 700; font-size: 15px; color: var(--text); }
+
+/* The moment card: the one lit card. */
+.th-moment { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 20px 18px 18px; border-radius: 22px; isolation: isolate;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--lv-a) 85%, #fff 6%), color-mix(in srgb, var(--lv-b) 80%, transparent));
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.6); border: 1px solid color-mix(in srgb, var(--lv-accent) 35%, transparent); }
+.th-moment.gold { border-color: color-mix(in srgb, var(--gold) 70%, transparent); background: linear-gradient(160deg, #5c4718, color-mix(in srgb, var(--lv-b) 85%, transparent)); }
+.th-moment-title { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 26px; line-height: 1.15; }
+.th-moment-sub { margin: 0; font-size: 16px; line-height: 1.45; color: color-mix(in srgb, var(--text) 88%, transparent); }
+.th-moment-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.th-moment-acts:empty { display: none; }
+.th .th-primary { min-height: 54px; padding: 0 22px; border-radius: 16px; background: var(--text); color: #0b0d18; font-weight: 700; font-size: 16px; flex: 1 1 auto; text-align: center; }
+.th .th-primary.gold { background: var(--gold); }
+.th .th-secondary { min-height: 54px; padding: 0 18px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--text) 40%, transparent); font-weight: 700; font-size: 16px; text-align: center; }
+.th .th-secondary.gold { border-color: var(--gold); color: var(--gold); }
+.th-postcard .th-pc-scene { height: 120px; border-radius: 14px; overflow: hidden; margin-bottom: 4px; }
+
+/* Next up A: a strip between two hairlines, like a departures row. */
+.th-next { display: flex; align-items: center; gap: 14px; }
+.th-next-a { padding: 14px 0; border-top: 1px solid var(--th-line); border-bottom: 1px solid var(--th-line); }
+.th-next-b { padding: 16px; border-radius: 18px; background: color-mix(in srgb, var(--lv-b) 70%, transparent); border: 1px solid var(--th-line); }
+.th-next-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.th-next-title { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 24px; line-height: 1.15; }
+.th-next-sub { margin: 0; font-size: 15px; color: var(--th-ink-quiet); }
+.th-next-ready { margin: 0; font-size: 15px; color: #bfe8d4; }
+.th-next-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.th-next-side .th-secondary { min-height: 44px; }
+.th-week { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.th-week i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--text) 50%, transparent); }
+.th-week i.on { background: #6fe0b0; border-color: #6fe0b0; }
+.th-week i.next { border-color: var(--text); border-width: 2px; }
+.th-record { border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
+
+/* Logging: a quiet section below the fold. */
+.th-log { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
+.th-h { margin: 10px 0 0; font-family: var(--serif); font-weight: 400; font-size: 22px; }
+.th-hint { margin: -6px 0 0; font-size: 14px; color: var(--th-ink-quiet); }
+.th-quick { display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none; }
+.th .th-food { flex: none; display: flex; flex-direction: column; min-height: 64px; min-width: 112px; padding: 10px 14px; border-radius: 16px; border: 1px solid var(--th-line); background: color-mix(in srgb, var(--lv-b) 55%, transparent); }
+.th-food b { font-size: 16px; }
+.th-food span { font-size: 14px; color: var(--th-ink-quiet); }
+.th-search { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--th-line); background: color-mix(in srgb, var(--lv-b) 55%, transparent); color: var(--th-ink-quiet); }
+.th-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font-size: 16px; min-height: 48px; }
+.th-search input::placeholder { color: var(--th-ink-quiet); }
+.th-meals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.th .th-meal { display: flex; flex-direction: column; gap: 2px; min-height: 96px; padding: 10px; border-radius: 16px; border: 1px solid var(--th-line); background: color-mix(in srgb, var(--lv-b) 55%, transparent); }
+.th .th-meal.empty { border-style: dashed; background: none; }
+.th-meal-name { font-size: 14px; color: var(--th-ink-quiet); }
+.th-meal b { font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.1; }
+.th-meal > span:not(.th-meal-name) { font-size: 13px; color: var(--th-ink-quiet); line-height: 1.25; }
+.th-meallist { display: flex; flex-direction: column; }
+.th .th-mealrow { display: flex; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--th-line); font-size: 15px; }
+.th-mealrow .th-meal-name { width: 84px; flex: none; font-size: 15px; color: var(--text); }
+.th-same { font-size: 14px; color: var(--lv-accent); }
+.th-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.th .th-detail-row { display: flex; flex-direction: column; gap: 2px; padding: 14px 0; border-top: 1px solid var(--th-line); min-height: 56px; }
+.th-detail-row span { font-size: 14px; color: var(--th-ink-quiet); }
+
+/* The drawer handle: a pill above the tab bar that shows what's inside. */
+.th .th-handle { position: absolute; z-index: 15; left: 12px; right: 12px; bottom: calc(var(--tab-h) + var(--safe-bottom) + 10px); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 14px 12px; border-radius: 20px; background: rgba(12, 14, 30, 0.88); border: 1px solid var(--th-line); box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7); }
+.th-handle i { width: 40px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--text) 45%, transparent); }
+.th-handle-row { display: flex; justify-content: space-between; gap: 10px; width: 100%; font-size: 14px; color: var(--th-ink-quiet); }
+.th-handle-row b { color: var(--text); font-weight: 700; }
+.th-handle-row span:last-child { color: var(--text); font-weight: 700; }
+.th-scrim { position: absolute; inset: 0; z-index: 30; background: rgba(0, 0, 0, 0.45); display: flex; align-items: flex-end; }
+.th-drawer { width: 100%; display: flex; flex-direction: column; gap: 16px; padding: 8px 18px calc(var(--tab-h) + var(--safe-bottom) + 18px); border-radius: 26px 26px 0 0; background: #121530; border-top: 1px solid var(--th-line); animation: th-up 0.35s cubic-bezier(.2, .8, .3, 1); }
+@keyframes th-up { from { transform: translateY(40%); opacity: 0; } }
+.th .th-grab { align-self: center; display: grid; place-items: center; min-width: 88px; min-height: 32px; }
+.th-grab i { width: 44px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--text) 45%, transparent); }
+.th-drawer-voice { margin: 0; font-family: var(--serif); font-style: italic; font-size: 22px; line-height: 1.3; }
+.th-dgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.th .th-dtile { display: flex; flex-direction: column; gap: 2px; padding: 14px; border-radius: 18px; border: 1px solid var(--th-line); min-height: 120px; }
+.th-dtile b { font-family: var(--serif); font-weight: 400; font-size: 36px; line-height: 1; }
+.th-dtile span { font-size: 15px; }
+.th-dtile small { font-size: 14px; color: var(--th-ink-quiet); }
+.th-toast { position: absolute; z-index: 40; left: 12px; right: 12px; bottom: calc(var(--tab-h) + var(--safe-bottom) + 84px); display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 16px; background: var(--text); color: #0b0d18; font-size: 15px; }
+.th-toast button { min-height: 44px; padding: 0 14px; font-weight: 700; color: #0b0d18; }
+
+@media (prefers-reduced-motion: reduce) { .th-drawer { animation: none; } }
+/* Chips from the shared prototype keep their own shape inside this page's button reset. */
+.th .td-chip { padding: 0 16px; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--lv-b) 50%, transparent); min-height: 44px; display: inline-flex; align-items: center; }
+.th .td-chip.on { background: var(--text); color: #0b0d18; border-color: var(--text); }
