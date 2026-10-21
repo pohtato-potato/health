@@ -77,6 +77,8 @@ export function TodayProto() {
   const [open, setOpen] = useState<Open>(pick('open', ['none', 'detail', 'walk', 'reveal'] as const, moment === 'arrival' ? 'walk' : 'none'));
   const [toast, setToast] = useState<string | null>(null);
   const dev = params.get('dev') !== '0';
+  // Today's everyday sky: calm (moments stand out) or vivid (the reveal's colour every day).
+  const [sky, setSky] = useState<'calm' | 'vivid'>(params.get('sky') === 'vivid' ? 'vivid' : 'calm');
   const scrollTo = params.get('scroll');
   const scroller = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -98,7 +100,7 @@ export function TodayProto() {
   const morningOpen = time !== 'closed' && moment !== 'perfect';
 
   return (
-    <div className={`lv td tm-${time} mo-${moment}${perfect ? ' is-perfect' : ''}`}>
+    <div className={`lv td tm-${time} mo-${moment} sky-${sky}${perfect ? ' is-perfect' : ''}`}>
       <Aurora />
       <Sky time={time} moment={moment} />
       {dev && (
@@ -145,6 +147,13 @@ export function TodayProto() {
             </button>
             <button type="button" className={detail === 'page' ? 'on' : ''} onClick={() => setDetail('page')}>
               Page
+            </button>
+            <span className="lc-dev-sep" />
+            <button type="button" className={sky === 'calm' ? 'on' : ''} onClick={() => setSky('calm')}>
+              Calm sky
+            </button>
+            <button type="button" className={sky === 'vivid' ? 'on' : ''} onClick={() => setSky('vivid')}>
+              Vivid sky
             </button>
           </div>
         </div>
@@ -420,7 +429,6 @@ function RingsCard({ rs, look, theme, perfect, closedN, time, onToast }: { rs: R
                 <Flip value={r.key === 'protein' ? String(r.value).replace(/ g$/, '') : r.value} />
               </b>
               <span className="td-unit">{r.key === 'protein' ? 'g' : r.unit}</span>
-              {r.closed && <span className="td-closed">Closed</span>}
               {look === 'stages' && !r.closed && <span className="td-stage">{stage(r.p, r.closed)}</span>}
             </button>
             {shown === r.key && (

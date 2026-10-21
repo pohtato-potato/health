@@ -232,3 +232,7 @@
   .rv-st, .rv-fill { animation: none; opacity: 1; }
 }
 .lv.saver .rv-aurora { display: none; }
+
+/* Vivid sky: the reveal's colour on an ordinary day (for comparison with calm). */
+.td.sky-vivid .lv-field { filter: saturate(2.3) brightness(1.6) hue-rotate(-12deg); }
+.td.sky-vivid .lv .b4, .td.sky-vivid .b4 { opacity: 0.55; }
