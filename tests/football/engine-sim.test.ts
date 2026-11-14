@@ -187,3 +187,126 @@ describe.skipIf(!process.env.ENGINE_SIM)('matchday simulation', () => {
   }, 1_800_000);
 });
 
+
+// Real nights replayed (re-check of 14 Nov): reads a backup from a path outside the repo's tracked files, so no one's
+// data is ever in this file. For each stored league or cup match it replays the same inputs on many seeds: bare (as the
+// sim above), and "as played" (the weekly stack, the squad-condition cap and the tempo read back from the stored
+// chances, with the assistant's calls on league nights). Then it plays the latest nights against every division.
+//   ENGINE_SIM=1 ENGINE_SIM_BACKUP=<backup.json> TZ=UTC npx vitest run tests/football/engine-sim.test.ts -t replay
+describe.skipIf(!process.env.ENGINE_SIM || !process.env.ENGINE_SIM_BACKUP)('real nights replay', () => {
+  type Stored = {
+    id: string; date: string; comp: string; rotation?: boolean; opp: string; braboHome: boolean; values: AxisValues; score: [number, number];
+    plan?: { tempo?: engine.MatchPlan['tempo'] }; events: MatchEvents & { calls?: { pick: string; by: string; odds: Record<string, number> }[] };
+  };
+  const R = Number(process.env.ENGINE_SIM_N ?? 3000);
+  it('prints the replay report', async () => {
+    const { readFileSync } = await import('node:fs');
+    const backup = JSON.parse(readFileSync(process.env.ENGINE_SIM_BACKUP!, 'utf8')) as { tables: { fbMatches: Stored[]; fbClubs: { id: string; rating?: number }[] } };
+    const ratings = new Map(backup.tables.fbClubs.map((c) => [c.id, c.rating]));
+    const matches = backup.tables.fbMatches.filter((m) => m.comp === 'league' || m.comp === 'bigcup');
+    const clubOf = (id: string) => CLUBS.find((c) => c.id === id);
+    // What the stored chances say was in play: the stack's lift, the condition cap on Power and Pace, the captain.
+    function asPlayed(m: Stored): Partial<engine.MatchInput> {
+      const atk = m.events.chances.filter((c) => c.side === 'atk');
+      const lift = Math.max(0, ...m.events.chances.flatMap((c) => c.mods.filter((x) => x.kind === 'stack').map((x) => x.d)));
+      let stack = 0;
+      for (let s = 0; s <= 4 && lift > 0; s++) {
+        const probe = playMatch({ seed: 1, values: m.values, opp: opponentFor(clubOf(m.opp)!), home: m.braboHome, stack: s, abilities: [], bench: [], pre: [], conds: [] });
+        const d = Math.max(0, ...probe.chances.flatMap((c) => c.mods.filter((x) => x.kind === 'stack').map((x) => x.d)));
+        if (Math.abs(d - lift) < 1e-9) { stack = s; break; }
+      }
+      const condCap: Partial<Record<'Power' | 'Pace', number>> = {};
+      for (const c of atk) for (const x of c.mods) if (x.why === 'Squad condition' && (x.axis === 'Power' || x.axis === 'Pace')) condCap[x.axis] = Math.min(condCap[x.axis] ?? 99, c.values[x.axis]);
+      const captain = atk.flatMap((c) => c.mods).find((x) => x.kind === 'captain')?.axis;
+      return { stack, captain, condCap: Object.keys(condCap).length ? condCap : undefined, plan: m.plan?.tempo ? { tempo: m.plan.tempo } : undefined, ...(m.comp === 'league' && m.events.calls ? { calls: [] } : {}) };
+    }
+    function spread(m: { values: AxisValues; opp: string; home: boolean; rating?: number }, extra: Partial<engine.MatchInput>, count = R) {
+      const club = clubOf(m.opp)!;
+      let w = 0, d = 0, gf = 0, ga = 0, an = 0, dn = 0, ap = 0, dp = 0;
+      const scores = new Map<string, number>();
+      for (let i = 0; i < count; i++) {
+        const ev = playMatch({ seed: 1000 + i * 7919, values: m.values, opp: opponentFor(club, { rating: m.rating }), home: m.home, captain: 'Pace', stack: 0, abilities: [], bench: [], pre: [], conds: [], ...extra });
+        const [a, b] = ev.score; gf += a; ga += b;
+        if (a > b) w++; else if (a === b) d++;
+        scores.set(`${a}-${b}`, (scores.get(`${a}-${b}`) ?? 0) + 1);
+        for (const c of ev.chances) if (c.side === 'atk') { an++; ap += c.pct; } else { dn++; dp += c.pct; }
+      }
+      const top = [...scores].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([s, n]) => `${s} ${pc(n, count)}%`).join(', ');
+      return { w: pc(w, count), d: pc(d, count), l: pc(count - w - d, count), gf: gf / count, ga: ga / count, an: an / count, dn: dn / count, ap: ap / an, dp: dp / dn, top, scores, count };
+    }
+    const fmt = (s: ReturnType<typeof spread>) => `${s.w}/${s.d}/${s.l} goals ${s.gf.toFixed(1)}-${s.ga.toFixed(1)}, chances ${s.an.toFixed(1)} v ${s.dn.toFixed(1)} at ${Math.round(s.ap)}% to score and ${Math.round(s.dp)}% to save; likeliest ${s.top}`;
+    const out: string[] = [`Real nights replayed, ${R} seeds each. W/D/L %.`];
+    for (const m of matches) {
+      const rating = ratings.get(m.opp) ?? clubOf(m.opp)?.rating ?? undefined;
+      const base = { values: m.values, opp: m.opp, home: m.braboHome, rating };
+      const extra = asPlayed(m);
+      const real = m.events.chances;
+      const ra = real.filter((c) => c.side === 'atk'), rd = real.filter((c) => c.side === 'def');
+      const avg = (xs: { pct: number }[]) => Math.round(xs.reduce((a, c) => a + c.pct, 0) / Math.max(1, xs.length));
+      const played = spread(base, extra);
+      const exact = played.scores.get(`${m.score[0]}-${m.score[1]}`) ?? 0;
+      const lower = parityRating(m.values) < (rating ?? 50);
+      out.push('', `${m.id} ${m.comp} v ${m.opp} (rated ${rating}, ${m.braboHome ? 'home' : 'away'}); you play like ${Math.round(parityRating(m.values))}${lower ? ' (you are the weaker side)' : ''}`,
+        `  real: ${m.score[0]}-${m.score[1]}, chances ${ra.length} v ${rd.length} at ${avg(ra)}% to score and ${avg(rd)}% to save; tags ${real.filter((c) => c.tag).map((c) => c.tag).join(', ') || 'none'}`,
+        `  read back: stack ${extra.stack}, captain ${extra.captain ?? 'none'}, condition cap ${JSON.stringify(extra.condCap ?? {})}, tempo ${extra.plan?.tempo ?? 'normal'}`,
+        `  bare:      ${fmt(spread(base, { stack: 0 }))}`,
+        `  as played: ${fmt(played)}; this exact score ${pc(exact, R)}%`,
+        `  no cap:    ${fmt(spread(base, { ...extra, condCap: undefined }))}`);
+      if (m.events.calls?.length) {
+        for (const c of m.events.calls) out.push(`  call: ${c.pick} by ${c.by}, odds ${JSON.stringify(c.odds)}`);
+        const noCalls = spread(base, { ...extra, calls: undefined });
+        out.push(`  no calls:  ${fmt(noCalls)}`);
+      }
+    }
+    // The latest league nights (as played) against every division: where would matches be even?
+    const league = matches.filter((m) => m.comp === 'league');
+    const recent = league.slice(-3);
+    out.push('', 'The latest league nights against every division, as played (stack, cap, captain read back): W/D/L %, goals');
+    // The typical shape as the app builds it (store/play.ts): one per date, the matches before tonight in the last 28
+    // days that were not rotation nights, seven or more. Then, to look ahead, every stored night up to tonight.
+    const nightsBefore = (m: Stored, all: boolean) => backup.tables.fbMatches.filter((x) => (all ? x.date <= m.date : !x.rotation && x.date < m.date))
+      .filter((x, i, xs) => xs.findIndex((y) => y.date === x.date) === i).map((x) => x.values);
+    for (const m of recent) {
+      const n = nightsBefore(m, false).length;
+      out.push(`  ${m.id}: ${n} real nights count toward the typical shape (needs ${engine.TYPICAL_MIN}), so it is ${n >= engine.TYPICAL_MIN ? 'in play' : 'not in play yet'}`);
+    }
+    const typicalAt = (m: Stored) => engine.typicalFor(nightsBefore(m, true));
+    for (const m of recent) {
+      const t = typicalAt(m);
+      if (t) out.push(`  ${m.id} look-ahead typical shape from every stored night: ${AXES.map((a) => `${a} ${t[a]}`).join(', ')}`);
+    }
+    for (const m of recent) {
+      const extra = { ...asPlayed(m), calls: [] as engine.CallPick[] };
+      const row = TIER_ORDER.map((t) => {
+        const clubs = CLUBS.filter((c) => c.tier === t && c.kind !== 'own' && c.rating != null);
+        let w = 0, d = 0, gf = 0, ga = 0;
+        for (let i = 0; i < R; i++) {
+          const ev = playMatch({ seed: 1000 + i * 7919 + t, values: m.values, opp: opponentFor(clubs[i % clubs.length]), home: i % 2 === 0, captain: 'Pace', stack: 0, abilities: [], bench: [], pre: [], conds: [], ...extra });
+          gf += ev.score[0]; ga += ev.score[1];
+          if (ev.score[0] > ev.score[1]) w++; else if (ev.score[0] === ev.score[1]) d++;
+        }
+        return `T${t} ${pc(w, R)}/${pc(d, R)}/${pc(R - w - d, R)} ${(gf / R).toFixed(1)}-${(ga / R).toFixed(1)}`;
+      });
+      out.push(`  ${m.id} (plays like ${Math.round(parityRating(m.values))}): ${row.join('  ')}`);
+      const typical = typicalAt(m);
+      if (typical) {
+        const row2 = TIER_ORDER.map((t) => {
+          const clubs = CLUBS.filter((c) => c.tier === t && c.kind !== 'own' && c.rating != null);
+          let w = 0, d = 0;
+          for (let i = 0; i < R; i++) {
+            const ev = playMatch({ seed: 1000 + i * 7919 + t, values: m.values, opp: opponentFor(clubs[i % clubs.length]), home: i % 2 === 0, captain: 'Pace', stack: 0, abilities: [], bench: [], pre: [], conds: [], ...extra, typical });
+            if (ev.score[0] > ev.score[1]) w++; else if (ev.score[0] === ev.score[1]) d++;
+          }
+          return `T${t} ${pc(w, R)}/${pc(d, R)}/${pc(R - w - d, R)}`;
+        });
+        out.push(`    look-ahead, with that typical shape (better than usual counts twice): ${row2.join('  ')}`);
+      }
+    }
+    // The same, bare: no stack, no cap (the nights the other sims use).
+    out.push('', 'The same nights, bare (no stack, no cap): wins % by division 6..1');
+    for (const m of recent) out.push(`  ${m.id}: ${TIER_ORDER.map((t) => { const clubs = CLUBS.filter((c) => c.tier === t && c.kind !== 'own' && c.rating != null); let w = 0; for (let i = 0; i < R; i++) { const ev = playMatch({ seed: 1000 + i * 7919 + t, values: m.values, opp: opponentFor(clubs[i % clubs.length]), home: i % 2 === 0, captain: 'Pace', stack: 0, abilities: [], bench: [], pre: [], conds: [] }); if (ev.score[0] > ev.score[1]) w++; } return `T${t} ${pc(w, R)}`; }).join('  ')}`);
+    const text = out.join('\n');
+    console.log(text);
+    if (process.env.ENGINE_SIM_OUT) writeFileSync(process.env.ENGINE_SIM_OUT.replace(/(\.\w+)?$/, '-replay$1'), `${text}\n`);
+  }, 1_800_000);
+});
