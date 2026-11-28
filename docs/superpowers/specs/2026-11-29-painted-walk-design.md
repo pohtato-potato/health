@@ -180,3 +180,11 @@ covers and the other loved pieces from the boards. They follow in their own spec
 1. Colour spreads bottom to top across the poster, as written above.
 2. Poster above or below the map on the route page: decided later, at the poster step.
 3. One painting pair per named stretch: decided later, most likely no. Region plates stand.
+
+## After boards 3 and 4 (29 Nov 2026)
+
+- All 18 region plates are painted and approved, close to the drawing (owner's call). Build step 2 and 3 art is done;
+  the plates go in at build step 1 rather than later.
+- Dawn and dusk stay a code colour wash over the day plate (owner's call).
+- The walker changes to the **lantern walker** (owner's call): a slim figure seen from behind with a small satchel
+  by day; at night the satchel becomes a lantern with a warm glow. It keeps today's leg and arm swing and the bob.
