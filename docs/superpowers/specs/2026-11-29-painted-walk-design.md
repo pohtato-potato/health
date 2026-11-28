@@ -175,9 +175,8 @@ Each step is its own small branch and can ship alone.
 Painted art for stretches and stops, the theme skies (the monsoon sky was loved), Tonight, cards, the album, week
 covers and the other loved pieces from the boards. They follow in their own specs, in the order the owner sets.
 
-## Open questions for the owner
+## The owner's answers (29 Nov 2026)
 
-1. Colour spreading bottom to top as you climb the poster, or blooming out from the start place?
-2. Should the poster replace the map at the top of the route page (as above), or sit below it?
-3. Should region plates later give way to one pair per named stretch (19 so far), so the scene changes every week
-   or two instead of every few hundred kilometres? That would be about 40 more paintings.
+1. Colour spreads bottom to top across the poster, as written above.
+2. Poster above or below the map on the route page: decided later, at the poster step.
+3. One painting pair per named stretch: decided later, most likely no. Region plates stand.
