@@ -85,9 +85,9 @@ export function GroundView({ c, onMove }: { c: Club; onMove?: (on: boolean) => v
       {canMove && (s.moveAtBreak
         ? <Panel ink="#8fdcb6" flat><Icon name="check" size={24} color="#8fdcb6" /><span style={{ flex: 1 }}><b>Moving to Kaai 42 at the next break</b></span><Action quiet sm onClick={() => onMove?.(false)}>Stay</Action></Panel>
         : <Action wide onClick={() => onMove?.(true)}>Move to Kaai 42 at the next break</Action>)}
+      {s.moved && <Quarter done={done} states={states} />}
       {tree ? <ProjectList m={tree} /> : (
         <>
-          {s.moved && <Quarter done={done} states={states} />}
           {open.length > 0 && <Sect>Building now</Sect>}
           <div className="kb-rows">{open.map((b) => <Bundle key={b.id} b={b} st={states.get(b.id)} budget={s.budget} />)}</div>
           {sealed && <Panel ink="#a9a7b8"><PanelTop name={`Next · ${sealed.name}`} c="#c4c1cf" right="sealed" /><span className="k-q">“{sealed.tease}”</span></Panel>}
