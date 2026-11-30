@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { GoalScene, goalKind } from '../../src/screens/football/match/Takeover';
@@ -92,5 +93,11 @@ describe('The goal recipe (boards 10 and 14)', () => {
     const out = renderToStaticMarkup(<GoalScene {...base} kind="tap" scorer="Test Striker" back={<i className="back-x" />}><i className="card-x" /></GoalScene>);
     expect(out).toMatch(/role="alert"><i class="back-x"/);
     expect(out).toContain('class="gs-card"');
+  });
+
+  it('the page rules never take the recipe root out of fixed, and the takeover backdrop wins by specificity', () => {
+    const css = readFileSync('src/styles/goal-recipe.css', 'utf8');
+    expect(css).toMatch(/\.lt-goal > :not\(\.mp-back\):not\(\.fb-field\):not\(\.gr\)/);
+    expect(css).toContain('.fb-takeover > .mp-back.mp-back {');
   });
 });

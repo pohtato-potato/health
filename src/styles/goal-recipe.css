@@ -48,9 +48,9 @@
 .mp-back.dim .mp-img { filter: brightness(.55) saturate(.9); }
 .mp-back.rose .mp-img { filter: saturate(.45) brightness(.6); }
 .ws-page > .mp-back { z-index: -1; }
-.fb-takeover > .mp-back { position: absolute; z-index: 0; }
+.fb-takeover > .mp-back.mp-back { position: absolute; z-index: 0; }
 .lt-goal > .mp-back, .lt-ft > .mp-back { position: fixed; }
-.lt-goal > :not(.mp-back):not(.fb-field), .lt-ft > :not(.mp-back):not(.ms-streamers) { position: relative; z-index: 1; }
+.lt-goal > :not(.mp-back):not(.fb-field):not(.gr), .lt-ft > :not(.mp-back):not(.ms-streamers) { position: relative; z-index: 1; }
 
 /* Before kick-off (call 8): the walk-out is a slow push with a light bloom (build10 pre-tunnel), then the line-up
    painting stays behind the plan. */
