@@ -160,10 +160,9 @@ function Stadium({ us, them, where, tag, chance, shine }: HeroProps) {
   );
 }
 
-function Poster({ us, them, where, shine, art }: HeroProps) {
+function Poster({ us, them, where, shine }: HeroProps) {
   return (
-    <div className={`lth lth-poster${art ? ' lth-over' : ''}`}>
-      {art && <WakeArt id={art} />}
+    <div className="lth lth-poster">
       <div className="lth-sa" aria-hidden="true" /><div className="lth-sb" aria-hidden="true" />
       <svg className="lth-seam" viewBox="0 0 300 470" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="301" x2="300" y2="207" /></svg>
       <span className="lth-med ma"><Crest s={us} className={shine ? 'mo-shine' : undefined} /></span>
@@ -176,10 +175,9 @@ function Poster({ us, them, where, shine, art }: HeroProps) {
   );
 }
 
-function Split({ us, them, where, shine, art }: HeroProps) {
+function Split({ us, them, where, shine }: HeroProps) {
   return (
-    <div className={`lth lth-split${art ? ' lth-over' : ''}`}>
-      {art && <WakeArt id={art} />}
+    <div className="lth lth-split">
       <div className="lth-h a"><Crest s={us} className={shine ? 'mo-shine' : undefined} /><b className="lth-nm">{us.name}</b>{standing(us) && <small>{standing(us)}</small>}</div>
       <div className="lth-h b"><Crest s={them} /><b className={`lth-nm${themName(them).length > 12 ? ' long' : ''}`}>{themName(them)}</b>{them && standing(them) && <small>{standing(them)}</small>}</div>
       <svg className="lth-bolt" viewBox="0 0 44 440" preserveAspectRatio="none" aria-hidden="true"><polyline points="22,0 30,60 12,110 34,170 10,230 32,290 14,350 28,400 22,440" /></svg>

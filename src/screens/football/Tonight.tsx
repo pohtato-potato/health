@@ -15,7 +15,7 @@ import { CatchUp } from './CatchUp';
 import { SeasonChangeView } from './moments/SeasonChange';
 import { levelUpCrest, markAwakeSeen, markOpened, markRivalSeen, markSeasonSeen } from '../../football/store/save';
 import { RivalBornView } from './moments/RivalBorn';
-import { OpeningNightView } from './moments/OpeningNight';
+import { OpeningNightView, openingArt } from './moments/OpeningNight';
 import { LevelUpView } from './moments/LevelUp';
 import { AwakeningView } from './moments/Awakening';
 import { FullTime } from './FullTime';
@@ -154,6 +154,8 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
   const ready = rings !== undefined && built !== undefined;
   const warm = !ready ? '' : wakeArtIds({ home: Boolean(wf?.braboHome), moved: Boolean(t.save.moved), done: built, oppId: wf?.opp ?? '' }).join(',');
   useEffect(() => { if (warm) void warmArt(warm.split(',')); }, [warm]);
+  const pendingOpen = t.save.openings?.[0];
+  useEffect(() => { const a = pendingOpen ? openingArt(pendingOpen) : undefined; if (a) void warmArt([a]); }, [pendingOpen]);
   const watch = onWatch ?? ((id: string) => go('/football/match', { id }));
   const moment = momentOf(t);
   if (moment) return <div className="lt-moment">{moment}</div>;

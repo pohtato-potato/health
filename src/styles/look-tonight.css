@@ -426,13 +426,6 @@ html.contrast .lth-where, html.contrast .lth-chip { color: #fff; }
 .lth-pc span i { display: block; font: 400 14px var(--sans); color: var(--lth-quiet); }
 .lth-pbot .lth-cap { text-align: left; }
 .lth-pbot .lth-where { position: static; padding: 0; text-align: left; }
-/* Poster and Split keep their drawn graphics, over a dimmed painting */
-.lth-over .lth-art::after { content: ""; position: absolute; inset: 0; background: rgba(9, 10, 24, .5); }
-.lth-over.lth-poster { background: transparent; }
-.lth-over .lth-sa, .lth-over .lth-sb { opacity: .72; }
-.lth-over .lth-h.a { background: linear-gradient(rgba(255, 122, 26, .66), rgba(200, 82, 10, .66)); }
-.lth-over .lth-h.b { background: linear-gradient(rgba(36, 57, 138, .66), rgba(12, 22, 54, .66)); }
-
 /* Ad boards (Phase 2 call 8): a crop of the painting's far stand fronts, a plate of ink on each board, the names on top. */
 .adb { margin: 10px 0; }
 .adb-crop { position: relative; overflow: hidden; aspect-ratio: 720 / 220; border-radius: 14px; background: #0d0f1f; container-type: inline-size; }

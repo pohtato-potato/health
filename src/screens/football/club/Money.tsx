@@ -10,6 +10,8 @@ import type { Tier } from '../../../football/types';
 import { WagesCard } from '../tree/TreeScreens';
 import { Panel, Sect } from '../../../ui/kit/Kit';
 import { Painting } from '../../../ui/Painting';
+import { sponsorLogoSvg } from '../../../football/art/sponsorMark';
+import { Art } from '../Tonight';
 import { logoArtId } from '../../../football/art/tonightArt';
 import { BLUE, CORAL, GOLD, GREEN, LAV, Note, PanelTop } from './Bits';
 
@@ -55,7 +57,7 @@ export function OfferLetter({ o, i, onSign }: { o: Offer; i: number; onSign?: ()
   const logo = logoArtId(o.brand);
   return (
     <div className="of19-l" style={{ '--r': `${i % 2 ? 1 : -1.2}deg`, '--d': `${0.4 + i * 0.2}s` } as CSSProperties}>
-      {logo && <span className="of19-logo"><Painting id={logo} alt={`${o.brand} logo`} eager /></span>}
+      {logo && <span className="of19-logo"><Painting id={logo} alt={`${o.brand} logo`} eager fallback={<Art svg={sponsorLogoSvg(o.brand, 96, '#fff6d6')} />} /></span>}
       <b>{o.brand}</b><em>{m(o.perSeason)}<span>a season</span></em>
       <small>{SLOT_NAME[o.slot]} · {RISK[o.risk]} · {o.seasons} {o.seasons === 1 ? 'season' : 'seasons'}</small>
       <p>{o.line} {RISK_WHY[o.risk]}</p>

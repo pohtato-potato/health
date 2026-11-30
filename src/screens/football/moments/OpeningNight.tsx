@@ -46,7 +46,7 @@ export function PaintedOpening({ id, art, onDone }: { id: string; art: string; o
   return (
     <main className="po-page" aria-labelledby="fb-open-t">
       <div className="po-stage" key={run}>
-        <Painting id={art} className="po-base" eager />
+        <Painting id={art} className="po-base" eager fallback={<div className="po-orb" aria-hidden="true"><Orb colour={WARM} rays={18}>{BUILDING}</Orb></div>} />
         <Painting id={art} className="po-lit" eager />
         <div className="po-shade" aria-hidden="true" />
         <p className="po-when">Opening night</p>

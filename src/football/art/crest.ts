@@ -128,7 +128,22 @@ export function clubCrestHtml(c: ClubDef, size: number, own?: { step: CrestStep;
   if (c.kind !== 'own') {
     const art = crestArtId(c.id);
     const url = art ? paintingUrl(art) : null;
-    if (url) return `<img class="fb-crest-p" src="${esc(url)}" width="${size}" height="${size}" alt="" loading="lazy" decoding="async">`;
+    // The drawing sits beside the painting in one wrapper, hidden until the painting fails (see installCrestFallback).
+    if (url) return `<span class="fb-crest-pw"><img class="fb-crest-p" src="${esc(url)}" width="${size}" height="${size}" alt="" loading="lazy" decoding="async">${clubCrest(c, size)}</span>`;
   }
   return clubCrest(c, size, own);
+}
+
+let crestFallbackOn = false;
+/**
+ * Painted crests arrive as HTML strings, so React's onError is not available. Image errors do not bubble but can be
+ * captured: one listener on the document marks the wrapper failed, and the CSS swaps the drawing in. Safe to call twice.
+ */
+export function installCrestFallback(doc: Pick<Document, 'addEventListener'> | undefined = typeof document === 'undefined' ? undefined : document): void {
+  if (crestFallbackOn || !doc) return;
+  crestFallbackOn = true;
+  doc.addEventListener('error', (e) => {
+    const t = e.target as Element | null;
+    if (t && t.tagName === 'IMG' && t.classList.contains('fb-crest-p')) t.closest('.fb-crest-pw')?.classList.add('failed');
+  }, true);
 }

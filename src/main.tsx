@@ -26,6 +26,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { initPwa } from './pwa';
+import { installCrestFallback } from './football/art/crest';
 import { sendPostcards } from './shelf/send';
 import { MomentsProvider } from './ui/Moments';
 import { ToastProvider } from './ui/Toasts';
@@ -38,6 +39,7 @@ import { carryStatus } from './db/actions';
 import { dayKey } from './domain/dates';
 
 void initPwa();
+installCrestFallback();
 
 // Bring 1.x data up to v2 once; safe to run on every start.
 void migrateToV2(db);

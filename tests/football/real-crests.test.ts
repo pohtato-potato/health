@@ -1,6 +1,6 @@
 // 17 Nov: every real club's crest is its own drawing of its real badge, never a generic shape or a shared drawing.
 import { describe, expect, it } from 'vitest';
-import { clubCrest, clubCrestHtml, hasRealCrest, realCrest } from '../../src/football/art/crest';
+import { clubCrest, clubCrestHtml, installCrestFallback, hasRealCrest, realCrest } from '../../src/football/art/crest';
 import { ART } from '../../src/art/manifest';
 import { crestArtId } from '../../src/football/art/tonightArt';
 import { onDark, REAL_CRESTS } from '../../src/football/art/realCrests';
@@ -66,14 +66,35 @@ describe('real clubs’ crests', () => {
     it('a painted club gives an <img> with the versioned painting url', () => {
       const s = clubCrestHtml(painted, 40);
       const e = ART[`fb-crest-${painted.id}`];
-      expect(s).toMatch(/^<img /);
+      expect(s).toMatch(/^<span class="fb-crest-pw"><img /);
       expect(s).toContain('class="fb-crest-p"');
       expect(s).toContain('width="40" height="40"');
       expect(s).toContain('alt=""');
       expect(s).toContain('loading="lazy"');
       expect(s).toContain('decoding="async"');
       expect(s).toContain(`${e.src}?v=${e.v}`);
-      expect(s).not.toContain('<svg');
+    });
+
+    it('the drawn crest sits beside the painting in one wrapper, for the error swap', () => {
+      const s = clubCrestHtml(painted, 40);
+      const bare = (x: string) => x.replace(/rc1-\d+/g, 'rc1');
+      expect(bare(s)).toContain(bare(clubCrest(painted, 40)));
+      expect(s.indexOf('<img')).toBeLessThan(s.indexOf('<svg'));
+      expect(s.endsWith('</svg></span>')).toBe(true);
+    });
+
+    it('one capture-phase error listener marks the wrapper failed', () => {
+      const added: { type: string; fn: (e: unknown) => void; cap: unknown }[] = [];
+      const doc = { addEventListener: (type: string, fn: (e: unknown) => void, cap: unknown) => added.push({ type, fn, cap }) };
+      installCrestFallback(doc as never);
+      installCrestFallback(doc as never);
+      expect(added).toHaveLength(1);
+      expect(added[0].type).toBe('error');
+      expect(added[0].cap).toBe(true);
+      const marked: string[] = [];
+      const wrap = { classList: { add: (c: string) => marked.push(c) } };
+      added[0].fn({ target: { tagName: 'IMG', classList: { contains: (c: string) => c === 'fb-crest-p' }, closest: () => wrap } });
+      expect(marked).toEqual(['failed']);
     });
 
     it('the SVG function stays an SVG for a painted club (safe to nest in another SVG)', () => {

@@ -119,6 +119,13 @@ svg.fb-crest { filter: drop-shadow(0 0 6px rgba(255,122,26,.55)); }
 .fb-art { display: inline-flex; line-height: 0; }
 /* Painted crests (transparent 256px WebPs) sit where the drawn ones did. */
 .fb-crest-p { display: block; flex: none; object-fit: contain; }
+.fb-crest-pw { display: inline-block; flex: none; line-height: 0; vertical-align: middle; }
+.fb-crest-pw > svg { display: none; }
+/* Where CSS scales the crest to its box, the wrapper fills the box too, and so does what is inside it. */
+.lth-cr .fb-crest-pw, .mb-cr .fb-crest-pw, .gt19 .big .fb-crest-pw, .gt19 .sm .fb-crest-pw { display: block; width: 100%; height: 100%; }
+.lth-cr .fb-crest-pw > *, .mb-cr .fb-crest-pw > *, .gt19 .fb-crest-pw > * { width: 100%; height: 100%; }
+.fb-crest-pw.failed > svg { display: block; }
+.fb-crest-pw.failed > .fb-crest-p { display: none; }
 .fb-ctr { text-align: center; } .fb-ctrself { align-self: center; }
 .fb-duel { display: flex; align-items: center; justify-content: center; gap: 18px; }
 .fb-side { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; max-width: 40%; }
@@ -1132,7 +1139,8 @@ html.contrast .wp20-h small { color: #fff; } html.contrast .wp20-p small, html.c
 @property --po-r { syntax: '<length-percentage>'; inherits: false; initial-value: 0%; }
 .po-page { position: relative; min-height: 100dvh; background: #0a0a14; color: #f1ecf5; }
 .po-stage { position: absolute; inset: 0; overflow: hidden; }
-.po-stage .painting { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.po-stage .painting { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 1; transition: none; }
+.po-orb { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 30%; }
 .po-base { filter: brightness(.28) saturate(.6); }
 .po-lit {
   --po-r: 0%;

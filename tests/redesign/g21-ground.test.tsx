@@ -1,10 +1,13 @@
 import '../football/helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BUNDLES } from '../../src/football/ground';
 import { BuiltList, GroundHead, GroundView, Quarter } from '../../src/screens/football/club/Ground';
 import { Kaai } from '../../src/screens/football/club/Kaai';
 
+vi.mock('../../src/screens/football/tree/model', async (orig) => ({ ...(await orig<object>()), useModel: () => mockModel }));
+vi.mock('../../src/screens/football/tree/TreeScreens', async (orig) => ({ ...(await orig<object>()), ProjectList: () => null }));
+let mockModel: unknown;
 const stand = BUNDLES.find((b) => b.id === 'kaai-stand')!;
 
 describe('g21 The ground at night', () => {
@@ -39,7 +42,10 @@ describe('g21 The ground at night', () => {
     expect(out).not.toContain('radial-gradient');
     expect(out).toContain('fb-qpaint');
     expect(out).toContain('left:49%;top:44%'); // Kaai 42, pin 1
-    expect(out).toContain('left:50%;top:15%'); // museum, last in PLACES
+    expect(out).toContain('left:50%;top:15%'); // museum, pin 6
+    expect(out).toContain('left:85%;top:72%'); // ferry, last in PLACES
+    const pins = [...out.matchAll(/class="fb-qpin[^"]*" style="left:(\d+)%;top:(\d+)%">(\d)</g)].map((m) => `${m[1]},${m[2]},${m[3]}`);
+    expect(pins).toEqual(['49,44,1', '23,13,2', '76,14,3', '15,40,4', '85,41,5', '50,15,6', '85,72,7']);
     expect((out.match(/class="fb-qpin/g) ?? []).length).toBe(7);
   });
   it('the quarter: a built place is revealed from the built painting by a soft radial mask', () => {
@@ -54,5 +60,12 @@ describe('g21 The ground at night', () => {
     const club = (moved: boolean) => ({ save: { moved, budget: 0 }, tier: 6, members: [], bench: [], matches: [], bundles: [] }) as never;
     expect(html(<GroundView c={club(true)} />)).toContain('aria-label="The Kaai quarter"');
     expect(html(<GroundView c={club(false)} />)).not.toContain('aria-label="The Kaai quarter"');
+  });
+  it('the tree branch still shows the quarter after the move', () => {
+    mockModel = { projectsOpen: [], states: new Map(), built: [], sealed: undefined };
+    const club = { save: { moved: true, budget: 0 }, tier: 6, members: [], bench: [], matches: [], bundles: [] } as never;
+    let out = '';
+    try { out = html(<GroundView c={club} />); } finally { mockModel = undefined; }
+    expect(out).toContain('aria-label="The Kaai quarter"');
   });
 });
