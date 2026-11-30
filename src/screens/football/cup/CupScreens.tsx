@@ -107,7 +107,7 @@ export function CupsWon({ done }: { done: CupDone[] }) {
           const big = d.stats.biggest;
           return (
             <div key={`${d.cup}-${d.date}-${i}`} style={{ '--c': c.colour, '--d': `${0.6 + Math.min(i, 8) * 0.12}s` } as CSSProperties}>
-              <Trophy kind={c.silver} colour={c.colour} size={44} />
+              <Trophy kind={c.silver} colour={c.colour} size={44} art={c.name} />
               <b>{c.name}</b>
               <em className="fb-num">{d.stats.won}/{d.stats.played}</em>
               <small>{d.stats.goalsFor}–{d.stats.goalsAgainst}{big ? ` · best ${big.for}–${big.against} v ${big.club}` : ''} · {dayShort(d.date)}</small>
@@ -128,7 +128,7 @@ export function Cabinet({ book, open, onPick }: { book: CupBook; open: number; o
         const won = (book.cups[c.n]?.won ?? 0) > 0;
         const st = won ? 'won' : c.n === open ? 'nx' : c.n < open ? 'op' : 'lk';
         const word = won ? `Won ${book.cups[c.n]!.won}×` : st === 'nx' ? 'Next' : st === 'op' ? 'Open' : 'Locked';
-        const inner = <><Trophy kind={c.silver} colour={c.colour} size={52} /><span className="nm">{c.name}</span><small>{word}</small></>;
+        const inner = <><Trophy kind={c.silver} colour={c.colour} size={52} art={c.name} /><span className="nm">{c.name}</span><small>{word}</small></>;
         const style = { '--c': c.colour, '--d': `${k * 0.05}s` } as CSSProperties;
         return (
           <li key={c.n}>
@@ -157,7 +157,7 @@ export function CupsPage() {
     <div className="cup-board cup-cups" style={{ '--cup': lead.colour } as CSSProperties}>
       <CupHead back="Football" onBack={() => go('/football')} title="THE CUPS" help={CUPS_HOW} />
       <div className="cup-lead">
-        <Trophy kind={lead.silver} colour={lead.colour} size={132} label={lead.name} />
+        <Trophy kind={lead.silver} colour={lead.colour} size={132} label={lead.name} art={lead.name} />
         <h2 className="cup-h1" style={{ color: lead.colour }}>{lead.name}</h2>
         <p className="cup-under">{live ? `A run in progress: ${whereNow(live).toLowerCase()} · fitness ${live.fitness} · ${live.coins} coins` : run?.run.over ? 'Your last run has ended.' : `The cup you are on. ${twistLine(lead.twist, lead.n > 1)}`}</p>
       </div>
@@ -245,7 +245,7 @@ export function CupPage({ n }: { n: number }) {
     <div className="cup-board cup-one" style={{ '--cup': c.colour } as CSSProperties}>
       <CupHead back="Cups" onBack={back} title={c.name.toUpperCase()} help={CUPS_HOW} />
       <div className="cup-lead">
-        <Trophy kind={c.silver} colour={c.colour} size={120} label={c.name} />
+        <Trophy kind={c.silver} colour={c.colour} size={120} label={c.name} art={c.name} />
         <p className="cup-under cup-centre">{c.n} of {CUPS.length} · {twistLine(c.twist, c.n > 1)}</p>
       </div>
       {best && <WonRun d={best} />}

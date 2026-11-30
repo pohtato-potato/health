@@ -19,6 +19,7 @@ import { go } from '../../../router';
 import { AXIS_INK } from '../../../ui/inks';
 import { Icon } from '../../../ui/Icon';
 import { Panel, Sect } from '../../../ui/kit/Kit';
+import { TrophyLift, useLift } from './TrophyLift';
 import { ArtDefs, Crest, HeirloomDrawing, LevelMarks, MarkIcon, MoveCard, Silhouette, StopMark, Trophy, type MarkKind } from './CupArt';
 import { CupAct, CupHead, MAP_HOW } from './CupKit';
 import { MatchScreen, ScoreRow, Sheet, Speaker } from './CupMatch';
@@ -460,7 +461,7 @@ function RunEnd({ r, end }: { r: RunState; end: CupRun['end'] }) {
 }
 
 const CONFETTI = ['#ff7a1a', '#9a74ec', '#ff9a4d', '#c4abff'];
-function CupWon({ r, keep, onLeave }: { r: RunState; keep: ReactNode; onLeave: () => void }) {
+export function CupWon({ r, keep, onLeave }: { r: RunState; keep: ReactNode; onLeave: () => void }) {
   const save = useSave();
   const cup = cupByN(r.cup);
   const last = r.stop && 'match' in r.stop ? r.stop.match : null;
@@ -468,15 +469,18 @@ function CupWon({ r, keep, onLeave }: { r: RunState; keep: ReactNode; onLeave: (
   const book = useLiveQuery(loadBook, []);
   const wins = book?.cups[r.cup]?.won ?? 1;
   useEffect(() => { if (save?.buzz !== false) buzz([80, 60, 80, 60, 300]); }, [save?.buzz]);
+  // The lift plays once, here, because the cup is won. With no lift painting (or one that will not load) it is today's page.
+  const lift = useLift(cup.name);
   return (
     <div className="cup-board cup-won">
+      <TrophyLift lift={lift} name={cup.name} />
       <div className="cup-confetti" aria-hidden="true">
         {Array.from({ length: 28 }, (_, i) => <i key={i} style={{ '--x': `${(i * 37) % 100}%`, '--d': `${(i % 7) * 0.18}s`, '--c': CONFETTI[i % 4], '--r': `${(i * 53) % 360}deg` } as CSSProperties} />)}
       </div>
       <CupHead back="Cups" onBack={toCups} title="WINNERS" />
       {/* Tidy: on a phone the trophy sits beside its name, so the page and its action fit one screen. */}
       <div className="cup-won-lead">
-        <div className="cup-won-trophy"><Trophy kind={cup.silver} colour={cup.colour} size={170} label={cup.name} /></div>
+        {!lift.id && <div className="cup-won-trophy"><Trophy kind={cup.silver} colour={cup.colour} size={170} label={cup.name} /></div>}
         <div className="cup-centre">
           <h2 className="cup-h1" style={{ color: cup.colour }}>{cup.name}</h2>
           <p className="cup-sc sm"><Crest id={OWN} size={30} own={save?.crest} />Brabo United · {wins <= 1 ? 'first win' : `won ${wins} times`}</p>
@@ -485,7 +489,7 @@ function CupWon({ r, keep, onLeave }: { r: RunState; keep: ReactNode; onLeave: (
       </div>
       {nextCup && (
         <Panel ink={nextCup.colour}>
-          <span className="cup-opt-l"><Trophy kind={nextCup.silver} colour={nextCup.colour} size={40} /><span className="cup-grow"><b className="k-lb">{nextCup.name} is open</b><br /><span className="k-q">Cup {nextCup.n} of {CUPS.length}. Its twist: {nextCup.twist}.</span></span></span>
+          <span className="cup-opt-l"><Trophy kind={nextCup.silver} colour={nextCup.colour} size={40} art={nextCup.name} /><span className="cup-grow"><b className="k-lb">{nextCup.name} is open</b><br /><span className="k-q">Cup {nextCup.n} of {CUPS.length}. Its twist: {nextCup.twist}.</span></span></span>
         </Panel>
       )}
       {keep}

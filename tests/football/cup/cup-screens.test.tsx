@@ -12,6 +12,9 @@ import { clearRun, dealToday, loadBook, loadRun, runCtx, saveRun, startCupRun } 
 import { engineOf } from '../../../src/football/store/tree';
 import { foundClub } from '../../../src/football/store/save';
 import { DealView } from '../../../src/screens/football/cup/CupScreens';
+import { Trophy } from '../../../src/screens/football/cup/CupArt';
+import { CupWon } from '../../../src/screens/football/cup/CupRun';
+import { TrophyLift } from '../../../src/screens/football/cup/TrophyLift';
 
 let n = 0;
 const T = new Date('2026-11-08T12:00:00').getTime();
@@ -91,5 +94,29 @@ describe('cup runs: the store', () => {
     const out = html(<DealView deal={d} title="How your deck was dealt" />);
     for (const a of ['Pace', 'Power', 'Fuel', 'Rest', 'Routine', 'Shape']) expect(out).toContain(`>${a}<`);
     expect(out.match(/\bcup-dr extra"/g)).toHaveLength(3);
+  });
+});
+
+describe('trophies on plinths and lifted (Phase 3, task 9)', () => {
+  it('a trophy with art shows its plinth painting; one without is today\'s silverware drawing', () => {
+    const withArt = html(<Trophy kind="ears" colour="#d9e8f3" size={120} label="The FA Cup" art="The FA Cup" />);
+    expect(withArt).toContain('data-art="fb-tro-fa"');
+    expect(withArt).toContain('<img');
+    const plain = html(<Trophy kind="ears" colour="#d9e8f3" size={120} label="The FA Cup" />);
+    expect(plain).toMatch(/^<svg class="cup-trophy"/);
+    expect(plain).not.toContain('<img');
+    // The tier cups keep their drawing even when asked for.
+    expect(html(<Trophy kind="cup" colour="#fff" size={44} art="The League Cup" />)).toBe(html(<Trophy kind="cup" colour="#fff" size={44} />));
+  });
+  it('the cup-won page plays the lift, with the name in gold', async () => {
+    const rec = await startCupRun(1, T);
+    const out = html(<CupWon r={{ ...ended(rec.run, 14, 'won'), cup: 8 }} keep={null} onLeave={() => {}} />);
+    expect(out).toContain('class="tl-lift"');
+    expect(out).toContain('data-art="fb-lift-fa"');
+    expect(out).toContain('<b class="tl-stamp">The FA Cup</b>');
+    expect(out).not.toContain('cup-won-trophy');
+  });
+  it('a lift whose painting is gone draws nothing', () => {
+    expect(html(<TrophyLift lift={{ id: undefined, fail: () => {} }} name="The FA Cup" />)).toBe('');
   });
 });

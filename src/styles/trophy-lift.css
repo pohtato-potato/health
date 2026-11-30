@@ -1,0 +1,20 @@
+/* The plinth painting and the trophy lift (Phase 3, task 9). Timings and curves are board 12's lift demo:
+   the push is 2.6s on (.2,.7,.2,1), the stamp is 2.4s after .9s on (.2,1.6,.4,1). The gold light is expo-out. */
+.cup-tro-art { display: inline-grid; place-items: center; flex: none; }
+.cup-tro-art .cup-tro-img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 14px #000a); }
+.cup-lead .cup-tro-art { animation: cup-land .7s cubic-bezier(.2,1.6,.4,1); }
+.sl-23.lk .cup-tro-art { opacity: .3; filter: grayscale(1); }
+
+/* The lift sits first in a page that is its own stacking context. Each rule below out-ranks the page's own
+   "> :not(...)" rule by specificity (tests/football/plate-cascade.test.ts), never by import order. */
+.tl-lift { overflow: hidden; pointer-events: none; }
+.cup-won > .tl-lift.tl-lift, .sc-page > .tl-lift.tl-lift { position: absolute; inset: 0; z-index: 0; }
+.sc-page.tl-on { position: relative; }
+.sc-page.tl-on > :not(.tl-lift) { position: relative; z-index: 1; }
+.tl-lift .tl-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 40%; animation: tl-push 2.6s cubic-bezier(.2,.7,.2,1) both; }
+.tl-lift::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0b0a1866, #0b0a1800 30%, #0b0a18cc); }
+.tl-lift .tl-glow { position: absolute; inset: 0; z-index: 1; background: radial-gradient(ellipse 70% 45% at 50% 38%, #ffb51cc0, #ffb51c00 70%); mix-blend-mode: screen; opacity: 0; animation: tl-glow 3s cubic-bezier(.16,1,.3,1) .3s forwards; }
+.tl-lift .tl-stamp { position: absolute; left: 0; right: 0; top: 30%; z-index: 2; text-align: center; font: 700 44px/1 var(--fb-cond, "Barlow Condensed", sans-serif); letter-spacing: .04em; text-transform: uppercase; color: #ffb51c; text-shadow: 0 4px 0 #8a5a00, 0 10px 30px #000; opacity: 0; transform: scale(.3); animation: tl-stamp 2.4s cubic-bezier(.2,1.6,.4,1) .9s forwards; }
+@keyframes tl-push { 0% { transform: scale(1); } 35% { transform: scale(1.25) translateY(3%); } 55% { transform: scale(1.27) translateY(3%); } 100% { transform: scale(1.1) translateY(1%); } }
+@keyframes tl-glow { 0% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: .55; } }
+@keyframes tl-stamp { 0% { opacity: 0; transform: scale(.3); } 20% { opacity: 1; transform: scale(1.15); } 35% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1.05) translateY(-20px); } }

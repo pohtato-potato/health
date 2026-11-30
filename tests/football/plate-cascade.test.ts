@@ -43,3 +43,17 @@ describe('plates keep their position against the page rules', () => {
     });
   }
 });
+
+// The trophy lift (task 9) is absolute inside the cup-won page and the season-change page, and each has a
+// "> :not(...)" rule that sets position. The lift's own rule must out-rank every one that does not exclude it.
+describe('the trophy lift keeps its position against the page rules', () => {
+  for (const page of ['cup-won', 'sc-page']) {
+    it(`.tl-lift beats every "> :not(...)" rule on .${page}`, () => {
+      const mine = rules.filter((r) => new RegExp(`^\\.${page}\\s*>\\s*\\.tl-lift`).test(r.sel) && /position\s*:\s*absolute/.test(r.body));
+      expect(mine.length, `no position rule for .tl-lift on .${page}`).toBeGreaterThan(0);
+      const rivals = rules.filter((r) => new RegExp(`^\\.${page}[\\w.-]*\\s*>\\s*:not\\(`).test(r.sel) && !nots(r.sel).includes('tl-lift') && /position\s*:/.test(r.body));
+      if (page === 'cup-won') expect(rivals.length).toBeGreaterThan(0);
+      for (const rival of rivals) expect(Math.max(...mine.map((m) => spec(m.sel))), `tl-lift vs ${rival.sel}`).toBeGreaterThan(spec(rival.sel));
+    });
+  }
+});

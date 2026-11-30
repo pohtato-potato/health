@@ -10,6 +10,9 @@ import { fxOf, isPool } from '../../../football/cup/pool';
 import type { Card, CardKind } from '../../../football/cup/types';
 import { clubById } from '../../../football/data/load';
 import { AXIS_INK } from '../../../ui/inks';
+import { Painting } from '../../../ui/Painting';
+import { trophyArt } from '../../../football/art/matchArt';
+import '../../../styles/trophy-lift.css';
 
 export const WILD_INK = '#f2c46d';
 export const NONE_INK = '#a9a7b8';
@@ -197,12 +200,21 @@ const SILVER: Record<Silverware, string> = {
   tall: 'M14 4h16l-3 18a5 5 0 0 1-10 0zM10 8h4M30 8h4M22 27v6M16 38h12l-2-5h-8z',
   globe: 'M22 4a12 12 0 1 0 0.01 0zM10 16h24M22 4c-6 6-6 18 0 24M22 4c6 6 6 18 0 24M18 30l-2 8h12l-2-8',
 };
-export function Trophy({ kind, colour, size = 44, label }: { kind: Silverware; colour: string; size?: number; label?: string }) {
-  return (
+export function Trophy({ kind, colour, size = 44, label, art }: { kind: Silverware; colour: string; size?: number; label?: string; art?: string }) {
+  const svg = (
     <svg className="cup-trophy" viewBox="0 0 44 44" width={size} height={size} fill="none" stroke={colour} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round"
       style={{ filter: `drop-shadow(0 0 ${size > 80 ? 14 : 6}px ${colour})` }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <path d={SILVER[kind]} />
     </svg>
+  );
+  // `art` is the trophy's own name or id. A trophy with a plinth painting shows it; a painting that will not load, or a
+  // trophy with none (the tier cups), is today's silverware drawing.
+  const plinth = art ? trophyArt(art, 'plinth') : undefined;
+  if (!plinth) return svg;
+  return (
+    <span className="cup-tro-art" data-art={plinth} style={{ width: Math.round(size * 0.75), height: size }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      <Painting id={plinth} className="cup-tro-img" eager fallback={svg} />
+    </span>
   );
 }
 

@@ -9,6 +9,7 @@ import { seasonName } from '../../../football/pyramid/redraw';
 import { AXIS_INK } from '../../../ui/inks';
 import { Art } from '../Tonight';
 import { MomentLayer } from './Layer';
+import { TrophyLift, useLift } from '../cup/TrophyLift';
 
 const nm = (id: string) => (id === OWN ? 'Brabo United' : clubById(id).name);
 const ord = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
@@ -36,12 +37,16 @@ function how(c: Change): string {
 /** The page itself, without the layer it sits in. */
 export function SeasonChange({ c, crest, onDone }: { c: Change; crest?: string; onDone: () => void }) {
   const [title, sub] = changeTitle(c);
+  // Finishing first is the league title, and the lift plays once, here. Any other finish has no trophy to lift.
+  const champs = c.pos === 1 ? tierName(c.from) : undefined;
+  const lift = useLift(champs);
   const tone = c.move === 'up' ? 'up' : c.move === 'down' ? 'down' : 'stay';
   const bottom = Math.max(6, c.from, c.to);
   const tiers = Array.from({ length: bottom }, (_, k) => bottom - k);
   const top = Math.max(20, ...c.ratings.flatMap((r) => [r.before, r.after]));
   return (
-    <main className={`sc-page ${tone}`}>
+    <main className={`sc-page ${tone}${lift.id ? ' tl-on' : ''}`}>
+      {champs && <TrophyLift lift={lift} name={champs} />}
       <div className="sc-stairs" aria-hidden="true" style={{ ['--n' as string]: tiers.length } as CSSProperties}>
         {tiers.map((t, k) => <i key={t} className={t === c.to ? 'on' : t === c.from ? 'was' : undefined} style={{ ['--k' as string]: k, animationDelay: `${(k * 0.1).toFixed(1)}s` } as CSSProperties}><span>{t}</span></i>)}
         {crest && <span className="sc-crest" style={{ ['--k' as string]: tiers.indexOf(c.to), ['--f' as string]: tiers.indexOf(c.from) } as CSSProperties}><Art svg={crest} /></span>}

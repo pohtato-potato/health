@@ -24,4 +24,15 @@ describe('Season change (s23-change)', () => {
     expect(renderToStaticMarkup(<SeasonChange c={{ ...up3, ratings: [] }} onDone={() => {}} />)).not.toContain('sc-rt');
     expect(out).toContain(`>On to ${tierName(3)}</button>`);
   });
+  it('a league title plays the lift; any other finish does not', () => {
+    const champs = { ...up3, from: 3 as const, to: 2 as const };
+    const won = renderToStaticMarkup(<SeasonChange c={champs} onDone={() => {}} />);
+    expect(won).toContain('class="tl-lift"');
+    expect(won).toContain('data-art="fb-lift-div3"');
+    expect(won).toContain('<b class="tl-stamp">Division Three</b>');
+    expect(won).toContain('sc-page up tl-on');
+    const second = renderToStaticMarkup(<SeasonChange c={{ ...champs, pos: 2 }} onDone={() => {}} />);
+    expect(second).not.toContain('tl-lift');
+    expect(second).not.toContain('tl-on');
+  });
 });
