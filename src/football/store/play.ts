@@ -24,7 +24,7 @@ import { rollOldSelves } from '../oldSelves';
 import { opponentFor } from '../opponent';
 import { simResult } from '../otherMatches';
 import { applyMoves, doubleUp, formRating, playoffPairs, seasonEnd } from '../promotion';
-import { afterMatch, legendId, howText, migrateRivals, rivalTwist, twistOf, weakestAxis, type Meeting } from '../rivals';
+import { afterMatch, isDerby, legendId, howText, migrateRivals, rivalTwist, twistOf, weakestAxis, type Meeting } from '../rivals';
 import { hashSeed, rng, pick } from '../rng';
 import { contractDay, keptOn, intake, newContract } from '../contracts';
 import { nationId, YOUTH_POOL } from '../data/load';
@@ -748,7 +748,7 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
   const club = w.clubs.get(oppId);
   const def = clubById(oppId);
   const rival = w.save.rivals.find((r) => r.clubId === oppId);
-  const derby = Boolean(rival) || oppId === 'zur' || oppId === legendId();
+  const derby = isDerby(w.save.rivals, oppId);
   const opp = opponentFor(def, { rating: club?.rating, derby });
   const firstMeeting = !w.save.met.includes(oppId);
   const lastMine = [...w.past, ...w.matches].filter((m) => m.date < date).pop();

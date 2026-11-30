@@ -59,7 +59,8 @@ export const kitArtId = (kit: { id: string; slot?: 'home' | 'away' | 'third' }, 
 
 /** The three wake paintings of the ground tonight is played on: this stage at home, the opponent's ground away. */
 export function wakeArtIds(o: { home: boolean; moved: boolean; done: readonly string[]; oppId: string }): string[] {
-  if (!o.moved) return [];
+  // Like tonightArt, `moved` gates only the home ground: an opponent's ground is warmed either way.
+  if (o.home && !o.moved) return [];
   const ids = o.home
     ? [0, 2, 4].map((r) => `fb-home-s${homeStage(o.done)}-r${r}`)
     : (['dark', 'half', 'full'] as const).map((w) => `fb-ground-${o.oppId}-${w}`);

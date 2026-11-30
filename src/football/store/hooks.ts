@@ -200,3 +200,6 @@ export function useSheet(now = Date.now()) {
 /** The division we play in now, for the buy-back clause. */
 /** The stage of Brabo's division (world 2 maps through stageOf): what the buy-back clause's wage units read. */
 export const useBraboTier = () => useLiveQuery(async () => { const s = await db.fbSave.get('save'); const season = s ? await db.fbSeasons.get(s.season) : undefined; return stageIn(season, season?.tierOf[OWN] ?? lastDivision(season)); }, []);
+
+/** Ids of the ground's built bundles (those with `done` set). Undefined while loading. */
+export const useBuiltIds = () => useLiveQuery(async () => (await db.fbBundles.toArray()).filter((b) => b.done).map((b) => b.id), []);

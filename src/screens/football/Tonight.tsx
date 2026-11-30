@@ -1,6 +1,6 @@
 // Tonight (look pass L4, kit-visual-3 "Tonight"): one lead (the match, both crests, what is at stake), tonight's
 // shape, the plan and anything waiting as filled panels, one glowing action, doors for the rest.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { loadExpected } from '../../football/store/chance';
 import { xpWords } from './HabitLine';
@@ -30,6 +30,11 @@ import { breakBeforeFor, matchdayList, paceNight, paceOn } from '../../football/
 import { ChanceBar, lateFor, lossInkOf, shownChance, useChances } from './Chance';
 import { chancePercents } from '../../football/chance';
 import { heroLook, TonightHero } from './TonightHero';
+import { tonightArt, wakeArtIds } from '../../football/art/tonightArt';
+import { isDerby } from '../../football/rivals';
+import { useBuiltIds } from '../../football/store/hooks';
+import { useRingsToday } from '../../state/useRingsToday';
+import { warmArt } from '../../art/warm';
 import { BRABO_INK } from '../../ui/inks';
 import { tablesFor } from '../../football/store/league';
 import type { Result } from '../../football/types';
@@ -140,6 +145,12 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
   const shine = useWinShine(t.date);
   useMarkMatchNight(t.date, Boolean(t.fixture) && !t.played.length);
   const ranks = useRanks(t, (t.fixture ?? t.next)?.opp || undefined);
+  const rings = useRingsToday();
+  const built = useBuiltIds();
+  // Warm tonight's ground at all three wake levels, so the painting can wake without waiting on the network.
+  const wf = t.fixture ?? t.next;
+  const warm = wakeArtIds({ home: Boolean(wf?.braboHome), moved: Boolean(t.save.moved), done: built ?? [], oppId: wf?.opp ?? '' }).join(',');
+  useEffect(() => { if (warm) void warmArt(warm.split(',')); }, [warm]);
   const watch = onWatch ?? ((id: string) => go('/football/match', { id }));
   const moment = momentOf(t);
   if (moment) return <div className="lt-moment">{moment}</div>;
@@ -187,6 +198,8 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
           tag={ranks?.top ? 'Top-of-the-table clash' : undefined}
           chance={!many && chance && t.opp && !t.morning.intl ? (() => { const s = shownChance(chance, lateFor(t.date)); return { p: chancePercents(s.c), usual: s.usual }; })() : undefined}
           shine={shine}
+          art={tonightArt({ home: hf.braboHome, moved: Boolean(t.save.moved), done: built ?? [], oppId: hopp?.id ?? '', comp: hf.comp, round: hf.round, derby: isDerby(t.save.rivals, hopp?.id ?? ''), closed: rings?.closed ?? 0 })}
+          rings={rings}
         />
       ) : (
         <header className="lt-lead lt-quiet"><span className="lt-vs"><b className="lt-opp">{where}</b></span></header>

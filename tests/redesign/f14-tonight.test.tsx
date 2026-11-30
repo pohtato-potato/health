@@ -62,3 +62,74 @@ describe('Tonight hero (f14-stadium, f14-poster, f14-split)', () => {
     expect(h).not.toMatch(/>0%?</);
   });
 });
+
+describe('Tonight hero, painted (Phase 2 task 3)', () => {
+  const art = 'fb-home-s1-r0';
+  const rings = { closed: 2, of: 4 as const };
+  const painted = (look: 'stadium' | 'poster' | 'split', extra = {}) => html(look, { art, rings, ...extra });
+
+  it('Stadium with a painting: the painting sits behind, the drawn stand, lamps and pitch are gone', () => {
+    const h = painted('stadium');
+    expect(h).toContain('class="lth-art"');
+    expect(h).toContain('class="painting');
+    expect(h).toContain('fb-home-s1-r0.webp');
+    expect(h).not.toContain('lth-stand');
+    expect(h).not.toContain('lth-lamp');
+    expect(h).not.toContain('lth-pitch');
+    expect(h).toContain('aria-label="our crest"');
+    expect(h).toContain('Harbour Town');
+  });
+
+  it('says how many rings are closed, and the chance big in the club orange', () => {
+    const h = painted('stadium');
+    expect(h).toContain('2 of 4 closed');
+    expect(h).toMatch(/class="lth-big"[^>]*>31%</);
+    expect(h).toContain('role="img" aria-label="31% win, 26% draw, 43% loss"');
+  });
+
+  it('without a painting id the drawn stadium renders as before', () => {
+    const h = html('stadium', { rings });
+    expect(h).toContain('lth-stand');
+    expect(h).toContain('lth-lamp');
+    expect(h).not.toContain('class="lth-art"');
+    expect(h).not.toContain('closed');
+  });
+
+  it('an id with no painting in the manifest falls back to the drawn stadium', () => {
+    const h = html('stadium', { art: 'nope', rings });
+    expect(h).toContain('lth-stand');
+  });
+
+  it('Poster and Split keep their drawn graphics over the painting', () => {
+    const p = painted('poster');
+    expect(p).toContain('class="lth-art"');
+    expect(p).toContain('lth-seam');
+    expect((p.match(/class="lth-med /g) ?? []).length).toBe(2);
+    const s = painted('split');
+    expect(s).toContain('class="lth-art"');
+    expect(s).toContain('lth-bolt');
+    expect(s).toContain('class="lth-bub"');
+  });
+});
+
+describe('waking and warming', () => {
+  it('warms the three wake paintings of the home stage, and nothing before the move', async () => {
+    const { wakeArtIds } = await import('../../src/football/art/tonightArt');
+    expect(wakeArtIds({ home: true, moved: true, done: [], oppId: 'x' })).toEqual(['fb-home-s1-r0', 'fb-home-s1-r2', 'fb-home-s1-r4']);
+    expect(wakeArtIds({ home: true, moved: false, done: [], oppId: 'x' })).toEqual([]);
+    expect(wakeArtIds({ home: false, moved: true, done: [], oppId: 'no-such-club' })).toEqual([]);
+    // `moved` gates only the home ground: an opponent's three paintings are warmed before the move too
+    const { ART } = await import('../../src/art/manifest');
+    const away = Object.keys(ART).find((k) => /^fb-ground-.+-dark$/.test(k))!.slice(10, -5);
+    const ids = [`fb-ground-${away}-dark`, `fb-ground-${away}-half`, `fb-ground-${away}-full`];
+    expect(wakeArtIds({ home: false, moved: false, done: [], oppId: away })).toEqual(ids);
+    expect(wakeArtIds({ home: false, moved: true, done: [], oppId: away })).toEqual(ids);
+  });
+
+  it('the wake layer holds one painting at first, keyed by its id', async () => {
+    const { WakeArt } = await import('../../src/screens/football/WakeArt');
+    const h = renderToStaticMarkup(<WakeArt id="fb-home-s1-r2" />);
+    expect((h.match(/class="lth-art-l"/g) ?? []).length).toBe(1);
+    expect(h).toContain('fb-home-s1-r2.webp');
+  });
+});

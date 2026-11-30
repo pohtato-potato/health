@@ -7,6 +7,8 @@ import { AXES, type Axis, type Comp, type Mod, type RivalTwist, type Side } from
 export const ANTIGOON = 'ant';
 /** The legend rival of the world being played: the giant of the story (world 1), Royal Antwerp (world 2, owner 15 Nov). */
 export const legendId = () => (clubWorld() === 2 ? RIVAL_2 : ANTIGOON);
+/** A derby night: a rival, Zurich, or the legend (the engine's rule, shared with Tonight's painting). */
+export const isDerby = (rivals: readonly { clubId: string }[], oppId: string): boolean => rivals.some((r) => r.clubId === oppId) || oppId === 'zur' || oppId === legendId();
 export const MAX_EARNED = 3;
 export type RivalHow = 'legend' | 'cup' | 'final' | 'derby' | 'lastday' | 'three' | 'close';
 /** Saves from before 9 Nov may hold 'fouram' (the retired "Night shift", which read when a match played: decision C3). */
