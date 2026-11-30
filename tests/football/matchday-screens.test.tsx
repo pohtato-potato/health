@@ -152,6 +152,12 @@ describe('matchday screens', () => {
       const won = html(<GoalView c={late} p={p} save={s} score={[2, 1]} chances={[ev({ minute: 12 }), ev({ minute: 40, side: 'def', ok: false }), late]} mine={[90]} built={ROOF} onOn={() => {}} />);
       expect(won).toContain('fb-m-home-late-winner');
       expect(won).toContain('LATE WINNER');
+      // Judged on the goal's own score: 0-0, 1-0 at 88', then 2-0 gives only the first goal the beat.
+      const g88 = ev({ minute: 88 }), g90 = ev({ minute: 90 });
+      expect(html(<GoalView c={g88} p={p} save={s} score={[1, 0]} mine={[88]} built={ROOF} onOn={() => {}} />)).toContain('LATE WINNER');
+      expect(html(<GoalView c={g90} p={p} save={s} score={[2, 0]} mine={[88, 90]} built={ROOF} onOn={() => {}} />)).not.toContain('LATE WINNER');
+      // 1-0, they equalise at 88', we score at 89': the winner.
+      expect(html(<GoalView c={ev({ minute: 89 })} p={p} save={s} score={[2, 1]} mine={[89]} built={ROOF} onOn={() => {}} />)).toContain('LATE WINNER');
     });
 
     it('their goal is the concede painting, in rose, and keeps today’s They score page', async () => {

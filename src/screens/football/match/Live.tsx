@@ -42,7 +42,7 @@ import { GoalRecipe } from './GoalRecipe';
 import { MomentBackdrop, useMomentArt } from './MomentArt';
 import { ChanceStage, PAINTED_MS, SHOT_MS, stageFor } from './Swoop';
 import { paintingUrl } from '../../../ui/Painting';
-import { isLateWinner, liveArt } from '../../../football/art/matchArt';
+import { isGoal, liveArt } from '../../../football/art/matchArt';
 
 const NTH: Record<number, string> = { 2: 'Second', 3: 'Third', 4: 'Fourth', 5: 'Fifth' };
 import { polygon, radii } from '../../../football/radar';
@@ -54,7 +54,6 @@ import { startMatchSound, type MatchSound } from '../../../football/matchSound';
 import { setFbSetting } from '../../../football/store/save';
 
 const run = (st: MatchState) => { while (nextChance(st)) { /* to the next stop */ } return st; };
-const isGoal = (c: ChanceEvent) => !c.kept && (c.side === 'atk' ? c.ok : !c.ok);
 
 /** /football/match?live=1: the waiting match, from before kick-off to full time. */
 export function LiveRoute() {
@@ -407,14 +406,14 @@ export function WonderSaveView({ c, p, save, score, credit, built, onOn }: { c: 
   );
 }
 
-export function GoalView({ c, p, save, score, chances = [], credit, mine, built, onOn }: { c: ChanceEvent; p: PausedMatch; save: FbSave; score: [number, number]; chances?: ChanceEvent[]; credit?: Credit; mine: number[]; built?: readonly string[]; onOn: () => void }) {
+export function GoalView({ c, p, save, score, credit, mine, built, onOn }: { c: ChanceEvent; p: PausedMatch; save: FbSave; score: [number, number]; chances?: ChanceEvent[]; credit?: Credit; mine: number[]; built?: readonly string[]; onOn: () => void }) {
   const ours = c.side === 'atk';
   const opp = clubById(p.prep.oppId);
-  // A goal at 88' or later that takes a draw or a loss to a lead is the late winner (call 5): known from the score so far.
-  const late = ours && c.minute >= 88 && isLateWinner(chances, { us: score[0], them: score[1] });
-  const art = useMomentArt(!ours ? 'concede' : late ? 'late-winner' : c.tag === 'SCREAMER' ? 'screamer' : 'goal', { save, home: p.prep.braboHome, oppId: p.prep.oppId, matchId: p.id, built });
   const from: [number, number] = ours ? [score[0] - 1, score[1]] : [score[0], score[1] - 1];
-  const recipe = art && <GoalRecipe art={art} theirs={!ours} late={late} minute={c.minute} names={['BRA', bugShort(clubName(p.prep.oppId))]} away={!p.prep.braboHome} from={from} to={score} line={ours ? credit?.line : undefined} />;
+  // A goal at 88' or later that takes us from level or behind to ahead is the late winner (call 5), judged on this goal's own score.
+  const late = ours && c.minute >= 88 && from[0] <= from[1] && score[0] > score[1];
+  const art = useMomentArt(!ours ? 'concede' : late ? 'late-winner' : c.tag === 'SCREAMER' ? 'screamer' : 'goal', { save, home: p.prep.braboHome, oppId: p.prep.oppId, matchId: p.id, built });
+  const recipe = art && <GoalRecipe art={art} theirs={!ours} late={late} minute={c.minute} names={['BRA', bugShort(clubName(p.prep.oppId))]} away={!p.prep.braboHome} from={from} to={score} line={ours ? credit?.line : undefined} colours={ours ? ['#ff8a3d', '#c2b2ff', '#ffffff'] : undefined} />;
   const player = useLiveQuery(async () => (ours && credit ? (await db.fbPlayers.get(credit.player)) ?? null : null), [credit?.player]);
   if (ours) {
     const opp = clubName(p.prep.oppId);

@@ -67,7 +67,7 @@ function confetti(c: HTMLCanvasElement, colours: string[]): () => void {
   return () => cancelAnimationFrame(raf);
 }
 
-export function GoalRecipe({ art, theirs, late, minute, names, away, from, to, colours = ['#ff8a3d', '#c2b2ff', '#f2c14e', '#ffffff'], line, onDone }: GoalRecipeProps) {
+export function GoalRecipe({ art, theirs, late, minute, names, away, from, to, colours = [RECIPE_INKS.us, '#c2b2ff', '#ffffff'], line, onDone }: GoalRecipeProps) {
   const [gone, setGone] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const lead = late && !theirs ? RECIPE_MS.late : 0;
@@ -83,7 +83,7 @@ export function GoalRecipe({ art, theirs, late, minute, names, away, from, to, c
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (gone) return null;
   const side = theirs ? 1 : 0;
-  const style = { '--ink': theirs ? RECIPE_INKS.them : RECIPE_INKS.us, '--t0': `${lead / 1000}s`, '--end': `${total / 1000}s` } as CSSProperties;
+  const style = { '--ink': theirs ? RECIPE_INKS.them : RECIPE_INKS.us, '--late': RECIPE_INKS.late, '--t0': `${lead / 1000}s`, '--end': `${total / 1000}s` } as CSSProperties;
   return (
     <div className={['grec', theirs ? 'them' : 'us', art.backdrop && 'dimmed'].filter(Boolean).join(' ')} style={style} role="img" aria-label={`${theirs ? 'They score' : 'Goal'}, ${minute} minutes, ${to[0]} ${to[1]}`} onClick={end} data-art={art.id}>
       <div className="gr-cam"><Painting id={art.id} className="gr-img" eager fallback={<Failed on={end} />} /></div>

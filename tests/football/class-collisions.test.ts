@@ -25,7 +25,13 @@ const SHARED = new Set([
 // Roots this branch adds inside files that already existed.
 const ROOTS_IN_OLD_FILES = ['hs-back', 'hs-img', 'hs-plate', 'lt-crowd', 'lt-half-art', 'ms-sound', 'wr-art', 'wr-axb', 'wr-axname', 'wr-bar', 'wr-cv', 'wr-og', 'wr-out', 'wr-qn', 'wr-wdl', 'lt-pre-art', 'lt-frozen', 'lt-walkpage', 'cup-tro-art', 'cup-tro-img'];
 
-const mine = new Set<string>(ROOTS_IN_OLD_FILES);
+// Classes built at runtime from a template string (so no stylesheet scan finds them). Kept by hand: add a prefix when a
+// component builds one. `wr-${kind}` once collided with the old `.wr-axis`, which is why the recap now builds `wr-k-${kind}`.
+const RUNTIME_BUILT = [
+  ...['cover', 'end', 'axis', 'quiet'].map((k) => `wr-k-${k}`), // Wrapped.tsx
+  ...['swoop', 'their', 'pitch'].map((w) => `swoop-${w}`), // Swoop.tsx
+];
+const mine = new Set<string>([...ROOTS_IN_OLD_FILES, ...RUNTIME_BUILT]);
 for (const f of NEW_FILES) for (const c of classesIn(readFileSync(`${DIR}/${f}`, 'utf8'))) if (!SHARED.has(c)) mine.add(c);
 
 const git = (...a: string[]): string | null => {
@@ -38,6 +44,13 @@ describe('classes added on this branch are not defined before it', () => {
     for (const c of ['swoop', 'grec', 'lt-walk', 'tl-lift', 'cf-back', 'hs-back']) expect(mine.has(c), c).toBe(true);
     expect(mine.has('sw'), 'the toggle switch owns .sw').toBe(false);
     expect(mine.has('gr'), 'the glow rings own .gr').toBe(false);
+  });
+
+  it('runtime-built class names never meet a rule from before the branch', () => {
+    // The recap's old `wr-${cur.kind}` produced `wr-axis`, an existing rule. It must build the prefixed form instead.
+    const src = readFileSync('src/screens/football/moments/Wrapped.tsx', 'utf8');
+    expect(src).toContain('wr-k-${cur.kind}');
+    expect(src).not.toContain('wr-${cur.kind}');
   });
 
   it('none is defined in the other, untouched stylesheets', () => {

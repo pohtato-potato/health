@@ -51,6 +51,11 @@ describe('match art', () => {
     expect(isLateWinner([ch(30, 'def', false), ch(30, 'atk', true), ch(90, 'atk', true)], { us: 2, them: 1 })).toBe(true);
     expect(isLateWinner([ch(30, 'def', false), ch(88, 'atk', true), ch(90, 'atk', true)], { us: 2, them: 1 })).toBe(true);
   });
+  it('late winner: the goal that put us ahead for good, from level or behind, at 88 or later', () => {
+    expect(isLateWinner([ch(88, 'atk', true), ch(90, 'atk', true)], { us: 2, them: 0 })).toBe(true);
+    expect(isLateWinner([ch(30, 'atk', true), ch(88, 'def', false), ch(89, 'atk', true)], { us: 2, them: 1 })).toBe(true);
+    expect(isLateWinner([ch(30, 'atk', true), ch(60, 'def', false), ch(70, 'atk', true), ch(89, 'atk', true)], { us: 3, them: 1 })).toBe(false);
+  });
   it('tier cups and prototype keys have no trophy', () => {
     for (const n of ['League Cup', 'Lower Divisions Trophy', 'Underdog Shield', 'toString', '__proto__', 'constructor']) {
       expect(trophyArt(n, 'plinth'), n).toBeUndefined();

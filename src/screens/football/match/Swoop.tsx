@@ -179,7 +179,7 @@ export function ChanceStage({ c, stage, phase, shot, k, fallback, onWord, onFail
   const [clock, setClock] = useState({ phase, k, ms: 0 });
   const e = clock.phase === phase && clock.k === k ? clock.ms : 0;
   const limit = phase === 'enter' ? ENTER_MS : phase === 'shot' || phase === 'shot2' ? SHOT_MS : 0;
-  const goal = c.side === 'atk' ? c.ok : !c.ok;
+  const goal = (c.side === 'atk' ? c.ok : !c.ok) && !!shot?.ok;
   const scene = stage ? sceneAt(stage.way, phase, e, shot, goal) : undefined;
   useEffect(() => {
     if (!limit) return;

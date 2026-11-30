@@ -80,7 +80,7 @@ export function Wrapped({ s, onDone, start = 0 }: { s: SeasonSummary; onDone?: (
   const scene: SeasonScene | undefined = cur.kind === 'cover' ? { kind: 'cover', book: wantsBook(s) }
     : cur.kind === 'end' ? { kind: 'end', outcome: out } : cur.kind === 'axis' ? { kind: 'axis', axis: cur.axis } : cur.kind === 'quiet' ? { kind: 'quiet' } : undefined;
   const art = scene && seasonArt(scene);
-  const tone = cur.kind === 'card' ? `wr-${cur.card + 1}` : `wr-art wr-${cur.kind}`;
+  const tone = cur.kind === 'card' ? `wr-${cur.card + 1}` : `wr-art wr-k-${cur.kind}`;
   const title = cur.kind === 'card' ? WRAPPED_CARDS[cur.card] : cur.kind === 'cover' ? `Season ${s.season}` : cur.kind === 'end' ? 'How it ended' : cur.kind === 'axis' ? `Your ${cur.axis}` : 'The quiet night';
   const next = () => setI((k) => Math.min(n - 1, k + 1));
   const body = cur.kind === 'card' ? cards[cur.card]

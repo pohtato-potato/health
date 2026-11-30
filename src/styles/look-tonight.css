@@ -442,7 +442,7 @@ html.contrast .lth-where, html.contrast .lth-chip { color: #fff; }
 .lt-crowd { overflow: hidden; }
 .lt-crowd { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .lt-crowd::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 70%, #ff7a1a66, transparent 60%); opacity: var(--m, 0); mix-blend-mode: screen; transition: opacity 1.2s cubic-bezier(.16, 1, .3, 1); }
-.ms-sound { appearance: none; border: 1px solid #ff8a3d; background: transparent; color: #ff8a3d; font: inherit; font-size: 12px; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.ms-sound { appearance: none; border: 1px solid #ff8a3d; background: transparent; color: #ff8a3d; font: inherit; font-size: 12px; padding: 6px 16px; min-height: 44px; border-radius: 999px; cursor: pointer; }
 .ms-sound[aria-pressed="true"] { background: #ff8a3d; color: #14101c; }
 
 /* The half-time studio, painted (Phase 3, task 8). The faceless studio painting is a cover plate behind the voices, the

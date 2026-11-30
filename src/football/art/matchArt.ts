@@ -69,17 +69,20 @@ export function trophyArt(id: string, scene: 'plinth' | 'lift'): string | undefi
   return key ? has(`fb-${scene === 'plinth' ? 'tro' : 'lift'}-${key}`) : undefined;
 }
 
-const isGoal = (c: ChanceEvent) => !c.kept && (c.side === 'atk' ? c.ok : !c.ok);
+/** Whether a chance ended in a goal for either side (a kept ball never counts). One definition for the app. */
+export const isGoal = (c: ChanceEvent) => !c.kept && (c.side === 'atk' ? c.ok : !c.ok);
 
-/** Call 5: going into minute 88 we were level or behind, we win at full time, and we scored at 88' or later. */
+/** Call 5: we win at full time and the goal that put us ahead for good, from level or behind, came at 88' or later. */
 export function isLateWinner(chances: readonly ChanceEvent[], result: { us: number; them: number }): boolean {
   if (result.us <= result.them) return false;
-  let us = 0, them = 0, late = false;
+  let us = 0, them = 0, minute = -1;
   for (const c of chances) {
     if (!isGoal(c)) continue;
-    if (c.minute < 88) { if (c.side === 'atk') us++; else them++; } else if (c.side === 'atk') late = true;
+    const wasAhead = us > them;
+    if (c.side === 'atk') us++; else them++;
+    if (!wasAhead && us > them) minute = c.minute;
   }
-  return late && us <= them;
+  return minute >= 88;
 }
 
 /** Call 10: the season recap's paintings. The book covers a promotion or a trophy, the programme a normal season. */
