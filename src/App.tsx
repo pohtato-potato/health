@@ -232,7 +232,7 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/proto/session': { el: () => <SessionProto /> },
   '/proto/train': { el: () => <TrainProto /> },
   '/proto/scenes': { el: () => <ScenesCheck /> },
-  '/dev/art': { el: () => <ArtCheck /> },
+  '/proto/art': { el: () => <ArtCheck /> },
 };
 
 export function App() {
