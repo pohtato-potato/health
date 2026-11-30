@@ -82,4 +82,44 @@ describe('art manifest', () => {
     expect(buf.toString('ascii', 12, 16)).toBe('VP8X')
     expect(buf[20] & 0x10).toBe(0x10)
   })
+
+  it("has the match paintings", () => {
+    const has = (id: string) => expect(ART[id], id).toBeDefined()
+    const moments = ['walkout', 'lineup', 'goal', 'concede', 'save', 'halftime', 'ft-win', 'ft-draw', 'ft-loss']
+    for (const m of moments) has(`fb-m-home-${m}`)
+    for (const m of ['screamer', 'late-winner', 'pens-won', 'pens-lost']) has(`fb-m-home-${m}`)
+    for (const w of ['wet', 'dry']) {
+      has(`fb-m-away-${w}-ground`)
+      for (const m of moments) has(`fb-m-away-${w}-${m}`)
+    }
+    has('fb-m-away-newcastle-goal')
+    has('fb-m-away-dortmund-loss')
+    for (const id of ['fb-live-swoop-goalmouth', 'fb-live-their-chance-net', 'fb-live-call-freeze', 'fb-live-halftime-studio', 'fb-live-pitch-plate']) has(id)
+    const trophies = ['div3', 'div2', 'crown', 'bigcup', 'paircup', 'scheldt', 'coupe', 'lantern', 'coppa', 'northsea', 'dfb', 'rey', 'fa', 'conf', 'europa', 'ucl', 'cwc']
+    for (const t of trophies) { has(`fb-tro-${t}`); has(`fb-lift-${t}`) }
+    expect(Object.keys(ART).filter((id) => id.startsWith('fb-tro-'))).toHaveLength(17)
+    expect(Object.keys(ART).filter((id) => id.startsWith('fb-lift-'))).toHaveLength(17)
+    const season = ['cover-programme', 'cover-book', 'promoted', 'stayed', 'relegated', 'quiet-night', 'axis-pace', 'axis-power', 'axis-fuel', 'axis-rest', 'axis-routine', 'axis-shape']
+    for (const s of season) has(`fb-season-${s}`)
+    expect(Object.keys(ART).filter((id) => id.startsWith('fb-season-'))).toHaveLength(12)
+    expect(ART['fb-m-home-goal'].w).toBe(720)
+    expect(ART['fb-quarter-base'].area).toBe('tonight')
+    expect(Object.values(ART).every((e) => !e.src.startsWith('art/match/') || e.area === 'match')).toBe(true)
+  })
+
+  it('sprites keep their size and their alpha', () => {
+    const sprites = Object.keys(ART).filter((id) => id.startsWith('fb-live-player-'))
+    expect(sprites.sort()).toEqual(['us-cele', 'us-pass', 'us-run', 'us-shoot', 'them-run', 'them-jump', 'them-tackle', 'gk-dive'].map((s) => `fb-live-player-${s}`).sort())
+    for (const id of sprites) {
+      const e = ART[id]
+      expect(e.area, id).toBe('match')
+      expect(e.w, id).toBeLessThanOrEqual(160)
+      expect(e.h, id).toBeLessThanOrEqual(160)
+      const buf = readFileSync('public/' + e.src)
+      expect(buf.toString('ascii', 12, 16), id).toBe('VP8X')
+      expect(buf[20] & 0x10, id).toBe(0x10)
+    }
+    expect(ART['fb-live-player-us-run']).toMatchObject({ w: 88, h: 160 })
+    expect(ART['fb-live-player-gk-dive']).toMatchObject({ w: 160, h: 92 })
+  })
 })

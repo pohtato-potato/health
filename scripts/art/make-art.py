@@ -1,6 +1,6 @@
 """Turns the painted art on the list into the WebP files the app ships, and writes src/art/manifest.ts.
 
-Each row of the list names one image. It is converted to RGB (a `crest` keeps its alpha, see key_background), resized to its kind's width with LANCZOS (never
+Each row of the list names one image. It is converted to RGB (a `crest` keeps its alpha, see key_background; a `sprite` keeps its alpha and size untouched), resized to its kind's width with LANCZOS (never
 enlarged) and saved as WebP at quality 72 into public/art/<area>/<id>.webp. Any other .webp under public/art is
 deleted, so the folder always matches the list.
 
@@ -15,7 +15,8 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw
 
-KINDS = {'portrait': 720, 'plate': 1440, 'card': 480, 'crest': 256}
+# sprite: a painted cut-out, kept at its own size with its own alpha (width 0 = never resized, never keyed)
+KINDS = {'portrait': 720, 'plate': 1440, 'card': 480, 'crest': 256, 'sprite': 0}
 AREAS = ['walk', 'route', 'tonight', 'match', 'cards', 'parcel', 'today', 'train', 'you', 'moments', 'setup']
 ID_RE = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
 QUALITY = 72
@@ -87,8 +88,13 @@ def key_background(img):
 
 
 def convert(path, width, out_path, key=False):
-    img = key_background(Image.open(path)) if key else Image.open(path).convert('RGB')
-    if img.width > width:
+    if key:
+        img = key_background(Image.open(path))
+    elif width == 0:
+        img = Image.open(path).convert('RGBA')
+    else:
+        img = Image.open(path).convert('RGB')
+    if width and img.width > width:
         img = img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     img.save(out_path, 'WEBP', quality=QUALITY, method=6)
