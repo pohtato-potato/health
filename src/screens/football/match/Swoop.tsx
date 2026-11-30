@@ -202,7 +202,7 @@ export function ChanceStage({ c, stage, phase, shot, k, fallback, onWord, onFail
   const [word, tone] = verdictWord(c);
   const pose = scene.cam;
   return (
-    <div className={`sw sw-${stage.way}`} data-way={stage.way} data-art={plates.join(' ')} aria-hidden="true">
+    <div className={`swoop swoop-${stage.way}`} data-way={stage.way} data-art={plates.join(' ')} aria-hidden="true">
       <div className="sw-cam">
         <div className="sw-plate" style={{ ['--fy' as string]: FOCUS[stage.way], transformOrigin: `50% ${FOCUS[stage.way] * 100}%`, transform: `translate(${pose[1]}%, ${pose[2]}%) scale(${pose[0]})`, filter: scene.blur ? 'blur(6px)' : scene.filter || undefined }}>
           {plates.map((id, i) => {

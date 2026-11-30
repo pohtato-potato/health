@@ -1,5 +1,5 @@
 /* Watching a chance, painted (board 11). Ours is orange, theirs is rose. Fades use expo-out; the pop keeps board 11's own curve. */
-.sw { position: absolute; inset: 0; overflow: hidden; border-radius: 24px; background: #0b0a18; container-type: size; }
+.swoop { position: absolute; inset: 0; overflow: hidden; border-radius: 24px; background: #0b0a18; container-type: size; }
 .sw-cam { position: absolute; inset: 0; overflow: hidden; }
 /* The plate covers the stadium: as wide as the stadium (or as tall, if that is more), cropped about its focal row --fy.
    The overlay shares the plate's 90 x 160 space, so figures stay on the painted pitch. */

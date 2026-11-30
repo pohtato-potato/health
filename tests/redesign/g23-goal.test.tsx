@@ -71,7 +71,7 @@ describe('The goal recipe (boards 10 and 14)', () => {
 
   it('their goal is rose and has no confetti; the second digit turns', () => {
     const out = renderToStaticMarkup(<GoalRecipe {...r} theirs from={[1, 1]} to={[1, 2]} />);
-    expect(out).toContain('gr them');
+    expect(out).toContain('grec them');
     expect(out).toContain(RECIPE_INKS.them);
     expect(out).toContain('>T</span>');
     expect(out).not.toContain('<canvas');
@@ -86,7 +86,7 @@ describe('The goal recipe (boards 10 and 14)', () => {
   });
 
   it('a dimmed backdrop painting is marked so the drawing stays readable', () => {
-    expect(renderToStaticMarkup(<GoalRecipe {...r} art={{ id: 'fb-home-s2-r4', backdrop: true }} />)).toContain('gr us dimmed');
+    expect(renderToStaticMarkup(<GoalRecipe {...r} art={{ id: 'fb-home-s2-r4', backdrop: true }} />)).toContain('grec us dimmed');
   });
 
   it('a moment page carries the painting behind its words, and the scorer scene is still there', () => {
@@ -97,7 +97,7 @@ describe('The goal recipe (boards 10 and 14)', () => {
 
   it('the page rules never take the recipe root out of fixed, and the takeover backdrop wins by specificity', () => {
     const css = readFileSync('src/styles/goal-recipe.css', 'utf8');
-    expect(css).toMatch(/\.lt-goal > :not\(\.mp-back\):not\(\.fb-field\):not\(\.gr\)/);
+    expect(css).toMatch(/\.lt-goal > :not\(\.mp-back\):not\(\.fb-field\):not\(\.grec\)/);
     expect(css).toContain('.fb-takeover > .mp-back.mp-back {');
   });
 });

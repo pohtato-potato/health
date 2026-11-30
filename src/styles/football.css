@@ -27,7 +27,7 @@
 
 /* ---- the aurora field ---- */
 .fb-au { position: relative; isolation: isolate; background: var(--fb-night); color: var(--fb-ink); min-height: 100%; overflow-x: hidden; --a: var(--fb-pu); --c: var(--fb-or); }
-.fb-au > :not(.fb-field) { position: relative; z-index: 1; }
+:where(.fb-au > :not(.fb-field)) { position: relative; z-index: 1; }
 .fb-field { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .fb-field .bl { position: absolute; width: 340px; height: 340px; border-radius: 50%; background: var(--a); filter: blur(56px); opacity: .7; }
 /* The orange stays in the top-right corner and the purple low on the left, so they never mix into brown (look pass). */

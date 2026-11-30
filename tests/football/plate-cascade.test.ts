@@ -11,7 +11,9 @@ for (const f of readdirSync(DIR).filter((x) => x.endsWith('.css'))) {
   for (const m of text.matchAll(/([^{}@]+)\{([^{}]*)\}/g)) for (const sel of m[1].split(',')) rules.push({ sel: sel.trim(), body: m[2] });
 }
 /** (ids, classes+attrs+pseudo-classes, types); :not(x) counts as x. */
+const un = (sel: string): string => sel.replace(/^:where\((.*)\)$/, '$1');
 const spec = (sel: string): number => {
+  if (sel.startsWith(':where(')) return 0; // :where() adds no specificity: any class rule wins
   const s = sel.replace(/:not\(([^)]*)\)/g, ' $1 ').replace(/::?[\w-]+(\([^)]*\))?/g, ' .p ');
   const c = (re: RegExp) => (s.match(re) ?? []).length;
   return c(/#[\w-]+/g) * 10000 + c(/\.[\w-]+|\[[^\]]*\]/g) * 100 + c(/(^|[\s>+~])[a-z][\w-]*/gi);
@@ -24,16 +26,16 @@ const PAGES = ['fb-au', 'lt-goal', 'lt-ft', 'lt-pre', 'lt-frozen', 'lt-half-art'
 
 describe('plates keep their position against the page rules', () => {
   it('the CSS was read', () => {
-    expect(rules.find((r) => r.sel === '.fb-au > :not(.fb-field)')).toBeTruthy();
+    expect(rules.find((r) => un(r.sel) === '.fb-au > :not(.fb-field)')).toBeTruthy();
   });
   for (const cls of PLATES) {
     it(`.${cls}'s position rule out-ranks every "> :not(...)" rule that would catch it`, () => {
       // Direct-child plate rules that set position (a ::after on the plate is not the plate).
       const mine = rules.filter((r) => new RegExp(`(^|[\\s>])\\.${cls}(\\.${cls})?$`).test(r.sel) && /position\s*:\s*(fixed|absolute)/.test(r.body));
       expect(mine.length, `no position rule for .${cls}`).toBeGreaterThan(0);
-      const rivals = rules.filter((r) => /^\.[\w-]+\s*>\s*:not\(/.test(r.sel) && PAGES.includes(r.sel.match(/^\.([\w-]+)/)![1]) && !nots(r.sel).includes(cls) && /position\s*:/.test(r.body));
+      const rivals = rules.filter((r) => /^\.[\w-]+\s*>\s*:not\(/.test(un(r.sel)) && PAGES.includes(un(r.sel).match(/^\.([\w-]+)/)![1]) && !nots(r.sel).includes(cls) && /position\s*:/.test(r.body));
       for (const rival of rivals) {
-        const parent = rival.sel.match(/^\.([\w-]+)/)![1];
+        const parent = un(rival.sel).match(/^\.([\w-]+)/)![1];
         // The plate sits under .fb-au always; under the other parents only if they have their own rule for it.
         const own = mine.filter((m) => m.sel.includes(`.${parent} >`) || (parent === 'fb-au' && !/\.(lt-|fb-takeover)/.test(m.sel)));
         if (parent !== 'fb-au' && own.length === 0) continue;
@@ -51,7 +53,7 @@ describe('the trophy lift keeps its position against the page rules', () => {
     it(`.tl-lift beats every "> :not(...)" rule on .${page}`, () => {
       const mine = rules.filter((r) => new RegExp(`^\\.${page}\\s*>\\s*\\.tl-lift`).test(r.sel) && /position\s*:\s*absolute/.test(r.body));
       expect(mine.length, `no position rule for .tl-lift on .${page}`).toBeGreaterThan(0);
-      const rivals = rules.filter((r) => new RegExp(`^\\.${page}[\\w.-]*\\s*>\\s*:not\\(`).test(r.sel) && !nots(r.sel).includes('tl-lift') && /position\s*:/.test(r.body));
+      const rivals = rules.filter((r) => new RegExp(`^\\.${page}[\\w.-]*\\s*>\\s*:not\\(`).test(un(r.sel)) && !nots(r.sel).includes('tl-lift') && /position\s*:/.test(r.body));
       if (page === 'cup-won') expect(rivals.length).toBeGreaterThan(0);
       for (const rival of rivals) expect(Math.max(...mine.map((m) => spec(m.sel))), `tl-lift vs ${rival.sel}`).toBeGreaterThan(spec(rival.sel));
     });
@@ -63,11 +65,27 @@ describe('the recap deck backdrop keeps its position and sits under the words', 
   it('.wr-page > .mp-back out-ranks .wr-page > :not(.mp-back)-style rules, and the words sit above it', () => {
     const mine = rules.filter((r) => /^\.wr-page\s*>\s*\.mp-back/.test(r.sel) && /position\s*:\s*absolute/.test(r.body));
     expect(mine.length).toBeGreaterThan(0);
-    const rivals = rules.filter((r) => /^\.wr-page\s*>\s*:not\(/.test(r.sel) && /position\s*:/.test(r.body));
+    const rivals = rules.filter((r) => /^\.wr-page\s*>\s*:not\(/.test(un(r.sel)) && /position\s*:/.test(r.body));
     expect(rivals.length).toBeGreaterThan(0);
     // Even if the rival did not exclude the backdrop, ours must still win.
     for (const rival of rivals) expect(Math.max(...mine.map((m) => spec(m.sel)))).toBeGreaterThan(spec(rival.sel.replace(/:not\(\.mp-back\)/, ':not(.x)')));
     expect(mine.map((m) => m.body).join(' ')).toMatch(/z-index\s*:\s*0/);
     expect(rivals.map((m) => m.body).join(' ')).toMatch(/z-index\s*:\s*1/);
+  });
+});
+
+// The walk-out (.lt-walk) is a direct child of .fb-au and is position: fixed. The page rule must be wrapped in :where()
+// (zero specificity) so this one, and any future plate, wins without a doubled selector.
+describe('the page rule yields to any class rule', () => {
+  it('.fb-au > :not(.fb-field) is wrapped in :where(', () => {
+    const page = rules.find((r) => un(r.sel) === '.fb-au > :not(.fb-field)')!;
+    expect(page.sel.startsWith(':where(')).toBe(true);
+    expect(spec(page.sel)).toBe(0);
+  });
+  it('.lt-walk keeps position: fixed and out-ranks the page rule', () => {
+    const mine = rules.filter((r) => r.sel === '.lt-walk' && /position\s*:\s*fixed/.test(r.body));
+    expect(mine.length).toBeGreaterThan(0);
+    const page = rules.find((r) => un(r.sel) === '.fb-au > :not(.fb-field)')!;
+    expect(spec(mine[0].sel)).toBeGreaterThan(spec(page.sel));
   });
 });

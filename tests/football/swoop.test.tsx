@@ -44,7 +44,7 @@ describe('watching a chance, painted', () => {
       expect(stageFor(c, () => undefined)).toBeUndefined();
       const out = render(c, () => undefined);
       expect(out).toContain('fb-pitch');
-      expect(out).not.toContain('class="sw ');
+      expect(out).not.toContain('class="swoop ');
     }
   });
 
@@ -100,7 +100,7 @@ describe('watching a chance, painted', () => {
 
   it('the plate covers the stadium, cropped about the way\u2019s focal row', () => {
     const css = readFileSync('src/styles/swoop.css', 'utf8');
-    expect(css).toMatch(/\.sw \{[^}]*container-type: size/);
+    expect(css).toMatch(/\.swoop \{[^}]*container-type: size/);
     const plate = /\.sw-plate \{[^}]*\}/.exec(css)![0];
     expect(plate).toContain('max(100cqw, 56.25cqh)');
     expect(plate).toMatch(/--ph: calc\(var\(--pw\) \* 16 \/ 9\)/);

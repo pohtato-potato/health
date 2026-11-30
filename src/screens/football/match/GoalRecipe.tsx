@@ -83,7 +83,7 @@ export function GoalRecipe({ art, theirs, late, minute, names, from, to, colours
   const side = theirs ? 1 : 0;
   const style = { '--ink': theirs ? RECIPE_INKS.them : RECIPE_INKS.us, '--t0': `${lead / 1000}s`, '--end': `${total / 1000}s` } as CSSProperties;
   return (
-    <div className={['gr', theirs ? 'them' : 'us', art.backdrop && 'dimmed'].filter(Boolean).join(' ')} style={style} role="img" aria-label={`${theirs ? 'They score' : 'Goal'}, ${minute} minutes, ${to[0]} ${to[1]}`} onClick={end} data-art={art.id}>
+    <div className={['grec', theirs ? 'them' : 'us', art.backdrop && 'dimmed'].filter(Boolean).join(' ')} style={style} role="img" aria-label={`${theirs ? 'They score' : 'Goal'}, ${minute} minutes, ${to[0]} ${to[1]}`} onClick={end} data-art={art.id}>
       <div className="gr-cam"><Painting id={art.id} className="gr-img" eager fallback={<Failed on={end} />} /></div>
       {!theirs && <canvas ref={canvas} className="gr-fx" aria-hidden="true" />}
       <div className="gr-shade" aria-hidden="true" />

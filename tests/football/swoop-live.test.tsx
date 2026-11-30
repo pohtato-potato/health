@@ -39,14 +39,14 @@ describe('LivePlay watches a chance through watchWay', () => {
     const { out, side, text } = await firstChance();
     expect(side, 'the first thing on is a chance').toBeDefined();
     const way = side === 'def' ? 'their' : /long shot|from range/.test(text) ? 'pitch' : 'swoop';
-    expect(out).toContain(`class="sw sw-${way}"`);
+    expect(out).toContain(`class="swoop swoop-${way}"`);
     expect(out).not.toContain('fb-pitch');
   });
 
   it('with no painting it is today’s screen', async () => {
     art.off = true;
     const { out } = await firstChance();
-    expect(out).not.toContain('class="sw ');
+    expect(out).not.toContain('class="swoop ');
     expect(out).toContain('lt-stadium');
     expect(out).toMatch(/fb-pitch|fb-cam|fb-move|class="fb-/);
   });

@@ -72,14 +72,14 @@ describe('what follows a pick', () => {
   it('a pick that comes good plays the goal recipe', async () => {
     const { s, p } = await waiting(6);
     const out = html(<GoalView c={ev({})} p={p} save={{ ...s, moved: true } as never} score={[1, 0]} mine={[34]} built={['river-end', 'crane-stand', 'dock-end', 'floodlights', 'roof']} onOn={() => {}} />);
-    expect(out).toContain('class="gr us');
+    expect(out).toContain('class="grec us');
   });
 
   it('a miss plays on with no recipe', async () => {
     const { s, p } = await waiting(10, ['take']);
     const out = html(<LivePlay p={p} save={s} onEnd={() => {}} />);
     expect(out).toContain('lt-stadium');
-    expect(out).not.toContain('class="gr ');
+    expect(out).not.toContain('class="grec ');
     expect(out).not.toContain('cf-drain');
   });
 });

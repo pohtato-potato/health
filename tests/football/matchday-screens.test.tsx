@@ -158,7 +158,7 @@ describe('matchday screens', () => {
       const { s, p } = await setup(true);
       const out = html(<GoalView c={ev({ side: 'def', ok: false })} p={p} save={s} score={[0, 1]} mine={[]} built={ROOF} onOn={() => {}} />);
       expect(out).toContain('fb-m-home-concede');
-      expect(out).toContain('gr them');
+      expect(out).toContain('grec them');
       expect(out).toContain('They score');
       expect(out).toContain('mp-back full rose');
     });
@@ -168,7 +168,7 @@ describe('matchday screens', () => {
       const out = html(<GoalView c={ev({})} p={p} save={s} score={[1, 0]} mine={[34]} built={['river-end']} onOn={() => {}} />);
       expect(out).toContain('fb-home-s2-r4');
       expect(out).toContain('mp-back dim');
-      expect(out).toContain('gr us dimmed');
+      expect(out).toContain('grec us dimmed');
     });
 
     it('away moments use the weather set; before the move there is no painting and today’s screen stands', async () => {

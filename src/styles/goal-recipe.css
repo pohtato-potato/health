@@ -1,10 +1,10 @@
 /* The goal recipe (boards 10 and 14) and the painting behind a matchday moment. Timings are the boards' own. */
-.gr { --ink: #ff8a3d; --t0: 0s; --end: 3.8s; position: fixed; inset: 0; z-index: 70; overflow: hidden; background: #0b0a18; color: #fff; cursor: pointer;
+.grec { --ink: #ff8a3d; --t0: 0s; --end: 3.8s; position: fixed; inset: 0; z-index: 70; overflow: hidden; background: #0b0a18; color: #fff; cursor: pointer;
   animation: gr-out .5s ease-in calc(var(--end) - .5s) both; }
 .gr-cam { position: absolute; inset: 0; overflow: hidden; }
 .gr-cam .gr-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 60%; animation: gr-push 2.6s cubic-bezier(.2, .7, .2, 1) var(--t0) both; }
-.gr.dimmed .gr-img { filter: brightness(.7); }
-.gr.them .gr-img { animation: gr-push-soft 2.6s cubic-bezier(.2, .7, .2, 1) var(--t0) both, gr-dim 1.4s ease var(--t0) both; }
+.grec.dimmed .gr-img { filter: brightness(.7); }
+.grec.them .gr-img { animation: gr-push-soft 2.6s cubic-bezier(.2, .7, .2, 1) var(--t0) both, gr-dim 1.4s ease var(--t0) both; }
 .gr-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 .gr-shade { position: absolute; inset: 0; background: linear-gradient(#0b0a18b3, transparent 28%, transparent 52%, #0b0a18dd); z-index: 1; }
 .gr-top { position: absolute; z-index: 4; top: max(18px, env(safe-area-inset-top)); left: 16px; }
@@ -20,11 +20,11 @@
 .gr-kin span { display: inline-block; animation: gr-rise .7s cubic-bezier(.16, 1, .3, 1) calc(var(--t0) + var(--i) * .07s) both; }
 .gr-sweep { display: block; height: 5px; border-radius: 3px; background: var(--ink); transform-origin: left; margin: 6px 0 8px; animation: gr-draw .8s cubic-bezier(.16, 1, .3, 1) calc(var(--t0) + .35s) both; }
 .gr-who { margin: 0; font: italic 300 17px var(--serif, Fraunces, serif); color: #f3eedf; animation: gr-fade .6s ease calc(var(--t0) + 1.1s) both; }
-.gr.them .gr-kin { animation-duration: 1s; }
-.gr.them .gr-kin span { animation-duration: 1.1s; animation-delay: calc(var(--t0) + var(--i) * .12s); }
-.gr.them .gr-sweep { animation-duration: 1.2s; }
-.gr.them .gr-d.turns i:first-child { animation-duration: .9s; }
-.gr.them .gr-d.turns i + i { animation-duration: .9s; }
+.grec.them .gr-kin { animation-duration: 1s; }
+.grec.them .gr-kin span { animation-duration: 1.1s; animation-delay: calc(var(--t0) + var(--i) * .12s); }
+.grec.them .gr-sweep { animation-duration: 1.2s; }
+.grec.them .gr-d.turns i:first-child { animation-duration: .9s; }
+.grec.them .gr-d.turns i + i { animation-duration: .9s; }
 /* The pink beat before a late winner. */
 .gr-late { position: absolute; z-index: 5; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #1a0b16b3; animation: gr-late 1.7s ease both; pointer-events: none; }
 .gr-late b { font: 700 clamp(48px, 16vw, 84px)/.9 var(--fb-cond, "Barlow Condensed", sans-serif); letter-spacing: .04em; color: #f4aedb; text-shadow: 0 0 28px #f4aedb88; animation: gr-pop .7s cubic-bezier(.2, 1.6, .4, 1) both; }
@@ -50,7 +50,7 @@
 .ws-page > .mp-back { z-index: -1; }
 .fb-takeover > .mp-back.mp-back { position: absolute; z-index: 0; }
 .lt-goal > .mp-back.mp-back, .lt-ft > .mp-back.mp-back { position: fixed; }
-.lt-goal > :not(.mp-back):not(.fb-field):not(.gr), .lt-ft > :not(.mp-back):not(.ms-streamers) { position: relative; z-index: 1; }
+.lt-goal > :not(.mp-back):not(.fb-field):not(.grec), .lt-ft > :not(.mp-back):not(.ms-streamers) { position: relative; z-index: 1; }
 
 /* Before kick-off (call 8): the walk-out is a slow push with a light bloom (build10 pre-tunnel), then the line-up
    painting stays behind the plan. */
