@@ -1,4 +1,8 @@
 // Opening night (board 23, m23-open): the new ground or building in a warm orb, its icon dead centre, then what it does.
+import { useState } from 'react';
+import { ART } from '../../../art/manifest';
+import { Painting } from '../../../ui/Painting';
+import { openArtId } from '../../../football/art/tonightArt';
 import { bundleById } from '../../../football/ground';
 import { projectById } from '../../../football/content/projects';
 import { MomentLayer } from './Layer';
@@ -27,10 +31,43 @@ export function OpeningNight({ id, onDone }: { id: string; onDone: () => void })
   );
 }
 
+/** The painting for what opened: the building's own, else the night painting; undefined when neither exists. */
+export function openingArt(id: string): string | undefined {
+  return openArtId(id) ?? ('fb-open-night' in ART ? 'fb-open-night' : undefined);
+}
+
+/**
+ * Board 15's moment: the painting dim, then lit from four windows by a spreading mask (2.4 s), the name stamping in at
+ * 2.2 s and the detail at 2.5 s. "Again" re-mounts the stage (a new key), so every animation truly restarts.
+ */
+export function PaintedOpening({ id, art, onDone }: { id: string; art: string; onDone: () => void }) {
+  const [run, setRun] = useState(0);
+  const b = openingOf(id);
+  return (
+    <main className="po-page" aria-labelledby="fb-open-t">
+      <div className="po-stage" key={run}>
+        <Painting id={art} className="po-base" eager />
+        <Painting id={art} className="po-lit" eager />
+        <div className="po-shade" aria-hidden="true" />
+        <p className="po-when">Opening night</p>
+        <div className="po-words">
+          <b className="po-name" id="fb-open-t">{b.name}</b>
+          <p className="po-detail">{b.effect}</p>
+        </div>
+      </div>
+      <div className="po-actions">
+        <button type="button" className="po-again" onClick={() => setRun((n) => n + 1)}>Again</button>
+        <button type="button" className="po-go" onClick={onDone}>Lights on</button>
+      </div>
+    </main>
+  );
+}
+
 export function OpeningNightView({ id, onDone }: { id: string; onDone: () => void }) {
+  const art = openingArt(id);
   return (
     <MomentLayer role="dialog" aria-modal="true" aria-labelledby="fb-open-t">
-      <OpeningNight id={id} onDone={onDone} />
+      {art ? <PaintedOpening id={id} art={art} onDone={onDone} /> : <OpeningNight id={id} onDone={onDone} />}
     </MomentLayer>
   );
 }
