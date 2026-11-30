@@ -113,3 +113,11 @@ describe('real clubs’ crests', () => {
     });
   });
 });
+
+describe('painted crest markup is stable', () => {
+  it('gives the same string for the same club and size, so React keeps the <img> and its failed mark', () => {
+    const painted = CLUBS.find((c) => c.kind !== 'own' && crestArtId(c.id))!;
+    expect(clubCrestHtml(painted, 40)).toBe(clubCrestHtml(painted, 40));
+    expect(clubCrestHtml(painted, 40)).not.toBe(clubCrestHtml(painted, 64));
+  });
+});

@@ -124,12 +124,21 @@ export function clubCrest(c: ClubDef, size: number, own?: { step: CrestStep; opt
  * has one, otherwise exactly what clubCrest draws. Brabo's own crest is never painted. Never nest this inside an
  * <svg>/<g> (an <img> is not valid there): those callers keep using clubCrest, which is always an SVG.
  */
+const paintedCrests = new Map<string, string>();
+
 export function clubCrestHtml(c: ClubDef, size: number, own?: { step: CrestStep; opt: CrestOptKey }): string {
   if (c.kind !== 'own') {
     const art = crestArtId(c.id);
     const url = art ? paintingUrl(art) : null;
     // The drawing sits beside the painting in one wrapper, hidden until the painting fails (see installCrestFallback).
-    if (url) return `<span class="fb-crest-pw"><img class="fb-crest-p" src="${esc(url)}" width="${size}" height="${size}" alt="" loading="lazy" decoding="async">${clubCrest(c, size)}</span>`;
+    // Kept per club and size: the drawing's ids are made unique on every call, and a new string on each render would
+    // make React rebuild the <img> and lose its failed mark.
+    if (url) {
+      const key = `${c.id}:${size}`;
+      let html = paintedCrests.get(key);
+      if (!html) paintedCrests.set(key, (html = `<span class="fb-crest-pw"><img class="fb-crest-p" src="${esc(url)}" width="${size}" height="${size}" alt="" loading="lazy" decoding="async">${clubCrest(c, size)}</span>`));
+      return html;
+    }
   }
   return clubCrest(c, size, own);
 }
