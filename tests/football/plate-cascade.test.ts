@@ -19,9 +19,7 @@ const spec = (sel: string): number => {
 const nots = (sel: string) => [...sel.matchAll(/:not\(\.([\w-]+)\)/g)].map((m) => m[1]);
 
 // Every plate class, and the pages (classes on the Aurora) it can sit directly under.
-// .cf-back is left out on purpose: `.lt-frozen > .cf-back` ties (0,2,0) with the page rule and wins by source order; the
-// .cf-* rules are not ours to touch in this task (see the task 8 fix report).
-const PLATES = ['hs-back', 'mp-back'];
+const PLATES = ['hs-back', 'cf-back', 'mp-back'];
 const PAGES = ['fb-au', 'lt-goal', 'lt-ft', 'lt-pre', 'lt-frozen', 'lt-half-art', 'fb-takeover'];
 
 describe('plates keep their position against the page rules', () => {
