@@ -7,14 +7,14 @@ import { OWN } from '../../../football/store/season';
 import type { Tier } from '../../../football/types';
 import { CONT, CONT2, CONT_NAME, phaseTable, type Continental } from '../../../football/continental';
 import { ordinal } from '../../../football/habitLines';
-import { clubCrest, crestSvg } from '../../../football/art/crest';
+import { clubCrestHtml, crestSvg } from '../../../football/art/crest';
 import { Art } from '../world/Fog';
 import { PAIRCUP_ID } from '../../../football/pyramid/cups';
 
 const short = (id: string) => (id === OWN ? 'BRA' : clubById(id).short);
 const nm = (id: string) => (id === OWN ? 'Brabo United' : clubById(id).name);
 // Your crest where the save is not to hand: the founding step, as on the first night.
-const crestOf = (id: string, n: number) => (id === OWN ? crestSvg(1, 'a', n) : clubCrest(clubById(id), n));
+const crestOf = (id: string, n: number) => (id === OWN ? crestSvg(1, 'a', n) : clubCrestHtml(clubById(id), n));
 
 function Slot({ id, tie }: { id: string | null; tie?: Tie }) {
   if (!id) return <span className="fb-slot unknown" aria-label="Not decided yet"><b>?</b></span>;

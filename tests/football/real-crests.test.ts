@@ -1,6 +1,8 @@
 // 17 Nov: every real club's crest is its own drawing of its real badge, never a generic shape or a shared drawing.
 import { describe, expect, it } from 'vitest';
-import { clubCrest, hasRealCrest, realCrest } from '../../src/football/art/crest';
+import { clubCrest, clubCrestHtml, hasRealCrest, realCrest } from '../../src/football/art/crest';
+import { ART } from '../../src/art/manifest';
+import { crestArtId } from '../../src/football/art/tonightArt';
 import { onDark, REAL_CRESTS } from '../../src/football/art/realCrests';
 import { WORLD_CHAMPS_2, CONT_REAL } from '../../src/football/data/continental';
 import { CLUBS, worldDef } from '../../src/football/data/load';
@@ -54,5 +56,39 @@ describe('real clubs’ crests', () => {
     const navy = onDark('#1c2c5b');
     expect(navy).not.toBe('#1c2c5b');
     expect(navy).not.toBe('#f3eee6');
+  });
+
+  describe('painted crests (HTML contexts only)', () => {
+    const painted = real.find((c) => crestArtId(c.id))!;
+    const unpainted = { ...painted, id: 'zz-no-painting' };
+    const own = CLUBS.find((c) => c.kind === 'own')!;
+
+    it('a painted club gives an <img> with the versioned painting url', () => {
+      const s = clubCrestHtml(painted, 40);
+      const e = ART[`fb-crest-${painted.id}`];
+      expect(s).toMatch(/^<img /);
+      expect(s).toContain('class="fb-crest-p"');
+      expect(s).toContain('width="40" height="40"');
+      expect(s).toContain('alt=""');
+      expect(s).toContain('loading="lazy"');
+      expect(s).toContain('decoding="async"');
+      expect(s).toContain(`${e.src}?v=${e.v}`);
+      expect(s).not.toContain('<svg');
+    });
+
+    it('the SVG function stays an SVG for a painted club (safe to nest in another SVG)', () => {
+      const s = clubCrest(painted, 40);
+      expect(s).toMatch(/^<svg /);
+      expect(s).not.toContain('<img');
+    });
+
+    it('a club with no painting gets today\'s drawing', () => {
+      expect(clubCrestHtml(unpainted, 40)).toBe(clubCrest(unpainted, 40));
+      expect(clubCrestHtml(unpainted, 40)).toContain('<svg');
+    });
+
+    it('Brabo\'s own crest stays drawn', () => {
+      expect(clubCrestHtml(own, 40, { step: 2, opt: 'b' })).toBe(clubCrest(own, 40, { step: 2, opt: 'b' }));
+    });
   });
 });

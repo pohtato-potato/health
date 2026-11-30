@@ -12,7 +12,7 @@ const c: ScrapPage = { id: 'g1-giant', kind: 'giant', date: '2026-11-10', season
 describe('s19 Giant beaten', () => {
   it('both crests, the score as text, the tier gap, and a way to watch it back and to go back', () => {
     const out = html(<GiantBeaten c={c} onBack={() => {}} />);
-    expect(out).toMatch(/class="big"><span class="cup-svg ?"><svg[\s\S]*class="sm"><span class="cup-svg ?"><svg class="fb-crest"/);
+    expect(out).toMatch(/class="big"><span class="cup-svg ?"><(?:svg|img)[\s\S]*class="sm"><span class="cup-svg ?"><svg class="fb-crest"/);
     expect(out).toContain('Giant beaten');
     expect(out).toContain(`${opp.name} 0–1 Brabo`);
     expect(out).toMatch(/<b>3 tiers<\/b>\s*above you/);

@@ -1,6 +1,6 @@
 // Matchday depth (spec 2026-11-12 §3): the pieces the match screens share. The score with crests, the momentum strip,
 // the shot map, the players in a move, the plan (before kick-off), the pick of three. Presentation only.
-import { clubCrest, crestSvg } from '../../../football/art/crest';
+import { clubCrestHtml, crestSvg } from '../../../football/art/crest';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { clubById } from '../../../football/data/load';
 import { OWN } from '../../../football/store/season';
@@ -21,7 +21,7 @@ export const pctInk = (pct: number) => ({ color: VALUE_INK[valueTier(pct, 100)] 
 /** Brabo first or home first: the score with both crests, Brabo always named "Brabo". */
 export function ScoreBar({ save, oppId, braboHome, score, big = false }: { save: FbSave; oppId: string; braboHome: boolean; score: [number, number]; big?: boolean }) {
   const opp = clubById(oppId);
-  const own = <Art svg={crestSvg(save.crest.step, save.crest.opt, 28)} />, them = <Art svg={clubCrest(opp, 28)} />;
+  const own = <Art svg={crestSvg(save.crest.step, save.crest.opt, 28)} />, them = <Art svg={clubCrestHtml(opp, 28)} />;
   const sides = braboHome ? [['Brabo', own, score[0]], [clubName(opp.id), them, score[1]]] as const : [[clubName(opp.id), them, score[1]], ['Brabo', own, score[0]]] as const;
   return (
     <header className={`mt-score${big ? ' big' : ''}`} aria-label={`${sides[0][0]} ${sides[0][2]}, ${sides[1][0]} ${sides[1][2]}`}>

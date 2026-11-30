@@ -10,7 +10,7 @@ import { db } from '../../db/db';
 import { useSettings } from '../../db/hooks';
 import { addDays, dayOfLogging, type DayKey } from '../../domain/dates';
 import { prefOn } from '../../domain/types';
-import { clubCrest, crestSvg } from '../../football/art/crest';
+import { clubCrestHtml, crestSvg } from '../../football/art/crest';
 import { clubById } from '../../football/data/load';
 import { movedAxes, wentAhead } from '../../football/matchup';
 import { DRAW_INK, lateFor, lossInkOf, oppDrawing, shownChance, useChances } from '../football/Chance';
@@ -34,7 +34,7 @@ const name = (id: string) => (id === OWN ? 'Brabo United' : clubById(id).name);
 // The club's first word reads better than its three-letter code at 360 px ("Sint-Anna", not "OS7").
 const short = (id: string) => { if (id === OWN) return 'Brabo'; const n = clubById(id).name; const w = n.split(' ')[0]; return w.length >= 4 && w.length <= 12 ? w : clubById(id).short || n; };
 const inkOf = (id: string) => (id === OWN ? BRABO_INK : brighten(clubById(id).colours?.[0] ?? '#ff8fa8'));
-const crest = (save: FbSave, id: string, size: number) => (id === OWN ? crestSvg(save.crest.step, save.crest.opt, size) : clubCrest(clubById(id), size));
+const crest = (save: FbSave, id: string, size: number) => (id === OWN ? crestSvg(save.crest.step, save.crest.opt, size) : clubCrestHtml(clubById(id), size));
 
 const AHEAD_KEY = 'health.ahead';
 function readAhead(date: DayKey): Axis | undefined {

@@ -3,7 +3,7 @@
 // Known % and its bar on top; the head-to-head, a short news feed and the wiki below.
 import { stageIn } from '../../../football/pyramid/shape';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { clubCrest } from '../../../football/art/crest';
+import { clubCrestHtml } from '../../../football/art/crest';
 import { clubById, STYLES, tierName } from '../../../football/data/load';
 import { groundFor, groundSvg } from '../../../football/grounds';
 import { headToHead, loadClubPage, type ClubPageData } from '../../../football/store/league';
@@ -51,7 +51,7 @@ export function ClubPageView({ d, wiki = false }: { d: ClubPageData; wiki?: bool
   return (
     <article className="fb-club fg" style={{ '--k': k.has('kit') ? c.colours[0] ?? '#888' : '#d6c4a0' } as React.CSSProperties}>
       <header className="fb-clubhd">
-        <Art svg={clubCrest(c, 64, own)} />
+        <Art svg={clubCrestHtml(c, 64, own)} />
         <div className="fb-col">
           <h2 className="fb-t">{c.name}</h2>
           <span className="fb-s">{[tierName(tier), pos ? nth(pos) : undefined, fog.met ? 'met' : 'never met'].filter(Boolean).join(' · ')}</span>

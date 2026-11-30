@@ -5,7 +5,7 @@ import type { CastNote } from '../../football/store/cast';
 import { useEffect, useState } from 'react';
 import { answerPhysio } from '../../db/actions';
 import { PHYSIO_ANSWERS, physioLine, type PhysioAnswer } from '../../domain/treatment';
-import { clubCrest, crestSvg } from '../../football/art/crest';
+import { clubCrestHtml, crestSvg } from '../../football/art/crest';
 import { clubById } from '../../football/data/load';
 import { cameIn, forTheMorning, TILE, type TileKind } from '../../football/parcel';
 import { holdTalk, openParcel, type Parcel, type TalkOffer } from '../../football/store/around';
@@ -36,7 +36,7 @@ function Art({ svg }: { svg: string }) {
 // The club's first word reads better than its three-letter code at 360 px, as on Today.
 const shortName = (id: string) => { if (id === OWN) return 'Brabo'; const n = clubById(id).name; const w = n.split(' ')[0]; return w.length >= 4 && w.length <= 12 ? w : clubById(id).short || n; };
 const nameOf = (id: string) => (id === OWN ? 'Brabo United' : clubById(id).name);
-const crest = (save: FbSave, id: string, size: number) => (id === OWN ? crestSvg(save.crest.step, save.crest.opt, size) : clubCrest(clubById(id), size));
+const crest = (save: FbSave, id: string, size: number) => (id === OWN ? crestSvg(save.crest.step, save.crest.opt, size) : clubCrestHtml(clubById(id), size));
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const weekday = (d: string) => WEEKDAY[new Date(`${d}T12:00:00`).getDay()];
 const fmtN = (n: number) => n.toLocaleString('en-GB');
@@ -265,7 +265,7 @@ function ScoutTile({ t, scouts, onNext, last }: { t: Tonight; scouts: Parcel['sc
       {s && (
         <>
           <div className="md-tile col" style={{ '--ink': TILE.scout.ink } as React.CSSProperties}>
-            {opp && <div className="md-row" style={{ justifyContent: 'flex-start', gap: 12 }}><Art svg={clubCrest(clubById(opp), 48)} /><span><b className="md-h" style={{ fontSize: 22 }}>{nameOf(opp)}</b><br /><span className="md-q">Tonight’s opponent</span></span></div>}
+            {opp && <div className="md-row" style={{ justifyContent: 'flex-start', gap: 12 }}><Art svg={clubCrestHtml(clubById(opp), 48)} /><span><b className="md-h" style={{ fontSize: 22 }}>{nameOf(opp)}</b><br /><span className="md-q">Tonight’s opponent</span></span></div>}
             <div className="md-row"><span>Their strongest</span><b style={{ color: AXIS_INK[s.unit] }}>{s.unit} · {s.key}</b></div>
             {s.weak && <div className="md-row"><span>Weak spot</span><b style={{ color: AXIS_INK[s.weak.unit] }}>{s.weak.unit}</b></div>}
           </div>

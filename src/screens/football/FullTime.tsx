@@ -2,7 +2,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { db } from '../../db/db';
-import { clubCrest, crestSvg } from '../../football/art/crest';
+import { clubCrestHtml, crestSvg } from '../../football/art/crest';
 import { clubById } from '../../football/data/load';
 import { factsFor } from '../../football/store/lines';
 import { answerPress } from '../../football/store/save';
@@ -96,7 +96,7 @@ export function HiddenSeal({ club, crest, name, text, woke }: { club: string; cr
 export function FullTimeView({ m, save, studio, press, tier = 6, onWatch, papers, tape }: { m: StoredMatch; save: FbSave; studio?: FbNews; press?: FbNews; tier?: Tier; onWatch?: () => void; papers?: Papers | null; tape?: boolean }) {
   const s = homeFirst(m);
   const xg = m.home === OWN ? m.events.xg : [m.events.xg[1], m.events.xg[0]];
-  const crest = (id: string) => (id === OWN ? crestSvg(save.crest.step, save.crest.opt, 52) : clubCrest(clubById(id), 52));
+  const crest = (id: string) => (id === OWN ? crestSvg(save.crest.step, save.crest.opt, 52) : clubCrestHtml(clubById(id), 52));
   const facts = factsFor(m, tier, 1, 'press');
   // The whole page is the result (owner, 9 Nov): the Football aurora takes the result's colours while Full time shows.
   useEffect(() => {
@@ -145,7 +145,7 @@ export function FullTimeView({ m, save, studio, press, tier = 6, onWatch, papers
       )}
       {m.events.revealed && (() => {
         const opp = clubById(m.home === OWN ? m.away : m.home);
-        return <HiddenSeal club={opp.name} crest={clubCrest(opp, 40)} name={m.events.revealed} text={opp.hidden?.name === m.events.revealed ? opp.hidden.text : undefined}
+        return <HiddenSeal club={opp.name} crest={clubCrestHtml(opp, 40)} name={m.events.revealed} text={opp.hidden?.name === m.events.revealed ? opp.hidden.text : undefined}
           woke={m.events.chances.filter((c) => c.mods.some((x) => x.kind === 'hidden')).length} />;
       })()}
       {m.pick && <PickOfThree matchId={m.id} pick={m.pick} name={(id) => clubById(id).name} />}

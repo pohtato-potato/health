@@ -1,6 +1,6 @@
 // Look pass L4: Story's own page as drawn (kit-visual-3 "Story"): the season track as the lead, the legend rival in
 // a filled panel, and doors to everything else. The rules sit behind the "?" (storyHow).
-import { clubCrest } from '../../../football/art/crest';
+import { clubCrestHtml } from '../../../football/art/crest';
 import { BOUNTIES_PICKED } from '../../../football/content/season';
 import type { TrackStep } from '../../../football/content/types';
 import { worldOf } from '../../../football/pyramid/shape';
@@ -33,7 +33,7 @@ export function RivalPanel({ r, matches, record }: { r: Rival; matches: StoredMa
   return (
     <Panel ink={CORAL} className="lt-rival" label={`${c.name}: the rivalry`} onClick={() => go('/football/rival', { id: r.clubId })}>
       <div className="lt-rhead">
-        <Art svg={clubCrest(c, 44)} />
+        <Art svg={clubCrestHtml(c, 44)} />
         <span className="k-col">
           <b className="lt-rname">{c.name}</b>
           <span className="k-q">{legend ? `${howText(r).replace(/^The legend: t/, 'T')} Never fades.` : howText(r)}</span>

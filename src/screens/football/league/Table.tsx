@@ -7,7 +7,7 @@ import { shapeOf, type WorldVersion } from '../../../football/pyramid/shape';
 import { OWN } from '../../../football/store/season';
 import type { Row } from '../../../football/table';
 import type { Result, Tier } from '../../../football/types';
-import { clubCrest } from '../../../football/art/crest';
+import { clubCrestHtml } from '../../../football/art/crest';
 import { Art } from '../world/Fog';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ordinal } from '../../../football/habitLines';
@@ -79,7 +79,7 @@ export function Table({ tier, rows, day, form, waiting = false, world = 1, limit
       <li key={r.id} className={`fb-trow${me ? ' me' : ''}`} data-id={r.id} style={{ '--k': clubColour(r.id) } as React.CSSProperties}>
         <Row href={limit ? undefined : `#/football/club-page?id=${encodeURIComponent(r.id)}`} label={`${pos}, ${club}, ${r.pts} points, goal difference ${gd(r)}${r.form.length ? `, form ${r.form.map((x) => WORD[x]).join(' ')}` : ''}`}>
           <span className="fb-tpos">{pos}</span>
-          {me && !own ? <span className="fb-tring" aria-hidden="true" /> : <span className="fb-tcrest"><Art svg={me ? own! : clubCrest(clubById(r.id), 30)} /></span>}
+          {me && !own ? <span className="fb-tring" aria-hidden="true" /> : <span className="fb-tcrest"><Art svg={me ? own! : clubCrestHtml(clubById(r.id), 30)} /></span>}
           <span className="fb-tname">
             <b><span className="fb-tnm">{club}</span>{me && <em>You</em>}</b>
             {me && waiting && <span className="fb-s md-tbp">Last night: to be played</span>}
@@ -132,7 +132,7 @@ export function FinalTable({ tier, rows, division, own, ended }: { tier: Tier; r
   const mine = rows.findIndex((r) => r.id === OWN);
   const me = rows[mine];
   const nm = (id: string) => (id === OWN ? 'Brabo United' : clubById(id).name);
-  const crest = (id: string, n: number) => (id === OWN ? own : clubCrest(clubById(id), n));
+  const crest = (id: string, n: number) => (id === OWN ? own : clubCrestHtml(clubById(id), n));
   const shown = all ? rows : rows.slice(0, 8);
   return (
     <section className="ft23" aria-label={`${division}, the final table`} style={{ '--t': `var(--fb-t${tier})` } as React.CSSProperties}>

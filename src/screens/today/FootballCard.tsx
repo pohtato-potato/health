@@ -3,7 +3,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { addDays, dayOfLogging } from '../../domain/dates';
-import { clubCrest, crestSvg } from '../../football/art/crest';
+import { clubCrestHtml, crestSvg } from '../../football/art/crest';
 import { clubById } from '../../football/data/load';
 import { loadTonight, type Tonight } from '../../football/store/hooks';
 import { OWN } from '../../football/store/season';
@@ -32,7 +32,7 @@ export function footballCardState(now: number, last?: StoredMatch, tonight?: Fix
 }
 
 const name = (id: string) => (id === OWN ? 'Brabo United' : clubById(id).name);
-const crest = (save: FbSave, id: string, size: number) => (id === OWN ? crestSvg(save.crest.step, save.crest.opt, size) : clubCrest(clubById(id), size));
+const crest = (save: FbSave, id: string, size: number) => (id === OWN ? crestSvg(save.crest.step, save.crest.opt, size) : clubCrestHtml(clubById(id), size));
 
 function Sealed({ m, save, title, line }: { m: StoredMatch; save: FbSave; title: string; line: string }) {
   return (

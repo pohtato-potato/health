@@ -1,7 +1,7 @@
 // Matchday depth (spec 2026-11-12 §2.1, §4): last night's league match, waiting. Watch or Skip, and no score until
 // one of them. Fork B's morning parcel shows its own result tile and calls the same two actions.
 import { useState } from 'react';
-import { clubCrest, crestSvg } from '../../../football/art/crest';
+import { clubCrestHtml, crestSvg } from '../../../football/art/crest';
 import { clubById } from '../../../football/data/load';
 import { finishWithAssistant } from '../../../football/store/play';
 import type { FbSave } from '../../../football/store/tables';
@@ -18,7 +18,7 @@ export function WaitingMatch({ save }: { save: FbSave }) {
   const p = save.paused;
   if (!p) return null;
   const opp = clubById(p.prep.oppId);
-  const own = <Art svg={crestSvg(save.crest.step, save.crest.opt, 40)} />, them = <Art svg={clubCrest(opp, 40)} />;
+  const own = <Art svg={crestSvg(save.crest.step, save.crest.opt, 40)} />, them = <Art svg={clubCrestHtml(opp, 40)} />;
   const [l, r] = p.prep.braboHome ? [['Brabo', own], [clubName(opp.id), them]] as const : [[clubName(opp.id), them], ['Brabo', own]] as const;
   const skip = async () => {
     setBusy(true);

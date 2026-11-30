@@ -1,5 +1,5 @@
 // A rival is born (board 23, m23-rival): their crest in a turning ring of their colour with rays, the date, the modifier.
-import { clubCrest } from '../../../football/art/crest';
+import { clubCrestHtml } from '../../../football/art/crest';
 import { clubById } from '../../../football/data/load';
 import { howText, twistOf, type Rival } from '../../../football/rivals';
 import { rivalInk } from '../../../ui/inks';
@@ -18,7 +18,7 @@ export function RivalBorn({ r, onDone }: { r: Rival; onDone: () => void }) {
   const when = dayMonth(r.since);
   return (
     <MomentPage colour={colour} titleId="fb-rival-t" title="A rival" sub="is born" action="Noted" onAction={onDone}
-      hero={<Orb colour={colour}><Art svg={clubCrest(c, 96)} /></Orb>}>
+      hero={<Orb colour={colour}><Art svg={clubCrestHtml(c, 96)} /></Orb>}>
       <p className="mo-lead">{c.name}{when ? `, ${when}` : ''}. {howText(r)} Every match against them is a derby now.</p>
       <MomentRow colour={colour} mark={BOLT} title={`The rivalry’s modifier: ${tw.name}`} line={tw.text} />
     </MomentPage>

@@ -1,7 +1,7 @@
 // Pieces of the fog (w3-atlas, w3-club, p3-scout): a hatched "?" for what is unseen, the known bar, a crest or its
 // fogged stand-in.
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { clubCrest } from '../../../football/art/crest';
+import { clubCrestHtml } from '../../../football/art/crest';
 import { clubById, STYLES } from '../../../football/data/load';
 import { FACT_NAME, type Fact } from '../../../football/fog/fog';
 import { loreOf } from '../../../football/fog/words';
@@ -18,7 +18,7 @@ export const Unknown = ({ size = 28, label }: { size?: number; label?: string })
 );
 
 /** A club's crest. O41 3 (O42): badges are always shown; the fog hides facts, never a badge. */
-export const ClubBadge = ({ id, size = 28 }: { id: string; size?: number }) => <Art svg={clubCrest(clubById(id), size)} />;
+export const ClubBadge = ({ id, size = 28 }: { id: string; size?: number }) => <Art svg={clubCrestHtml(clubById(id), size)} />;
 
 /** One fact: its value when known, hatched with "?" when not. */
 export function FactRow({ label, known, num, children }: { label: string; known: boolean; num?: boolean; children?: ReactNode }) {

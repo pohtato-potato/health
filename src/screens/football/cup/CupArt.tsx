@@ -2,7 +2,7 @@
 // the value bottom right, the frame shape telling the kind, a slanted name plate and each axis in its own ink; the
 // cups' silverware; heirlooms in chalk; real outline crests for both clubs; the cast as plain silhouettes.
 import type { CSSProperties, ReactNode } from 'react';
-import { clubCrest, crestSvg } from '../../../football/art/crest';
+import { clubCrestHtml, crestSvg } from '../../../football/art/crest';
 import { actsAs, baseCost, CARD, cardName, roleOf } from '../../../football/cup/cards';
 import type { HeirloomArt } from '../../../football/cup/heirlooms';
 import type { Silverware } from '../../../football/cup/ladder';
@@ -20,7 +20,7 @@ export const Svg = ({ svg, className }: { svg: string; className?: string }) => 
 
 export function Crest({ id, size = 28, own }: { id: string; size?: number; own?: { step: 1 | 2 | 3 | 4 | 5; opt: 'a' | 'b' | 'c' | 'd' | 'e' } }) {
   if (own) return <Svg svg={crestSvg(own.step, own.opt, size)} />;
-  try { return <Svg svg={clubCrest(clubById(id), size)} />; } catch { return <span className="cup-crest-x" style={{ width: size, height: size }} />; }
+  try { return <Svg svg={clubCrestHtml(clubById(id), size)} />; } catch { return <span className="cup-crest-x" style={{ width: size, height: size }} />; }
 }
 
 /** The slanted white slab the tactics board uses for headings. */

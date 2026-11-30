@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { loadExpected } from '../../football/store/chance';
 import { xpWords } from './HabitLine';
-import { clubCrest, crestSvg } from '../../football/art/crest';
+import { clubCrestHtml, crestSvg } from '../../football/art/crest';
 import { clubById } from '../../football/data/load';
 import { seasonName } from '../../football/pyramid/redraw';
 import { OWN } from '../../football/store/season';
@@ -195,7 +195,7 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
         <TonightHero
           look={heroLook({ comp: hf.comp, rival: Boolean(hopp && t.save.rivals.some((r) => r.clubId === hopp.id)), big: Boolean(ranks?.big) })}
           us={{ name: 'Brabo', crest: own, ink: BRABO_INK, pos: ranks?.us?.pos, form: ranks?.us?.form }}
-          them={hopp ? { name: hopp.name, crest: clubCrest(hopp, 96), ink: lossInkOf(hopp.id), pos: ranks?.them?.pos, form: ranks?.them?.form } : undefined}
+          them={hopp ? { name: hopp.name, crest: clubCrestHtml(hopp, 96), ink: lossInkOf(hopp.id), pos: ranks?.them?.pos, form: ranks?.them?.form } : undefined}
           where={where}
           tag={ranks?.top ? 'Top-of-the-table clash' : undefined}
           chance={!many && chance && t.opp && !t.morning.intl ? (() => { const s = shownChance(chance, lateFor(t.date)); return { p: chancePercents(s.c), usual: s.usual }; })() : undefined}
@@ -273,7 +273,7 @@ function NightList({ t, chances }: { t: TonightData; chances: NightChance[] }) {
         return (
           <Panel key={`${f.comp}:${f.opp}:${i}`} ink={f.comp === 'league' ? '#93c3dc' : '#f2c46d'}>
             <div className="lt-nrow">
-              {opp ? <Art svg={clubCrest(opp, 40)} className="lt-ncrest" /> : <span className="lt-ncrest lt-unknown" aria-hidden="true" />}
+              {opp ? <Art svg={clubCrestHtml(opp, 40)} className="lt-ncrest" /> : <span className="lt-ncrest lt-unknown" aria-hidden="true" />}
               <span className="lt-ntext">
                 <span className="k-q">{f.round ?? f.label}{f.opp ? ` · ${f.braboHome ? 'home' : 'away'}` : ''}</span>
                 <b>{opp ? `v ${opp.name}` : 'Drawn on the night'}</b>

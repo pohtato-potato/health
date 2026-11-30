@@ -2,7 +2,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { CSSProperties } from 'react';
 import { clubById, tierName } from '../../../football/data/load';
-import { clubCrest, crestSvg } from '../../../football/art/crest';
+import { clubCrestHtml, crestSvg } from '../../../football/art/crest';
 import { ordinal } from '../../../football/habitLines';
 import type { Row } from '../../../football/table';
 import { Art } from '../world/Fog';
@@ -99,7 +99,7 @@ export function LeagueView({ l, view, tier, extra, n }: { l: League; view: Leagu
             if (!f) return null;
             const us = crestSvg(l.save.crest.step, l.save.crest.opt, 44);
             const name = f.opp ? clubById(f.opp).name : f.round ?? f.label;
-            return <TonightLead us={us} them={f.opp ? clubCrest(clubById(f.opp), 44) : undefined} name={name} line={[f.label, f.opp ? f.round : undefined, f.opp ? (f.braboHome ? 'at home' : 'away') : undefined].filter(Boolean).join(' · ')} />;
+            return <TonightLead us={us} them={f.opp ? clubCrestHtml(clubById(f.opp), 44) : undefined} name={name} line={[f.label, f.opp ? f.round : undefined, f.opp ? (f.braboHome ? 'at home' : 'away') : undefined].filter(Boolean).join(' · ')} />;
           })()}
         />
       )}
@@ -148,7 +148,7 @@ export function CrestLadder({ rows, own, up, down, division }: { rows: Row[]; ow
         const name = me ? 'Brabo United (you)' : clubById(r.id).name;
         return (
           <li key={r.id} className={me ? 'me' : undefined} aria-label={`${i + 1}, ${name}${z ? `, ${ZONE_WORD[z]}` : ''}`} style={{ '--zc': z ? ZONE_INK[z] : 'rgba(243, 238, 230, .2)', '--d': `${0.2 + i * 0.06}s` } as CSSProperties}>
-            <Art svg={me ? own : clubCrest(clubById(r.id), 24)} /><i aria-hidden="true">{i + 1}</i>
+            <Art svg={me ? own : clubCrestHtml(clubById(r.id), 24)} /><i aria-hidden="true">{i + 1}</i>
           </li>
         );
       })}

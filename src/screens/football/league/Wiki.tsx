@@ -2,7 +2,7 @@
 // history, then what happened in this save, season by season. Your rival flag sits at the top, only for your rival.
 import { Fragment } from 'react';
 import { clubById, tierName } from '../../../football/data/load';
-import { clubCrest } from '../../../football/art/crest';
+import { clubCrestHtml } from '../../../football/art/crest';
 import type { ClubPageData } from '../../../football/store/league';
 import { go } from '../../../router';
 import { clubFog } from '../../../football/store/fog';
@@ -46,7 +46,7 @@ export function Wiki({ d }: { d: ClubPageData }) {
     <WikiPage
       name={c.name}
       nick={c.nickname}
-      crest={clubCrest(c, 60)}
+      crest={clubCrestHtml(c, 60)}
       rival={rival ? `Your rival since ${dayShort(rival.since)}. ${howText(rival)}` : undefined}
       facts={[
         ...(c.founded ? [['Founded', String(c.founded)] as [string, string]] : []),

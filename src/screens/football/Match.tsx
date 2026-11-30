@@ -1,6 +1,6 @@
 // The match screen: plays a stored match from its timeline. Skip jumps to the stored result.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { clubCrest, crestSvg } from '../../football/art/crest';
+import { clubCrestHtml, crestSvg } from '../../football/art/crest';
 import { clubById } from '../../football/data/load';
 import { markWatched } from '../../football/store/save';
 import { OWN } from '../../football/store/season';
@@ -106,8 +106,8 @@ export function MatchPlayer({ m, save, onEnd, at, paused = false }: { m: StoredM
       <main className="fb-page fb-matchpage">
         <Board
           sides={[
-            { id: m.home, crest: m.braboHome ? mineCrest : clubCrest(opp, 40), n: shown[0] },
-            { id: m.away, crest: m.braboHome ? clubCrest(opp, 40) : mineCrest, n: shown[1] },
+            { id: m.home, crest: m.braboHome ? mineCrest : clubCrestHtml(opp, 40), n: shown[0] },
+            { id: m.away, crest: m.braboHome ? clubCrestHtml(opp, 40) : mineCrest, n: shown[1] },
           ]}
           clock={<><b>{v.minute}′</b> of 90</>}
           label={`${left} ${shown[0]}, ${right} ${shown[1]}, ${v.minute} minutes`}

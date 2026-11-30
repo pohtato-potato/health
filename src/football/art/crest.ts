@@ -2,8 +2,10 @@
 // has its own drawing of its real badge (realCrests.ts); quirky and old clubs are built from the crest kit.
 import type { ClubDef } from '../data/load';
 import { hashSeed } from '../rng';
+import { paintingUrl } from '../../ui/Painting';
 import { CREST_STEPS } from './crestSteps';
 import { onDark, REAL_CRESTS } from './realCrests';
+import { crestArtId } from './tonightArt';
 
 let n = 0;
 const uniq = (svg: string) => {
@@ -115,4 +117,18 @@ export function clubCrest(c: ClubDef, size: number, own?: { step: CrestStep; opt
   if (c.kind === 'real') return realCrest(c, size);
   const [shape, sym] = kitParts(c);
   return kitCrest(shape, sym, c.colours[0] ?? '#f3eee6', size);
+}
+
+/**
+ * The crest for an HTML context (a string set with dangerouslySetInnerHTML): the painted crest as an <img> when the club
+ * has one, otherwise exactly what clubCrest draws. Brabo's own crest is never painted. Never nest this inside an
+ * <svg>/<g> (an <img> is not valid there): those callers keep using clubCrest, which is always an SVG.
+ */
+export function clubCrestHtml(c: ClubDef, size: number, own?: { step: CrestStep; opt: CrestOptKey }): string {
+  if (c.kind !== 'own') {
+    const art = crestArtId(c.id);
+    const url = art ? paintingUrl(art) : null;
+    if (url) return `<img class="fb-crest-p" src="${esc(url)}" width="${size}" height="${size}" alt="" loading="lazy" decoding="async">`;
+  }
+  return clubCrest(c, size, own);
 }

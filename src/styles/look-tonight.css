@@ -271,7 +271,7 @@
 .fb-page:has(> .lt-page .lth-wrap) > .k-nav { position: relative; z-index: 6; }
 .lth { position: relative; overflow: hidden; isolation: isolate; color: var(--lth-ink); padding-top: var(--lth-top); }
 .lth-cr { display: grid; place-items: center; }
-.lth-cr svg { width: 100%; height: 100%; }
+.lth-cr svg, .lth-cr img { width: 100%; height: 100%; }
 .lth-cr.lth-unknown { border-radius: 50%; border: 3px dashed rgba(243, 238, 230, 0.45); }
 .lth-nm { font: 700 clamp(19px, 6.4vw, 24px)/1 var(--fb-cond); letter-spacing: 0.02em; text-transform: uppercase; text-align: center; overflow-wrap: break-word; text-wrap: balance; }
 .lth-tag { align-self: center; width: max-content; max-width: calc(100% - 32px); padding: 4px 12px; border-radius: 999px; background: var(--lth-gold); color: #2a1804; font: 700 14px var(--sans); animation: lth-pulse 2.4s ease-in-out infinite; }

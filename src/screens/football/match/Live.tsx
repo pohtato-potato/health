@@ -7,7 +7,7 @@ import { lossInkOf } from '../Chance';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { db } from '../../../db/db';
-import { clubCrest, crestSvg } from '../../../football/art/crest';
+import { clubCrestHtml, crestSvg } from '../../../football/art/crest';
 import { clubById, STYLES, TIER_NAMES } from '../../../football/data/load';
 import { nextChance, startMatch, type CallOffer, type MatchState } from '../../../football/engine';
 import { weakSide, type Width } from '../../../football/matchday';
@@ -88,7 +88,7 @@ export function PreKickOff({ p, save, onKickOff, onSkip }: { p: PausedMatch; sav
         <HelpButton how={MATCH_HOW} />
       </div>
       <div className="md-opp">
-        <Art svg={clubCrest(opp, 48)} />
+        <Art svg={clubCrestHtml(opp, 48)} />
         <span><b className="md-oname">{opp.name}</b><span className="k-q">Rated {Math.round(rating)}{gap ? ` · ${Math.abs(gap)} division${Math.abs(gap) === 1 ? '' : 's'} ${gap > 0 ? 'above' : 'below'} you` : ' · your division'}</span></span>
       </div>
       <div className="k-chips">
@@ -117,14 +117,14 @@ const MS = { enter: 1800, retry: 1800, result: 1400, lineResult: 2600, goal: 100
 function LiveBug({ p, save, score, minute }: { p: PausedMatch; save: FbSave; score: [number, number]; minute: number }) {
   const opp = clubById(p.prep.oppId);
   const own: BugSide = { name: 'Brabo', short: 'BRA', crest: crestSvg(save.crest.step, save.crest.opt, 34), n: score[0], ours: true };
-  const them: BugSide = { name: clubName(opp.id), short: bugShort(clubName(opp.id)), crest: clubCrest(opp, 34), n: score[1], ours: false };
+  const them: BugSide = { name: clubName(opp.id), short: bugShort(clubName(opp.id)), crest: clubCrestHtml(opp, 34), n: score[1], ours: false };
   const where = [TIER_NAMES[String(p.prep.braboTier)], p.prep.matchday ? `Matchday ${p.prep.matchday}` : undefined, p.prep.braboHome ? 'home' : 'away'].filter(Boolean).join(' · ');
   return <ScoreBug sides={p.prep.braboHome ? [own, them] : [them, own]} minute={minute} where={where} />;
 }
 
 function Scoreboard({ p, save, score, minute, label, from }: { p: PausedMatch; save: FbSave; score: [number, number]; minute?: number; label?: ReactNode; from?: [number, number] }) {
   const own: BoardSide = { id: OWN, crest: crestSvg(save.crest.step, save.crest.opt, 40), n: score[0], from: from?.[0] };
-  const them: BoardSide = { id: p.prep.oppId, crest: clubCrest(clubById(p.prep.oppId), 40), n: score[1], from: from?.[1] };
+  const them: BoardSide = { id: p.prep.oppId, crest: clubCrestHtml(clubById(p.prep.oppId), 40), n: score[1], from: from?.[1] };
   const sides: [BoardSide, BoardSide] = p.prep.braboHome ? [own, them] : [them, own];
   const clock = label ?? (minute !== undefined ? <><b>{minute}′</b> of 90</> : undefined);
   return <Board sides={sides} clock={clock} label={`${clubName(sides[0].id)} ${sides[0].n}, ${clubName(sides[1].id)} ${sides[1].n}${minute !== undefined ? `, ${minute} minutes` : ''}`} />;
@@ -335,7 +335,7 @@ function GoalView({ c, p, save, score, credit, mine, onOn }: { c: ChanceEvent; p
             <span><b className="md-oname">{credit.name}</b><span className="k-q">{credit.unit}</span></span>
           </div>
         )}
-        {!ours && <Art svg={clubCrest(opp, 72)} className="md-gcrest" />}
+        {!ours && <Art svg={clubCrestHtml(opp, 72)} className="md-gcrest" />}
         <div className="md-stadium sm lt-stadium"><Pitch s={{ chance: c, ball: c.land, flying: false, zoom: false, save: false, resultKey: 0 }} /></div>
         <Scoreboard p={p} save={save} score={score} from={ours ? [score[0] - 1, score[1]] : [score[0], score[1] - 1]} />
         <div className="lt-foot"><Action wide onClick={onOn}>Carry on</Action></div>
