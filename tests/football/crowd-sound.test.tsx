@@ -5,7 +5,7 @@ import { renderToStaticMarkup as html } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
-import { crowdGlow, crowdLevel, momentumOf } from '../../src/football/crowd';
+import { crowdGlow, crowdLevel, goalRamp, momentumOf } from '../../src/football/crowd';
 import { kickOff } from '../../src/football/store/play';
 import { foundClub, setFbSetting } from '../../src/football/store/save';
 import { LivePlay } from '../../src/screens/football/match/Live';
@@ -28,6 +28,16 @@ describe('the crowd as a meter', () => {
   });
   it('the crowd noise level rises with momentum too', () => {
     expect(crowdLevel(0.9)).toBeGreaterThan(crowdLevel(0.2));
+  });
+  it('after a goal the bed settles back to the crowd level for the current momentum', () => {
+    for (const m of [0, 0.3, 0.5, 0.9, 1]) {
+      for (const k of ['swell', 'groan'] as const) {
+        const r = goalRamp(k, m);
+        expect(r.rest).toBe(crowdLevel(m));
+        expect(r.peak).toBeGreaterThanOrEqual(r.rest);
+      }
+    }
+    expect(goalRamp('swell', 0.2).peak).toBeGreaterThan(goalRamp('groan', 0.2).peak);
   });
   it('momentum is the strip’s spells: pressing beats being pressed, and is neutral with nothing', () => {
     const ours = [ch(5, 'atk', false), ch(12, 'atk', true), ch(20, 'atk', false)];

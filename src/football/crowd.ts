@@ -29,3 +29,9 @@ export const crowdGlow = (momentum: number): number => 0.9 * clamp01(momentum);
 
 /** How loud the crowd bed is (gain), rising with momentum. */
 export const crowdLevel = (momentum: number): number => 0.05 + 0.35 * clamp01(momentum);
+
+/** The bed's gain through a goal: the swell (ours) or groan (theirs) peaks, then settles back to the momentum's own level. */
+export function goalRamp(kind: 'swell' | 'groan', momentum: number): { peak: number; rest: number } {
+  const rest = crowdLevel(momentum);
+  return { peak: Math.max(rest, kind === 'swell' ? 0.55 : 0.3), rest };
+}

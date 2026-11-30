@@ -5,8 +5,9 @@ export interface MatchSound {
   kick(): void;
   net(): void;
   whistle(n?: number): void;
-  swell(): void;
-  groan(): void;
+  /** `rest` is the gain to settle back to (the crowd's own level for the current momentum). */
+  swell(rest: number): void;
+  groan(rest: number): void;
   /** Stops every node and closes the context. */
   close(): void;
 }
@@ -61,19 +62,19 @@ export function startMatchSound(): MatchSound | undefined {
         o.connect(gg).connect(ac.destination); play(o, t, t + 0.7); play(l, t, t + 0.7);
       }
     },
-    swell() {
+    swell(rest) {
       if (closed) return;
       const t = ac.currentTime;
       g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t);
-      to(g.gain, 0.55, t + 0.25); bp.frequency.linearRampToValueAtTime(900, t + 0.3);
-      to(g.gain, 0.12, t + 2.2); bp.frequency.linearRampToValueAtTime(520, t + 2.2);
+      to(g.gain, Math.max(rest, 0.55), t + 0.25); bp.frequency.linearRampToValueAtTime(900, t + 0.3);
+      to(g.gain, rest, t + 2.2); bp.frequency.linearRampToValueAtTime(520, t + 2.2);
     },
-    groan() {
+    groan(rest) {
       if (closed) return;
       const t = ac.currentTime;
       g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t);
-      bp.frequency.linearRampToValueAtTime(260, t + 0.3); to(g.gain, 0.3, t + 0.2);
-      to(g.gain, 0.1, t + 1.6); bp.frequency.linearRampToValueAtTime(520, t + 1.8);
+      bp.frequency.linearRampToValueAtTime(260, t + 0.3); to(g.gain, Math.max(rest, 0.3), t + 0.2);
+      to(g.gain, rest, t + 1.6); bp.frequency.linearRampToValueAtTime(520, t + 1.8);
     },
     close() {
       if (closed) return;

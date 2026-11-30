@@ -49,7 +49,7 @@ import { polygon, radii } from '../../../football/radar';
 import type { Credit } from '../../../football/players/types';
 import { firstLandingOk } from './Replay';
 import { roll, rollSeed } from './roll';
-import { crowdGlow, crowdLevel, momentumOf } from '../../../football/crowd';
+import { crowdGlow, crowdLevel, goalRamp, momentumOf } from '../../../football/crowd';
 import { startMatchSound, type MatchSound } from '../../../football/matchSound';
 import { setFbSetting } from '../../../football/store/save';
 
@@ -257,8 +257,9 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
     if (!soundOn || goal === null) return;
     const gc = st.chances[goal];
     if (gc.tag === 'WONDER SAVE') return;
-    if (gc.side === 'atk') sound.current?.swell(); else sound.current?.groan();
-  }, [soundOn, goal, st]);
+    const r = goalRamp(gc.side === 'atk' ? 'swell' : 'groan', momentum).rest;
+    if (gc.side === 'atk') sound.current?.swell(r); else sound.current?.groan(r);
+  }, [soundOn, goal, st]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (soundOn && !c && !st.stop) sound.current?.whistle(3); }, [soundOn, c, st]);
   useEffect(() => { if (soundOn && k === 0 && phase === 'enter') sound.current?.whistle(1); }, [soundOn]); // eslint-disable-line react-hooks/exhaustive-deps
 
