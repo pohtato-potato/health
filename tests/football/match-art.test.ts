@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { ART } from '../../src/art/manifest';
+import { CUPS } from '../../src/football/cup/ladder';
+import { awayWeather, isLateWinner, liveArt, momentArt, trophyArt, TROPHY_ART_IDS, watchWay } from '../../src/football/art/matchArt';
+import type { ChanceEvent } from '../../src/football/types';
+
+const base = { moment: 'goal' as const, home: true, moved: true, done: [] as string[], oppId: 'xyz', matchId: 'm1' };
+const ch = (minute: number, side: 'atk' | 'def', ok: boolean) => ({ minute, side, ok, type: 'Cross' }) as unknown as ChanceEvent;
+
+describe('match art', () => {
+  it('not moved, home: nothing', () => expect(momentArt({ ...base, moved: false })).toBeUndefined());
+  it('stage 3 home goal uses the stage painting as backdrop', () =>
+    expect(momentArt({ ...base, done: ['river-end', 'crane-stand'] })).toEqual({ id: 'fb-home-s3-r4', backdrop: true }));
+  it('roof built uses the home moment painting', () =>
+    expect(momentArt({ ...base, done: ['river-end', 'crane-stand', 'dock-end', 'floodlights', 'roof'] })).toEqual({ id: 'fb-m-home-goal', backdrop: false }));
+  it('away weather is stable and mixed', () => {
+    expect(awayWeather('abc')).toBe(awayWeather('abc'));
+    const w = new Set(Array.from({ length: 60 }, (_, i) => awayWeather(`m${i}`)));
+    expect(w).toEqual(new Set(['wet', 'dry']));
+  });
+  it('real-ground extras', () => {
+    const away = { ...base, home: false };
+    expect(momentArt({ ...away, oppId: 'new' })?.id).toBe('fb-m-away-newcastle-goal');
+    expect(momentArt({ ...away, oppId: 'bvb', moment: 'ft-loss' })?.id).toBe('fb-m-away-dortmund-loss');
+    expect(momentArt({ ...away, oppId: 'bvb', moment: 'ft-win' })?.id).toMatch(/^fb-m-away-(wet|dry)-ft-win$/);
+  });
+  it('a screamer away is the away goal painting', () => {
+    const id = momentArt({ ...base, home: false, moment: 'screamer' })?.id;
+    expect(id).toBe(`fb-m-away-${awayWeather('m1')}-goal`);
+    expect(momentArt({ ...base, home: false, moment: 'pens-won' })?.id).toBe(`fb-m-away-${awayWeather('m1')}-ft-win`);
+  });
+  it('every returned id exists', () => {
+    expect(liveArt('swoop') && liveArt('their') && liveArt('pitch') && liveArt('freeze') && liveArt('studio')).toBeTruthy();
+    for (const id of Object.values(TROPHY_ART_IDS)) { expect(ART).toHaveProperty(`fb-tro-${id}`); expect(ART).toHaveProperty(`fb-lift-${id}`); }
+  });
+  it('watchWay covers each type', () => {
+    expect(watchWay('atk', 'Long shot')).toBe('pitch');
+    expect(watchWay('atk', 'Long-range effort')).toBe('pitch');
+    expect(watchWay('atk', 'Cross')).toBe('swoop');
+    expect(watchWay('def', 'Long shot')).toBe('their');
+  });
+  it('every cup ladder name maps to a painted trophy', () => {
+    for (const c of CUPS) { expect(trophyArt(c.name, 'plinth'), c.name).toBeDefined(); expect(trophyArt(c.name, 'lift'), c.name).toBeDefined(); }
+    expect(trophyArt('The Big Cup', 'plinth')).toBe('fb-tro-bigcup');
+    expect(trophyArt('The League Cup', 'plinth')).toBeUndefined();
+  });
+  it('late winner', () => {
+    expect(isLateWinner([ch(30, 'atk', true), ch(90, 'atk', true)], { us: 2, them: 0 })).toBe(false);
+    expect(isLateWinner([ch(30, 'def', false), ch(90, 'atk', true)], { us: 1, them: 1 })).toBe(false);
+    expect(isLateWinner([ch(30, 'def', false), ch(90, 'atk', true)], { us: 2, them: 1 })).toBe(true);
+    expect(isLateWinner([ch(20, 'atk', true), ch(40, 'atk', true), ch(90, 'atk', true)], { us: 3, them: 0 })).toBe(false);
+  });
+});
