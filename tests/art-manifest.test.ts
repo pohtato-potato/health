@@ -3,6 +3,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ART } from '../src/art/manifest'
+import { shelfRoutes } from '../src/walk/catalogue'
+import { REGIONS } from '../src/ui/light'
 
 function webps(dir: string): string[] {
   if (!existsSync(dir)) return []
@@ -48,5 +50,16 @@ describe('art manifest', () => {
   it('seeds the walk plates', () => {
     expect(ART['walk-plains-day'].w).toBe(1440)
     expect(ART['walk-plains-night'].area).toBe('walk')
+  })
+
+  it('has every walk painting', () => {
+    for (const r of REGIONS) {
+      expect(ART[`walk-${r}-day`], r).toBeDefined()
+      expect(ART[`walk-${r}-night`], r).toBeDefined()
+    }
+    for (const { id } of shelfRoutes()) expect(ART[`route-${id}`], id).toBeDefined()
+    const people = ['plains', 'plains2', 'ravines', 'desert', 'deccan', 'ghats', 'coast', 'east', 'northeast', 'himalaya', 'city', 'rail']
+    for (const k of people) expect(ART[`walk-person-${k}`], k).toBeDefined()
+    for (const id of ['walk-chapter-open', 'walk-chapter-close', 'walk-state-line', 'walk-keepsake']) expect(ART[id], id).toBeDefined()
   })
 })
