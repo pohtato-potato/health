@@ -39,8 +39,9 @@ import { WonderSave } from './Save';
 import { GoalScene, goalKind } from './Takeover';
 import { GoalRecipe } from './GoalRecipe';
 import { MomentBackdrop, useMomentArt } from './MomentArt';
+import { ChanceStage, PAINTED_MS, SHOT_MS, stageFor } from './Swoop';
 import { paintingUrl } from '../../../ui/Painting';
-import { isLateWinner } from '../../../football/art/matchArt';
+import { isLateWinner, liveArt } from '../../../football/art/matchArt';
 
 const NTH: Record<number, string> = { 2: 'Second', 3: 'Third', 4: 'Fourth', 5: 'Fifth' };
 import { polygon, radii } from '../../../football/radar';
@@ -194,6 +195,10 @@ function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onEnd: () 
   useEffect(() => setBusy(false), [p]);
   const once = (f: () => Promise<void>) => { if (busy) return; setBusy(true); void f(); };
   const c = st.chances[k];
+  // A painting that will not load is left out, and that chance plays on today's Pitch.
+  const [badArt, setBadArt] = useState<string[]>([]);
+  const stage = c ? stageFor(c, (kind) => { const id = liveArt(kind); return id && !badArt.includes(id) ? id : undefined; }) : undefined;
+  const painted = Boolean(stage);
   const credits = useMemo(() => creditsFor({ seed: p.input.seed, chances: st.chances, score: [0, 0], xg: [0, 0], moments: [] }, p.prep.xi, clubById(p.prep.oppId).name, undefined, p.prep.setPiece), [st, p]);
   const [word, setWord] = useState<boolean | null>(null);
   // The two possible rolls of this chance, the same as its replay will roll them.
@@ -209,8 +214,10 @@ function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onEnd: () 
     const next = () => { setK(k + 1); setPhase('enter'); };
     const toResult = () => { setPhase('result'); if (isGoal(c)) buzz(save.buzz, c.side === 'atk' ? [60, 40, 120] : 80); };
     const close = !!shot?.close;
-    const wait = c.kept ? MS.enter : phase === 'enter' ? MS.enter : phase === 'shot' || phase === 'shot2' ? shot!.ms : phase === 'retry' ? (close ? MS.lineResult : MS.retry)
-      : isGoal(c) ? (close ? MS.lineGoal : MS.goal) : close ? MS.lineResult : MS.result;
+    const T = painted ? PAINTED_MS : MS;
+    // The painted ways play their own 8 s staging; the roll's own length only times today's Pitch.
+    const wait = c.kept ? MS.enter : phase === 'enter' ? T.enter : phase === 'shot' || phase === 'shot2' ? (painted ? SHOT_MS : shot!.ms) : phase === 'retry' ? (close ? T.lineResult : T.retry)
+      : isGoal(c) ? (close ? T.lineGoal : T.goal) : close ? T.lineResult : T.result;
     const t = setTimeout(() => {
       if (c.kept) return next();
       if (phase === 'enter') setPhase('shot');
@@ -221,7 +228,7 @@ function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onEnd: () 
       else next();
     }, wait);
     return () => clearTimeout(t);
-  }, [c, k, phase, goal, save.buzz, rolls, shot]);
+  }, [c, k, phase, goal, save.buzz, rolls, shot, painted]);
   const upTo = st.chances.slice(0, c ? k + (phase === 'result' ? 1 : 0) : k);
   const score: [number, number] = [upTo.filter((x) => x.side === 'atk' && x.ok && !x.kept).length, upTo.filter((x) => x.side === 'def' && !x.ok).length];
   const minute = c ? c.minute : st.stop?.kind === 'half' ? 45 : st.stop?.kind === 'call' ? st.stop.offer.minute : 90;
@@ -256,20 +263,22 @@ function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onEnd: () 
       <LiveBug p={p} save={save} score={score} minute={minute} />
       <div className="ms-tagrow" key={`t${k}`}><SideTag c={c} /><RollWord inShape={rolling ? word : null} /></div>
       <div className="md-stadium lt-stadium ms-stadium">
-        {phase === 'enter' && !c.kept ? (
-          cam
-            ? <CameraScene key={`m${k}`} kind={cam} chain={cam === 'corner' ? [] : chain} inks={{ us: BRABO_INK, them: lossInkOf(p.prep.oppId) }} />
-            : <MoveScene key={`m${k}`} c={c} chain={chain} inks={{ us: BRABO_INK, them: lossInkOf(p.prep.oppId) }} />
-        ) : (
-          <>
-          <i className="lt-flood" aria-hidden="true" />
-          <Pitch
-            s={{ chance: c, ball: phase === 'enter' || !shot ? undefined : shot.land, flying: rolling, zoom: !!shot?.close, save: phase === 'result' && c.side === 'def' && c.ok, resultKey: k, roll: shot ? { seed: shot.seed, ok: shot.ok } : undefined }}
-            dots={st.chances.slice(0, k)}
-            onWord={setWord}
-          />
-          </>
-        )}
+        <ChanceStage c={c} stage={stage} phase={phase} k={k} shot={shot ? { land: shot.land, ok: shot.ok } : undefined} onWord={setWord}
+          onFail={(id) => setBadArt((b) => (b.includes(id) ? b : [...b, id]))}
+          fallback={phase === 'enter' && !c.kept ? (
+            cam
+              ? <CameraScene key={`m${k}`} kind={cam} chain={cam === 'corner' ? [] : chain} inks={{ us: BRABO_INK, them: lossInkOf(p.prep.oppId) }} />
+              : <MoveScene key={`m${k}`} c={c} chain={chain} inks={{ us: BRABO_INK, them: lossInkOf(p.prep.oppId) }} />
+          ) : (
+            <>
+            <i className="lt-flood" aria-hidden="true" />
+            <Pitch
+              s={{ chance: c, ball: phase === 'enter' || !shot ? undefined : shot.land, flying: rolling, zoom: !!shot?.close, save: phase === 'result' && c.side === 'def' && c.ok, resultKey: k, roll: shot ? { seed: shot.seed, ok: shot.ok } : undefined }}
+              dots={st.chances.slice(0, k)}
+              onWord={setWord}
+            />
+            </>
+          )} />
       </div>
       <div className="lt-now ms-now" key={k}>
         <div className={`ms-chance${verdict ? ' done' : ''}`}>
