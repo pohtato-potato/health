@@ -92,7 +92,7 @@ async function foundClub2(date: DayKey, choices: { shirt: string; crest: CrestOp
   rememberClubs(clubs);
 }
 
-export async function setFbSetting<K extends 'buzz' | 'wcCountry' | 'ownSponsor' | 'captain' | 'slots' | 'lowLog'>(k: K, v: FbSave[K]) {
+export async function setFbSetting<K extends 'buzz' | 'wcCountry' | 'ownSponsor' | 'captain' | 'slots' | 'lowLog' | 'matchSound'>(k: K, v: FbSave[K]) {
   await db.transaction('rw', db.fbSave, async () => {
     const s = await db.fbSave.get('save');
     if (!s) return;

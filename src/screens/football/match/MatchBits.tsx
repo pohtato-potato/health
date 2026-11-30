@@ -3,6 +3,7 @@
 import { clubCrestHtml, crestSvg } from '../../../football/art/crest';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { clubById } from '../../../football/data/load';
+import { spells } from '../../../football/crowd';
 import { OWN } from '../../../football/store/season';
 import { pickWords, TEMPO_NAME, TEMPOS, WIDTH_NAME, WIDTHS, type MatchdayPlan, type PickTile, type Read } from '../../../football/matchday';
 import type { XiPlace } from '../../../football/players/types';
@@ -36,12 +37,7 @@ export function ScoreBar({ save, oppId, braboHome, score, big = false }: { save:
  * rise above the line, theirs hang below it, a goal is taller and filled.
  */
 export function MomentumStrip({ chances, upTo = 90 }: { chances: ChanceEvent[]; upTo?: number }) {
-  const cells = Array.from({ length: 15 }, (_, k) => {
-    const cs = chances.filter((c) => !c.kept && c.minute > k * 6 && c.minute <= (k + 1) * 6);
-    const goal = cs.find((c) => (c.side === 'atk' ? c.ok : !c.ok));
-    const side = goal?.side ?? cs[0]?.side;
-    return { side, goal: Boolean(goal), past: k * 6 < upTo };
-  });
+  const cells = spells(chances, upTo);
   return (
     <figure className="ms-strip">
       <figcaption>The chances, minute by minute: <b>yours above the line</b>, <b>theirs below</b>, goals taller</figcaption>

@@ -48,6 +48,8 @@ export interface FbSave {
   earned: { id: string; date: DayKey }[];
   budget: number;
   buzz: boolean;
+  /** Match sound was switched on at the live match (it still needs a tap each time to start). Old saves: off. */
+  matchSound?: boolean;
   /** Monday of the week the armband was last picked (Harmony counts weeks, not taps). */
   captainWeek?: DayKey;
   wcCountry?: string;

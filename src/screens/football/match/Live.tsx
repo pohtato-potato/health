@@ -5,7 +5,7 @@ import { bugShort, CAM_LINE, CameraScene, eventCamera, MoveScene, ScoreBug, type
 import { BRABO_INK } from '../../../ui/inks';
 import { lossInkOf } from '../Chance';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { db } from '../../../db/db';
 import { clubCrestHtml, crestSvg } from '../../../football/art/crest';
 import { clubById, STYLES, TIER_NAMES } from '../../../football/data/load';
@@ -49,6 +49,9 @@ import { polygon, radii } from '../../../football/radar';
 import type { Credit } from '../../../football/players/types';
 import { firstLandingOk } from './Replay';
 import { roll, rollSeed } from './roll';
+import { crowdGlow, crowdLevel, momentumOf } from '../../../football/crowd';
+import { startMatchSound, type MatchSound } from '../../../football/matchSound';
+import { setFbSetting } from '../../../football/store/save';
 
 const run = (st: MatchState) => { while (nextChance(st)) { /* to the next stop */ } return st; };
 const isGoal = (c: ChanceEvent) => !c.kept && (c.side === 'atk' ? c.ok : !c.ok);
@@ -234,6 +237,31 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
   const score: [number, number] = [upTo.filter((x) => x.side === 'atk' && x.ok && !x.kept).length, upTo.filter((x) => x.side === 'def' && !x.ok).length];
   const minute = c ? c.minute : st.stop?.kind === 'half' ? 45 : st.stop?.kind === 'call' ? st.stop.offer.minute : 90;
 
+  // The crowd as a meter (board 11): one momentum from the chances so far (the strip's own spells) sets the light and the noise.
+  const momentum = momentumOf(upTo, minute);
+  // Match sound (call 11): made only inside the tap on the button, closed when this match unmounts.
+  const sound = useRef<MatchSound | undefined>(undefined);
+  const [soundOn, setSoundOn] = useState(false);
+  useEffect(() => () => { sound.current?.close(); sound.current = undefined; }, []);
+  const toggleSound = () => {
+    if (sound.current) { sound.current.close(); sound.current = undefined; setSoundOn(false); void setFbSetting('matchSound', false); return; }
+    const s = startMatchSound();
+    if (!s) return;
+    sound.current = s; setSoundOn(true); void setFbSetting('matchSound', true);
+    s.level(crowdLevel(momentum), 200);
+  };
+  useEffect(() => { sound.current?.level(crowdLevel(momentum), 600); }, [momentum, soundOn]);
+  useEffect(() => { if (soundOn && c && phase === 'shot') sound.current?.kick(); }, [soundOn, c, phase, k]);
+  useEffect(() => { if (soundOn && c && phase === 'result' && isGoal(c)) sound.current?.net(); }, [soundOn, c, phase, k]);
+  useEffect(() => {
+    if (!soundOn || goal === null) return;
+    const gc = st.chances[goal];
+    if (gc.tag === 'WONDER SAVE') return;
+    if (gc.side === 'atk') sound.current?.swell(); else sound.current?.groan();
+  }, [soundOn, goal, st]);
+  useEffect(() => { if (soundOn && !c && !st.stop) sound.current?.whistle(3); }, [soundOn, c, st]);
+  useEffect(() => { if (soundOn && k === 0 && phase === 'enter') sound.current?.whistle(1); }, [soundOn]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (goal !== null && st.chances[goal].tag === 'WONDER SAVE') return <WonderSaveView c={st.chances[goal]} p={p} save={save} score={score} credit={credits.find((x) => x.i === goal)} onOn={() => { setGoal(null); setK(goal + 1); setPhase('enter'); }} />;
   if (goal !== null) return <GoalView c={st.chances[goal]} p={p} save={save} score={score} chances={st.chances.slice(0, goal + 1)} credit={credits.find((x) => x.i === goal)} mine={credits.filter((x) => x.kind === 'goal' && x.i <= goal && x.player === credits.find((y) => y.i === goal)?.player).map((x) => st.chances[x.i].minute)} onOn={() => { setGoal(null); setK(goal + 1); setPhase('enter'); }} />;
   if (!c) {
@@ -263,7 +291,8 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
     <Fit className={`md-live lt-live ms-live ${c.side}`} label="The match, live">
       <LiveBug p={p} save={save} score={score} minute={minute} />
       <div className="ms-tagrow" key={`t${k}`}><SideTag c={c} /><RollWord inShape={rolling ? word : null} /></div>
-      <div className="md-stadium lt-stadium ms-stadium">
+      <div className="md-stadium lt-stadium ms-stadium" style={{ ['--m' as string]: crowdGlow(momentum) } as CSSProperties}>
+        <i className="lt-crowd" aria-hidden="true" />
         <ChanceStage c={c} stage={stage} phase={phase} k={k} shot={shot ? { land: shot.land, ok: shot.ok } : undefined} onWord={setWord}
           onFail={(id) => setBadArt((b) => (b.includes(id) ? b : [...b, id]))}
           fallback={phase === 'enter' && !c.kept ? (
@@ -293,7 +322,7 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
         {chain.length > 0 && <p className="ms-line"><b>The move</b> {chain.map((n, i) => <span key={n} className={i === chain.length - 1 ? 'last' : undefined}>{i > 0 && ' → '}{n}</span>)}</p>}
         {chips.length > 0 && <p className="ms-line"><b>Moved the odds</b> {chips.map((x, i) => <span key={x.text} style={{ color: AXIS_INK[x.axis] }}>{i > 0 && ' · '}{x.text}</span>)}</p>}
       </div>
-      <div className="lt-foot"><button type="button" className="ms-skip" onClick={onEnd}>Skip to the result</button></div>
+      <div className="lt-foot"><button type="button" className="ms-sound" aria-pressed={soundOn} onClick={toggleSound}>{soundOn ? 'Sound on' : save.matchSound ? 'Tap for sound' : 'Sound off'}</button><button type="button" className="ms-skip" onClick={onEnd}>Skip to the result</button></div>
     </Fit>
   );
 }
