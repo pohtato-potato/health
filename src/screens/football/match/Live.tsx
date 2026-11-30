@@ -22,6 +22,7 @@ import type { FbSave, PausedMatch, StoredMatch } from '../../../football/store/t
 import type { CallPick, ChanceEvent } from '../../../football/types';
 import { AXIS_INK } from '../../../ui/inks';
 import { go } from '../../../router';
+import { Painting } from '../../../ui/Painting';
 import { Aurora, FootballHome } from '../FootballHome';
 import { FullTime } from '../FullTime';
 import { Art } from '../Tonight';
@@ -306,9 +307,27 @@ const SITUATION: Record<string, string> = {
 const TAKE_LABEL: Record<string, string> = { 'Counter-attack': 'Run at them', 'Set piece': 'Go for the set piece', 'Through ball': 'Thread it through', 'Tap-in': 'Get bodies in the box' };
 const fair = (pct: number) => (pct >= 55 ? 'A good chance.' : pct >= 30 ? 'A fair chance.' : 'A long way out.');
 
+function Failed({ on }: { on: () => void }) {
+  useEffect(on, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
+/** The moment freezes (board 11): the painting drains of colour and the player on the ball is ringed in our orange. */
+function FrozenBack({ id, onFail }: { id: string; onFail: () => void }) {
+  return (
+    <div className="cf-back" data-art={id} aria-hidden="true">
+      <Painting id={id} className="cf-img cf-drain" eager fallback={<Failed on={onFail} />} />
+      <svg className="cf-ring" viewBox="0 0 90 160" preserveAspectRatio="xMidYMid slice"><circle cx="49" cy="117" r="5" className="r1" /><circle cx="45" cy="100" r="16" className="r2" /></svg>
+    </div>
+  );
+}
+
 /** A call (r3-call): three options stacked, each a full filled choice in its axis ink, saying what it risks. */
 export function CallView({ offer, p, save, onPick }: { offer: CallOffer; p: PausedMatch; save: FbSave; chances: ChanceEvent[]; onPick: (pick: CallPick) => void }) {
   const opp = clubById(p.prep.oppId);
+  // The frozen painting (board 11). One that will not load is left out, and the call is today's.
+  const [bad, setBad] = useState(false);
+  const frozen = bad ? undefined : liveArt('freeze');
   const take = offer.options[0], shoot = offer.options[1], keep = offer.options[2];
   const opts: { pick: CallPick; ink: string; name: string; line: string; key: ReactNode; odds: ReactNode; style?: CSSProperties }[] = [
     { pick: 'take', ink: AXIS_INK[take.axis!], name: TAKE_LABEL[take.type!] ?? 'Take it on', line: `${take.axis} takes it on. ${fair(take.pct)}`, key: <ShapeKey ink={AXIS_INK[take.axis!]} />, odds: `${take.pct}%`, style: pctInk(take.pct) },
@@ -316,7 +335,7 @@ export function CallView({ offer, p, save, onPick }: { offer: CallOffer; p: Paus
     { pick: 'keep', ink: AXIS_INK.Routine, name: 'Keep the ball', line: keep.pct ? `No shot. Their next attack is ${keep.pct} points easier to stop.` : 'No shot. They have no attack left to stop.', key: <ShapeKey ink={AXIS_INK.Routine} none />, odds: 'Safe', style: { color: '#8fdcb6' } },
   ];
   return (
-    <Fit className="md-callpage lt-call ms-call" label={`Call ${offer.n} of ${offer.of}`}>
+    <Fit className={`md-callpage lt-call ms-call${frozen ? ' lt-frozen' : ''}`} label={`Call ${offer.n} of ${offer.of}`} back={frozen && <FrozenBack id={frozen} onFail={() => setBad(true)} />}>
       <Scoreboard p={p} save={save} score={offer.score} />
       <div className="ms-tagrow"><span className="ms-side-tag call">Your call · {offer.minute}′{offer.of > 1 ? ` · ${offer.n} of ${offer.of}` : ''}</span><span className="k-q">The shapes are your chances</span></div>
       <div className="lt-ask">

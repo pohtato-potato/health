@@ -63,3 +63,17 @@
 @keyframes lt-walk-bloom { 0% { opacity: 0; } 55% { opacity: .55; } 100% { opacity: .2; } }
 .lt-pre > .mp-back { position: fixed; }
 .lt-pre-art > :not(.mp-back):not(.fb-field) { position: relative; z-index: 1; }
+
+/* The frozen call (board 11): the colour drains out of the painting, the player on the ball is ringed in orange,
+   and the three options sit under it. The drain and the ring settle on the expo-out curve; the ring then breathes. */
+.lt-frozen > .cf-back { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.lt-frozen > :not(.cf-back):not(.fb-field) { position: relative; z-index: 1; }
+.cf-back::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0b0a18b3, #0b0a1800 30%, #0b0a18e6); }
+.cf-back .cf-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cf-back .cf-drain { animation: cf-drain 1.4s cubic-bezier(.16, 1, .3, 1) both; }
+.cf-ring { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+.cf-ring circle { fill: none; stroke: #ff8a3d; stroke-width: .6; opacity: 0; animation: cf-ring-in .6s cubic-bezier(.16, 1, .3, 1) .5s both, cf-ring-breathe 1.6s ease-in-out 1.1s infinite; }
+.cf-ring .r2 { stroke-dasharray: 1.5 1; stroke-width: .4; }
+@keyframes cf-drain { from { filter: none; } to { filter: grayscale(.75) contrast(1.15) brightness(.75); } }
+@keyframes cf-ring-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cf-ring-breathe { 50% { stroke-width: .9; } }
