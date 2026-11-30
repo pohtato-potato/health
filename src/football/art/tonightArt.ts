@@ -36,6 +36,11 @@ export function tonightArt(o: { home: boolean; moved: boolean; done: readonly st
   return has(`fb-home-s${stage}-r${level}`);
 }
 
+/** A home night at Kaai 42 with a real opponent: the hero is a Kaai painting, not a tournament one, and the ad boards show. */
+export function atKaai(o: { home: boolean; moved: boolean; comp: Comp; opp?: string }): boolean {
+  return o.home && o.moved && Boolean(o.opp) && !TOURNAMENT.includes(o.comp);
+}
+
 export const crestArtId = (clubId: string): string | undefined => has(`fb-crest-${clubId}`);
 export const openArtId = (id: string): string | undefined => has(`fb-open-${id}`);
 

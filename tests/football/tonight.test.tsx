@@ -36,6 +36,22 @@ describe('Tonight', () => {
     expect(out).toContain('no data');
   });
 
+  describe('the ad-board band', () => {
+    const night = async (fx: Record<string, unknown> = {}, moved = true) => {
+      const t = (await loadTonight('2026-11-06'))!;
+      const sponsors = [{ brand: 'Bandbrand', what: 'x', risk: 'stable', slot: 'shirt', perSeason: 2, seasons: 2, line: '', since: t.save.season }];
+      return calm({ ...t, fixture: { ...t.fixture!, braboHome: true, ...fx } as typeof t.fixture, save: { ...t.save, moved, sponsors } as typeof t.save });
+    };
+    it('a home league night at Kaai 42 shows the band', async () => {
+      expect(html(<TonightView t={await night()} />)).toContain('class="adb"');
+    });
+    it('a continental home leg, a placeholder with no opponent, or not yet moved: no band', async () => {
+      expect(html(<TonightView t={await night({ comp: 'continental' })} />)).not.toContain('class="adb"');
+      expect(html(<TonightView t={await night({ opp: '' })} />)).not.toContain('class="adb"');
+      expect(html(<TonightView t={await night({}, false)} />)).not.toContain('class="adb"');
+    });
+  });
+
   it('notes a hidden ability for an unmet club', async () => {
     const t = (await loadTonight('2026-11-06'))!;
     const quirky = CLUBS.find((c) => c.kind === 'quirky' && c.hidden)!;

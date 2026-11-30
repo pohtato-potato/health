@@ -32,6 +32,12 @@ describe('Task 6 painted sponsors', () => {
     expect(adBoardNames(save)).toEqual([{ name: 'Frituur Jef', own: true }, { name: 'B', own: false }, { name: 'C', own: false }]);
     expect(adBoardNames({ season: 1 } as unknown as FbSave)).toEqual([]);
   });
+  it('names sit on the widest boards, at 10px or more where they fit and 9px at the least', () => {
+    const out = html(<AdBoards names={[{ name: 'Aaa', own: true }, { name: 'Bbb', own: false }, { name: 'Ccc', own: false }]} />);
+    expect(out.match(/<b>/g)).toHaveLength(3);
+    expect(out.match(/--w:(15\.8|12\.4|11\.1)%/g)).toHaveLength(3);
+    expect(out).not.toMatch(/--w:(10\.7|9\.2)%[^>]*><b>/);
+  });
   it('the band: the painting, each name as text, and nothing without deals', () => {
     const out = html(<AdBoards names={[{ name: 'Frituur Jef', own: true }, { name: 'Nike', own: false }]} />);
     expect(out).toContain('fb-ad-boards.webp');
