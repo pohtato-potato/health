@@ -87,6 +87,7 @@ export function GroundView({ c, onMove }: { c: Club; onMove?: (on: boolean) => v
         : <Action wide onClick={() => onMove?.(true)}>Move to Kaai 42 at the next break</Action>)}
       {tree ? <ProjectList m={tree} /> : (
         <>
+          {s.moved && <Quarter done={done} states={states} />}
           {open.length > 0 && <Sect>Building now</Sect>}
           <div className="kb-rows">{open.map((b) => <Bundle key={b.id} b={b} st={states.get(b.id)} budget={s.budget} />)}</div>
           {sealed && <Panel ink="#a9a7b8"><PanelTop name={`Next · ${sealed.name}`} c="#c4c1cf" right="sealed" /><span className="k-q">“{sealed.tease}”</span></Panel>}

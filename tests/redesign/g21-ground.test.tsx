@@ -2,7 +2,7 @@ import '../football/helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { BUNDLES } from '../../src/football/ground';
-import { BuiltList, GroundHead, Quarter } from '../../src/screens/football/club/Ground';
+import { BuiltList, GroundHead, GroundView, Quarter } from '../../src/screens/football/club/Ground';
 import { Kaai } from '../../src/screens/football/club/Kaai';
 
 const stand = BUNDLES.find((b) => b.id === 'kaai-stand')!;
@@ -49,5 +49,10 @@ describe('g21 The ground at night', () => {
     expect(out).toContain('radial-gradient(ellipse 17% 25.5% at 49% 44%');
     expect(out).toContain('fb-qpin on');
     expect((out.match(/radial-gradient/g) ?? []).length).toBe(2); // one layer, written for -webkit-mask-image and mask-image
+  });
+  it('the ground page shows the quarter after the move to Kaai 42, not before', () => {
+    const club = (moved: boolean) => ({ save: { moved, budget: 0 }, tier: 6, members: [], bench: [], matches: [], bundles: [] }) as never;
+    expect(html(<GroundView c={club(true)} />)).toContain('aria-label="The Kaai quarter"');
+    expect(html(<GroundView c={club(false)} />)).not.toContain('aria-label="The Kaai quarter"');
   });
 });
