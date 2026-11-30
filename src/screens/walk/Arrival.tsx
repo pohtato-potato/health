@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Painting } from '../../ui/Painting';
 import { WalkScene } from '../../walk/WalkScene';
 import { CITY_COUNT, type ArrivalInfo } from '../../walk/arrivals';
 import { CITY_FACTS } from '../../walk/content/cities';
@@ -261,7 +262,10 @@ function StampBeat({ a }: { a: ArrivalInfo }) {
 /** Crossing into a new state or territory: its name, the count, and how the land has changed since the start. */
 export function StateLineView({ state, ut, counts, landFrom, landNow, onNext }: { state: string; ut: boolean; counts: { states: number; uts: number }; landFrom: string; landNow: string; onNext: () => void }) {
   return (
-    <main className="walk-arr b5" onClick={onNext}>
+    <main className="walk-arr b5 painted" onClick={onNext}>
+      <div className="walk-arr-paint" aria-hidden="true">
+        <Painting id="walk-state-line" eager />
+      </div>
       <div className="walk-arr-col pad">
         <span className="walk-kind">{ut ? 'Union territory' : 'State'} line</span>
         <h1 className="walk-arr-title">Into {state}</h1>

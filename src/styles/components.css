@@ -1289,6 +1289,31 @@
 .chapter-film {
   background: linear-gradient(165deg, #172a3a, #1d3a32 55%, #0f1d1a);
 }
+/* Painted film (board 20): the open painting drifts while the slides play, then crossfades to the close painting. */
+.chapter-film { overflow: hidden; }
+.chapter-film .cam { position: absolute; inset: 0; overflow: hidden; }
+.chapter-film .kbw { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; }
+.chapter-film .kbw.k1 { opacity: 1; }
+.chapter-film .cam.end .k1 { opacity: 0; }
+.chapter-film .cam.end .k2 { opacity: 1; }
+.chapter-film .kb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.18) translateY(3%); }
+.chapter-film .k1 .kb { animation: film-kb 14s linear forwards; }
+.chapter-film .cam.end .k2 .kb { animation: film-kb2 6s linear forwards; }
+@keyframes film-kb { from { transform: scale(1.18) translateY(3%); } to { transform: scale(1.04) translateY(-2%); } }
+@keyframes film-kb2 { from { transform: scale(1.12); } to { transform: scale(1.02); } }
+.chapter-film .film-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(9, 10, 24, 0.35), rgba(9, 10, 24, 0.1) 35%, rgba(9, 10, 24, 0.7)); }
+.chapter-film .film-shade.map { background: radial-gradient(90% 55% at 50% 42%, rgba(9, 10, 24, 0.15), rgba(9, 10, 24, 0.55) 70%), linear-gradient(transparent 55%, rgba(9, 10, 24, 0.85)); }
+.chapter-film > .film-bars, .chapter-film > .film-close, .chapter-film > .film-body, .chapter-film > .film-foot { position: relative; z-index: 2; }
+.chapter-film .film-bars i { position: relative; overflow: hidden; background: rgba(255, 255, 255, 0.25); }
+.chapter-film .film-bars i.on { background: rgba(255, 255, 255, 0.25); }
+.chapter-film .film-bars i::after { content: ""; position: absolute; inset: 0; background: #fff; transform: scaleX(0); transform-origin: left; }
+.chapter-film .film-bars i.done::after { transform: none; }
+.chapter-film .film-bars i.now::after { transform: none; animation: film-draw 2.2s linear forwards; }
+@keyframes film-draw { from { transform: scaleX(0); } }
+.chapter-film .film-rise { display: flex; flex-direction: column; gap: 14px; animation: film-rise 700ms cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes film-rise { from { opacity: 0; transform: translateY(14px); } }
+.chapter-film .film-big { text-shadow: 0 4px 30px rgba(0, 0, 0, 0.6); }
+.chapter-film .film-rise .t17 { text-shadow: 0 1px 8px #000; }
 
 /* Close the day: the walker walks the day's kilometres. */
 .day-walker { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; }
