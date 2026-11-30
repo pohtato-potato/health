@@ -5,6 +5,8 @@ import { FestiveDecor, festiveSky, type Festive } from './festive';
 import type { Landmark } from './landmarks';
 import { BASE, H, LANDS, landInks, ORB, ROAD, ROAD_PATH, seeded, SKY, skylinesFor, STONE_AT, todayShare, W, WALKER_AT, type Tree } from './land';
 import { mixOk, shade } from './oklch';
+import { PLATE_INK, plateFor, WASH } from './plates';
+import { paintingUrl } from '../../ui/Painting';
 
 /** Tonight's moon and sky events, for the night scene. */
 export interface MoonSky {
@@ -73,6 +75,11 @@ export function Layered({
   const walkerInk = night ? '#f3efe4' : '#0e0a1c';
   const treeInk = shade(mid, -0.06);
   const nearTree = shade(near, -0.05);
+  const plate = plateFor(region, part);
+  const plateUrl = plate ? paintingUrl(plate.id) : null;
+  const painted = plateUrl !== null;
+  const plateInk = PLATE_INK[region][night ? 'night' : 'day'];
+  const wash = painted && plate?.wash ? WASH[plate.wash] : null;
   const vb = band ? `0 112 ${W} ${H - 112}` : `0 0 ${W} ${H}`;
 
   return (
@@ -93,8 +100,20 @@ export function Layered({
         </radialGradient>
       </defs>
 
-      {/* The sky and its light. */}
-      <rect width={W} height={H} fill={`url(#${uid}s)`} />
+      {/* The sky and its light: a painted plate when there is one, else the drawn sky. */}
+      {painted ? (
+        <image href={plateUrl} x="0" y="0" width={W} height={H} preserveAspectRatio="xMidYMax slice" />
+      ) : (
+        <rect width={W} height={H} fill={`url(#${uid}s)`} />
+      )}
+      {wash && (
+        <>
+          <linearGradient id={`${uid}x`} x1="0" y1="0" x2="0" y2="1">
+            {wash.stops.map(([o, c]) => <stop key={o} offset={o} stopColor={c} />)}
+          </linearGradient>
+          <rect className="ls-wash" width={W} height={H} fill={`url(#${uid}x)`} opacity=".95" style={{ mixBlendMode: wash.blend }} />
+        </>
+      )}
       {night && (
         <g className="ls-stars">
           {stars.map(([x, y, r], i) => (
@@ -102,8 +121,8 @@ export function Layered({
           ))}
         </g>
       )}
-      <circle className="ls-glow" cx={orb.x} cy={orb.y} r={orb.r * 3.2} fill={`url(#${uid}g)`} />
-      {night && moon ? <Moon x={orb.x} y={orb.y} r={orb.r} phase={moon.phase} full={moon.full} shade={mixOk(sky[0], sky[1], 0.4)} /> : <circle cx={orb.x} cy={orb.y} r={orb.r} fill={orb.ink} />}
+      {!painted && <circle className="ls-glow" cx={orb.x} cy={orb.y} r={orb.r * 3.2} fill={`url(#${uid}g)`} />}
+      {night && moon ? <Moon x={orb.x} y={orb.y} r={orb.r} phase={moon.phase} full={moon.full} shade={mixOk(sky[0], sky[1], 0.4)} /> : !painted && <circle cx={orb.x} cy={orb.y} r={orb.r} fill={orb.ink} />}
       {night && moon?.shower && (
         <g stroke="#f6eed9" strokeWidth="1.2" strokeLinecap="round">
           {[[70, 32], [180, 24], [250, 50]].map(([x, y], i) => (
@@ -129,7 +148,16 @@ export function Layered({
         </g>
       )}
 
-      {/* The far land, and the landmark ahead standing in front of it. */}
+      {/* The far land, and the landmark ahead standing in front of it (painted plates carry the land, so only the landmark stays). */}
+      {painted ? (
+        landmark && (
+          <g className="ls-landmark" transform={`translate(${(272 - 60 * lmS).toFixed(1)} ${BASE[1] + 2}) scale(${lmS.toFixed(2)})`}>
+            {landmark.paths.map((d, i) => <path key={i} d={d} fill={plateInk} fillRule="evenodd" />)}
+            {landmark.accents?.map((d, i) => <path key={`a${i}`} d={d} fill={rim} opacity={0.7} />)}
+            {(night || part === 'dusk') && landmark.lights?.map((d, i) => <path key={`l${i}`} d={d} fill="#f2c46d" />)}
+          </g>
+        )
+      ) : (
       <g className="ls-far">
         <path d={lines[0].d} fill={land.layers[0][0] === 'sea' ? mixOk(far, sky[2], 0.2) : far} />
         {land.layers[0][0] === 'sea' && <path className="ls-glints" d="M40 150 h40 M120 154 h70 M230 150 h56 M300 156 h30" stroke={rim} strokeWidth="1.6" strokeLinecap="round" opacity=".6" />}
@@ -145,10 +173,11 @@ export function Layered({
           </g>
         )}
       </g>
+      )}
       {land.extras.includes('mist') && <rect className="ls-mist" x="-40" y={BASE[1] - 24} width="440" height="16" rx="8" fill={mixOk(sky[2], '#ffffff', 0.3)} opacity={night ? 0.12 : 0.3} />}
 
       {/* The middle land, with what grows on it. */}
-      <g className="ls-mid">
+      {!painted && <g className="ls-mid">
         <path d={lines[1].d} fill={mid} />
         {lines[1].rims && <path d={lines[1].rims} fill="none" stroke={rim} strokeWidth="1.4" strokeLinecap="round" opacity={low ? 0.5 : night ? 0.12 : 0.3} />}
         {land.extras.includes('fields') && <path d="M-24 182 H384 M-24 188 H384" stroke={mixOk(mid, '#f2d45c', night ? 0.25 : 0.6)} strokeWidth="2.4" opacity=".75" />}
@@ -160,17 +189,17 @@ export function Layered({
             </g>
           ))}
         </g>
-      </g>
+      </g>}
 
       {/* The near land, the lit road, the milestone and the walker. */}
-      <path d={lines[2].d} fill={near} />
-      <g fill={nearTree}>
+      {!painted && <path d={lines[2].d} fill={near} />}
+      {!painted && <g fill={nearTree}>
         {land.tree !== 'none' && [[14, 1], [318, 0.9], [350, 1.1]].map(([x, s]) => (
           <g key={x} transform={`translate(${x} ${(lines[2].at(x) + 4).toFixed(1)}) scale(${s})`}>
             <TreeShape kind={land.tree} />
           </g>
         ))}
-      </g>
+      </g>}
       <circle className="ls-light" cx={WALKER_AT[0]} cy={WALKER_AT[1] - 8} r="30" fill={`url(#${uid}w)`} />
       <path className="ls-roadglow" d={ROAD_PATH} stroke={road} strokeWidth="13" fill="none" strokeLinecap="round" opacity=".22" />
       <path className="ls-road" d={ROAD_PATH} stroke={road} strokeWidth="5.5" fill="none" strokeLinecap="round" />

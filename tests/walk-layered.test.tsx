@@ -1,11 +1,14 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { contrast, REGIONS } from '../src/ui/light';
 import { landmarkFor } from '../src/walk/art/landmarks';
 import { Layered } from '../src/walk/art/Layered';
 import { landInks, LANDS, ROAD, SKY, skylinesFor, todayShare } from '../src/walk/art/land';
 import { mixVivid, toOklch } from '../src/walk/art/oklch';
 import { festiveSky, wearSky } from '../src/walk/art/festive';
+
+// These assertions describe the drawn scene, the fallback when no painted plate exists.
+vi.mock('../src/art/manifest', () => ({ ART: {} }));
 
 const PARTS = ['dawn', 'day', 'dusk', 'night'] as const;
 
