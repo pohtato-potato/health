@@ -17,16 +17,17 @@ export const WASH = {
 
 /**
  * Landmark fill on each plate, so the landmark reads as silhouette. Sampled once with Pillow from public/art/walk/*.webp:
- * median colour of the band at 52-60% of the height, across the middle 60% of the width, then mixed 30% toward #0e0a1c.
+ * median colour of the band at 62-72% of the height (the land, not the sky), across the middle 60% of the width, then
+ * mixed toward #0e0a1c (45% for day, 25% for night).
  */
 export const PLATE_INK: Record<RegionId, { day: string; night: string }> = {
-  plains: { day: '#91929b', night: '#1b1c47' },
-  desert: { day: '#7790ae', night: '#161434' },
-  ravines: { day: '#7b8ca2', night: '#1d173e' },
-  deccan: { day: '#5e86b0', night: '#181440' },
-  ghats: { day: '#426874', night: '#121e3e' },
-  coast: { day: '#4c82b6', night: '#131448' },
-  east: { day: '#7696b3', night: '#1c1d42' },
-  northeast: { day: '#507c95', night: '#1b264c' },
-  himalaya: { day: '#456099', night: '#1b244a' },
+  plains: { day: '#706961', night: '#1d2646' },
+  desert: { day: '#87552d', night: '#302d44' },
+  ravines: { day: '#6b4638', night: '#1f1a32' },
+  deccan: { day: '#52353b', night: '#1f1b37' },
+  ghats: { day: '#3b543e', night: '#14283d' },
+  coast: { day: '#22546e', night: '#0d2044' },
+  east: { day: '#3e5551', night: '#121e32' },
+  northeast: { day: '#344d40', night: '#142436' },
+  himalaya: { day: '#223855', night: '#101a36' },
 };
