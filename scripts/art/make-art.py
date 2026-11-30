@@ -1,6 +1,6 @@
 """Turns the painted art on the list into the WebP files the app ships, and writes src/art/manifest.ts.
 
-Each row of the list names one image. It is converted to RGB, resized to its kind's width with LANCZOS (never
+Each row of the list names one image. It is converted to RGB (a `crest` keeps its alpha, see key_background), resized to its kind's width with LANCZOS (never
 enlarged) and saved as WebP at quality 72 into public/art/<area>/<id>.webp. Any other .webp under public/art is
 deleted, so the folder always matches the list.
 
@@ -12,12 +12,15 @@ import os
 import re
 import sys
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageDraw
 
 KINDS = {'portrait': 720, 'plate': 1440, 'card': 480, 'crest': 256}
 AREAS = ['walk', 'route', 'tonight', 'match', 'cards', 'parcel', 'today', 'train', 'you', 'moments', 'setup']
 ID_RE = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
 QUALITY = 72
+# crest keying: pixels within KEY_LO of the corner colour are fully transparent, up to KEY_HI they ramp to opaque
+KEY_LO, KEY_HI = 14.0, 44.0
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PUBLIC = os.path.join(REPO, 'public')
 SRC_ART = os.path.join(REPO, 'src', 'art')
@@ -54,8 +57,37 @@ def read_rows(list_path, art_root):
     return rows
 
 
-def convert(path, width, out_path):
-    img = Image.open(path).convert('RGB')
+def key_background(img):
+    """Cuts a crest's square background to transparent. The background is the area connected to the picture's edge
+    whose colour is near the median corner colour, so the crest's own dark fills (a navy shield) stay opaque."""
+    rgb = np.asarray(img.convert('RGB'), dtype=np.float32)
+    h, w = rgb.shape[:2]
+    k = max(4, min(h, w) // 40)
+    corners = np.concatenate([c.reshape(-1, 3) for c in (rgb[:k, :k], rgb[:k, -k:], rgb[-k:, :k], rgb[-k:, -k:])])
+    bg = np.median(corners, axis=0)
+    dist = np.sqrt(((rgb - bg) ** 2).sum(axis=2))
+    # flood-fill the near-background pixels from every edge pixel
+    near = Image.fromarray(np.where(dist < KEY_HI, 255, 0).astype(np.uint8)).copy()  # copy: fromarray is read-only
+    for x in range(w):
+        for y in (0, h - 1):
+            if near.getpixel((x, y)) == 255:
+                ImageDraw.floodfill(near, (x, y), 128)
+    for y in range(h):
+        for x in (0, w - 1):
+            if near.getpixel((x, y)) == 255:
+                ImageDraw.floodfill(near, (x, y), 128)
+    outside = np.asarray(near) == 128
+    ramp = np.clip((dist - KEY_LO) / (KEY_HI - KEY_LO), 0.0, 1.0)
+    alpha = np.where(outside, ramp, 1.0)
+    # take the background's share out of the soft edge so no dark fringe shows on a light surface
+    a = np.maximum(alpha, 1e-3)[..., None]
+    clean = np.where(alpha[..., None] < 1.0, (rgb - (1 - a) * bg) / a, rgb)
+    out = np.dstack([np.clip(clean, 0, 255), alpha * 255]).round().astype(np.uint8)
+    return Image.fromarray(out, 'RGBA')
+
+
+def convert(path, width, out_path, key=False):
+    img = key_background(Image.open(path)) if key else Image.open(path).convert('RGB')
     if img.width > width:
         img = img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
@@ -70,7 +102,7 @@ def main():
     for id_, area, kind, path in rows:
         src = 'art/%s/%s.webp' % (area, id_)
         out = os.path.join(PUBLIC, src)
-        w, h = convert(path, KINDS[kind], out)
+        w, h = convert(path, KINDS[kind], out, key=(kind == 'crest'))
         with open(out, 'rb') as f:
             v = hashlib.sha1(f.read()).hexdigest()[:8]
         entries[id_] = (src, w, h, area, v)
