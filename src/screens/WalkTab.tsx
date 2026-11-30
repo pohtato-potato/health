@@ -18,6 +18,9 @@ import type { Stretch } from '../walk/content/types';
 import { Sheet } from '../ui/Sheet';
 import { StretchEndView } from './walk/StretchEndView';
 import { peopleMet } from '../walk/people';
+import { keepsakePieces } from '../walk/keepsake';
+import { personArt } from '../walk/personArt';
+import { OnTheRoad } from './walk/OnTheRoad';
 import { placesFree, routeKm, runState, stepsByDay } from '../walk/runs';
 import { journeyStart } from './Journey';
 import { PlaceStatusRow } from './walk/PlaceStatusRow';
@@ -112,6 +115,7 @@ export function WalkTab() {
         <Panel ink="#8fdcb6">
           <StatusLines
             today={steps.has(today) ? undefined : 'Today: no steps logged yet'}
+            personArt={met ? personArt(met.who) : undefined}
             lines={lines} onOpen={(path) => go(path.split('?')[0], Object.fromEntries(new URLSearchParams(path.split('?')[1] ?? '')))} tomorrow={days.some((d) => d.steps !== undefined) ? tomorrow : "Log today's steps and you'll set off from Delhi."} />
         </Panel>
         <HabitLine axis="Pace" />
@@ -136,6 +140,12 @@ export function WalkTab() {
           <Door icon="map" family="walk" name="Map" value={`${fmtInt(Math.round(km))} km`} onClick={() => go('/map')} />
           <Door icon="book" family="walk" name="Wrapped" value="The road" onClick={() => go('/road')} />
         </Doors>
+
+        <Sect>On the road</Sect>
+        <OnTheRoad
+          met={peopleMet(days.filter((d) => d.date <= today)).map((m) => m.who).reverse()}
+          pieces={keepsakePieces(journeyStart(settings, days), settings.goalDate, days.filter((d) => d.steps !== undefined || !!d.sleep).map((d) => d.date), today)}
+        />
       </div>
       {showing && (
         <Sheet onClose={() => setShowing(undefined)}>

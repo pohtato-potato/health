@@ -494,3 +494,24 @@
 .walk-arr-paint::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(9, 10, 24, 0.55), rgba(9, 10, 24, 0.25) 40%, rgba(9, 10, 24, 0.8)); }
 .walk-arr.painted .walk-arr-col, .walk-arr.painted .walk-arr-tap { z-index: 1; }
 .walk-arr.painted .walk-arr-title, .walk-arr.painted .walk-arr-sub, .walk-arr.painted .walk-kind { text-shadow: 0 1px 12px #000; }
+
+/* On the road: the sealed picture and the people met (board 19). */
+.walk-road { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
+.sealed { width: 240px; max-width: 100%; aspect-ratio: 3 / 4; align-self: center; border-radius: 16px; background: repeating-linear-gradient(135deg, #1a1630 0 12px, #141127 12px 24px); border: 1.5px solid #ffcf5a55; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #ffe3a1; text-align: center; padding: 0 12px; }
+.sealed svg { width: 40px; height: 40px; fill: none; stroke: #ffcf5a; stroke-width: 1.8; }
+.sealed b { font: 500 22px Fraunces, serif; }
+.sealed span { font-size: 13px; color: #cfc6dd; }
+.walk-mural { position: relative; width: 240px; max-width: 100%; aspect-ratio: 3 / 4; align-self: center; border-radius: 16px; overflow: hidden; background: #1b1f3d; }
+.walk-mural .painting { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.veil { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(6, 1fr); }
+.veil i { background: #1b1f3d; border: 1px solid #333a68; }
+.veil i.open { background: transparent; border-color: transparent; }
+.walk-people { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.rp { position: relative; border-radius: 14px; overflow: hidden; width: 100%; max-width: 300px; background: #14122a; }
+.rp .painting { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.rpi { position: absolute; left: 0; right: 0; bottom: 0; padding: 34px 12px 10px; background: linear-gradient(transparent, #0b0a18ee 55%); display: flex; flex-direction: column; gap: 1px; }
+.rpi b { font: 500 22px Fraunces, serif; color: #fff; }
+.rpi span { font: italic 400 14px Fraunces, serif; color: #e6dccf; }
+.walk-road-none { text-align: center; }
+.walk-line-art { display: flex; align-items: center; gap: 10px; }
+.walk-line-art .painting { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; }

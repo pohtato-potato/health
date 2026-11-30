@@ -56,7 +56,7 @@ export const PEOPLE_ON_THE_ROAD: Traveller[] = [
   { region: 'himalaya', name: 'Neha', who: 'a glaciologist', line: 'Was planting stakes in the ice to measure how far it moves by autumn.' },
 ];
 
-const hash = (s: string) => {
+export const hash = (s: string) => {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   h ^= h >>> 16;
