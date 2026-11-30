@@ -74,6 +74,16 @@ describe('matchday screens', () => {
     expect(none).not.toContain('lt-walk');
     expect(none).toContain('Your eleven');
   });
+  it('the walk-out plays once per match: a second mount goes straight to the line-up', async () => {
+    await kickOff('2026-11-06');
+    const s = { ...(await save()), moved: true } as never as Awaited<ReturnType<typeof save>>;
+    const p = { ...s.paused!, id: 'once-only', prep: { ...s.paused!.prep, braboHome: false } };
+    const el = () => <PreKickOff p={p} save={s} built={['roof']} onKickOff={() => {}} onSkip={() => {}} />;
+    expect(html(el())).toContain('lt-walk');
+    const again = html(el());
+    expect(again).not.toContain('lt-walk');
+    expect(again).toMatch(/fb-m-away-(wet|dry)-lineup/);
+  });
   it('a call: the minute, call n of m, three options with their odds, and the assistant takes the best odds', async () => {
     await kickOff('2026-11-06');
     const s = await save();

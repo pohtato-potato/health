@@ -15,7 +15,7 @@ import { weakSide, type Width } from '../../../football/matchday';
 const WEAK_CHIP: Record<Width, string> = { left: 'Weak down their left', middle: 'Weak through the middle', right: 'Weak down their right' };
 import { creditsFor } from '../../../football/players/credit';
 import { TACTIC_NAME, TACTICS, type Tactic } from '../../../football/rotation/night';
-import { useSave } from '../../../football/store/hooks';
+import { useBuiltIds, useSave } from '../../../football/store/hooks';
 import { pausedInput, planFor, readFor } from '../../../football/store/paused';
 import { finishPaused, recordLive } from '../../../football/store/play';
 import type { FbSave, PausedMatch, StoredMatch } from '../../../football/store/tables';
@@ -39,6 +39,7 @@ import { WonderSave } from './Save';
 import { GoalScene, goalKind } from './Takeover';
 import { GoalRecipe } from './GoalRecipe';
 import { MomentBackdrop, useMomentArt } from './MomentArt';
+import { paintingUrl } from '../../../ui/Painting';
 import { isLateWinner } from '../../../football/art/matchArt';
 
 const NTH: Record<number, string> = { 2: 'Second', 3: 'Third', 4: 'Fourth', 5: 'Fifth' };
@@ -53,14 +54,15 @@ const isGoal = (c: ChanceEvent) => !c.kept && (c.side === 'atk' ? c.ok : !c.ok);
 /** /football/match?live=1: the waiting match, from before kick-off to full time. */
 export function LiveRoute() {
   const save = useSave();
+  const built = useBuiltIds();
   const [stage, setStage] = useState<'pre' | 'play'>('pre');
   const [done, setDone] = useState<StoredMatch | null>(null);
-  if (save === undefined) return null;
+  if (save === undefined || built === undefined) return null; // the painting choice waits for the built list, so the plan never flashes before the walk-out
   if (done) return <FootballHome section="tonight"><FullTime m={done} save={save!} /></FootballHome>;
   const p = save?.paused;
   if (!save || !p) return <FootballHome section="tonight"><p className="fb-s">No match is waiting to be watched.</p><button type="button" className="fb-btn" onClick={() => go('/football')}>Back to Football</button></FootballHome>;
   const end = async () => { const m = await finishPaused({ watched: true }); if (m) { setDone(m); window.scrollTo(0, 0); } };
-  if (stage === 'pre' && !p.picks.length && !p.halfSeen) return <PreKickOff p={p} save={save} onKickOff={() => setStage('play')} onSkip={end} />;
+  if (stage === 'pre' && !p.picks.length && !p.halfSeen) return <PreKickOff p={p} save={save} built={built} onKickOff={() => setStage('play')} onSkip={end} />;
   return <LivePlay p={p} save={save} onEnd={end} />;
 }
 
@@ -75,6 +77,8 @@ function Fit({ className, children, label, back }: { className?: string; childre
 }
 
 const WALK_MS = 2500;
+/** Matches whose walk-out has played (or started) this session: it runs once per match, not on every remount. */
+const walkSeen = new Set<string>();
 
 /** Before kick-off (lg-pre). */
 export function PreKickOff({ p, save, onKickOff, onSkip, built, skipWalkout }: { p: PausedMatch; save: FbSave; onKickOff: () => void; onSkip: () => void; built?: readonly string[]; skipWalkout?: boolean }) {
@@ -82,8 +86,19 @@ export function PreKickOff({ p, save, onKickOff, onSkip, built, skipWalkout }: {
   const where = { save, home: p.prep.braboHome, oppId: p.prep.oppId, matchId: p.id, built };
   const walkArt = useMomentArt('walkout', where);
   const lineArt = useMomentArt('lineup', where);
-  const [walked, setWalked] = useState(Boolean(skipWalkout));
+  const [walked, setWalked] = useState(Boolean(skipWalkout) || walkSeen.has(p.id));
   const walking = Boolean(walkArt) && !walked;
+  if (walking) walkSeen.add(p.id);
+  // A walk-out painting that will not load is today's screen: skip straight to the plan.
+  const walkId = walking ? walkArt!.id : undefined;
+  useEffect(() => {
+    const url = walkId ? paintingUrl(walkId) : null;
+    if (!url) { if (walkId) setWalked(true); return; }
+    const img = new Image();
+    img.onerror = () => setWalked(true);
+    img.src = url;
+    return () => { img.onerror = null; };
+  }, [walkId]);
   useEffect(() => {
     if (!walking) return;
     const t = setTimeout(() => setWalked(true), WALK_MS);
