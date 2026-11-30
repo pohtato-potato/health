@@ -1123,6 +1123,10 @@ html.contrast .rv20-how, html.contrast .rv20-mod small, html.contrast .sb20-t .k
 .wp20-p.dn em { border-style: double; border-width: 4px; }
 html.contrast .wp20-h small { color: #fff; } html.contrast .wp20-p small, html.contrast .wp20-tag { color: #2a1608; border-color: #2a1608; }
 .mo-sign-logo { display: block; width: 120px; height: 120px; object-fit: contain; }
+/* A painted mark: shown large (its square has an empty edge), with the stamp pressed in the empty corner, not over the mark. */
+.mo-sign-lg .mo-sign-art { height: 176px; overflow: hidden; }
+.mo-sign-lg .mo-sign-logo { width: 236px; height: 236px; margin-top: -30px; }
+.mo-sign-lg .mo-stamp { top: 22px; right: 14px; font-size: 26px; rotate: 10deg; }
 
 /* Opening night, painted (board 15): lights spread from four windows, then the name and detail stamp in. */
 @property --po-r { syntax: '<length-percentage>'; inherits: false; initial-value: 0%; }

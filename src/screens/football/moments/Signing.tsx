@@ -26,15 +26,16 @@ export function Signing({ save, onKeep }: { save: FbSave; onKeep: () => void }) 
   if (!d) return null;
   const home = save.kits?.filter((k) => k.slot === 'home').sort((a, b) => b.season - a.season)[0];
   const kit = (home && kitEntry(home.id)?.kit) ?? kitEntry('H1')!.kit;
-  const onShirt = d.slot === 'shirt' || d.slot === 'sleeve';
+  // The drawn shirt carries only the main sponsor, so a sleeve deal shows its painted mark instead (Phase 2 browser check).
+  const onShirt = d.slot === 'shirt';
   const days = seasonLength(worldOf(save));
   // The painted logos have their background cut out and keep dark patches inside white letters: the moment is dark ink, so they sit right on it.
   const logo = logoArtId(d.brand);
   const [first, ...rest] = d.brand.split(' ');
   const hero = (
-    <div className="mo-sign-hero">
+    <div className={`mo-sign-hero${!onShirt && logo ? ' mo-sign-lg' : ''}`}>
       <div className="mo-sign-art">
-        {onShirt ? <Art svg={kitSvg({ ...kit, sp: save.sponsorStyle ?? 'A' }, 'front', 120, { sponsor: d.slot === 'shirt' ? d.brand : undefined, label: `The home shirt with ${d.brand}` })} />
+        {onShirt ? <Art svg={kitSvg({ ...kit, sp: save.sponsorStyle ?? 'A' }, 'front', 120, { sponsor: d.brand, label: `The home shirt with ${d.brand}` })} />
           : logo ? <Painting id={logo} alt={`${d.brand} logo`} className="mo-sign-logo" eager fallback={<Art svg={sponsorLogoSvg(d.brand, 120, '#fff6d6')} />} />
           : <Art svg={sponsorLogoSvg(d.brand, 120, '#fff6d6')} />}
       </div>
