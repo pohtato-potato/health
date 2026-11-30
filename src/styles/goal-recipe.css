@@ -62,6 +62,7 @@
 @keyframes lt-walk-push { from { transform: scale(1); } to { transform: scale(1.14) translateY(1.5%); } }
 @keyframes lt-walk-bloom { 0% { opacity: 0; } 55% { opacity: .55; } 100% { opacity: .2; } }
 .lt-pre > .mp-back.mp-back { position: fixed; }
+.lt-pre-art > .mp-back::after { background: linear-gradient(#0b0a1866, #0b0a18b3 20%, #0b0a18b3 75%, #0b0a188c); }
 .lt-pre-art > :not(.mp-back):not(.fb-field) { position: relative; z-index: 1; }
 
 /* The frozen call (board 11): the colour drains out of the painting, the player on the ball is ringed in orange,

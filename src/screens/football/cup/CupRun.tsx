@@ -19,7 +19,7 @@ import { go } from '../../../router';
 import { AXIS_INK } from '../../../ui/inks';
 import { Icon } from '../../../ui/Icon';
 import { Panel, Sect } from '../../../ui/kit/Kit';
-import { TrophyLift, useLift } from './TrophyLift';
+import { LiftBody, TrophyLift, useLift } from './TrophyLift';
 import { ArtDefs, Crest, HeirloomDrawing, LevelMarks, MarkIcon, MoveCard, Silhouette, StopMark, Trophy, type MarkKind } from './CupArt';
 import { CupAct, CupHead, MAP_HOW } from './CupKit';
 import { MatchScreen, ScoreRow, Sheet, Speaker } from './CupMatch';
@@ -477,6 +477,7 @@ export function CupWon({ r, keep, onLeave }: { r: RunState; keep: ReactNode; onL
       <div className="cup-confetti" aria-hidden="true">
         {Array.from({ length: 28 }, (_, i) => <i key={i} style={{ '--x': `${(i * 37) % 100}%`, '--d': `${(i % 7) * 0.18}s`, '--c': CONFETTI[i % 4], '--r': `${(i * 53) % 360}deg` } as CSSProperties} />)}
       </div>
+      <LiftBody lift={lift}>
       <CupHead back="Cups" onBack={toCups} title="WINNERS" />
       {/* Tidy: on a phone the trophy sits beside its name, so the page and its action fit one screen. */}
       <div className="cup-won-lead">
@@ -495,6 +496,7 @@ export function CupWon({ r, keep, onLeave }: { r: RunState; keep: ReactNode; onL
       {keep}
       <span className="cup-grow" />
       <CupAct onClick={() => void onLeave()}>To the cabinet</CupAct>
+      </LiftBody>
     </div>
   );
 }

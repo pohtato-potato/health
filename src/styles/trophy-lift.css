@@ -8,13 +8,30 @@
 /* The lift sits first in a page that is its own stacking context. Each rule below out-ranks the page's own
    "> :not(...)" rule by specificity (tests/football/plate-cascade.test.ts), never by import order. */
 .tl-lift { overflow: hidden; pointer-events: none; }
+/* The opening beat: for the push and the stamp (3.3s) the lift is the whole screen, above the page's words (which are
+   held back, see .tl-hold) and tappable to skip; then it drops under them as a dimmed backdrop. */
+.tl-lift { animation: tl-beat 3.3s linear both; }
+@keyframes tl-beat { 0%, 99.9% { z-index: 5; pointer-events: auto; } 100% { z-index: 0; pointer-events: none; } }
+.tl-hold { animation: tl-reveal .6s cubic-bezier(.16, 1, .3, 1) 3.3s both; }
+@keyframes tl-reveal { from { opacity: 0; pointer-events: none; } to { opacity: 1; pointer-events: auto; } }
+.tl-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: 12px; }
+.cup-won .tl-body { gap: 10px; }
 .cup-won > .tl-lift.tl-lift, .sc-page > .tl-lift.tl-lift { position: absolute; inset: 0; z-index: 0; }
 .sc-page.tl-on { position: relative; }
 .sc-page.tl-on > :not(.tl-lift) { position: relative; z-index: 1; }
-.tl-lift .tl-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 40%; animation: tl-push 2.6s cubic-bezier(.2,.7,.2,1) both; }
+.tl-lift .tl-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 40%; animation: tl-push 2.6s cubic-bezier(.2,.7,.2,1) both, tl-dim .6s cubic-bezier(.16,1,.3,1) 3.3s both; }
 .tl-lift::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0b0a1866, #0b0a1800 30%, #0b0a18cc); }
+.tl-lift::before { content: ""; position: absolute; inset: 0; z-index: 1; background: #0b0a18b0; opacity: 0; animation: tl-scrim .6s cubic-bezier(.16,1,.3,1) 3.3s both; }
 .tl-lift .tl-glow { position: absolute; inset: 0; z-index: 1; background: radial-gradient(ellipse 70% 45% at 50% 38%, #ffb51cc0, #ffb51c00 70%); mix-blend-mode: screen; opacity: 0; animation: tl-glow 3s cubic-bezier(.16,1,.3,1) .3s forwards; }
 .tl-lift .tl-stamp { position: absolute; left: 0; right: 0; top: 30%; z-index: 2; text-align: center; font: 700 44px/1 var(--fb-cond, "Barlow Condensed", sans-serif); letter-spacing: .04em; text-transform: uppercase; color: #ffb51c; text-shadow: 0 4px 0 #8a5a00, 0 10px 30px #000; opacity: 0; transform: scale(.3); animation: tl-stamp 2.4s cubic-bezier(.2,1.6,.4,1) .9s forwards; }
 @keyframes tl-push { 0% { transform: scale(1); } 35% { transform: scale(1.25) translateY(3%); } 55% { transform: scale(1.27) translateY(3%); } 100% { transform: scale(1.1) translateY(1%); } }
 @keyframes tl-glow { 0% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: .55; } }
 @keyframes tl-stamp { 0% { opacity: 0; transform: scale(.3); } 20% { opacity: 1; transform: scale(1.15); } 35% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1.05) translateY(-20px); } }
+@keyframes tl-dim { to { filter: brightness(.45); } }
+@keyframes tl-scrim { to { opacity: 1; } }
+/* A tap on the lift skips to the settled page: no beat, the dimmed backdrop, the words in. */
+.tl-lift.tl-skip { animation: none; }
+.tl-lift.tl-skip .tl-img { animation: none; transform: scale(1.1) translateY(1%); filter: brightness(.45); }
+.tl-lift.tl-skip::before { animation: none; opacity: 1; }
+.tl-lift.tl-skip .tl-glow { animation: none; opacity: .55; }
+.tl-lift.tl-skip .tl-stamp { animation: none; opacity: 0; }

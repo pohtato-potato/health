@@ -1177,6 +1177,8 @@ html.contrast .wp20-h small { color: #fff; } html.contrast .wp20-p small, html.c
 @keyframes wr-in { from { opacity: 0; transform: scale(1.06); } }
 .wr-page[data-o=relegated] > .mp-back .mp-img { animation: wr-in 1.2s cubic-bezier(.16, 1, .3, 1) both, wr-drain 1.6s .3s cubic-bezier(.16, 1, .3, 1) both; }
 @keyframes wr-drain { from { filter: none; } to { filter: saturate(.25) brightness(.75); } }
+.wr-mega.wr-cv { white-space: normal; text-wrap: balance; font-size: min(72px, 20vw); line-height: .95; overflow-wrap: break-word; }
+@media (max-height: 720px) { .wr-mega.wr-cv { font-size: min(64px, 18vw); } }
 .wr-cv, .wr-qn { color: #f3eedf; text-shadow: 0 2px 16px #0b0a18cc; animation: wr-stamp .7s .3s cubic-bezier(.16, 1, .3, 1) both; }
 @keyframes wr-stamp { from { opacity: 0; transform: translateY(12px); } }
 /* the season-end scene: won, drawn and lost in the richer inks, the bar the same season as proportions */

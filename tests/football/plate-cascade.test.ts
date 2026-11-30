@@ -89,3 +89,22 @@ describe('the page rule yields to any class rule', () => {
     expect(spec(mine[0].sel)).toBeGreaterThan(spec(page.sel));
   });
 });
+
+// The lift is an opening beat: its words are held back (opacity 0, delayed fade), and the lift, with the gold stamp in it,
+// is above them while it plays, then drops under.
+describe('the trophy lift opens the page', () => {
+  const css = readFileSync('src/styles/trophy-lift.css', 'utf8');
+  it('the held-back words fade in after the beat, expo-out', () => {
+    expect(css).toMatch(/\.tl-hold\s*\{[^}]*tl-reveal \.6s cubic-bezier\(\.16, 1, \.3, 1\) 3\.3s both/);
+    expect(css).toMatch(/@keyframes tl-reveal \{ from \{ opacity: 0; pointer-events: none; \}/);
+  });
+  it('the lift (and its stamp) sits above the words during the beat, then under', () => {
+    expect(css).toMatch(/@keyframes tl-beat \{ 0%, 99\.9% \{ z-index: (\d+);[^}]*\} 100% \{ z-index: 0;/);
+    const above = Number(css.match(/@keyframes tl-beat \{ 0%, 99\.9% \{ z-index: (\d+)/)![1]);
+    expect(above).toBeGreaterThan(1); // the page's words are z-index 1
+    expect(css).toMatch(/\.tl-stamp \{[^}]*z-index: 2/);
+  });
+  it('a tap skips: the skip class stops the beat and settles the lift', () => {
+    expect(css).toMatch(/\.tl-lift\.tl-skip \{ animation: none; \}/);
+  });
+});

@@ -9,7 +9,7 @@ import { seasonName } from '../../../football/pyramid/redraw';
 import { AXIS_INK } from '../../../ui/inks';
 import { Art } from '../Tonight';
 import { MomentLayer } from './Layer';
-import { TrophyLift, useLift } from '../cup/TrophyLift';
+import { LiftBody, TrophyLift, useLift } from '../cup/TrophyLift';
 
 const nm = (id: string) => (id === OWN ? 'Brabo United' : clubById(id).name);
 const ord = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
@@ -47,6 +47,7 @@ export function SeasonChange({ c, crest, onDone }: { c: Change; crest?: string; 
   return (
     <main className={`sc-page ${tone}${lift.id ? ' tl-on' : ''}`}>
       {champs && <TrophyLift lift={lift} name={champs} />}
+      <LiftBody lift={lift}>
       <div className="sc-stairs" aria-hidden="true" style={{ ['--n' as string]: tiers.length } as CSSProperties}>
         {tiers.map((t, k) => <i key={t} className={t === c.to ? 'on' : t === c.from ? 'was' : undefined} style={{ ['--k' as string]: k, animationDelay: `${(k * 0.1).toFixed(1)}s` } as CSSProperties}><span>{t}</span></i>)}
         {crest && <span className="sc-crest" style={{ ['--k' as string]: tiers.indexOf(c.to), ['--f' as string]: tiers.indexOf(c.from) } as CSSProperties}><Art svg={crest} /></span>}
@@ -64,6 +65,7 @@ export function SeasonChange({ c, crest, onDone }: { c: Change; crest?: string; 
         </section>
       )}
       <button type="button" className="mo-go" onClick={onDone}>{c.move === 'up' ? `On to ${tierName(c.to)}` : 'Carry on'}</button>
+      </LiftBody>
     </main>
   );
 }

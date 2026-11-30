@@ -31,8 +31,11 @@ describe('Season change (s23-change)', () => {
     expect(won).toContain('data-art="fb-lift-div3"');
     expect(won).toContain('<b class="tl-stamp">Division Three</b>');
     expect(won).toContain('sc-page up tl-on');
+    expect(won).toContain('class="tl-body tl-hold"');
     const second = renderToStaticMarkup(<SeasonChange c={{ ...champs, pos: 2 }} onDone={() => {}} />);
     expect(second).not.toContain('tl-lift');
     expect(second).not.toContain('tl-on');
+    expect(second).not.toContain('tl-body');
+    expect(second).not.toContain('tl-hold');
   });
 });

@@ -14,7 +14,7 @@ import { foundClub } from '../../../src/football/store/save';
 import { DealView } from '../../../src/screens/football/cup/CupScreens';
 import { Trophy } from '../../../src/screens/football/cup/CupArt';
 import { CupWon } from '../../../src/screens/football/cup/CupRun';
-import { TrophyLift } from '../../../src/screens/football/cup/TrophyLift';
+import { LiftBody, TrophyLift } from '../../../src/screens/football/cup/TrophyLift';
 
 let n = 0;
 const T = new Date('2026-11-08T12:00:00').getTime();
@@ -115,8 +115,13 @@ describe('trophies on plinths and lifted (Phase 3, task 9)', () => {
     expect(out).toContain('data-art="fb-lift-fa"');
     expect(out).toContain('<b class="tl-stamp">The FA Cup</b>');
     expect(out).not.toContain('cup-won-trophy');
+    expect(out).toContain('class="tl-body tl-hold"');
+  });
+  it('with no lift painting the page has no hold-back wrapper', () => {
+    const none = { id: undefined, fail: () => {}, skipped: false, skip: () => {} };
+    expect(html(<LiftBody lift={none}><p>words</p></LiftBody>)).toBe('<p>words</p>');
   });
   it('a lift whose painting is gone draws nothing', () => {
-    expect(html(<TrophyLift lift={{ id: undefined, fail: () => {} }} name="The FA Cup" />)).toBe('');
+    expect(html(<TrophyLift lift={{ id: undefined, fail: () => {}, skipped: false, skip: () => {} }} name="The FA Cup" />)).toBe('');
   });
 });
