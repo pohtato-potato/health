@@ -78,6 +78,14 @@ describe('The goal recipe (boards 10 and 14)', () => {
     expect(out).toContain('<i>1</i><i>2</i>');
   });
 
+  it('away: the chip reads home-first and the scorer\'s digit still turns', () => {
+    const us = renderToStaticMarkup(<GoalRecipe {...r} away from={[0, 0]} to={[1, 0]} />);
+    expect(us.indexOf('>HAR<')).toBeLessThan(us.indexOf('>BRA<'));
+    expect(us).toContain('<span class="gr-d "><i>0</i></span><span class="gr-d turns"><i>0</i><i>1</i></span>');
+    const them = renderToStaticMarkup(<GoalRecipe {...r} away theirs from={[0, 0]} to={[0, 1]} />);
+    expect(them).toContain('<span class="gr-d turns"><i>0</i><i>1</i></span><span class="gr-d "><i>0</i></span>');
+  });
+
   it('a late winner opens with the pink beat and still plays the recipe after it', () => {
     const out = renderToStaticMarkup(<GoalRecipe {...r} late minute={90} />);
     expect(out).toContain('LATE WINNER');

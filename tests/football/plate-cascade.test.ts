@@ -108,3 +108,19 @@ describe('the trophy lift opens the page', () => {
     expect(css).toMatch(/\.tl-lift\.tl-skip \{ animation: none; \}/);
   });
 });
+
+describe('the season-change stairs wait out the lift beat, only with a lift', () => {
+  const css = readFileSync('src/styles/football.css', 'utf8');
+  it('the stairs and crest are delayed by 3.3s only under .tl-on .tl-hold', () => {
+    expect(css).toMatch(/\.sc-page\.tl-on \.tl-hold \.sc-stairs > i \{ animation-delay: calc\(3\.3s \+ var\(--k\) \* \.1s\) !important; \}/);
+    expect(css).toMatch(/\.sc-page\.tl-on \.tl-hold \.sc-crest \{ animation-delay: calc\(3\.3s \+ \.7s\)/);
+    expect(css.match(/animation-delay: calc\(3\.3s/g)!.length).toBe(2);
+  });
+});
+describe('the half-time studio scrim is light and the voices have a shadow', () => {
+  const t = readFileSync('src/styles/look-tonight.css', 'utf8');
+  it('lighter scrim', () => {
+    expect(t).toContain('.hs-back:has(.hs-img)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0b0a1859, #0b0a18b3 35%, #0b0a18e6)');
+    expect(t).toMatch(/\.lt-half-art \.lt-voice span \{ text-shadow/);
+  });
+});

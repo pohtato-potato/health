@@ -22,6 +22,8 @@ export interface GoalRecipeProps {
   minute: number;
   /** Short names for the score bug, Brabo first. */
   names: [string, string];
+  /** Brabo are away: the chip reads home-first, so the opponent's name and digit come first. The digit that turns is still the scorer's. */
+  away?: boolean;
   /** The score before and after the goal, Brabo first. */
   from: [number, number];
   to: [number, number];
@@ -65,7 +67,7 @@ function confetti(c: HTMLCanvasElement, colours: string[]): () => void {
   return () => cancelAnimationFrame(raf);
 }
 
-export function GoalRecipe({ art, theirs, late, minute, names, from, to, colours = ['#ff8a3d', '#c2b2ff', '#f2c14e', '#ffffff'], line, onDone }: GoalRecipeProps) {
+export function GoalRecipe({ art, theirs, late, minute, names, away, from, to, colours = ['#ff8a3d', '#c2b2ff', '#f2c14e', '#ffffff'], line, onDone }: GoalRecipeProps) {
   const [gone, setGone] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const lead = late && !theirs ? RECIPE_MS.late : 0;
@@ -90,13 +92,13 @@ export function GoalRecipe({ art, theirs, late, minute, names, from, to, colours
       {late && !theirs && <div className="gr-late" aria-hidden="true"><b>LATE WINNER</b><i /></div>}
       <div className="gr-top" aria-hidden="true">
         <div className="gr-bug">
-          <b>{names[0]}</b>
+          <b>{names[away ? 1 : 0]}</b>
           <span className="gr-sc">
-            {[0, 1].map((k) => (
+            {(away ? [1, 0] : [0, 1]).map((k) => (
               <span key={k} className={`gr-d ${k === side ? 'turns' : ''}`}><i>{from[k]}</i>{k === side && <i>{to[k]}</i>}</span>
             ))}
           </span>
-          <b>{names[1]}</b>
+          <b>{names[away ? 0 : 1]}</b>
           <small>{minute}′</small>
         </div>
       </div>

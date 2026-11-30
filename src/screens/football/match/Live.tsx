@@ -414,7 +414,7 @@ export function GoalView({ c, p, save, score, chances = [], credit, mine, built,
   const late = ours && c.minute >= 88 && isLateWinner(chances, { us: score[0], them: score[1] });
   const art = useMomentArt(!ours ? 'concede' : late ? 'late-winner' : c.tag === 'SCREAMER' ? 'screamer' : 'goal', { save, home: p.prep.braboHome, oppId: p.prep.oppId, matchId: p.id, built });
   const from: [number, number] = ours ? [score[0] - 1, score[1]] : [score[0], score[1] - 1];
-  const recipe = art && <GoalRecipe art={art} theirs={!ours} late={late} minute={c.minute} names={['BRA', bugShort(clubName(p.prep.oppId))]} from={from} to={score} line={ours ? credit?.line : undefined} />;
+  const recipe = art && <GoalRecipe art={art} theirs={!ours} late={late} minute={c.minute} names={['BRA', bugShort(clubName(p.prep.oppId))]} away={!p.prep.braboHome} from={from} to={score} line={ours ? credit?.line : undefined} />;
   const player = useLiveQuery(async () => (ours && credit ? (await db.fbPlayers.get(credit.player)) ?? null : null), [credit?.player]);
   if (ours) {
     const opp = clubName(p.prep.oppId);

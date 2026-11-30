@@ -764,6 +764,10 @@ html.contrast .mo-opt button, html.contrast .mo-pick button { border: 1.5px soli
 .sc-rt > div:not(.sc-hd) { display: grid; grid-template-columns: 72px minmax(0, 1fr) 64px; gap: 8px; align-items: center; font: 700 15px var(--sans); }
 .sc-rt i { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--c) var(--a), rgba(255, 255, 255, .28) var(--a) var(--b), rgba(255, 255, 255, .1) var(--b)); }
 .sc-rt em { font-style: normal; text-align: right; white-space: nowrap; }
+/* The stairs and the crest are the page's own entrance: with a lift they wait out the beat (3.3s) so they play as the page
+   fades in. Without one (.tl-on is absent) nothing here applies. A tap on the lift skips the beat, so they play at once. */
+.sc-page.tl-on .tl-hold .sc-stairs > i { animation-delay: calc(3.3s + var(--k) * .1s) !important; }
+.sc-page.tl-on .tl-hold .sc-crest { animation-delay: calc(3.3s + .7s); }
 @keyframes sc-grow { from { transform: scaleY(0); } }
 @keyframes sc-climb { 0% { transform: translateX(calc((var(--f) - var(--k)) * 100%)) translateY(60px) scale(.6); opacity: 0; } }
 @media (max-height: 720px) { .sc-title { font-size: 36px; } }
