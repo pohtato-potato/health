@@ -65,16 +65,30 @@ export function LiveRoute() {
 }
 
 /** One match screen: it fills the screen above the tab bar and never scrolls, its one action at the foot. */
-function Fit({ className, children, label }: { className?: string; children: ReactNode; label?: string }) {
+function Fit({ className, children, label, back }: { className?: string; children: ReactNode; label?: string; back?: ReactNode }) {
   return (
     <Aurora className={`mt-page lt-fitpage ${className ?? ''}`}>
+      {back}
       <main className="fb-page lt-fit" aria-label={label}>{children}</main>
     </Aurora>
   );
 }
 
+const WALK_MS = 2500;
+
 /** Before kick-off (lg-pre). */
-export function PreKickOff({ p, save, onKickOff, onSkip }: { p: PausedMatch; save: FbSave; onKickOff: () => void; onSkip: () => void }) {
+export function PreKickOff({ p, save, onKickOff, onSkip, built, skipWalkout }: { p: PausedMatch; save: FbSave; onKickOff: () => void; onSkip: () => void; built?: readonly string[]; skipWalkout?: boolean }) {
+  // Call 8: the walk-out painting plays ~2.5 s (a tap skips it), then the line-up sits behind the plan and the eleven.
+  const where = { save, home: p.prep.braboHome, oppId: p.prep.oppId, matchId: p.id, built };
+  const walkArt = useMomentArt('walkout', where);
+  const lineArt = useMomentArt('lineup', where);
+  const [walked, setWalked] = useState(Boolean(skipWalkout));
+  const walking = Boolean(walkArt) && !walked;
+  useEffect(() => {
+    if (!walking) return;
+    const t = setTimeout(() => setWalked(true), WALK_MS);
+    return () => clearTimeout(t);
+  }, [walking]);
   const opp = clubById(p.prep.oppId);
   const row = useLiveQuery(() => db.fbClubs.get(p.prep.oppId), [p.prep.oppId]);
   const rating = row?.rating ?? opp.rating ?? 50;
@@ -84,8 +98,18 @@ export function PreKickOff({ p, save, onKickOff, onSkip }: { p: PausedMatch; sav
   const plan = planFor(save, p.date, p.prep.tactic.pick);
   const tactic = save.tactics?.[p.date] ? { pick: save.tactics[p.date], by: 'you' as const } : p.prep.tactic;
   const style = STYLES[p.style];
+  if (walking) {
+    return (
+      <Aurora className="mt-page lt-fitpage lt-walkpage">
+        <div className="lt-walk" role="button" tabIndex={0} aria-label="Walk-out. Tap to skip." onClick={() => setWalked(true)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setWalked(true); }}>
+          <MomentBackdrop art={walkArt} />
+          <span className="lt-walk-bloom" aria-hidden="true" />
+        </div>
+      </Aurora>
+    );
+  }
   return (
-    <Fit className="lt-pre" label="Before kick-off">
+    <Fit className={`lt-pre${lineArt ? ' lt-pre-art' : ''}`} label="Before kick-off" back={<MomentBackdrop art={lineArt} />}>
       <div className="lt-mtop">
         <span className="lt-cap">Last night · {TIER_NAMES[String(p.prep.braboTier)] ?? `Division ${p.prep.braboTier}`}{p.prep.matchday ? ` · matchday ${p.prep.matchday}` : ''} · {p.prep.braboHome ? 'home' : 'away'}</span>
         <HelpButton how={MATCH_HOW} />

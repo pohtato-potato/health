@@ -55,6 +55,25 @@ describe('matchday screens', () => {
     for (const x of ['Your plan', 'Press', 'Hold', 'Counter', 'Tempo', 'Width', 'Your eleven', 'Kick off', 'Skip to the result']) expect(out).toContain(x);
     expect(out).toContain('md-dots');
   });
+  it('before kick-off with paintings: the walk-out plays first, then the line-up sits behind the plan; none, today\u2019s screen', async () => {
+    await kickOff('2026-11-06');
+    const s = { ...(await save()), moved: true } as never as Awaited<ReturnType<typeof save>>;
+    const p = { ...s.paused!, prep: { ...s.paused!.prep, braboHome: false } };
+    const el = (extra: object) => <PreKickOff p={p} save={s} onKickOff={() => {}} onSkip={() => {}} {...extra} />;
+    const walk = html(el({ built: ['roof'] }));
+    expect(walk).toMatch(/fb-m-away-(wet|dry)-walkout/);
+    expect(walk).toContain('lt-walk');
+    expect(walk).not.toContain('Your eleven');
+    const line = html(el({ built: ['roof'], skipWalkout: true }));
+    expect(line).toMatch(/fb-m-away-(wet|dry)-lineup/);
+    expect(line).not.toContain('lt-walk');
+    expect(line).toContain('Your eleven');
+    expect(line).toContain('Kick off');
+    const none = html(<PreKickOff p={{ ...p, prep: { ...p.prep, braboHome: true } }} save={{ ...s, moved: false } as never} built={['roof']} onKickOff={() => {}} onSkip={() => {}} />);
+    expect(none).not.toContain('mp-back');
+    expect(none).not.toContain('lt-walk');
+    expect(none).toContain('Your eleven');
+  });
   it('a call: the minute, call n of m, three options with their odds, and the assistant takes the best odds', async () => {
     await kickOff('2026-11-06');
     const s = await save();
