@@ -1,0 +1,47 @@
+// A plate or backdrop that is a direct child of a page with a `> :not(...)` rule (position: relative; z-index: 1) must
+// out-rank that rule, or it loses `position` and (as a size container with absolute children) collapses to nothing.
+// Markup tests cannot see this, so read the CSS and compare specificity.
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const DIR = 'src/styles';
+const rules: { sel: string; body: string }[] = [];
+for (const f of readdirSync(DIR).filter((x) => x.endsWith('.css'))) {
+  const text = readFileSync(`${DIR}/${f}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of text.matchAll(/([^{}@]+)\{([^{}]*)\}/g)) for (const sel of m[1].split(',')) rules.push({ sel: sel.trim(), body: m[2] });
+}
+/** (ids, classes+attrs+pseudo-classes, types); :not(x) counts as x. */
+const spec = (sel: string): number => {
+  const s = sel.replace(/:not\(([^)]*)\)/g, ' $1 ').replace(/::?[\w-]+(\([^)]*\))?/g, ' .p ');
+  const c = (re: RegExp) => (s.match(re) ?? []).length;
+  return c(/#[\w-]+/g) * 10000 + c(/\.[\w-]+|\[[^\]]*\]/g) * 100 + c(/(^|[\s>+~])[a-z][\w-]*/gi);
+};
+const nots = (sel: string) => [...sel.matchAll(/:not\(\.([\w-]+)\)/g)].map((m) => m[1]);
+
+// Every plate class, and the pages (classes on the Aurora) it can sit directly under.
+// .cf-back is left out on purpose: `.lt-frozen > .cf-back` ties (0,2,0) with the page rule and wins by source order; the
+// .cf-* rules are not ours to touch in this task (see the task 8 fix report).
+const PLATES = ['hs-back', 'mp-back'];
+const PAGES = ['fb-au', 'lt-goal', 'lt-ft', 'lt-pre', 'lt-frozen', 'lt-half-art', 'fb-takeover'];
+
+describe('plates keep their position against the page rules', () => {
+  it('the CSS was read', () => {
+    expect(rules.find((r) => r.sel === '.fb-au > :not(.fb-field)')).toBeTruthy();
+  });
+  for (const cls of PLATES) {
+    it(`.${cls}'s position rule out-ranks every "> :not(...)" rule that would catch it`, () => {
+      // Direct-child plate rules that set position (a ::after on the plate is not the plate).
+      const mine = rules.filter((r) => new RegExp(`(^|[\\s>])\\.${cls}(\\.${cls})?$`).test(r.sel) && /position\s*:\s*(fixed|absolute)/.test(r.body));
+      expect(mine.length, `no position rule for .${cls}`).toBeGreaterThan(0);
+      const rivals = rules.filter((r) => /^\.[\w-]+\s*>\s*:not\(/.test(r.sel) && PAGES.includes(r.sel.match(/^\.([\w-]+)/)![1]) && !nots(r.sel).includes(cls) && /position\s*:/.test(r.body));
+      for (const rival of rivals) {
+        const parent = rival.sel.match(/^\.([\w-]+)/)![1];
+        // The plate sits under .fb-au always; under the other parents only if they have their own rule for it.
+        const own = mine.filter((m) => m.sel.includes(`.${parent} >`) || (parent === 'fb-au' && !/\.(lt-|fb-takeover)/.test(m.sel)));
+        if (parent !== 'fb-au' && own.length === 0) continue;
+        const best = Math.max(...(parent === 'fb-au' ? mine : own).map((m) => spec(m.sel)));
+        expect(best, `${cls} vs ${rival.sel}`).toBeGreaterThan(spec(rival.sel));
+      }
+    });
+  }
+});
