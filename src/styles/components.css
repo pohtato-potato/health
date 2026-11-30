@@ -1380,3 +1380,6 @@ html.contrast .mr-tx > span, html.contrast .mr-go { color: #f3ecdd; }
 .no-neon .no-save:disabled { background: #3a2140; border-color: #3a2140; color: #e6cfe8; box-shadow: none; }
 html.contrast .sheet.no-neon { background: #000; }
 html.contrast .no-bokeh { display: none; }
+
+.painting{opacity:0;transition:opacity .6s cubic-bezier(.16,1,.3,1)}
+.painting.on{opacity:1}
