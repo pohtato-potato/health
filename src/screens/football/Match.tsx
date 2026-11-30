@@ -75,7 +75,7 @@ export function buzz(on: boolean, pattern: number | number[]) {
   if (on && typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(pattern);
 }
 
-export function MatchPlayer({ m, save, onEnd, at, paused = false }: { m: StoredMatch; save: FbSave; onEnd: () => void; at?: number; paused?: boolean }) {
+export function MatchPlayer({ m, save, onEnd, at, paused = false, built }: { m: StoredMatch; save: FbSave; onEnd: () => void; at?: number; paused?: boolean; built?: readonly string[] }) {
   const steps = useMemo(() => timeline(m.events, !!m.big), [m]);
   const [i, setI] = useState(() => (at === undefined ? 0 : Math.max(0, steps.findLastIndex((x) => x.at <= at))));
   const start = useRef(0);
@@ -100,7 +100,8 @@ export function MatchPlayer({ m, save, onEnd, at, paused = false }: { m: StoredM
   const mineCrest = crestSvg(save.crest.step, save.crest.opt, 40);
   const left = m.braboHome ? 'Brabo United' : opp.name, right = m.braboHome ? opp.name : 'Brabo United';
   const shown: [number, number] = m.braboHome ? v.score : [v.score[1], v.score[0]];
-  const takeArt = useMomentArt(v.takeover ? (v.takeover.kind === 'screamer' ? 'screamer' : 'goal') : undefined, { save, home: m.braboHome, oppId: m.opp, matchId: m.id });
+  const takeArt = useMomentArt(v.takeover ? (v.takeover.kind === 'screamer' ? 'screamer' : 'goal') : undefined, { save, home: m.braboHome, oppId: m.opp, matchId: m.id, built });
+  const halfArt = useMomentArt(v.bookend === 'halftime' ? 'halftime' : undefined, { save, home: m.braboHome, oppId: m.opp, matchId: m.id, built });
   const wave = v.pitch.wave;
   const ground = m.braboHome ? { name: homeGround(Boolean(save.moved)), crowd: attendance(save.moved ? 2500 : TENANT_CAPACITY, 6, 0.5, hashSeed(m.id)) } : undefined;
   return (
@@ -116,6 +117,7 @@ export function MatchPlayer({ m, save, onEnd, at, paused = false }: { m: StoredM
         />
         <p className="fb-s fb-ctr">{m.round ?? ''}</p>
         <div className="fb-stage">
+          {v.bookend === 'halftime' && <MomentBackdrop art={halfArt} />}
           <Pitch s={v.pitch} onWord={setWord} />
           {v.bookend && <Bookend kind={v.bookend} score={shown} home={left} away={right} ground={ground} />}
         </div>

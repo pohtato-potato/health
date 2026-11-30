@@ -465,8 +465,10 @@ export function HalfView({ p, save, chances, score, onGo }: { p: PausedMatch; sa
   const xg = [shots.filter((c) => c.side === 'atk').reduce((t, c) => t + c.pct / 100, 0), shots.filter((c) => c.side === 'def').reduce((t, c) => t + 1 - c.pct / 100, 0)];
   const n = [shots.filter((c) => c.side === 'atk').length, shots.filter((c) => c.side === 'def').length];
   const lines = halfLines(p, chances, score);
+  // The faceless studio painting sits behind everything as a plate (like the swoop's); none, or one that will not load, is today's screen.
+  const studio = liveArt('studio');
   return (
-    <Fit className="lt-half" label="Half-time">
+    <Fit className={`lt-half${studio ? ' lt-half-art' : ''}`} label="Half-time" back={studio ? <StudioPlate id={studio} /> : undefined}>
       <Scoreboard p={p} save={save} score={score} label={<><b>Half-time</b> · in the studio</>} />
       <div className="lt-voice g"><Gremlin /><span><b>The Gremlin</b><span>{lines[0]}</span></span></div>
       <div className="lt-voice p"><Pundit /><span><b>The pundit</b><span>{lines[1]}</span></span></div>
@@ -480,6 +482,15 @@ export function HalfView({ p, save, chances, score, onGo }: { p: PausedMatch; sa
       </div>
       <div className="lt-foot"><Action wide onClick={() => onGo(pick === (plan.tactic ?? p.prep.tactic.pick) ? null : pick)}>Second half</Action></div>
     </Fit>
+  );
+}
+
+/** The studio painting as a cover plate: a size container, the plate cropped about its focal row, and a scrim for the words. */
+function StudioPlate({ id }: { id: string }) {
+  return (
+    <div className="hs-back" data-art={id} aria-hidden="true">
+      <div className="hs-plate"><Painting id={id} className="hs-img" eager fallback={null} /></div>
+    </div>
   );
 }
 

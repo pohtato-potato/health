@@ -444,3 +444,25 @@ html.contrast .lth-where, html.contrast .lth-chip { color: #fff; }
 .lt-crowd::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 70%, #ff7a1a66, transparent 60%); opacity: var(--m, 0); mix-blend-mode: screen; transition: opacity 1.2s cubic-bezier(.16, 1, .3, 1); }
 .ms-sound { appearance: none; border: 1px solid #ff8a3d; background: transparent; color: #ff8a3d; font: inherit; font-size: 12px; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
 .ms-sound[aria-pressed="true"] { background: #ff8a3d; color: #14101c; }
+
+/* The half-time studio, painted (Phase 3, task 8). The faceless studio painting is a cover plate behind the voices, the
+   shot map and the plan change: a size container, the plate cropped about its focal row (--fy), and a scrim so the words
+   read at 360 x 745. Expo-out settle. */
+.lt-half-art { position: relative; }
+.hs-back { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; container-type: size; background: #0b0a18; }
+.hs-plate { --fy: .38; --pw: max(100cqw, 56.25cqh); --ph: calc(var(--pw) * 16 / 9); position: absolute; width: var(--pw); height: var(--ph);
+  left: calc((100cqw - var(--pw)) / 2); top: clamp(calc(100cqh - var(--ph)), calc(32cqh - var(--fy) * var(--ph)), 0px);
+  animation: hs-settle 1.6s cubic-bezier(.16, 1, .3, 1) both; }
+.hs-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hs-back:has(.hs-img)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0b0a18a6, #0b0a18cc 38%, #0b0a18f0); }
+.lt-half-art > .lt-fit { position: relative; z-index: 1; }
+@keyframes hs-settle { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }
+
+/* The replay's half-time bookend: the home or away half-time painting fills the stage behind the card. A dimmed
+   stage painting (a home night before the roof stands) sits behind the drawn pitch; a full one covers it. */
+.fb-stage > .mp-back { border-radius: 20px; z-index: 0; }
+.fb-stage > .mp-back.full { z-index: 1; }
+.fb-stage > .mp-back .mp-img { animation: hs-fade 1.2s cubic-bezier(.16, 1, .3, 1) both; }
+.fb-stage > .mp-back.dim ~ .fb-pitch { position: relative; z-index: 1; }
+.fb-stage > .mp-back ~ .fb-bookend { z-index: 2; }
+@keyframes hs-fade { from { opacity: 0; } to { opacity: 1; } }
