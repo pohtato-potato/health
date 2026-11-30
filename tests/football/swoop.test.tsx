@@ -56,6 +56,15 @@ describe('watching a chance, painted', () => {
     expect(stageFor(chance('atk', 'Cross into the box'), liveArt)?.plates).toEqual(['fb-live-pitch-plate', 'fb-live-swoop-goalmouth']);
   });
 
+  it('the shape opens on a goal for either side, judged on the shot that was taken', () => {
+    const open = (way: 'swoop' | 'their', ok: boolean, goal: boolean) => sceneAt(way, 'shot', way === 'their' ? 2400 : 2900, { land: [0.5, 0.5], ok } as never, goal).shape?.open;
+    // Our attack: in shape (ok) scores. Their chance: out of shape (!ok) scores.
+    expect(open('swoop', true, true)).toBeLessThan(1);
+    expect(open('swoop', false, false)).toBe(1);
+    expect(open('their', false, true)).toBeLessThan(1);
+    expect(open('their', true, false)).toBe(1);
+  });
+
   it('each chance takes about 8 s', () => {
     const total = PAINTED_MS.enter + SHOT_MS + PAINTED_MS.result;
     expect(PAINTED_MS.enter).toBe(ENTER_MS);

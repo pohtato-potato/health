@@ -27,7 +27,7 @@
 .grec.them .gr-d.turns i + i { animation-duration: .9s; }
 /* The pink beat before a late winner. */
 .gr-late { position: absolute; z-index: 5; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #1a0b16b3; animation: gr-late 1.7s ease both; pointer-events: none; }
-.gr-late b { font: 700 clamp(48px, 16vw, 84px)/.9 var(--fb-cond, "Barlow Condensed", sans-serif); letter-spacing: .04em; color: var(--late, #f4aedb); text-shadow: 0 0 28px color-mix(in srgb, var(--late, var(--late, #f4aedb)) 53%, transparent); animation: gr-pop .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+.gr-late b { font: 700 clamp(48px, 16vw, 84px)/.9 var(--fb-cond, "Barlow Condensed", sans-serif); letter-spacing: .04em; color: var(--late, #f4aedb); text-shadow: 0 0 28px color-mix(in srgb, var(--late, #f4aedb) 53%, transparent); animation: gr-pop .7s cubic-bezier(.2, 1.6, .4, 1) both; }
 .gr-late i { display: block; width: 160px; height: 5px; border-radius: 3px; background: var(--late, #f4aedb); transform-origin: left; animation: gr-draw .8s cubic-bezier(.16, 1, .3, 1) .2s both; }
 @keyframes gr-push { 0% { transform: scale(1); } 35% { transform: scale(1.28) translate(-2%, 4%); } 55% { transform: scale(1.3) translate(-2%, 4%); } 100% { transform: scale(1.12) translate(0, 2%); } }
 @keyframes gr-push-soft { from { transform: scale(1); } to { transform: scale(1.08); } }
