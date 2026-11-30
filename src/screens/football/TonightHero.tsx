@@ -218,7 +218,12 @@ function Below({ look, us, them, tag, chance }: HeroProps) {
 
 export function TonightHero(props: HeroProps) {
   // An id with no painting behind it keeps the drawn hero.
-  const p = { ...props, art: props.art && paintingUrl(props.art) ? props.art : undefined };
+  const art = props.art && paintingUrl(props.art) ? props.art : undefined;
+  // A painted night takes the painted layout whatever its look: drawn poster or split graphics over the cup, final,
+  // derby or tournament paintings buried them (Phase 2 browser check). Only paintings that wake carry the rings label.
+  const painted = Boolean(art || props.artPending);
+  const wakes = !art || /-(r\d|dark|half|full)$/.test(art);
+  const p = { ...props, art, look: painted ? 'stadium' as const : props.look, rings: wakes ? props.rings : undefined };
   const label = `${p.where}: ${p.us.name} v ${themName(p.them)}`;
   return (
     <section className={`lth-wrap lth-${p.look}-wrap`} aria-label={label} data-look={p.look}>

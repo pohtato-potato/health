@@ -100,15 +100,23 @@ describe('Tonight hero, painted (Phase 2 task 3)', () => {
     expect(h).toContain('lth-stand');
   });
 
-  it('Poster and Split keep their drawn graphics over the painting', () => {
-    const p = painted('poster');
-    expect(p).toContain('class="lth-art"');
-    expect(p).toContain('lth-seam');
-    expect((p.match(/class="lth-med /g) ?? []).length).toBe(2);
-    const s = painted('split');
-    expect(s).toContain('class="lth-art"');
-    expect(s).toContain('lth-bolt');
-    expect(s).toContain('class="lth-bub"');
+  it('a painted cup, final or derby night takes the painted layout, not the drawn poster or split', () => {
+    const p = painted('poster', { art: 'fb-night-final' });
+    expect(p).toContain('lth-painted');
+    expect(p).not.toContain('lth-seam');
+    expect(p).toContain('data-look="stadium"');
+    const s = painted('split', { art: 'fb-night-derby' });
+    expect(s).toContain('lth-painted');
+    expect(s).not.toContain('lth-bolt');
+  });
+
+  it('only paintings that wake carry the rings label', () => {
+    expect(painted('poster', { art: 'fb-night-cup' })).not.toContain('of 4 closed');
+    expect(painted('stadium')).toContain('2 of 4 closed');
+  });
+
+  it('a poster night with no painting keeps the drawn poster', () => {
+    expect(html('poster')).toContain('lth-seam');
   });
 });
 
