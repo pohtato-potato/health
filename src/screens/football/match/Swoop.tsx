@@ -18,8 +18,12 @@ export interface Stage { way: Way; plates: string[] }
 export interface StageShot { land: Pt; ok: boolean }
 
 /** Each chance takes about 8 s (board 11): the move and the cut, the ball, then the verdict. Today it is about 5. */
-export const ENTER_MS = 3500, SHOT_MS = 2500;
-export const PAINTED_MS = { enter: ENTER_MS, retry: 1800, result: 2000, lineResult: 2800, goal: 2000, lineGoal: 2800 };
+export const ENTER_MS = 3000, SHOT_MS = 3300;
+export const PAINTED_MS = { enter: ENTER_MS, retry: 1800, result: 1700, lineResult: 2500, goal: 1700, lineGoal: 2500 };
+/** Board 11's slow-mo flights (swoop 2000, pitch 2200, their 1800) and its finish grade, laid on every way. */
+export const FINISH_GRADE = 'saturate(1.3) contrast(1.05)';
+/** Where each way looks when the plate is cropped to cover the stadium (a fraction of the plate's height). */
+export const FOCUS: Record<Way, number> = { swoop: 0.5, pitch: 0.62, their: 0.59 };
 
 type LiveKind = Parameters<typeof liveArt>[0];
 
@@ -48,7 +52,8 @@ const along = (pts: Pt[], t: number): Pt => {
 const MOVE: Pt[] = [[42, 60], [60, 78], [36, 96], [47, 109]];
 const DEF: Pt[] = [[50, 74], [30, 92], [56, 104], [44, 116]];
 const GOAL = { swoop: { cx: 44.5, cy: 73, rx: 24, ry: 13 }, their: { cx: 45, cy: 94, rx: 30, ry: 24 }, pitch: { cx: 45, cy: 121, rx: 15, ry: 7.5 } };
-const LEG = 700;
+// Board 11's legs are 900 ms; squeezed to 560 so the move, the push and the cut fit the 3 s before the shot.
+const LEG = 560;
 
 export interface Fig { team: 'us' | 'them' | 'gk'; pose: string; x: number; y: number; s: number }
 export interface Scene {
@@ -69,6 +74,11 @@ const NEAR = (g: { cx: number; cy: number; rx: number; ry: number }, p: Pt): Pt 
 
 /** `e`: ms into `phase`. 'retry' holds the end of the move; 'result' holds the end of the shot. */
 export function sceneAt(way: Way, phase: StagePhase, e: number, shot: StageShot | undefined, goal: boolean): Scene {
+  const s = baseScene(way, phase, e, shot, goal);
+  return phase === 'result' ? { ...s, filter: FINISH_GRADE } : s;
+}
+
+function baseScene(way: Way, phase: StagePhase, e: number, shot: StageShot | undefined, goal: boolean): Scene {
   const inEnter = phase === 'enter' || phase === 'retry';
   const ee = phase === 'retry' ? ENTER_MS : inEnter ? e : SHOT_MS;
   const base: Scene = { plate: 0, cam: [1, 0, 0], blur: false, filter: '', figs: [], line: [], landed: false };
@@ -79,36 +89,36 @@ export function sceneAt(way: Way, phase: StagePhase, e: number, shot: StageShot 
 
   if (way === 'swoop') {
     if (inEnter) {
-      if (ee < 2700) {
-        const b = buildUp(ee), p = u(ee, 2100, 600);
+      if (ee < 2280) {
+        const b = buildUp(ee), p = u(ee, 1680, 600);
         const s = lerp(1, 2.6, p * p), y = lerp(0, -40, p * p);
         return { ...base, cam: [s, 0, y], figs: b.figs, line: b.line, ball: { x: b.ball[0], y: b.ball[1], r: 0.9 } };
       }
-      const p = u(ee, 2700, 700);
-      return { ...base, plate: 1, blur: ee < 3400, cam: [lerp(1.6, 1, out(p)), 0, lerp(6, 0, out(p))] };
+      const p = u(ee, 2280, 700);
+      return { ...base, plate: 1, blur: ee < 2980, cam: [lerp(1.6, 1, out(p)), 0, lerp(6, 0, out(p))] };
     }
-    const grow = out(u(sc, 0, 500)), f = out(u(sc, 750, 1400));
+    const grow = out(u(sc, 0, 500)), f = out(u(sc, 750, 2000));
     const sc2: Scene = { ...base, plate: 1, shape: { grow, open: 1, kind: 'goal' }, landed: f >= 1 };
     if (sc >= 750) sc2.ball = { x: lerp(g.cx - 4, land[0], f), y: lerp(158, land[1], f) - Math.sin(f * Math.PI) * 10, r: lerp(4.5, 1.2, f) };
-    if (goal && sc >= 2150) sc2.shape = { grow, open: 1 - Math.sin(ease(u(sc, 2150, 300)) * Math.PI) * 0.6, kind: 'goal' };
+    if (goal && sc >= 2750) sc2.shape = { grow, open: 1 - Math.sin(ease(u(sc, 2750, 300)) * Math.PI) * 0.6, kind: 'goal' };
     return sc2;
   }
 
   if (way === 'pitch') {
     const done = buildUp(3 * LEG);
     if (inEnter) {
-      const b = buildUp(ee), p = ease(u(ee, 2100, 900));
+      const b = buildUp(ee), p = ease(u(ee, 1680, 900));
       return { ...base, cam: [lerp(1, 1.9, p), 0, lerp(0, -30, p)], figs: b.figs, line: b.line, ball: { x: b.ball[0], y: b.ball[1], r: 0.9 } };
     }
-    const grow = out(u(sc, 0, 600)), f = out(u(sc, 600, 1300)), bt = ease(u(sc, 1900, 380));
-    const s: Scene = { ...base, cam: [1.9, 0, -30], figs: done.figs, line: done.line, shape: { grow, open: 1, kind: 'goal' }, landed: sc >= 1900, ball: { x: 47, y: 109, r: 0.9 } };
+    const grow = out(u(sc, 0, 600)), f = out(u(sc, 600, 2200)), bt = ease(u(sc, 2800, 380));
+    const s: Scene = { ...base, cam: [1.9, 0, -30], figs: done.figs, line: done.line, shape: { grow, open: 1, kind: 'goal' }, landed: sc >= 2800, ball: { x: 47, y: 109, r: 0.9 } };
     if (sc >= 600) s.ball = { x: lerp(47, land[0], f), y: lerp(109, land[1], f) - Math.sin(f * Math.PI) * 6, r: 0.9 + Math.sin(f * Math.PI) * 0.5 };
-    if (sc >= 1900) s.ball = { x: land[0] + bt * 0.8, y: land[1] - Math.abs(Math.sin(bt * Math.PI * 2)) * 1.6 * (1 - bt), r: 0.9 };
+    if (sc >= 2800) s.ball = { x: land[0] + bt * 0.8, y: land[1] - Math.abs(Math.sin(bt * Math.PI * 2)) * 1.6 * (1 - bt), r: 0.9 };
     return s;
   }
 
   // Their chance, from behind your net: your shape is your keeper's reach.
-  const filter = settled ? 'saturate(1.3) contrast(1.05)' : 'saturate(.7) hue-rotate(-10deg)';
+  const filter = settled ? FINISH_GRADE : 'saturate(.7) hue-rotate(-10deg)';
   const ap = ease(u(ee, 0, 2400));
   const figs: Fig[] = [
     { team: 'them', pose: 'run', x: lerp(14, 30, ap), y: lerp(62, 84, ap), s: 1.1 },
@@ -121,7 +131,7 @@ export function sceneAt(way: Way, phase: StagePhase, e: number, shot: StageShot 
   const s: Scene = { ...base, filter, cam, figs, shape: { grow: 1, open: 1, kind: 'keep' }, landed: f >= 1 };
   if (sc >= 400) s.ball = { x: lerp(g.cx + 10, land[0], f), y: lerp(g.cy - 40, land[1], f) - Math.sin(f * Math.PI) * 6, r: lerp(1, 3.2, f) };
   if (f >= 1 && shot?.ok) s.figs = [...figs, { team: 'gk', pose: 'dive', x: land[0], y: land[1] + 5, s: 1 }];
-  if (goal && sc >= 2150) s.shape = { grow: 1, open: 1 - Math.sin(ease(u(sc, 2150, 300)) * Math.PI) * 0.6, kind: 'keep' };
+  if (goal && sc >= 2200) s.shape = { grow: 1, open: 1 - Math.sin(ease(u(sc, 2200, 300)) * Math.PI) * 0.6, kind: 'keep' };
   return s;
 }
 
@@ -194,7 +204,7 @@ export function ChanceStage({ c, stage, phase, shot, k, fallback, onWord, onFail
   return (
     <div className={`sw sw-${stage.way}`} data-way={stage.way} data-art={plates.join(' ')} aria-hidden="true">
       <div className="sw-cam">
-        <div className="sw-plate" style={{ transform: `translate(${pose[1]}%, ${pose[2]}%) scale(${pose[0]})`, filter: scene.blur ? 'blur(6px)' : scene.filter || undefined }}>
+        <div className="sw-plate" style={{ ['--fy' as string]: FOCUS[stage.way], transformOrigin: `50% ${FOCUS[stage.way] * 100}%`, transform: `translate(${pose[1]}%, ${pose[2]}%) scale(${pose[0]})`, filter: scene.blur ? 'blur(6px)' : scene.filter || undefined }}>
           {plates.map((id, i) => {
             const e0 = ART[id];
             const on = i === (scene.plate === 0 ? 0 : plates.length - 1);

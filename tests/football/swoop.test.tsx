@@ -1,7 +1,8 @@
 import { renderToStaticMarkup as html } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { liveArt } from '../../src/football/art/matchArt';
-import { ChanceStage, PAINTED_MS, sceneAt, stageFor, verdictWord } from '../../src/screens/football/match/Swoop';
+import { readFileSync } from 'node:fs';
+import { ChanceStage, ENTER_MS, FINISH_GRADE, FOCUS, PAINTED_MS, SHOT_MS, sceneAt, stageFor, verdictWord } from '../../src/screens/football/match/Swoop';
 import { Pitch } from '../../src/screens/football/match/Pitch';
 import { paintingUrl } from '../../src/ui/Painting';
 import type { ChanceEvent } from '../../src/football/types';
@@ -56,14 +57,16 @@ describe('watching a chance, painted', () => {
   });
 
   it('each chance takes about 8 s', () => {
-    expect(PAINTED_MS.enter + 2500 + PAINTED_MS.result).toBeGreaterThanOrEqual(7500);
-    expect(PAINTED_MS.enter + 2500 + PAINTED_MS.result).toBeLessThanOrEqual(8500);
+    const total = PAINTED_MS.enter + SHOT_MS + PAINTED_MS.result;
+    expect(PAINTED_MS.enter).toBe(ENTER_MS);
+    expect(total).toBeGreaterThanOrEqual(7500);
+    expect(total).toBeLessThanOrEqual(8500);
   });
 
   it('the swoop cuts from the pitch to the goalmouth, the ball lands on the stored landing', () => {
     expect(sceneAt('swoop', 'enter', 1000, shot, true).plate).toBe(0);
-    expect(sceneAt('swoop', 'enter', 3000, shot, true).plate).toBe(1);
-    expect(sceneAt('swoop', 'enter', 3000, shot, true).blur).toBe(true);
+    expect(sceneAt('swoop', 'enter', 2500, shot, true).plate).toBe(1);
+    expect(sceneAt('swoop', 'enter', 2500, shot, true).blur).toBe(true);
     const end = sceneAt('swoop', 'result', 0, shot, false);
     expect(end.landed).toBe(true);
     expect(end.ball!.x).toBeCloseTo(44.5 + 0.1 * 24, 5);
@@ -78,5 +81,37 @@ describe('watching a chance, painted', () => {
 
   it('match figures are faceless: no face drawn, only the cut-out sprites', () => {
     expect(render(chance('atk', 'Long shot'), liveArt)).not.toMatch(/face|eye|<circle[^>]*class="[^"]*head/);
+  });
+
+  it('every way plays board 11\u2019s slow-mo flight inside the shot, then the finish grade', () => {
+    // swoop 2000 ms from 750, pitch 2200 ms from 600, their 1800 ms from 400 (the ball is still flying one frame before).
+    expect(sceneAt('swoop', 'shot', 2700, shot, false).landed).toBe(false);
+    expect(sceneAt('swoop', 'shot', 2760, shot, false).landed).toBe(true);
+    expect(sceneAt('pitch', 'shot', 2700, shot, false).landed).toBe(false);
+    expect(sceneAt('pitch', 'shot', 2800, shot, false).landed).toBe(true);
+    expect(sceneAt('their', 'shot', 2100, shot, false).landed).toBe(false);
+    expect(sceneAt('their', 'shot', 2200, shot, false).landed).toBe(true);
+    for (const w of ['swoop', 'pitch', 'their'] as const) {
+      expect(750 + 2000).toBeLessThan(SHOT_MS);
+      expect(sceneAt(w, 'shot', SHOT_MS, shot, false).filter).not.toBe(FINISH_GRADE);
+      expect(sceneAt(w, 'result', 0, shot, false).filter).toBe(FINISH_GRADE);
+    }
+  });
+
+  it('the plate covers the stadium, cropped about the way\u2019s focal row', () => {
+    const css = readFileSync('src/styles/swoop.css', 'utf8');
+    expect(css).toMatch(/\.sw \{[^}]*container-type: size/);
+    const plate = /\.sw-plate \{[^}]*\}/.exec(css)![0];
+    expect(plate).toContain('max(100cqw, 56.25cqh)');
+    expect(plate).toMatch(/--ph: calc\(var\(--pw\) \* 16 \/ 9\)/);
+    expect(plate).not.toMatch(/height: 100%|aspect-ratio/);
+    expect(css).toMatch(/\.sw-img \{[^}]*object-fit: cover; object-position: 50% calc\(var\(--fy/);
+    for (const way of ['swoop', 'pitch', 'their'] as const) {
+      const out = render(chance(way === 'their' ? 'def' : 'atk', way === 'pitch' ? 'Long shot' : 'Cross into the box'), liveArt);
+      expect(out).toContain(`--fy:${FOCUS[way]}`);
+      expect(out).toContain(`transform-origin:50% ${FOCUS[way] * 100}%`);
+      // The overlay shares the plate's 9:16 space, so the sprites sit on the painted pitch.
+      expect(out).toContain('viewBox="0 0 90 160"');
+    }
   });
 });

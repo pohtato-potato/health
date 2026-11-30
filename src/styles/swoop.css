@@ -1,8 +1,12 @@
 /* Watching a chance, painted (board 11). Ours is orange, theirs is rose. Fades use expo-out; the pop keeps board 11's own curve. */
-.sw { position: absolute; inset: 0; overflow: hidden; border-radius: 24px; background: #0b0a18; }
-.sw-cam { position: absolute; inset: 0; overflow: hidden; display: flex; justify-content: center; }
-.sw-plate { position: relative; height: 100%; aspect-ratio: 9 / 16; flex: none; transform-origin: 50% 50%; will-change: transform; transition: filter .4s cubic-bezier(.16, 1, .3, 1); }
-.sw-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .35s cubic-bezier(.16, 1, .3, 1); }
+.sw { position: absolute; inset: 0; overflow: hidden; border-radius: 24px; background: #0b0a18; container-type: size; }
+.sw-cam { position: absolute; inset: 0; overflow: hidden; }
+/* The plate covers the stadium: as wide as the stadium (or as tall, if that is more), cropped about its focal row --fy.
+   The overlay shares the plate's 90 x 160 space, so figures stay on the painted pitch. */
+.sw-plate { --pw: max(100cqw, 56.25cqh); --ph: calc(var(--pw) * 16 / 9); position: absolute; width: var(--pw); height: var(--ph);
+  left: calc((100cqw - var(--pw)) / 2); top: clamp(calc(100cqh - var(--ph)), calc(50cqh - var(--fy, .5) * var(--ph)), 0px);
+  will-change: transform; transition: filter .4s cubic-bezier(.16, 1, .3, 1); }
+.sw-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% calc(var(--fy, .5) * 100%); transition: opacity .35s cubic-bezier(.16, 1, .3, 1); }
 .sw-ovl { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .sw-move { fill: none; stroke: #ffa45c; stroke-width: .6; stroke-dasharray: 1.2 .9; stroke-linecap: round; }
 .sw-rim { fill: none; stroke: #ffffff66; stroke-width: .25; }
@@ -14,7 +18,7 @@
 .sw-ball { fill: #fff; stroke: #141414; stroke-width: .2; }
 .sw-pop { position: absolute; left: 0; right: 0; top: 36%; z-index: 4; text-align: center; pointer-events: none; opacity: 0;
   font: 700 clamp(44px, 16vw, 84px)/1 var(--fb-cond, "Barlow Condensed", sans-serif); letter-spacing: .04em; color: #fff;
-  text-shadow: 0 4px 0 var(--sw-ink, #ff8a3d), 0 10px 30px #000; animation: sw-pop 2s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+  text-shadow: 0 4px 0 var(--sw-ink, #ff8a3d), 0 10px 30px #000; animation: sw-pop 1.7s cubic-bezier(.2, 1.6, .4, 1) forwards; }
 .sw-pop.rose { --sw-ink: #ff5f7a; }
 .sw-pop.mint { --sw-ink: #8fdcb6; }
 .sw-pop.pearl { --sw-ink: #e9e4f2; }

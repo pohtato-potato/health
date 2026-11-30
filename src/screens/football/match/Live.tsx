@@ -180,7 +180,7 @@ function SideTag({ c }: { c: ChanceEvent }) {
 }
 
 /** Live (r3-live), with the calls, the goals and half-time as they come. */
-function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onEnd: () => void }) {
+export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onEnd: () => void }) {
   const st = useMemo(() => run(startMatch(pausedInput(p, save, { watch: true }))), [p, save]);
   // Leaving mid-match and coming back picks up at the last decision you made.
   const [k, setK] = useState(() => {
