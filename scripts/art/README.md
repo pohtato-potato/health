@@ -9,4 +9,6 @@
 - It exits non-zero, naming the row, for a bad id, unknown area or kind, duplicate id or missing source.
 - The list stays outside the repo (the repo is public, and the list names private source folders).
 
-    python3 scripts/art/make-art.py "../Review shared/mockups/health-art-1/app-art.tsv" "../Review shared/mockups/health-art-1"
+    python3 scripts/art/make-art.py <list.tsv> <art root>
+
+Repainting under the same id is fine: the manifest's content hash changes the URL, so phones fetch the new copy.

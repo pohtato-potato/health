@@ -52,8 +52,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
-            urlPattern: ({ url }: { url: URL }) =>
-              url.pathname.includes('/art/') && url.pathname.endsWith('.webp'),
+            urlPattern: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) =>
+              sameOrigin && url.pathname.includes('/art/') && url.pathname.endsWith('.webp'),
             handler: 'CacheFirst',
             options: { cacheName: 'art-v1', expiration: { maxEntries: 1200 } },
           },

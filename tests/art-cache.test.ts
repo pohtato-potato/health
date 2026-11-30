@@ -22,6 +22,7 @@ describe('art cache', () => {
     expect(cfg).toContain("handler: 'CacheFirst'");
     expect(cfg).toContain('maxEntries: 1200');
     expect(cfg).toContain("'/art/'");
+    expect(cfg).toContain('sameOrigin && url.pathname.includes');
     const glob = cfg.match(/globPatterns:\s*\[[^\]]*\]/)?.[0] ?? '';
     expect(glob).not.toBe('');
     expect(glob).not.toContain('webp');

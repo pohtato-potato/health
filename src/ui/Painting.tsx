@@ -6,7 +6,7 @@ function entryFor(id: string): ArtEntry | undefined {
 }
 
 function urlOf(e: ArtEntry): string {
-  return import.meta.env.BASE_URL + e.src;
+  return import.meta.env.BASE_URL + e.src + '?v=' + e.v;
 }
 
 export function paintingUrl(id: string): string | null {
