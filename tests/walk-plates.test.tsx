@@ -21,6 +21,7 @@ describe('walk plates', () => {
   it('draws the plate instead of the land by day', () => {
     const html = renderToStaticMarkup(<Layered region="plains" part="day" landmark={landmarkFor('Delhi')} />);
     expect(html).toMatch(/<image[^>]*href="[^"]*walk-plains-day\.webp\?v=/);
+    expect(html).toMatch(/<rect width="360"[^>]*fill="url\(#[^)]*s\)"[^>]*><\/rect><image/);
     expect(html).not.toContain('class="ls-far"');
     expect(html).not.toContain('class="ls-mid"');
     expect(html).toContain('ls-road');

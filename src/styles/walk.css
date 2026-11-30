@@ -485,9 +485,12 @@
 @keyframes walk-poster-fill { to { --p: 100%; } }
 .walk-poster-pulse { position: absolute; left: 0; right: 0; bottom: var(--at); height: 3px; background: var(--route-ink); box-shadow: 0 0 14px var(--route-ink); opacity: 0; animation: walk-poster-pulse 600ms ease-out 1 both; }
 @keyframes walk-poster-pulse { 0%, 100% { opacity: 0; } 40% { opacity: 1; } }
-.walk-join-poster { width: 100%; }
+.walk-join-poster { width: 100%; animation: walk-fade-in 1.2s ease both; }
 
 /* The state line: its painting fills the screen under a shade; the title and counts sit over it. */
+.walk-arr-page-wrap:has(> .walk-arr.painted) { padding: 0; }
+.walk-arr.painted { min-height: 100dvh; }
+.walk-arr.painted .walk-arr-col.pad { padding-top: calc(var(--safe-top) + 60px); }
 .walk-arr.painted { background: linear-gradient(165deg, #172a3a, #1d3a32 55%, #0f1d1a); }
 .walk-arr-paint { position: absolute; inset: 0; z-index: 0; }
 .walk-arr-paint .painting { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -503,9 +506,9 @@
 .sealed span { font-size: 13px; color: #cfc6dd; }
 .walk-mural { position: relative; width: 240px; max-width: 100%; aspect-ratio: 3 / 4; align-self: center; border-radius: 16px; overflow: hidden; background: #1b1f3d; }
 .walk-mural .painting { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.veil { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(6, 1fr); }
-.veil i { background: #1b1f3d; border: 1px solid #333a68; }
-.veil i.open { background: transparent; border-color: transparent; }
+.veil { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: minmax(0, 1fr); }
+.veil i { background: #1b1f3d; border: 0; box-shadow: inset 0 0 0 1px #333a68; }
+.veil i.open { background: transparent; box-shadow: none; }
 .walk-people { display: flex; flex-direction: column; gap: 14px; align-items: center; }
 .rp { position: relative; border-radius: 14px; overflow: hidden; width: 100%; max-width: 300px; background: #14122a; }
 .rp .painting { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }

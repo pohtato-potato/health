@@ -67,5 +67,8 @@ describe('walk warm ids', () => {
     expect(walkWarmIds('plains', { region: 'desert', km: 80 })).toEqual(['walk-plains-day', 'walk-plains-night']);
     expect(walkWarmIds('plains', { region: 'plains', km: 10 })).toEqual(['walk-plains-day', 'walk-plains-night']);
     expect(nextRegionAhead(1e9)).toBeUndefined();
+    const n = nextRegionAhead(0);
+    expect(n?.region).not.toBe('plains');
+    expect(n!.km).toBeGreaterThan(0);
   });
 });

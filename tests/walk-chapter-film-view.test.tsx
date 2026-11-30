@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ART } from '../src/art/manifest';
 import { StateLineView } from '../src/screens/walk/Arrival';
-import { ChapterFilmView, countText } from '../src/screens/walk/ChapterFilm';
+import { ChapterFilmView, countText, replayState } from '../src/screens/walk/ChapterFilm';
 import type { ChapterFilm } from '../src/walk/chapterFilm';
 
 const film: ChapterFilm = {
@@ -41,6 +41,18 @@ describe('the painted chapter film', () => {
     expect(html).toContain('Chapter 1, walked.');
     expect(html).toContain('trail-draw');
     expect(html).toContain('cam end');
+  });
+  it('Again restarts at frame 0 with a new run so the drift remounts', () => {
+    expect(replayState(0)).toEqual({ i: 0, run: 1 });
+    expect(replayState(3).run).toBe(4);
+  });
+  it('hides the counting number from screen readers and announces the final value once', () => {
+    const html = view(2);
+    expect(html).toMatch(/class="film-big tn"[^>]*aria-hidden="true"/);
+    expect(html).toContain('<span class="sr-only">4,000</span>');
+  });
+  it('drives the progress bar from the slide time', () => {
+    expect(view(1)).toContain('--slide:2200ms');
   });
   it('counts up with ease-out cubic, keeping decimals and commas', () => {
     expect(countText('4,000', 0)).toBe('0');

@@ -100,12 +100,9 @@ export function Layered({
         </radialGradient>
       </defs>
 
-      {/* The sky and its light: a painted plate when there is one, else the drawn sky. */}
-      {painted ? (
-        <image href={plateUrl} x="0" y="0" width={W} height={H} preserveAspectRatio="xMidYMax slice" />
-      ) : (
-        <rect width={W} height={H} fill={`url(#${uid}s)`} />
-      )}
+      {/* The sky and its light: the drawn sky always, with the painted plate over it when there is one (a backstop if the image fails). */}
+      <rect width={W} height={H} fill={`url(#${uid}s)`} />
+      {painted && <image href={plateUrl} x="0" y="0" width={W} height={H} preserveAspectRatio="xMidYMax slice" />}
       {wash && (
         <>
           <linearGradient id={`${uid}x`} x1="0" y1="0" x2="0" y2="1">

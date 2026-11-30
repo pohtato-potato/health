@@ -14,6 +14,7 @@ export function ChapterFilmPage() {
   const n = Number(useRoute().params.get('n'));
   const days = useAllDays();
   const [i, setI] = useState(0);
+  const [run, setRun] = useState(0);
   const film = days ? chapterFilm(n, stepsByDay(days)) : undefined;
   const frames = film ? film.slides.length + 1 : 0;
   const last = i >= frames - 1;
@@ -34,7 +35,16 @@ export function ChapterFilmPage() {
         </button>
       </WalkFrame>
     );
-  return <ChapterFilmView film={film} i={i} frames={frames} onTap={() => (last ? undefined : setI(i + 1))} onLeave={leave} onAgain={() => setI(0)} />;
+  return <ChapterFilmView key={run} film={film} i={i} frames={frames} onTap={() => (last ? undefined : setI(i + 1))} onLeave={leave} onAgain={() => {
+        const a = replayState(run);
+        setI(a.i);
+        setRun(a.run);
+      }} />;
+}
+
+/** Again starts from the first frame and remounts the view (a new run), so the Ken Burns drift replays from its start. */
+export function replayState(run: number): { i: number; run: number } {
+  return { i: 0, run: run + 1 };
 }
 
 const COUNT_MS = 1200;
@@ -52,7 +62,7 @@ export function countText(final: string, k: number): string {
   return num + m[2];
 }
 
-/** A big number that counts up on screen. It renders its final value (and data-n), then counts from zero in an effect. */
+/** A big number that counts up on screen. It writes el.textContent over React's text child, which is safe only because .film-rise is keyed per slide, so CountUp remounts each slide. It renders its final value (and data-n), then counts from zero in an effect. */
 function CountUp({ value, style }: { value: string; style: React.CSSProperties }) {
   const ref = useRef<HTMLDivElement>(null);
   const numeric = /^\d/.test(value);
@@ -74,9 +84,12 @@ function CountUp({ value, style }: { value: string; style: React.CSSProperties }
     };
   }, [value, numeric]);
   return (
-    <div ref={ref} className="film-big tn" data-n={numeric ? value : undefined} style={style}>
-      {value}
-    </div>
+    <>
+      <div ref={ref} className="film-big tn" data-n={numeric ? value : undefined} style={style} aria-hidden="true">
+        {value}
+      </div>
+      <span className="sr-only">{value}</span>
+    </>
   );
 }
 
@@ -96,7 +109,7 @@ export function ChapterFilmView({ film, i, frames, onTap, onLeave, onAgain }: { 
         </div>
       </div>
       <div className={last ? 'film-shade map' : 'film-shade'} aria-hidden="true" />
-      <div className="film-bars" aria-hidden="true">
+      <div className="film-bars" aria-hidden="true" style={{ ['--slide' as string]: `${CHAPTER_SLIDE_MS}ms` }}>
         {Array.from({ length: frames }, (_, k) => (
           <i key={k} className={k < i || last ? 'done' : k === i ? 'now' : undefined} />
         ))}
