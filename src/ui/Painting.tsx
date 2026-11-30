@@ -1,23 +1,31 @@
 import { useState, type ReactNode } from 'react';
-import { ART } from '../art/manifest';
+import { ART, type ArtEntry } from '../art/manifest';
 
-export function paintingUrl(id: string): string | null {
-  const e = Object.prototype.hasOwnProperty.call(ART, id) ? ART[id] : undefined;
-  return e ? import.meta.env.BASE_URL + e.src : null;
+function entryFor(id: string): ArtEntry | undefined {
+  return Object.prototype.hasOwnProperty.call(ART, id) ? ART[id] : undefined;
 }
 
-export function Painting({ id, alt = '', className, fallback, eager }: { id: string; alt?: string; className?: string; fallback?: ReactNode; eager?: boolean }): ReactNode {
+function urlOf(e: ArtEntry): string {
+  return import.meta.env.BASE_URL + e.src;
+}
+
+export function paintingUrl(id: string): string | null {
+  const e = entryFor(id);
+  return e ? urlOf(e) : null;
+}
+
+type Props = { id: string; alt?: string; className?: string; fallback?: ReactNode; eager?: boolean };
+
+function PaintingImg({ entry, alt, className, fallback, eager }: Omit<Props, 'id'> & { entry: ArtEntry }): ReactNode {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
-  const entry = Object.prototype.hasOwnProperty.call(ART, id) ? ART[id] : undefined;
-  const url = paintingUrl(id);
-  if (!entry || !url || failed) return fallback ?? null;
+  if (failed) return fallback ?? null;
   const cls = ['painting', className, loaded ? 'on' : ''].filter(Boolean).join(' ');
   return (
     <img
       ref={(img) => { if (img && img.complete && img.naturalWidth > 0) setLoaded(true); }}
       className={cls}
-      src={url}
+      src={urlOf(entry)}
       alt={alt}
       width={entry.w}
       height={entry.h}
@@ -27,4 +35,10 @@ export function Painting({ id, alt = '', className, fallback, eager }: { id: str
       onError={() => setFailed(true)}
     />
   );
+}
+
+export function Painting({ id, alt = '', className, fallback, eager }: Props): ReactNode {
+  const entry = entryFor(id);
+  if (!entry) return fallback ?? null;
+  return <PaintingImg key={id} entry={entry} alt={alt} className={className} fallback={fallback} eager={eager} />;
 }
