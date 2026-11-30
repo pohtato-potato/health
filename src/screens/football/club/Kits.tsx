@@ -9,9 +9,22 @@ import { Art } from '../Tonight';
 import { perkValue } from '../../../football/cast/bonds';
 import { perksOfSave } from '../../../football/store/cast';
 import { Hero, Panel, Sect } from '../../../ui/kit/Kit';
+import { Painting } from '../../../ui/Painting';
+import { kitArtId } from '../../../football/art/tonightArt';
 import { BLUE, GOLD, LAV, PanelTop } from './Bits';
 
 const SLOT: Record<KitSlot, string> = { home: 'Home', away: 'Away', third: 'Third' };
+
+// The wall keeps the founding shirt under FIRST:<id>; the painting is keyed on the design id itself.
+const paintId = (id: string, slot: KitSlot, view: 'studio' | 'quay') => kitArtId({ id: id.replace(/^FIRST:/, ''), slot }, view);
+
+/** A kit in a button: its studio painting when it has one (the shirt is centred, so a cover crop keeps it whole), else the drawn kit. */
+function KitPic({ id, slot, svg, label }: { id: string; slot: KitSlot; svg: string; label: string }) {
+  const art = paintId(id, slot, 'studio');
+  const drawn = <Art svg={svg} />;
+  if (!art) return drawn;
+  return <span className="kn-kitpaint"><Painting id={art} alt={label} fallback={drawn} /></span>;
+}
 
 export interface KitActions { pick?: (season: number, slot: KitSlot, id: string) => void; style?: (sp: 'A' | 'B' | 'C' | 'R') => void }
 
@@ -33,6 +46,9 @@ export function KitsView({ c, act = {} }: { c: Club; act?: KitActions }) {
     return season >= s.season || !h || h.opt === 'keep' ? [s.crest.step, s.crest.opt] : [h.step, h.opt];
   };
   const sponsor = s.sponsors?.find((x) => x.slot === 'shirt')?.brand ?? (s.ownSponsor?.slot === 'shirt' ? s.ownSponsor.name : undefined);
+  // At a launch the panel leads with the quay shoot of the shirt now worn (home first), when one is painted.
+  const worn = wall.filter((k) => k.season === Math.max(...wall.map((x) => x.season)));
+  const lead = launch ? (['home', 'away', 'third'] as const).flatMap((sl) => worn.filter((k) => k.slot === sl).flatMap((k) => { const art = paintId(k.id, k.slot, 'quay'); return art ? [{ art, name: k.name }] : []; }))[0] : undefined;
   return (
     <div className="k-page">
       <div className="kb-lead">
@@ -42,6 +58,9 @@ export function KitsView({ c, act = {} }: { c: Club; act?: KitActions }) {
       {launch && (
         <Panel ink={GOLD}>
           <PanelTop name={unpicked ? `The kit maker · season ${next}` : `Launch day · season ${next}`} c={GOLD} />
+          {lead && (
+            <div className="kn-launch-lead"><Painting id={lead.art} alt={`${lead.name}, painted on the quay`} eager /></div>
+          )}
           <span>The kit maker has designs for each slot. Pick one; the rest go back in the drawer.</span>
           {open.map((slot) => {
             const picked = s.kits?.find((k) => k.season === next && k.slot === slot)?.id;
@@ -54,7 +73,7 @@ export function KitsView({ c, act = {} }: { c: Club; act?: KitActions }) {
                     if (!k) return null;
                     return (
                       <button key={id} type="button" className="kn-kitopt kn-kit" aria-pressed={picked === id} onClick={() => act.pick?.(next, slot, id)}>
-                        <Art svg={kitSvg({ ...k.kit, sp, crest: crestAt(next) }, 'front', 84, { sponsor })} />
+                        <KitPic id={id} slot={slot} label={k.name} svg={kitSvg({ ...k.kit, sp, crest: crestAt(next) }, 'front', 84, { sponsor })} />
                         <span>{k.name}</span>
                       </button>
                     );
@@ -93,7 +112,7 @@ function KitWall({ wall, sp, crestAt }: { wall: WallKit[]; sp: 'A' | 'B' | 'C' |
               const key = `${k.season}-${k.slot}`;
               return (
                 <button key={key} type="button" className="kn-kitopt kn-kit" aria-pressed={open === key} aria-expanded={open === key} onClick={() => setOpen(open === key ? null : key)}>
-                  <Art svg={kitSvg({ ...k.kit, sp, crest: crestAt(k.season) }, 'front', 84, { patch: k.patches[0] })} />
+                  <KitPic id={k.id} slot={k.slot} label={`${k.name}, front`} svg={kitSvg({ ...k.kit, sp, crest: crestAt(k.season) }, 'front', 84, { patch: k.patches[0] })} />
                   <span>{SLOT[k.slot]}</span>
                 </button>
               );

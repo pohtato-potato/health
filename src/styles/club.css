@@ -176,6 +176,10 @@
 .kn-kits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .kn-kit { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 14px; }
 .kn-kitopt { border-radius: 16px; border: 2px solid rgba(237, 230, 218, 0.25); background: rgba(13, 15, 32, 0.4); padding: 8px 4px; cursor: pointer; color: var(--k-cream); font: inherit; min-height: 44px; }
+.kn-kitpaint { display: block; position: relative; width: 84px; height: 88px; border-radius: 10px; overflow: hidden; background: #0d0f1f; }
+.kn-kitpaint .painting { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 48%; }
+.kn-launch-lead { width: 100%; aspect-ratio: 3 / 4; max-height: 62dvh; border-radius: 14px; overflow: hidden; background: #0d0f1f; }
+.kn-launch-lead .painting { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
 .kn-kitopt[aria-pressed='true'] { border-color: var(--k-gold); box-shadow: 0 0 16px -4px var(--k-gold); }
 
 /* Squad members: the rating in its value colour, in a ring (dashed for a knock). */
