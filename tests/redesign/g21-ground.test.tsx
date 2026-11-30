@@ -2,7 +2,7 @@ import '../football/helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { BUNDLES } from '../../src/football/ground';
-import { BuiltList, GroundHead } from '../../src/screens/football/club/Ground';
+import { BuiltList, GroundHead, Quarter } from '../../src/screens/football/club/Ground';
 import { Kaai } from '../../src/screens/football/club/Kaai';
 
 const stand = BUNDLES.find((b) => b.id === 'kaai-stand')!;
@@ -32,5 +32,22 @@ describe('g21 The ground at night', () => {
     expect(out).toContain('<ol class="bl21">');
     expect(out).toContain('<b>1</b>');
     expect(out).toContain(stand.effect.slice(0, 20));
+  });
+  it('the quarter: base painting, no places built means no reveal masks, pins numbered in PLACES order', () => {
+    const out = html(<Quarter done={[]} states={new Map()} />);
+    expect(out).toContain('fb-quarter-base');
+    expect(out).not.toContain('radial-gradient');
+    expect(out).toContain('fb-qpaint');
+    expect(out).toContain('left:49%;top:44%'); // Kaai 42, pin 1
+    expect(out).toContain('left:50%;top:15%'); // museum, last in PLACES
+    expect((out.match(/class="fb-qpin/g) ?? []).length).toBe(7);
+  });
+  it('the quarter: a built place is revealed from the built painting by a soft radial mask', () => {
+    const kaai = BUNDLES.find((b) => b.place === 'kaai')!;
+    const out = html(<Quarter done={[kaai.id]} states={new Map()} />);
+    expect(out).toContain('fb-quarter-built');
+    expect(out).toContain('radial-gradient(ellipse 17% 25.5% at 49% 44%');
+    expect(out).toContain('fb-qpin on');
+    expect((out.match(/radial-gradient/g) ?? []).length).toBe(2); // one layer, written for -webkit-mask-image and mask-image
   });
 });

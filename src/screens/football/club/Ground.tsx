@@ -9,6 +9,7 @@ import { useModel } from '../tree/model';
 import { ProjectList } from '../tree/TreeScreens';
 import { Action, Panel, Sect } from '../../../ui/kit/Kit';
 import { Icon } from '../../../ui/Icon';
+import { Painting, paintingUrl } from '../../../ui/Painting';
 import { Bar, Note, PanelTop } from './Bits';
 import { Kaai, kaaiStage } from './Kaai';
 
@@ -129,14 +130,23 @@ function Bundle({ b, st, budget }: { b: BundleDef; st?: FbBundle; budget: number
   );
 }
 
+/** Where each place sits on the painted quarter and how far its reveal reaches (board 10, build10.py): percent of the
+ * 3:2 plate, radius as percent of its width. */
+const SPOT: Record<string, { x: number; y: number; r: number }> = {
+  kaai: { x: 49, y: 44, r: 17 }, museum: { x: 50, y: 15, r: 10 }, shop: { x: 23, y: 13, r: 12 }, cafe: { x: 76, y: 14, r: 11 },
+  academy: { x: 15, y: 40, r: 12 }, training: { x: 85, y: 41, r: 14 }, ferry: { x: 85, y: 72, r: 10 },
+};
+/** A soft round hole in the mask: the plate is 3:2, so the height radius is 1.5 times the width one. */
+const reveal = (s: { x: number; y: number; r: number }) => `radial-gradient(ellipse ${s.r}% ${+(s.r * 1.5).toFixed(1)}% at ${s.x}% ${s.y}%, #000 60%, transparent 100%)`;
+
 /** The Kaai quarter, top down: built places glow, unbuilt ones are dashed. */
 export function Quarter({ done, states }: { done: string[]; states: Map<string, FbBundle> }) {
   const level = (p: string) => BUNDLES.filter((b) => b.place === p && done.includes(b.id)).length;
   const max = (p: string) => BUNDLES.filter((b) => b.place === p).length;
   void states;
-  return (
-    <section className="fb-card pu" aria-label="The Kaai quarter">
-      <div className="fb-row"><span className="fb-lb">The Kaai quarter</span><span className="fb-s">{PLACES.length} places</span></div>
+  const builtUrl = paintingUrl('fb-quarter-built');
+  const masks = PLACES.filter((p) => level(p.id) && SPOT[p.id]).map((p) => reveal(SPOT[p.id])).join(', ');
+  const drawn = (
       <svg className="fb-qmap" viewBox="0 0 360 220" aria-hidden="true">
         <path d="M0 176 Q90 162 180 180 T360 172" className="rv" />
         <path d="M0 190 Q90 176 180 194 T360 186" className="rv b" />
@@ -148,6 +158,17 @@ export function Quarter({ done, states }: { done: string[]; states: Map<string, 
           </g>
         ))}
       </svg>
+  );
+  return (
+    <section className="fb-card pu" aria-label="The Kaai quarter">
+      <div className="fb-row"><span className="fb-lb">The Kaai quarter</span><span className="fb-s">{PLACES.length} places</span></div>
+      <div className="fb-qpaint">
+        <Painting id="fb-quarter-base" alt="The Kaai quarter" className="fb-qbase" fallback={drawn} eager />
+        {builtUrl && masks && <div className="fb-qbuilt" style={{ backgroundImage: `url(${builtUrl})`, WebkitMaskImage: masks, maskImage: masks }} />}
+        {PLACES.map((p, i) => SPOT[p.id] && (
+          <span key={p.id} className={`fb-qpin${level(p.id) ? ' on' : ''}`} style={{ left: `${SPOT[p.id].x}%`, top: `${SPOT[p.id].y}%` }}>{i + 1}</span>
+        ))}
+      </div>
       <ol className="fb-qlist">
         {PLACES.map((p, i) => (
           <li key={p.id} className="fb-row">
