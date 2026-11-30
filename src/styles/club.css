@@ -395,5 +395,6 @@ html.contrast .mn20 { background: #fff; color: #000; }
 .al20 .kb-bar { grid-column: 1 / -1; }
 html.contrast .fn20-c { border-color: #000; outline: 2px solid #fff; }
 /* A painted logo on the offer letter sits on a plate of ink: the paintings are cut out for dark grounds. */
-.of19-logo { grid-column: 1 / -1; display: grid; place-items: center; height: 64px; margin-bottom: 4px; border-radius: 10px; background: #14100a; }
-.of19-logo .painting { display: block; width: 52px; height: 52px; object-fit: contain; }
+.of19-logo { grid-column: 1 / -1; display: grid; place-items: center; height: 104px; overflow: hidden; margin-bottom: 4px; border-radius: 10px; background: #14100a; }
+/* The painted marks sit small in the middle of their dark square: show the square large and let the plate crop its empty edge. */
+.of19-logo .painting { display: block; width: 128px; height: 128px; object-fit: contain; }
