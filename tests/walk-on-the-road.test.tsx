@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { keepsakePieces } from '../src/walk/keepsake';
 import { personArt } from '../src/walk/personArt';
 import { OnTheRoad } from '../src/screens/walk/OnTheRoad';
-import type { Traveller } from '../src/walk/people';
+import { firstMeetings, type Traveller } from '../src/walk/people';
 
 vi.mock('../src/art/manifest', () => ({
   ART: {
@@ -76,5 +76,23 @@ describe('OnTheRoad', () => {
     const html = renderToStaticMarkup(<OnTheRoad met={[who('Rekha'), who('Imran')]} pieces={sealed} artId="test-keepsake" />);
     expect(html.match(/class="rp"/g)?.length).toBe(2);
     expect(html).not.toContain('No one yet');
+  });
+});
+
+describe('card structure and repeats', () => {
+  it('puts the painting class directly in the card, before the caption', () => {
+    const html = renderToStaticMarkup(<OnTheRoad met={[who('Rekha')]} pieces={{ total: 10, open: new Set(), whole: false }} artId="test-keepsake" />);
+    expect(html).toMatch(/<div class="rp"><img class="painting"/);
+    expect(html).toContain('class="rpi"');
+  });
+  it('keeps each person once, at the first meeting', () => {
+    const m = [
+      { date: '2026-03-01', who: who('Rekha'), region: 'plains' as const },
+      { date: '2026-03-05', who: who('Imran'), region: 'plains' as const },
+      { date: '2026-03-09', who: who('Rekha'), region: 'plains' as const },
+    ];
+    const out = firstMeetings(m);
+    expect(out.map((x) => x.who.name)).toEqual(['Rekha', 'Imran']);
+    expect(out[0].date).toBe('2026-03-01');
   });
 });

@@ -508,7 +508,7 @@
 .veil i.open { background: transparent; border-color: transparent; }
 .walk-people { display: flex; flex-direction: column; gap: 14px; align-items: center; }
 .rp { position: relative; border-radius: 14px; overflow: hidden; width: 100%; max-width: 300px; background: #14122a; }
-.rp .painting { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.rp .painting { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
 .rpi { position: absolute; left: 0; right: 0; bottom: 0; padding: 34px 12px 10px; background: linear-gradient(transparent, #0b0a18ee 55%); display: flex; flex-direction: column; gap: 1px; }
 .rpi b { font: 500 22px Fraunces, serif; color: #fff; }
 .rpi span { font: italic 400 14px Fraunces, serif; color: #e6dccf; }

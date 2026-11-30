@@ -17,7 +17,7 @@ import { stopToday, stretchAt, stretchDay, stretchEndToShow } from '../walk/road
 import type { Stretch } from '../walk/content/types';
 import { Sheet } from '../ui/Sheet';
 import { StretchEndView } from './walk/StretchEndView';
-import { peopleMet } from '../walk/people';
+import { firstMeetings, peopleMet } from '../walk/people';
 import { keepsakePieces } from '../walk/keepsake';
 import { personArt } from '../walk/personArt';
 import { warmArt } from '../art/warm';
@@ -81,7 +81,8 @@ export function WalkTab() {
   const { usualKm, bigKm } = usualAndBig(days, today);
   const festive = prefOn(settings.prefs, 'seasonal') ? (seasonalThemeOn(today, settings.birthday) as Festive | undefined) : undefined;
   // Someone met on the road shows for the day they were met and the day after, as steps are often logged late.
-  const met = peopleMet(days.filter((d) => d.date <= today))
+  const allMet = peopleMet(days.filter((d) => d.date <= today));
+  const met = allMet
     .filter((m) => m.date >= addDays(today, -1))
     .at(-1);
   const stop = stopToday(steps, today, STOPS);
@@ -154,7 +155,7 @@ export function WalkTab() {
 
         <Sect>On the road</Sect>
         <OnTheRoad
-          met={peopleMet(days.filter((d) => d.date <= today)).map((m) => m.who).reverse()}
+          met={firstMeetings(allMet).map((m) => m.who).reverse()}
           pieces={keepsakePieces(journeyStart(settings, days), settings.goalDate, days.filter((d) => d.steps !== undefined || !!d.sleep).map((d) => d.date), today)}
         />
       </div>

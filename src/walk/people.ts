@@ -84,3 +84,9 @@ export function peopleMet(days: Pick<Day, 'date' | 'steps'>[]): { date: DayKey; 
   }
   return out;
 }
+
+/** Each traveller once, at the first meeting. */
+export function firstMeetings<T extends { who: Traveller }>(met: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return met.filter((m) => !seen.has(m.who.name) && !!seen.add(m.who.name));
+}
