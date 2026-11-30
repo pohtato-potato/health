@@ -46,8 +46,15 @@ describe('match art', () => {
   });
   it('late winner', () => {
     expect(isLateWinner([ch(30, 'atk', true), ch(90, 'atk', true)], { us: 2, them: 0 })).toBe(false);
+    expect(isLateWinner([ch(30, 'atk', true), ch(88, 'atk', true), ch(89, 'def', false)], { us: 2, them: 1 })).toBe(false);
     expect(isLateWinner([ch(30, 'def', false), ch(90, 'atk', true)], { us: 1, them: 1 })).toBe(false);
-    expect(isLateWinner([ch(30, 'def', false), ch(90, 'atk', true)], { us: 2, them: 1 })).toBe(true);
-    expect(isLateWinner([ch(20, 'atk', true), ch(40, 'atk', true), ch(90, 'atk', true)], { us: 3, them: 0 })).toBe(false);
+    expect(isLateWinner([ch(30, 'def', false), ch(30, 'atk', true), ch(90, 'atk', true)], { us: 2, them: 1 })).toBe(true);
+    expect(isLateWinner([ch(30, 'def', false), ch(88, 'atk', true), ch(90, 'atk', true)], { us: 2, them: 1 })).toBe(true);
+  });
+  it('tier cups and prototype keys have no trophy', () => {
+    for (const n of ['League Cup', 'Lower Divisions Trophy', 'Underdog Shield', 'toString', '__proto__', 'constructor']) {
+      expect(trophyArt(n, 'plinth'), n).toBeUndefined();
+      expect(trophyArt(n, 'lift'), n).toBeUndefined();
+    }
   });
 });

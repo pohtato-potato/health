@@ -65,15 +65,19 @@ export const TROPHY_ART_IDS: Record<string, string> = {
 
 export function trophyArt(id: string, scene: 'plinth' | 'lift'): string | undefined {
   // The pair cup's own name carries its divisions ("The Pair Cup: Division Two and ...").
-  const key = TROPHY_ART_IDS[id] ?? (id.startsWith('The Pair Cup') ? 'paircup' : undefined);
+  const key = (Object.hasOwn(TROPHY_ART_IDS, id) ? TROPHY_ART_IDS[id] : undefined) ?? (id.startsWith('The Pair Cup') ? 'paircup' : undefined);
   return key ? has(`fb-${scene === 'plinth' ? 'tro' : 'lift'}-${key}`) : undefined;
 }
 
 const isGoal = (c: ChanceEvent) => !c.kept && (c.side === 'atk' ? c.ok : !c.ok);
 
-/** Call 5: our goal at minute 88 or later that takes a draw or a loss to a win at full time. */
+/** Call 5: going into minute 88 we were level or behind, we win at full time, and we scored at 88' or later. */
 export function isLateWinner(chances: readonly ChanceEvent[], result: { us: number; them: number }): boolean {
   if (result.us <= result.them) return false;
-  const late = chances.filter((c) => c.side === 'atk' && isGoal(c) && c.minute >= 88).length;
-  return late > 0 && result.us - late <= result.them;
+  let us = 0, them = 0, late = false;
+  for (const c of chances) {
+    if (!isGoal(c)) continue;
+    if (c.minute < 88) { if (c.side === 'atk') us++; else them++; } else if (c.side === 'atk') late = true;
+  }
+  return late && us <= them;
 }
