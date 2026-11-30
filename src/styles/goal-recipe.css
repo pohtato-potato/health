@@ -66,12 +66,16 @@
 
 /* The frozen call (board 11): the colour drains out of the painting, the player on the ball is ringed in orange,
    and the three options sit under it. The drain and the ring settle on the expo-out curve; the ring then breathes. */
-.lt-frozen > .cf-back { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.lt-frozen > .cf-back { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; container-type: size; }
+/* The plate is the painting's own box (9:16, a little over-scaled), placed so its focal row (the runner) sits about a third
+   down, above the options. The ring's SVG fills this same box, so it tracks the runner at any screen shape. */
+.cf-plate { --pw: calc(max(100cqw, 56.25cqh) * 1.3); --ph: calc(var(--pw) * 16 / 9); position: absolute; width: var(--pw); height: var(--ph);
+  left: calc((100cqw - var(--pw)) / 2); top: clamp(calc(100cqh - var(--ph)), calc(36cqh - var(--fy, .5) * var(--ph)), 0px); }
 .lt-frozen > :not(.cf-back):not(.fb-field) { position: relative; z-index: 1; }
 .cf-back::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0b0a18b3, #0b0a1800 30%, #0b0a18e6); }
-.cf-back .cf-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.cf-back .cf-drain { animation: cf-drain 1.4s cubic-bezier(.16, 1, .3, 1) both; }
-.cf-ring { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+.cf-plate .cf-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cf-plate .cf-drain { animation: cf-drain 1.4s cubic-bezier(.16, 1, .3, 1) both; }
+.cf-ring { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; overflow: visible; }
 .cf-ring circle { fill: none; stroke: #ff8a3d; stroke-width: .6; opacity: 0; animation: cf-ring-in .6s cubic-bezier(.16, 1, .3, 1) .5s both, cf-ring-breathe 1.6s ease-in-out 1.1s infinite; }
 .cf-ring .r2 { stroke-dasharray: 1.5 1; stroke-width: .4; }
 @keyframes cf-drain { from { filter: none; } to { filter: grayscale(.75) contrast(1.15) brightness(.75); } }

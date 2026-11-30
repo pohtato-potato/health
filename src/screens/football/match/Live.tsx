@@ -316,8 +316,10 @@ function Failed({ on }: { on: () => void }) {
 function FrozenBack({ id, onFail }: { id: string; onFail: () => void }) {
   return (
     <div className="cf-back" data-art={id} aria-hidden="true">
-      <Painting id={id} className="cf-img cf-drain" eager fallback={<Failed on={onFail} />} />
-      <svg className="cf-ring" viewBox="0 0 90 160" preserveAspectRatio="xMidYMid slice"><circle cx="49" cy="117" r="5" className="r1" /><circle cx="45" cy="100" r="16" className="r2" /></svg>
+      <div className="cf-plate" style={{ ['--fy' as string]: 0.57 } as CSSProperties}>
+        <Painting id={id} className="cf-img cf-drain" eager fallback={<Failed on={onFail} />} />
+        <svg className="cf-ring" viewBox="0 0 90 160"><circle cx="41" cy="96" r="15" className="r1" /><circle cx="41" cy="96" r="20" className="r2" /></svg>
+      </div>
     </div>
   );
 }

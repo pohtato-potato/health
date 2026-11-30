@@ -1,6 +1,7 @@
 // Phase 3, task 6: the frozen call, through the real live path (LivePlay), and what follows a pick.
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup as html } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setTargets } from '../../src/db/actions';
@@ -41,6 +42,18 @@ describe('the frozen call (board 11)', () => {
     expect(out).toContain('cf-ring');
     expect(out.match(/class="mt-opt lt-opt"/g)).toHaveLength(3);
     expect(out).toContain('Keep the ball');
+  });
+
+  it('the ring lives inside the plate’s own box, not on viewport coordinates', async () => {
+    const { s, p } = await waiting(6);
+    const out = html(<LivePlay p={p} save={s} onEnd={() => {}} />);
+    const plate = /<div class="cf-plate"[^>]*>(.*?)<\/div>/.exec(out)?.[1] ?? '';
+    expect(plate).toContain('cf-img cf-drain');
+    expect(plate).toContain('<svg class="cf-ring" viewBox="0 0 90 160"');
+    expect(out).not.toMatch(/<div class="cf-back"[^>]*>\s*<svg/);
+    const css = readFileSync('src/styles/goal-recipe.css', 'utf8');
+    expect(css).toMatch(/\.cf-back[^}]*container-type: size/);
+    expect(css).toMatch(/\.cf-plate \{[^}]*cqw/);
   });
 
   it('with no painting it is today’s CallView, unchanged', async () => {
