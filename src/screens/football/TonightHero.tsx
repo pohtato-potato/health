@@ -33,6 +33,8 @@ export interface HeroProps {
   shine?: boolean;
   /** The painting behind the hero (an id in ART). Without one the drawn hero shows. */
   art?: string;
+  /** A painting is coming but its inputs (rings, built stages) are not in yet: the shell shows, no painting. */
+  artPending?: boolean;
   /** Today's rings, for the "2 of 4 closed" label under a painting. */
   rings?: { closed: number; of: number };
 }
@@ -82,11 +84,11 @@ function DrawnGround({ us, them }: Pick<HeroProps, 'us' | 'them'>) {
 }
 
 /** Board 6's Tonight: the painting fills the hero, crests and names on top, the chance big in the club orange below. */
-function PaintedStadium({ us, them, where, tag, chance, shine, art, rings }: HeroProps & { art: string }) {
+function PaintedStadium({ us, them, where, tag, chance, shine, art, rings, artPending }: HeroProps) {
   const [comp, ...rest] = where.split(' · ');
   return (
     <div className="lth lth-stadium lth-painted">
-      <WakeArt id={art} fallback={<DrawnGround us={us} them={them} />} />
+      {art ? <WakeArt id={art} fallback={<DrawnGround us={us} them={them} />} /> : <div className="lth-art" />}
       <span className="lth-shade" aria-hidden="true" />
       <div className="lth-face">
         <div className="lth-sd" style={{ ['--g' as string]: us.ink }}>
@@ -103,7 +105,7 @@ function PaintedStadium({ us, them, where, tag, chance, shine, art, rings }: Her
       </div>
       <div className="lth-pbot">
         {tag && <span className="lth-tag">{tag}</span>}
-        {rings && <small className="lth-lbl">{rings.closed} of {rings.of} closed</small>}
+        {rings ? <small className="lth-lbl">{rings.closed} of {rings.of} closed</small> : artPending && <small className="lth-lbl" aria-hidden="true" style={{ visibility: 'hidden' }}>0 of 4 closed</small>}
         {chance && (
           <div className="lth-pc" role="img" aria-label={chanceWords(chance.p)} style={{ ['--c' as string]: us.ink }}>
             <b className="lth-big">{chance.p[0]}%</b>
@@ -220,7 +222,7 @@ export function TonightHero(props: HeroProps) {
   const label = `${p.where}: ${p.us.name} v ${themName(p.them)}`;
   return (
     <section className={`lth-wrap lth-${p.look}-wrap`} aria-label={label} data-look={p.look}>
-      {p.look === 'stadium' ? (p.art ? <PaintedStadium {...p} art={p.art} /> : <Stadium {...p} />) : p.look === 'poster' ? <Poster {...p} /> : <Split {...p} />}
+      {p.look === 'stadium' ? (p.art || p.artPending ? <PaintedStadium {...p} /> : <Stadium {...p} />) : p.look === 'poster' ? <Poster {...p} /> : <Split {...p} />}
       <Below {...p} />
     </section>
   );

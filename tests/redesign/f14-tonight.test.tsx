@@ -133,3 +133,13 @@ describe('waking and warming', () => {
     expect(h).toContain('fb-home-s1-r2.webp');
   });
 });
+
+describe('pending painting', () => {
+  it('artPending renders the shell with the text and no painting', () => {
+    const h = html('stadium', { artPending: true });
+    expect(h).toContain('lth-painted');
+    expect(h).toContain('Harbour Town');
+    expect(h).not.toContain('<img');
+    expect(h).not.toContain('lth-stand');
+  });
+});

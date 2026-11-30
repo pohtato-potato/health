@@ -149,7 +149,9 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
   const built = useBuiltIds();
   // Warm tonight's ground at all three wake levels, so the painting can wake without waiting on the network.
   const wf = t.fixture ?? t.next;
-  const warm = wakeArtIds({ home: Boolean(wf?.braboHome), moved: Boolean(t.save.moved), done: built ?? [], oppId: wf?.opp ?? '' }).join(',');
+  // Rings and built stages decide the painting; until both are in, none is chosen (no dark-then-wake flash).
+  const ready = rings !== undefined && built !== undefined;
+  const warm = !ready ? '' : wakeArtIds({ home: Boolean(wf?.braboHome), moved: Boolean(t.save.moved), done: built, oppId: wf?.opp ?? '' }).join(',');
   useEffect(() => { if (warm) void warmArt(warm.split(',')); }, [warm]);
   const watch = onWatch ?? ((id: string) => go('/football/match', { id }));
   const moment = momentOf(t);
@@ -198,7 +200,8 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
           tag={ranks?.top ? 'Top-of-the-table clash' : undefined}
           chance={!many && chance && t.opp && !t.morning.intl ? (() => { const s = shownChance(chance, lateFor(t.date)); return { p: chancePercents(s.c), usual: s.usual }; })() : undefined}
           shine={shine}
-          art={tonightArt({ home: hf.braboHome, moved: Boolean(t.save.moved), done: built ?? [], oppId: hopp?.id ?? '', comp: hf.comp, round: hf.round, derby: isDerby(t.save.rivals, hopp?.id ?? ''), closed: rings?.closed ?? 0 })}
+          art={ready ? tonightArt({ home: hf.braboHome, moved: Boolean(t.save.moved), done: built, oppId: hopp?.id ?? '', comp: hf.comp, round: hf.round, derby: isDerby(t.save.rivals, hopp?.id ?? ''), closed: rings.closed }) : undefined}
+          artPending={!ready && tonightArt({ home: hf.braboHome, moved: Boolean(t.save.moved), done: [], oppId: hopp?.id ?? '', comp: hf.comp, round: hf.round, derby: false, closed: 0 }) !== undefined}
           rings={rings}
         />
       ) : (

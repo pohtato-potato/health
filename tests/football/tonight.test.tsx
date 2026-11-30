@@ -61,4 +61,12 @@ describe('Tonight', () => {
     await db.open();
     expect(await loadTonight('2026-11-06')).toBeNull();
   });
+
+  it('holds the painting until rings and built stages are in: the shell shows, no painting image', async () => {
+    const t = (await loadTonight('2026-11-06'))!;
+    const out = html(<TonightView t={calm({ ...t, save: { ...t.save, moved: true } })} />);
+    expect(out).toContain('lth-painted');
+    expect(out).not.toMatch(/<img[^>]*class="painting/);
+    expect(out).not.toContain('lth-stand');
+  });
 });
