@@ -432,3 +432,13 @@ html.contrast .lth-where, html.contrast .lth-chip { color: #fff; }
 .lth-over .lth-sa, .lth-over .lth-sb { opacity: .72; }
 .lth-over .lth-h.a { background: linear-gradient(rgba(255, 122, 26, .66), rgba(200, 82, 10, .66)); }
 .lth-over .lth-h.b { background: linear-gradient(rgba(36, 57, 138, .66), rgba(12, 22, 54, .66)); }
+
+/* Ad boards (Phase 2 call 8): a crop of the painting's far stand fronts, a plate of ink on each board, the names on top. */
+.adb { margin: 10px 0; }
+.adb-crop { position: relative; overflow: hidden; aspect-ratio: 720 / 120; border-radius: 14px; background: #0d0f1f; container-type: inline-size; }
+.adb-art { width: 100%; aspect-ratio: 720 / 1280; margin-top: -86.1%; }
+.adb-art .painting { display: block; width: 100%; height: 100%; }
+.adb-plate { position: absolute; left: var(--x); width: var(--w); top: 35%; height: 23%; display: grid; place-items: center; overflow: hidden; border-radius: 2px; background: #121631; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 0 10px rgba(255, 190, 120, .25); }
+.adb-plate b { max-width: 94%; font: 700 clamp(7px, 2.4cqw, 12px)/1 var(--fb-cond); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f3efe6; }
+.adb-plate.adb-own { background: #2a1405; }
+.adb-plate.adb-own b { color: #ff9a4d; }

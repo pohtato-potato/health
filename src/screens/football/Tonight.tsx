@@ -30,6 +30,7 @@ import { breakBeforeFor, matchdayList, paceNight, paceOn } from '../../football/
 import { ChanceBar, lateFor, lossInkOf, shownChance, useChances } from './Chance';
 import { chancePercents } from '../../football/chance';
 import { heroLook, TonightHero } from './TonightHero';
+import { AdBoards, adBoardNames } from './AdBoards';
 import { tonightArt, wakeArtIds } from '../../football/art/tonightArt';
 import { isDerby } from '../../football/rivals';
 import { useBuiltIds } from '../../football/store/hooks';
@@ -207,6 +208,7 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
       ) : (
         <header className="lt-lead lt-quiet"><span className="lt-vs"><b className="lt-opp">{where}</b></span></header>
       )}
+      {f?.braboHome && t.save.moved && <AdBoards names={adBoardNames(t.save)} />}
       {many && <NightList t={t} chances={chances ?? []} />}
       {pace && <PaceSumView p={pace} />}
             {xp && t.opp && !t.morning.intl && <p className="k-q lt-ctr">The head of data: <b>{xpWords(xp.xp, xp.usual).replace(/^E/, 'e')}</b>.</p>}

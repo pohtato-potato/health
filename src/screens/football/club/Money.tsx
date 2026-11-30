@@ -9,6 +9,8 @@ import type { Club } from '../../../football/store/club';
 import type { Tier } from '../../../football/types';
 import { WagesCard } from '../tree/TreeScreens';
 import { Panel, Sect } from '../../../ui/kit/Kit';
+import { Painting } from '../../../ui/Painting';
+import { logoArtId } from '../../../football/art/tonightArt';
 import { BLUE, CORAL, GOLD, GREEN, LAV, Note, PanelTop } from './Bits';
 
 const RISK_INK: Record<Risk, string> = { stable: GREEN, flashy: GOLD, dodgy: CORAL };
@@ -49,8 +51,11 @@ function slotRows(tier: Tier, groundBuilt: boolean, kit: boolean, world2: boolea
 type Signed = NonNullable<Club['save']['sponsors']>[number];
 /** An offer as a letter to sign (board 19, m19-ledger): brand, the sum a season, the slot, risk and length in words. */
 export function OfferLetter({ o, i, onSign }: { o: Offer; i: number; onSign?: () => void }) {
+  // The letter is paper and the painted logos are cut out for dark grounds, so the logo sits on a plate of ink.
+  const logo = logoArtId(o.brand);
   return (
     <div className="of19-l" style={{ '--r': `${i % 2 ? 1 : -1.2}deg`, '--d': `${0.4 + i * 0.2}s` } as CSSProperties}>
+      {logo && <span className="of19-logo"><Painting id={logo} alt={`${o.brand} logo`} eager /></span>}
       <b>{o.brand}</b><em>{m(o.perSeason)}<span>a season</span></em>
       <small>{SLOT_NAME[o.slot]} · {RISK[o.risk]} · {o.seasons} {o.seasons === 1 ? 'season' : 'seasons'}</small>
       <p>{o.line} {RISK_WHY[o.risk]}</p>

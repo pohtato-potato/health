@@ -2,6 +2,8 @@
 // was paid today, the clause and the risk. Every sum is the stored deal's. Seen once, then gone.
 import { kitSvg } from '../../../football/art/kit';
 import { sponsorLogoSvg } from '../../../football/art/sponsorMark';
+import { logoArtId } from '../../../football/art/tonightArt';
+import { Painting } from '../../../ui/Painting';
 import { kitEntry } from '../../../football/kits';
 import { euros } from '../../../football/money';
 import { seasonLength } from '../../../football/calendar';
@@ -26,11 +28,14 @@ export function Signing({ save, onKeep }: { save: FbSave; onKeep: () => void }) 
   const kit = (home && kitEntry(home.id)?.kit) ?? kitEntry('H1')!.kit;
   const onShirt = d.slot === 'shirt' || d.slot === 'sleeve';
   const days = seasonLength(worldOf(save));
+  // The painted logos have their background cut out and keep dark patches inside white letters: the moment is dark ink, so they sit right on it.
+  const logo = logoArtId(d.brand);
   const [first, ...rest] = d.brand.split(' ');
   const hero = (
     <div className="mo-sign-hero">
       <div className="mo-sign-art">
         {onShirt ? <Art svg={kitSvg({ ...kit, sp: save.sponsorStyle ?? 'A' }, 'front', 120, { sponsor: d.slot === 'shirt' ? d.brand : undefined, label: `The home shirt with ${d.brand}` })} />
+          : logo ? <Painting id={logo} alt={`${d.brand} logo`} className="mo-sign-logo" eager fallback={<Art svg={sponsorLogoSvg(d.brand, 120, '#fff6d6')} />} />
           : <Art svg={sponsorLogoSvg(d.brand, 120, '#fff6d6')} />}
       </div>
       <span className="mo-stamp" aria-hidden="true">SIGNED</span>
