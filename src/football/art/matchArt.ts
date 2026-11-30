@@ -81,3 +81,19 @@ export function isLateWinner(chances: readonly ChanceEvent[], result: { us: numb
   }
   return late && us <= them;
 }
+
+/** Call 10: the season recap's paintings. The book covers a promotion or a trophy, the programme a normal season. */
+export type SeasonScene =
+  | { kind: 'cover'; book: boolean }
+  | { kind: 'end'; outcome: 'promoted' | 'stayed' | 'relegated' }
+  | { kind: 'axis'; axis: string }
+  | { kind: 'quiet' };
+
+export function seasonArt(scene: SeasonScene): string | undefined {
+  switch (scene.kind) {
+    case 'cover': return has(`fb-season-cover-${scene.book ? 'book' : 'programme'}`);
+    case 'end': return has(`fb-season-${scene.outcome}`);
+    case 'axis': return has(`fb-season-axis-${scene.axis.toLowerCase()}`);
+    case 'quiet': return has('fb-season-quiet-night');
+  }
+}

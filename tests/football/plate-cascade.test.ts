@@ -20,7 +20,7 @@ const nots = (sel: string) => [...sel.matchAll(/:not\(\.([\w-]+)\)/g)].map((m) =
 
 // Every plate class, and the pages (classes on the Aurora) it can sit directly under.
 const PLATES = ['hs-back', 'cf-back', 'mp-back'];
-const PAGES = ['fb-au', 'lt-goal', 'lt-ft', 'lt-pre', 'lt-frozen', 'lt-half-art', 'fb-takeover'];
+const PAGES = ['fb-au', 'lt-goal', 'lt-ft', 'lt-pre', 'lt-frozen', 'lt-half-art', 'fb-takeover', 'wr-page'];
 
 describe('plates keep their position against the page rules', () => {
   it('the CSS was read', () => {
@@ -56,4 +56,18 @@ describe('the trophy lift keeps its position against the page rules', () => {
       for (const rival of rivals) expect(Math.max(...mine.map((m) => spec(m.sel))), `tl-lift vs ${rival.sel}`).toBeGreaterThan(spec(rival.sel));
     });
   }
+});
+
+// The recap deck's backdrop (task 10) is the first child of .wr-page, which has its own "> :not(...)" rule.
+describe('the recap deck backdrop keeps its position and sits under the words', () => {
+  it('.wr-page > .mp-back out-ranks .wr-page > :not(.mp-back)-style rules, and the words sit above it', () => {
+    const mine = rules.filter((r) => /^\.wr-page\s*>\s*\.mp-back/.test(r.sel) && /position\s*:\s*absolute/.test(r.body));
+    expect(mine.length).toBeGreaterThan(0);
+    const rivals = rules.filter((r) => /^\.wr-page\s*>\s*:not\(/.test(r.sel) && /position\s*:/.test(r.body));
+    expect(rivals.length).toBeGreaterThan(0);
+    // Even if the rival did not exclude the backdrop, ours must still win.
+    for (const rival of rivals) expect(Math.max(...mine.map((m) => spec(m.sel)))).toBeGreaterThan(spec(rival.sel.replace(/:not\(\.mp-back\)/, ':not(.x)')));
+    expect(mine.map((m) => m.body).join(' ')).toMatch(/z-index\s*:\s*0/);
+    expect(rivals.map((m) => m.body).join(' ')).toMatch(/z-index\s*:\s*1/);
+  });
 });

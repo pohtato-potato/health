@@ -33,11 +33,11 @@ describe('Season Wrapped', () => {
   });
   it('shows one slide at a time, and the progress says where you are', () => {
     const s = summarise(season, [m('2026-10-01', 'up2', 'W'), m('2026-10-02', 'same', 'D')], [season]);
-    const out = html(<Wrapped s={s} />);
+    const out = html(<Wrapped s={s} start={2} />);
     expect(out.match(/class="wr-slide"/g)).toHaveLength(1);
-    expect(out).toContain('aria-label="Slide 1 of 3"');
+    expect(out).toContain('aria-label="Slide 3 of 12"');
     expect(out).toContain('aria-current="step"');
     expect(out).toContain('1–1–0');
-    expect(html(<Wrapped s={s} start={2} />)).toContain('The gremlin’s verdict');
+    expect(html(<Wrapped s={s} start={4} />)).toContain('The gremlin’s verdict');
   });
 });

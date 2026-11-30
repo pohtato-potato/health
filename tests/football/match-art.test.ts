@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ART } from '../../src/art/manifest';
 import { CUPS } from '../../src/football/cup/ladder';
-import { awayWeather, isLateWinner, liveArt, momentArt, trophyArt, TROPHY_ART_IDS, watchWay } from '../../src/football/art/matchArt';
+import { awayWeather, isLateWinner, liveArt, momentArt, seasonArt, trophyArt, TROPHY_ART_IDS, watchWay } from '../../src/football/art/matchArt';
 import type { ChanceEvent } from '../../src/football/types';
 
 const base = { moment: 'goal' as const, home: true, moved: true, done: [] as string[], oppId: 'xyz', matchId: 'm1' };
@@ -56,5 +56,13 @@ describe('match art', () => {
       expect(trophyArt(n, 'plinth'), n).toBeUndefined();
       expect(trophyArt(n, 'lift'), n).toBeUndefined();
     }
+  });
+  it('seasonArt picks the cover, the scene, the axis and the quiet night', () => {
+    expect(seasonArt({ kind: 'cover', book: true })).toBe('fb-season-cover-book');
+    expect(seasonArt({ kind: 'cover', book: false })).toBe('fb-season-cover-programme');
+    for (const o of ['promoted', 'stayed', 'relegated'] as const) expect(seasonArt({ kind: 'end', outcome: o })).toBe(`fb-season-${o}`);
+    for (const a of ['Fuel', 'Pace', 'Power', 'Rest', 'Routine', 'Shape']) expect(seasonArt({ kind: 'axis', axis: a })).toBe(`fb-season-axis-${a.toLowerCase()}`);
+    expect(seasonArt({ kind: 'quiet' })).toBe('fb-season-quiet-night');
+    expect(seasonArt({ kind: 'axis', axis: 'Nothing' })).toBeUndefined();
   });
 });
