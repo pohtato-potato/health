@@ -15,6 +15,8 @@ import { answerPapers, loadPapers, type Papers } from '../../football/store/pape
 import { tapeOf, VIDEO_ROOM } from '../../football/tape';
 import { hashSeed } from '../../football/rng';
 import { Studio } from './Studio';
+import { MomentBackdrop, useMomentArt } from './match/MomentArt';
+import type { Moment } from '../../football/art/matchArt';
 import { clubInk, MomentumStrip, PickOfThree, playerOfMatch, ShotMap } from './match/MatchBits';
 import '../../styles/match-screen.css';
 import { TACTIC_NAME } from '../../football/rotation/night';
@@ -93,7 +95,14 @@ export function HiddenSeal({ club, crest, name, text, woke }: { club: string; cr
   );
 }
 
-export function FullTimeView({ m, save, studio, press, tier = 6, onWatch, papers, tape }: { m: StoredMatch; save: FbSave; studio?: FbNews; press?: FbNews; tier?: Tier; onWatch?: () => void; papers?: Papers | null; tape?: boolean }) {
+/** Which painting full time takes (calls 4 and 6): the penalties one after a shootout, else won, drawn or lost. */
+export function fullTimeMoment(m: Pick<StoredMatch, 'result' | 'pens'>): Moment {
+  if (m.pens) return m.result === 'W' ? 'pens-won' : 'pens-lost';
+  return m.result === 'W' ? 'ft-win' : m.result === 'D' ? 'ft-draw' : 'ft-loss';
+}
+
+export function FullTimeView({ m, save, studio, press, tier = 6, onWatch, papers, tape, built }: { m: StoredMatch; save: FbSave; studio?: FbNews; press?: FbNews; tier?: Tier; onWatch?: () => void; papers?: Papers | null; tape?: boolean; built?: readonly string[] }) {
+  const art = useMomentArt(fullTimeMoment(m), { save, home: m.braboHome, oppId: m.opp, matchId: m.id, built });
   const s = homeFirst(m);
   const xg = m.home === OWN ? m.events.xg : [m.events.xg[1], m.events.xg[0]];
   const crest = (id: string) => (id === OWN ? crestSvg(save.crest.step, save.crest.opt, 52) : clubCrestHtml(clubById(id), 52));
@@ -106,6 +115,7 @@ export function FullTimeView({ m, save, studio, press, tier = 6, onWatch, papers
   }, [m.result]);
   return (
     <div className="lt-ft ms-ft">
+      <MomentBackdrop art={art} tone={m.result === 'L' ? 'rose' : 'plain'} />
       <Streamers m={m} />
       <div className="k-row"><span className="lt-cap">Full time · {scoreLine(m)}</span><span className="k-q">{m.round ?? ''}</span></div>
       {studio && <Studio lines={studio.text.split('\n')} />}

@@ -12,6 +12,7 @@ import { Bookend } from './match/Bookends';
 import { Pitch, RollWord, type PitchState } from './match/Pitch';
 import { lengthOf, timeline, type Step } from './match/Replay';
 import { Takeover } from './match/Takeover';
+import { MomentBackdrop, useMomentArt } from './match/MomentArt';
 import { Board } from './match/MatchBits';
 import '../../styles/look-tonight.css';
 import '../../styles/match-screen.css';
@@ -99,6 +100,7 @@ export function MatchPlayer({ m, save, onEnd, at, paused = false }: { m: StoredM
   const mineCrest = crestSvg(save.crest.step, save.crest.opt, 40);
   const left = m.braboHome ? 'Brabo United' : opp.name, right = m.braboHome ? opp.name : 'Brabo United';
   const shown: [number, number] = m.braboHome ? v.score : [v.score[1], v.score[0]];
+  const takeArt = useMomentArt(v.takeover ? (v.takeover.kind === 'screamer' ? 'screamer' : 'goal') : undefined, { save, home: m.braboHome, oppId: m.opp, matchId: m.id });
   const wave = v.pitch.wave;
   const ground = m.braboHome ? { name: homeGround(Boolean(save.moved)), crowd: attendance(save.moved ? 2500 : TENANT_CAPACITY, 6, 0.5, hashSeed(m.id)) } : undefined;
   return (
@@ -144,7 +146,7 @@ export function MatchPlayer({ m, save, onEnd, at, paused = false }: { m: StoredM
         </div>
         <p className="fb-s fb-ctr">{Math.round(lengthOf(steps) / 1000)} s match</p>
       </main>
-      {v.takeover && <Takeover kind={v.takeover.kind} minute={v.takeover.minute} scorer="Brabo United" score={shown} />}
+      {v.takeover && <Takeover kind={v.takeover.kind} minute={v.takeover.minute} scorer="Brabo United" score={shown} back={<MomentBackdrop art={takeArt} />} />}
     </Aurora>
   );
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { GoalScene, goalKind } from '../../src/screens/football/match/Takeover';
+import { GoalRecipe, RECIPE_INKS } from '../../src/screens/football/match/GoalRecipe';
 
 const base = { minute: 72, fixture: 'Brabo v Harbour Town', pct: 68, score: { home: 'Brabo', away: 'Harbour Town', n: [2, 1] as [number, number] }, facts: ['Tap-in', 'Power unit', 'In front'], onOn: () => {} };
 
@@ -47,5 +48,49 @@ describe('Goal scenes (g23-tap, g23-scr, g23-run, t17-bloom)', () => {
     expect(out).toContain('Your player leans in');
     expect(out).not.toContain('ws-facts');
     expect(out).toContain('Carry on');
+  });
+});
+
+describe('The goal recipe (boards 10 and 14)', () => {
+  const art = { id: 'fb-m-home-goal', backdrop: false };
+  const r = { art, minute: 34, names: ['BRA', 'HAR'] as [string, string], from: [1, 1] as [number, number], to: [2, 1] as [number, number] };
+
+  it('our goal: the painting, the word letter by letter, the sweep, the turning digit and the confetti canvas', () => {
+    const out = renderToStaticMarkup(<GoalRecipe {...r} line="Test Striker, low into the corner." />);
+    expect(out).toContain('fb-m-home-goal');
+    for (const ch of ['G', 'O', 'A', 'L']) expect(out).toContain(`>${ch}</span>`);
+    expect(out).toContain('--i:3');
+    expect(out).toContain('gr-sweep');
+    expect(out).toContain('<canvas');
+    expect(out).toContain('<i>1</i><i>2</i>');
+    expect(out).toContain('Test Striker, low into the corner.');
+    expect(out).toContain(RECIPE_INKS.us);
+    expect(out).not.toContain('LATE WINNER');
+  });
+
+  it('their goal is rose and has no confetti; the second digit turns', () => {
+    const out = renderToStaticMarkup(<GoalRecipe {...r} theirs from={[1, 1]} to={[1, 2]} />);
+    expect(out).toContain('gr them');
+    expect(out).toContain(RECIPE_INKS.them);
+    expect(out).toContain('>T</span>');
+    expect(out).not.toContain('<canvas');
+    expect(out).toContain('<i>1</i><i>2</i>');
+  });
+
+  it('a late winner opens with the pink beat and still plays the recipe after it', () => {
+    const out = renderToStaticMarkup(<GoalRecipe {...r} late minute={90} />);
+    expect(out).toContain('LATE WINNER');
+    expect(out).toContain('--t0:1.7s');
+    expect(out).toContain('gr-kin');
+  });
+
+  it('a dimmed backdrop painting is marked so the drawing stays readable', () => {
+    expect(renderToStaticMarkup(<GoalRecipe {...r} art={{ id: 'fb-home-s2-r4', backdrop: true }} />)).toContain('gr us dimmed');
+  });
+
+  it('a moment page carries the painting behind its words, and the scorer scene is still there', () => {
+    const out = renderToStaticMarkup(<GoalScene {...base} kind="tap" scorer="Test Striker" back={<i className="back-x" />}><i className="card-x" /></GoalScene>);
+    expect(out).toMatch(/role="alert"><i class="back-x"/);
+    expect(out).toContain('class="gs-card"');
   });
 });

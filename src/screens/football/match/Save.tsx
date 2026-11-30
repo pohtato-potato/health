@@ -20,7 +20,8 @@ export function Save({ x, y }: { x: number; y: number }) {
  * your defending shape, which cracks around it, with the saver's card at its centre; then the words, the odds and the
  * score that didn't change. Pure view: the card comes in as children.
  */
-export function WonderSave({ minute, fixture, shape, land, pct, saver, score, line, facts, children, onOn }: {
+export function WonderSave({ minute, fixture, shape, land, pct, saver, score, line, facts, children, back, onOn }: {
+  back?: ReactNode;
   minute: number;
   /** "Brabo v Harbour Town", home first. */
   fixture: string;
@@ -52,6 +53,6 @@ export function WonderSave({ minute, fixture, shape, land, pct, saver, score, li
   );
   return (
     <MomentPage className="ws-save" minute={minute} fixture={fixture} scene={scene} word="Wonder save" still
-      odds={{ pct, words: `chance to stop it.${saver ? ` ${saver} did.` : ''}` }} score={score} line={line} facts={facts} onOn={onOn} />
+      odds={{ pct, words: `chance to stop it.${saver ? ` ${saver} did.` : ''}` }} score={score} line={line} facts={facts} back={back} onOn={onOn} />
   );
 }

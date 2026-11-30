@@ -37,6 +37,9 @@ import '../../../styles/look-tonight.css';
 import { CallPitch, onPitch, Pitch, RollWord, ShapeKey } from './Pitch';
 import { WonderSave } from './Save';
 import { GoalScene, goalKind } from './Takeover';
+import { GoalRecipe } from './GoalRecipe';
+import { MomentBackdrop, useMomentArt } from './MomentArt';
+import { isLateWinner } from '../../../football/art/matchArt';
 
 const NTH: Record<number, string> = { 2: 'Second', 3: 'Third', 4: 'Fourth', 5: 'Fifth' };
 import { polygon, radii } from '../../../football/radar';
@@ -184,8 +187,8 @@ function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onEnd: () 
   const score: [number, number] = [upTo.filter((x) => x.side === 'atk' && x.ok && !x.kept).length, upTo.filter((x) => x.side === 'def' && !x.ok).length];
   const minute = c ? c.minute : st.stop?.kind === 'half' ? 45 : st.stop?.kind === 'call' ? st.stop.offer.minute : 90;
 
-  if (goal !== null && st.chances[goal].tag === 'WONDER SAVE') return <WonderSaveView c={st.chances[goal]} p={p} score={score} credit={credits.find((x) => x.i === goal)} onOn={() => { setGoal(null); setK(goal + 1); setPhase('enter'); }} />;
-  if (goal !== null) return <GoalView c={st.chances[goal]} p={p} save={save} score={score} credit={credits.find((x) => x.i === goal)} mine={credits.filter((x) => x.kind === 'goal' && x.i <= goal && x.player === credits.find((y) => y.i === goal)?.player).map((x) => st.chances[x.i].minute)} onOn={() => { setGoal(null); setK(goal + 1); setPhase('enter'); }} />;
+  if (goal !== null && st.chances[goal].tag === 'WONDER SAVE') return <WonderSaveView c={st.chances[goal]} p={p} save={save} score={score} credit={credits.find((x) => x.i === goal)} onOn={() => { setGoal(null); setK(goal + 1); setPhase('enter'); }} />;
+  if (goal !== null) return <GoalView c={st.chances[goal]} p={p} save={save} score={score} chances={st.chances.slice(0, goal + 1)} credit={credits.find((x) => x.i === goal)} mine={credits.filter((x) => x.kind === 'goal' && x.i <= goal && x.player === credits.find((y) => y.i === goal)?.player).map((x) => st.chances[x.i].minute)} onOn={() => { setGoal(null); setK(goal + 1); setPhase('enter'); }} />;
   if (!c) {
     if (st.stop?.kind === 'call') return <CallView offer={st.stop.offer} p={p} save={save} chances={st.chances} onPick={(pick) => once(() => recordLive({ pick }))} />;
     if (st.stop?.kind === 'half') return <HalfView p={p} save={save} chances={st.chances} score={score} onGo={(half2) => once(() => recordLive({ halfSeen: true, half2 }))} />;
@@ -290,7 +293,8 @@ export function CallView({ offer, p, save, onPick }: { offer: CallOffer; p: Paus
 
 /** A goal (lg-goal): the page takes the scoring club's colours; Brabo's goals show the scorer's card. */
 /** A wonder save (t17-save): the saver's card in your cracked shape, the odds and the score that held. */
-function WonderSaveView({ c, p, score, credit, onOn }: { c: ChanceEvent; p: PausedMatch; score: [number, number]; credit?: Credit; onOn: () => void }) {
+export function WonderSaveView({ c, p, save, score, credit, built, onOn }: { c: ChanceEvent; p: PausedMatch; save: FbSave; score: [number, number]; credit?: Credit; built?: readonly string[]; onOn: () => void }) {
+  const art = useMomentArt('save', { save, home: p.prep.braboHome, oppId: p.prep.oppId, matchId: p.id, built });
   const player = useLiveQuery(async () => (credit ? (await db.fbPlayers.get(credit.player)) ?? null : null), [credit?.player]);
   const opp = clubName(p.prep.oppId);
   const [home, away] = p.prep.braboHome ? ['Brabo', opp] : [opp, 'Brabo'];
@@ -298,15 +302,20 @@ function WonderSaveView({ c, p, score, credit, onOn }: { c: ChanceEvent; p: Paus
   const state = score[0] > score[1] ? 'Lead kept' : score[0] === score[1] ? 'Still level' : 'Kept it close';
   return (
     <WonderSave minute={c.minute} fixture={`${home} v ${away}`} shape={polygon(radii(c.values, 'def'))} land={onPitch(c.retake?.land ?? c.land)} pct={c.pct} saver={credit?.name}
-        score={{ home, away, n }} line={credit?.line} facts={[c.type, credit ? `${credit.unit} unit` : undefined, state].filter((x): x is string => Boolean(x))} onOn={onOn}>
+        score={{ home, away, n }} line={credit?.line} facts={[c.type, credit ? `${credit.unit} unit` : undefined, state].filter((x): x is string => Boolean(x))} back={<MomentBackdrop art={art} />} onOn={onOn}>
         {player && <PlayerCard card={player.card} art={player.art} seed={player.id} player={player} />}
     </WonderSave>
   );
 }
 
-function GoalView({ c, p, save, score, credit, mine, onOn }: { c: ChanceEvent; p: PausedMatch; save: FbSave; score: [number, number]; credit?: Credit; mine: number[]; onOn: () => void }) {
+export function GoalView({ c, p, save, score, chances = [], credit, mine, built, onOn }: { c: ChanceEvent; p: PausedMatch; save: FbSave; score: [number, number]; chances?: ChanceEvent[]; credit?: Credit; mine: number[]; built?: readonly string[]; onOn: () => void }) {
   const ours = c.side === 'atk';
   const opp = clubById(p.prep.oppId);
+  // A goal at 88' or later that takes a draw or a loss to a lead is the late winner (call 5): known from the score so far.
+  const late = ours && c.minute >= 88 && isLateWinner(chances, { us: score[0], them: score[1] });
+  const art = useMomentArt(!ours ? 'concede' : late ? 'late-winner' : c.tag === 'SCREAMER' ? 'screamer' : 'goal', { save, home: p.prep.braboHome, oppId: p.prep.oppId, matchId: p.id, built });
+  const from: [number, number] = ours ? [score[0] - 1, score[1]] : [score[0], score[1] - 1];
+  const recipe = art && <GoalRecipe art={art} theirs={!ours} late={late} minute={c.minute} names={['BRA', bugShort(clubName(p.prep.oppId))]} from={from} to={score} line={ours ? credit?.line : undefined} />;
   const player = useLiveQuery(async () => (ours && credit ? (await db.fbPlayers.get(credit.player)) ?? null : null), [credit?.player]);
   if (ours) {
     const opp = clubName(p.prep.oppId);
@@ -316,15 +325,20 @@ function GoalView({ c, p, save, score, credit, mine, onOn }: { c: ChanceEvent; p
     const state = score[0] - score[1] === 1 ? 'In front' : score[0] > score[1] ? 'Lead stretched' : score[0] === score[1] ? 'Level' : 'One back';
     const facts = [c.type, credit && `${credit.unit} unit`, nth > 1 && `${NTH[nth] ?? `${nth}th`} goal tonight`, state].filter((x): x is string => Boolean(x));
     return (
-      <GoalScene kind={goalKind(c, nth)} minute={c.minute} fixture={`${home} v ${away}`} pct={c.pct} scorer={credit?.name} minutes={mine} score={{ home, away, n }} line={credit?.line} facts={facts} onOn={onOn}>
-        {player && <PlayerCard card={player.card} art={player.art} seed={player.id} player={player} />}
-      </GoalScene>
+      <>
+        <GoalScene kind={goalKind(c, nth)} minute={c.minute} fixture={`${home} v ${away}`} pct={c.pct} scorer={credit?.name} minutes={mine} score={{ home, away, n }} line={credit?.line} facts={facts} back={<MomentBackdrop art={art} />} onOn={onOn}>
+          {player && <PlayerCard card={player.card} art={player.art} seed={player.id} player={player} />}
+        </GoalScene>
+        {recipe}
+      </>
     );
   }
   const screamer = ours && c.type === 'Long shot' && c.pct < 20;
   const colours = ours ? ['#ff8a3d', '#c2b2ff'] : [opp.colours[0] ?? '#7fb8ff', opp.colours[1] ?? '#141414'];
   return (
     <Aurora className={`mt-page lt-fitpage md-goal lt-goal ${ours ? 'ours' : 'theirs'}`} a={colours[0]} c={colours[1]}>
+      <MomentBackdrop art={art} tone={ours ? 'plain' : 'rose'} />
+      {recipe}
       <main className="fb-page lt-fit" role="alert">
         <span className="lt-cap">{c.minute} minutes</span>
         <b className="md-gword">{ours ? 'GOAL' : 'They score'}</b>

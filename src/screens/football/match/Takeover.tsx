@@ -5,9 +5,10 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Takeover as Kind } from './Replay';
 
-export function Takeover({ kind, minute, scorer, score }: { kind: Kind; minute: number; scorer: string; score: [number, number] }) {
+export function Takeover({ kind, minute, scorer, score, back }: { kind: Kind; minute: number; scorer: string; score: [number, number]; /** The painting behind the word (task 3). */ back?: ReactNode }) {
   return (
     <div className={`fb-takeover t-${kind}`} role="alert">
+      {back}
       <div className="fb-field" aria-hidden="true"><i className="bl b1" /><i className="bl b2" /><i className="bl b3" /></div>
       <span className="fb-num tk-min">{minute}’</span>
       <b className="tk-word">{kind === 'screamer' ? 'SCREAMER' : 'GOAL'}</b>
@@ -21,8 +22,10 @@ export function Takeover({ kind, minute, scorer, score }: { kind: Kind; minute: 
 export interface MomentScore { home: string; away: string; n: [number, number] }
 
 /** The shell every live moment shares: it covers the whole screen, tab bar included, its one button at the foot. */
-export function MomentPage({ className, minute, fixture, scene, word, odds, score, still, line, facts, onOn }: {
+export function MomentPage({ className, minute, fixture, scene, word, odds, score, still, line, facts, back, onOn }: {
   className: string;
+  /** The moment's painting, behind everything (task 3). */
+  back?: ReactNode;
   minute: number;
   /** "Brabo v Harbour Town", home first. */
   fixture: string;
@@ -38,6 +41,7 @@ export function MomentPage({ className, minute, fixture, scene, word, odds, scor
 }) {
   return (
     <div className={`ws-page ${className}`} role="alert">
+      {back}
       <span className="ws-min">{minute}′ · {fixture}</span>
       {scene}
       <b className="ws-word">{word}</b>
@@ -118,8 +122,9 @@ function HatPicture({ who, minutes, children }: { who: string; minutes: number[]
 
 const SPARKS = Array.from({ length: 16 }, (_, k) => ({ x: `${(k * 41 + 7) % 96}%`, y: `${((k * 67) % 600) + 30}px`, d: `${((k * 0.31) % 2).toFixed(2)}s` }));
 
-export function GoalScene({ kind, minute, fixture, pct, scorer, minutes, score, line, facts, children, onOn }: {
+export function GoalScene({ kind, minute, fixture, pct, scorer, minutes, score, line, facts, children, back, onOn }: {
   kind: GoalKind;
+  back?: ReactNode;
   minute: number;
   fixture: string;
   pct: number;
@@ -144,6 +149,6 @@ export function GoalScene({ kind, minute, fixture, pct, scorer, minutes, score, 
   ) : <GoalPicture kind={kind} who={who}>{children}</GoalPicture>;
   return (
     <MomentPage className={`gs-page gs-${kind}`} minute={minute} fixture={fixture} scene={scene} word={hat ? 'Hat-trick' : SHOTS[kind].word}
-      odds={hat ? undefined : { pct, words: `${SHOTS[kind].odds}${scorer ? ` ${scorer} did.` : ''}` }} score={score} line={line} facts={facts} onOn={onOn} />
+      odds={hat ? undefined : { pct, words: `${SHOTS[kind].odds}${scorer ? ` ${scorer} did.` : ''}` }} score={score} line={line} facts={facts} back={back} onOn={onOn} />
   );
 }

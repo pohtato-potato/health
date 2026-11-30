@@ -10,8 +10,8 @@ import { loadTonight } from '../../src/football/store/hooks';
 import { pausedInput } from '../../src/football/store/paused';
 import { finishWithAssistant, kickOff } from '../../src/football/store/play';
 import { foundClub } from '../../src/football/store/save';
-import { FullTimeView } from '../../src/screens/football/FullTime';
-import { CallView, HalfView, PreKickOff } from '../../src/screens/football/match/Live';
+import { FullTimeView, fullTimeMoment } from '../../src/screens/football/FullTime';
+import { CallView, GoalView, HalfView, PreKickOff, WonderSaveView } from '../../src/screens/football/match/Live';
 import { PickOfThree } from '../../src/screens/football/match/MatchBits';
 import { TonightView } from '../../src/screens/football/Tonight';
 import type { Tonight as TonightData } from '../../src/football/store/hooks';
@@ -93,5 +93,84 @@ describe('matchday screens', () => {
     const pick = html(<PickOfThree matchId="x" pick={{ tiles: [{ kind: 'card', axis: 'Pace' }, { kind: 'scout', club: 'hul' }, { kind: 'research', n: 2 }] }} name={() => 'Hull'} />);
     expect(pick).toContain('A win. Take one.');
     expect(pick.match(/<button/g)).toHaveLength(3);
+  });
+
+  describe('painted moments (Phase 3, task 3)', () => {
+    const ROOF = ['river-end', 'crane-stand', 'dock-end', 'floodlights', 'roof'];
+    const ev = (extra: object) => ({ minute: 34, side: 'atk', type: 'Tap-in', mods: [], values: {}, reach: 1, pct: 40, land: [0, 0], ok: true, glDist: null, kept: false, ...extra }) as never;
+    const setup = async (home: boolean) => {
+      await kickOff('2026-11-06');
+      const s = { ...(await save()), moved: true } as never as Awaited<ReturnType<typeof save>>;
+      const p = { ...s.paused!, prep: { ...s.paused!.prep, braboHome: home } };
+      return { s, p };
+    };
+
+    it('home at the finished ground: our goal is painted full, with the recipe beside the scorer scene', async () => {
+      const { s, p } = await setup(true);
+      const out = html(<GoalView c={ev({})} p={p} save={s} score={[2, 1]} mine={[34]} built={ROOF} onOn={() => {}} />);
+      expect(out).toContain('fb-m-home-goal');
+      expect(out).toContain('gr-kin');
+      expect(out).toContain('class="mp-back full"');
+      expect(out).toContain('to score.');
+    });
+
+    it('a screamer and a late winner pick their own paintings; an early goal does not', async () => {
+      const { s, p } = await setup(true);
+      expect(html(<GoalView c={ev({ tag: 'SCREAMER' })} p={p} save={s} score={[1, 0]} mine={[34]} built={ROOF} onOn={() => {}} />)).toContain('fb-m-home-screamer');
+      const late = ev({ minute: 90 });
+      const lw = html(<GoalView c={late} p={p} save={s} score={[2, 2]} chances={[late]} mine={[90]} built={ROOF} onOn={() => {}} />);
+      expect(lw).not.toContain('LATE WINNER');
+      const won = html(<GoalView c={late} p={p} save={s} score={[2, 1]} chances={[ev({ minute: 12 }), ev({ minute: 40, side: 'def', ok: false }), late]} mine={[90]} built={ROOF} onOn={() => {}} />);
+      expect(won).toContain('fb-m-home-late-winner');
+      expect(won).toContain('LATE WINNER');
+    });
+
+    it('their goal is the concede painting, in rose, and keeps today’s They score page', async () => {
+      const { s, p } = await setup(true);
+      const out = html(<GoalView c={ev({ side: 'def', ok: false })} p={p} save={s} score={[0, 1]} mine={[]} built={ROOF} onOn={() => {}} />);
+      expect(out).toContain('fb-m-home-concede');
+      expect(out).toContain('gr them');
+      expect(out).toContain('They score');
+      expect(out).toContain('mp-back full rose');
+    });
+
+    it('before the roof is built a home moment dims the stage painting behind today’s graphics', async () => {
+      const { s, p } = await setup(true);
+      const out = html(<GoalView c={ev({})} p={p} save={s} score={[1, 0]} mine={[34]} built={['river-end']} onOn={() => {}} />);
+      expect(out).toContain('fb-home-s2-r4');
+      expect(out).toContain('mp-back dim');
+      expect(out).toContain('gr us dimmed');
+    });
+
+    it('away moments use the weather set; before the move there is no painting and today’s screen stands', async () => {
+      const { s, p } = await setup(false);
+      expect(html(<GoalView c={ev({})} p={p} save={s} score={[1, 0]} mine={[34]} built={ROOF} onOn={() => {}} />)).toMatch(/fb-m-away-(wet|dry)-goal/);
+      const home = await setup(true);
+      const out = html(<GoalView c={ev({})} p={home.p} save={{ ...home.s, moved: false } as never} score={[1, 0]} mine={[34]} built={ROOF} onOn={() => {}} />);
+      expect(out).not.toContain('gr-kin');
+      expect(out).not.toContain('mp-back');
+      expect(out).toContain('to score.');
+    });
+
+    it('the wonder save sits on its painting', async () => {
+      const { s, p } = await setup(true);
+      const out = html(<WonderSaveView c={ev({ side: 'def', ok: true, pct: 20, values: { Pace: 5, Power: 5, Fuel: 5, Skill: 5, Heart: 5, Mind: 5 } })} p={p} save={s} score={[1, 0]} built={ROOF} onOn={() => {}} />);
+      expect(out).toContain('fb-m-home-save');
+      expect(out).toContain('Wonder save');
+    });
+
+    it('full time takes the won, drawn or lost painting, and the penalties one after a shootout', async () => {
+      await kickOff('2026-11-06');
+      const m = (await finishWithAssistant())!;
+      const s = { ...(await save()), moved: true } as never as Awaited<ReturnType<typeof save>>;
+      const at = (r: 'W' | 'D' | 'L', pens?: [number, number]) => html(<FullTimeView m={{ ...m, braboHome: true, home: m.braboHome ? m.home : m.away, result: r, pens }} save={s} built={ROOF} />);
+      expect(at('W')).toContain('fb-m-home-ft-win');
+      expect(at('D')).toContain('fb-m-home-ft-draw');
+      expect(at('L')).toContain('fb-m-home-ft-loss');
+      expect(at('W', [4, 3])).toContain('fb-m-home-pens-won');
+      expect(at('L', [3, 4])).toContain('fb-m-home-pens-lost');
+      expect(html(<FullTimeView m={m} save={{ ...s, moved: false } as never} built={ROOF} />)).not.toContain('mp-back');
+      expect(fullTimeMoment({ result: 'D' })).toBe('ft-draw');
+    });
   });
 });
