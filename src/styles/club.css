@@ -178,8 +178,10 @@
 .kn-kitopt { border-radius: 16px; border: 2px solid rgba(237, 230, 218, 0.25); background: rgba(13, 15, 32, 0.4); padding: 8px 4px; cursor: pointer; color: var(--k-cream); font: inherit; min-height: 44px; }
 .kn-kitpaint { display: block; position: relative; width: 84px; height: 88px; border-radius: 10px; overflow: hidden; background: #0d0f1f; }
 .kn-kitpaint .painting { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 48%; }
-.kn-launch-lead { width: 100%; aspect-ratio: 3 / 4; max-height: 62dvh; border-radius: 14px; overflow: hidden; background: #0d0f1f; }
-.kn-launch-lead .painting { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
+/* The quay shoot leads a launch; square and capped so the picker stays near the fold. Empty (load failed) = hidden. */
+.kn-launch-lead { width: 100%; aspect-ratio: 1 / 1; max-height: 45dvh; border-radius: 14px; overflow: hidden; background: #0d0f1f; }
+.kn-launch-lead:empty { display: none; }
+.kn-launch-lead .painting { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
 .kn-kitopt[aria-pressed='true'] { border-color: var(--k-gold); box-shadow: 0 0 16px -4px var(--k-gold); }
 
 /* Squad members: the rating in its value colour, in a ring (dashed for a knock). */
@@ -392,3 +394,6 @@ html.contrast .mn20 { background: #fff; color: #000; }
 .al20 > div > span { color: rgba(243, 238, 230, .8); font-size: 14px; }
 .al20 .kb-bar { grid-column: 1 / -1; }
 html.contrast .fn20-c { border-color: #000; outline: 2px solid #fff; }
+/* A painted logo on the offer letter sits on a plate of ink: the paintings are cut out for dark grounds. */
+.of19-logo { grid-column: 1 / -1; display: grid; place-items: center; height: 64px; margin-bottom: 4px; border-radius: 10px; background: #14100a; }
+.of19-logo .painting { display: block; width: 52px; height: 52px; object-fit: contain; }

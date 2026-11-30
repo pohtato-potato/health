@@ -27,15 +27,26 @@ describe('Painted kits', () => {
     expect(out.match(/-studio\.webp/g)).toHaveLength(1); // only the home shirt is painted
     expect(out).toContain('<svg'); // the away kit stays drawn
   });
-  it('at launch the quay painting leads the panel and the picker paints designs that have one', async () => {
+  const lead = (out: string) => out.match(/<div class="kn-launch-lead">(.*?)<\/div>/)?.[1] ?? '';
+  it('at launch with nothing picked the lead is the first launch option that has a quay painting, ahead of the picker', async () => {
     await db.fbSave.update('save', { phase: 'event' });
     const c = (await loadClub())!;
     const out = html(<KitsView c={c} />);
-    const opts = launchOptions('home', c.save.season + 1, 0, false);
-    expect(opts).toContain('H3');
-    expect(out).toContain('fb-kit-pinstripe-studio');
-    // the lead picture is the quay shoot of the shirt now being worn
-    expect(out).toMatch(/kn-launch-lead[^>]*>[^]*fb-kit-home-quay/);
-    expect(out.indexOf('fb-kit-home-quay')).toBeLessThan(out.indexOf('kn-kitopt'));
+    expect(launchOptions('home', c.save.season + 1, 0, false)).toContain('H3');
+    expect(lead(out)).toContain('fb-kit-pinstripe-quay');
+    expect(lead(out)).not.toContain('fb-kit-home-quay'); // the worn shirt does not lead
+    expect(out.indexOf('kn-launch-lead')).toBeLessThan(out.indexOf('kn-kitopt'));
+    expect(out).toContain('fb-kit-pinstripe-studio'); // the picker paints it too
+    expect(out.match(/<svg/g)!.length).toBeGreaterThan(1); // the unpainted options stay drawn
+  });
+  it('a pick for next season takes over the lead', async () => {
+    await db.fbSave.update('save', { phase: 'event', treeUser: { researched: [{ id: 's-kitman' }] } as never }); // opens the third slot
+    let c = (await loadClub())!;
+    expect(launchOptions('third', c.save.season + 1, 0, false)).toContain('T3');
+    await db.fbSave.update('save', { kits: [...(c.save.kits ?? []), { season: c.save.season + 1, slot: 'third', id: 'T3' }] });
+    c = (await loadClub())!;
+    const out = html(<KitsView c={c} />);
+    expect(lead(out)).toContain('fb-kit-purple-quay');
+    expect(lead(out)).not.toContain('pinstripe');
   });
 });

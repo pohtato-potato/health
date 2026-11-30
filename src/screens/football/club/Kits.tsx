@@ -40,15 +40,22 @@ export function KitsView({ c, act = {} }: { c: Club; act?: KitActions }) {
   const classic = (s.treeUser?.researched ?? []).some((r) => r.id === CLASSIC_TECH);
   const open = slotsOpen(c.stage ?? c.tier, kitMan);
   const sp = s.sponsorStyle ?? 'A';
+  // A launch unveils the new kit: lead with the quay shoot of what is picked for next season (home first), else of the
+  // first launch option that has one, else nothing.
+  const opts = (slot: KitSlot) => launchOptions(slot, next, perkValue(perksOfSave(s), 'kit-pick'), classic);
+  const pickedId = (slot: KitSlot) => s.kits?.find((k) => k.season === next && k.slot === slot)?.id;
+  const quayOf = (slot: KitSlot, id: string | undefined) => {
+    const art = id ? paintId(id, slot, 'quay') : undefined;
+    const k = id ? kitFor(id, next, c.matches) : undefined;
+    return art && k ? { art, name: k.name } : undefined;
+  };
+  const lead = launch ? open.map((sl) => quayOf(sl, pickedId(sl))).find(Boolean) ?? open.flatMap((sl) => opts(sl).map((id) => quayOf(sl, id))).find(Boolean) : undefined;
   // Finding 9: a shirt wears the crest the club had that season (it was always the step-two crest).
   const crestAt = (season: number): [CrestStep, CrestOptKey] => {
     const h = [...(s.crestHistory ?? [])].reverse().find((x) => x.season <= season);
     return season >= s.season || !h || h.opt === 'keep' ? [s.crest.step, s.crest.opt] : [h.step, h.opt];
   };
   const sponsor = s.sponsors?.find((x) => x.slot === 'shirt')?.brand ?? (s.ownSponsor?.slot === 'shirt' ? s.ownSponsor.name : undefined);
-  // At a launch the panel leads with the quay shoot of the shirt now worn (home first), when one is painted.
-  const worn = wall.filter((k) => k.season === Math.max(...wall.map((x) => x.season)));
-  const lead = launch ? (['home', 'away', 'third'] as const).flatMap((sl) => worn.filter((k) => k.slot === sl).flatMap((k) => { const art = paintId(k.id, k.slot, 'quay'); return art ? [{ art, name: k.name }] : []; }))[0] : undefined;
   return (
     <div className="k-page">
       <div className="kb-lead">
@@ -63,12 +70,12 @@ export function KitsView({ c, act = {} }: { c: Club; act?: KitActions }) {
           )}
           <span>The kit maker has designs for each slot. Pick one; the rest go back in the drawer.</span>
           {open.map((slot) => {
-            const picked = s.kits?.find((k) => k.season === next && k.slot === slot)?.id;
+            const picked = pickedId(slot);
             return (
               <fieldset key={slot} className="k-col" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
                 <legend className="k-q" style={{ padding: 0, marginBottom: 6 }}>{SLOT[slot]}</legend>
                 <div className="kn-kits">
-                  {launchOptions(slot, next, perkValue(perksOfSave(s), 'kit-pick'), classic).map((id) => {
+                  {opts(slot).map((id) => {
                     const k = kitFor(id, next, c.matches);
                     if (!k) return null;
                     return (
