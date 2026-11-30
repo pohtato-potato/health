@@ -51,9 +51,16 @@ describe('tonightArt', () => {
     expect(tonightArt({ ...base, home: false, closed: 2 })).toBe('fb-ground-new-half');
     expect(tonightArt({ ...base, home: false, oppId: 'quirky-fc' })).toBeUndefined();
   });
-  it('not moved gives nothing', () => {
+  it('tiercup and away final', () => {
+    expect(tonightArt({ ...base, comp: 'tiercup', done: ALL })).toBe('fb-night-cup');
+    expect(tonightArt({ ...base, home: false, comp: 'bigcup', round: 'Final' })).toBe('fb-night-final');
+  });
+  it('the move gates only the home ground', () => {
     expect(tonightArt({ ...base, moved: false })).toBeUndefined();
-    expect(tonightArt({ ...base, moved: false, home: false })).toBeUndefined();
+    expect(tonightArt({ ...base, moved: false, derby: true, done: ALL })).toBeUndefined();
+    expect(tonightArt({ ...base, moved: false, home: false, closed: 4 })).toBe('fb-ground-new-full');
+    expect(tonightArt({ ...base, moved: false, comp: 'bigcup', round: 'Final' })).toBe('fb-night-final');
+    expect(tonightArt({ ...base, moved: false, comp: 'worldcup' })).toBe('fb-night-tournament');
   });
 });
 
@@ -69,14 +76,26 @@ describe('ids', () => {
     expect(openArtId('zzz')).toBeUndefined();
   });
   it('kits', () => {
-    expect(kitArtId('A1', 'studio')).toBe('fb-kit-home-studio');
-    expect(kitArtId('T3', 'quay')).toBe('fb-kit-purple-quay');
-    expect(kitArtId('H3', 'studio')).toBe('fb-kit-pinstripe-studio');
-    expect(kitArtId('H1', 'studio')).toBeUndefined();
-    expect(CATALOGUE.some((k) => k.id === 'T3') && FIRST_KITS.A1).toBeTruthy();
+    expect(kitArtId({ id: 'A1', slot: 'home' }, 'studio')).toBe('fb-kit-home-studio');
+    expect(kitArtId({ id: 'A1', slot: 'away' }, 'studio')).toBeUndefined();
+    expect(kitArtId({ id: 'A1' }, 'studio')).toBeUndefined();
+    expect(kitArtId({ id: 'T3', slot: 'third' }, 'quay')).toBe('fb-kit-purple-quay');
+    expect(kitArtId({ id: 'H3', slot: 'home' }, 'studio')).toBe('fb-kit-pinstripe-studio');
+    expect(kitArtId({ id: 'H1', slot: 'home' }, 'studio')).toBeUndefined();
+    const a1 = CATALOGUE.find((k) => k.id === 'A1')!;
+    expect(a1.slot).toBe('away');
+    expect(kitArtId(a1, 'studio')).toBeUndefined();
+    expect(FIRST_KITS.A1).toBeTruthy();
   });
-  it('every id returned exists in ART', () => {
-    expect(Object.keys(ART).filter((k) => k.startsWith('fb-ground-') ).length).toBe(75);
+  it('every id any combination returns exists in ART', () => {
+    const ids = new Set<string>();
+    for (const home of [true, false]) for (const closed of [0, 2, 4]) for (const n of [0, 1, 2, 3, 4, 5])
+      for (const comp of ['league', 'bigcup', 'worldcup'] as const) for (const derby of [true, false]) {
+        const id = tonightArt({ ...base, home, closed, comp, derby, done: ALL.slice(0, n) });
+        if (id) ids.add(id);
+      }
+    expect(ids.size).toBeGreaterThan(5);
+    for (const id of ids) expect(ART, id).toHaveProperty([id]);
   });
 });
 
