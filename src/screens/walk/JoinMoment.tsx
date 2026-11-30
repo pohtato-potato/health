@@ -8,6 +8,7 @@ import { storyState } from '../../walk/story';
 import { MarkShape } from '../../walk/ui/MarkShape';
 import { inkStyle } from '../../walk/ui/RouteArt';
 import { RouteMap } from '../../walk/ui/RouteMap';
+import { RoutePoster } from '../../walk/ui/RoutePoster';
 import { Visa } from './Visa';
 import { WalkFrame } from './WalkFrame';
 
@@ -56,6 +57,7 @@ export function JoinView(p: { def: RouteDef; runs: RouteRun[]; usualKm: number; 
   return (
     <WalkFrame as="main" className={`walk-moment walk-join${expedition ? ' exp' : ''}`} tint={auroraForInk(def.ink)} style={inkStyle(def.id)}>
       <div className="walk-join-road" aria-hidden="true">
+        <RoutePoster id={def.id} km={def.km * 0.04} />
         <RouteMap id={def.id} km={0} />
       </div>
       <div className="walk-join-visa">

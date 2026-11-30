@@ -1,5 +1,6 @@
 import { routeById } from '../../walk/catalogue';
-import { RouteArt, inkStyle } from '../../walk/ui/RouteArt';
+import { inkStyle } from '../../walk/ui/RouteArt';
+import { RoutePoster } from '../../walk/ui/RoutePoster';
 import { Icon } from '../../ui/Icon';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-IN');
@@ -14,7 +15,7 @@ export function ChallengeCard({ id, km, state, line, target, onOpen }: { id: str
   return (
     <button type="button" className={`walk-rc${state === 'set down' ? ' down' : ''}`} style={inkStyle(id)} onClick={onOpen}>
       <span className="walk-rc-band">
-        <RouteArt id={id} km={km} />
+        <RoutePoster id={id} km={km} kind="band" />
         <span className="walk-era-stamp" aria-hidden="true">
           {r.era}
         </span>
@@ -41,7 +42,7 @@ export function ExpeditionLine({ id, km, state, onOpen }: { id: string; km: numb
   return (
     <button type="button" className="walk-exp" style={inkStyle(id)} onClick={onOpen}>
       <span className="walk-exp-art">
-        <RouteArt id={id} km={km} kind="thumb" />
+        <RoutePoster id={id} km={km} kind="thumb" />
       </span>
       <span className="walk-exp-text">
         <span className="walk-exp-name">{r.name}</span>

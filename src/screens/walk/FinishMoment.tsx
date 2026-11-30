@@ -3,6 +3,7 @@ import { kindOf, type RouteDef } from '../../walk/catalogue';
 import { signatureOf } from '../../walk/signature';
 import { inkStyle } from '../../walk/ui/RouteArt';
 import { RouteMap } from '../../walk/ui/RouteMap';
+import { RoutePoster } from '../../walk/ui/RoutePoster';
 import { endsOf } from './JoinMoment';
 import { Visa } from './Visa';
 import { WalkFrame } from './WalkFrame';
@@ -17,6 +18,7 @@ export function FinishView({ def, doneOn, from, onPage, onClose }: { def: RouteD
   return (
     <WalkFrame as="main" className="walk-moment walk-finish" tint={auroraForInk(def.ink)} style={inkStyle(def.id)}>
       <div className="walk-join-road done" aria-hidden="true">
+        <RoutePoster id={def.id} km={def.km * 0.96} fill />
         <RouteMap id={def.id} km={def.km} />
       </div>
       <div className="walk-join-visa">

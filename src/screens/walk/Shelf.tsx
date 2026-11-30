@@ -2,7 +2,8 @@ import type { RouteRun } from '../../domain/types';
 import { GROUP_NAMES, RECORD_NAMES, kindOf, type Group, type RouteDef } from '../../walk/catalogue';
 import { timeAtPace } from '../../walk/page';
 import { runState } from '../../walk/runs';
-import { RouteArt, inkStyle } from '../../walk/ui/RouteArt';
+import { inkStyle } from '../../walk/ui/RouteArt';
+import { RoutePoster } from '../../walk/ui/RoutePoster';
 import { Icon } from '../../ui/Icon';
 import { Action, Sect } from '../../ui/kit/Kit';
 
@@ -22,7 +23,7 @@ function ShelfCard({ def, km, state, pinned, usualKm, onOpen }: { def: RouteDef;
   return (
     <button type="button" className="walk-rc walk-shelf-card" style={inkStyle(def.id)} onClick={onOpen}>
       <span className="walk-rc-band">
-        <RouteArt id={def.id} km={km} />
+        <RoutePoster id={def.id} km={km} kind="band" />
         <span className="walk-era-stamp" aria-hidden="true">
           {def.era}
         </span>

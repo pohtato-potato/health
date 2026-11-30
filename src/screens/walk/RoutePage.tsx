@@ -3,13 +3,14 @@ import { daysBetween, type DayKey } from '../../domain/dates';
 import type { RouteRun } from '../../domain/types';
 import { Action, BackLink, Chip, HelpButton, Hero, Sect, Title, type HowThisWorks } from '../../ui/kit/Kit';
 import { RECORD_NAMES, kindOf, type RouteDef } from '../../walk/catalogue';
-import { finishedOn, runState } from '../../walk/runs';
+import { finishedOn, routeKm, runState } from '../../walk/runs';
 import { targetLine } from '../../walk/shelf';
 import { marksReached, signatureOf } from '../../walk/signature';
 import { chaptersShown, storyState } from '../../walk/story';
 import { MarkShape } from '../../walk/ui/MarkShape';
 import { inkStyle } from '../../walk/ui/RouteArt';
 import { RouteMap } from '../../walk/ui/RouteMap';
+import { RoutePoster } from '../../walk/ui/RoutePoster';
 import { endsOf } from './JoinMoment';
 import { TAKEN } from './Shelf';
 import { ThenLine } from './RouteNumbers';
@@ -105,12 +106,18 @@ export function RoutePageView(p: {
   const thenAt = def.then && run ? [...def.then.places].reverse().find((t) => (def.places.find((x) => x.name === t.name)?.km ?? Infinity) <= km) : undefined;
   const yourDayAt = thenAt && run ? finishedOn(run, { km: def.places.find((x) => x.name === thenAt.name)!.km }, p.steps) : undefined;
 
+  // Km at the end of yesterday, so the places crossed today pulse once on the poster.
+  const crossedFrom = run ? routeKm(run, def, new Map([...p.steps].filter(([d]) => d < p.today))) : undefined;
+
   return (
     <WalkFrame as="main" className={`walk-route${kind === 'expedition' ? ' exp' : ''}`} tint={auroraForInk(def.ink)} style={inkStyle(def.id)}>
       <div className="k-row">
         <BackLink label="Walk" onClick={p.onBack} />
         <HelpButton how={ROUTE_HOW} />
       </div>
+      <section className="walk-route-poster" aria-label={`${def.name}, painted`}>
+        <RoutePoster id={def.id} km={km} crossedFrom={crossedFrom} />
+      </section>
       <section className="walk-route-map" aria-label="The whole road">
         <RouteMap id={def.id} km={km} />
         {def.turn !== undefined && (
