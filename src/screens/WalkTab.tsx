@@ -20,6 +20,9 @@ import { StretchEndView } from './walk/StretchEndView';
 import { peopleMet } from '../walk/people';
 import { keepsakePieces } from '../walk/keepsake';
 import { personArt } from '../walk/personArt';
+import { warmArt } from '../art/warm';
+import { nextRegionAhead, walkWarmIds } from '../walk/art/plates';
+import { regionAt } from '../domain/regions';
 import { OnTheRoad } from './walk/OnTheRoad';
 import { placesFree, routeKm, runState, stepsByDay } from '../walk/runs';
 import { journeyStart } from './Journey';
@@ -59,6 +62,14 @@ export function WalkTab() {
     void db.seen.bulkPut(end.markSeen.map((id) => ({ id, at: Date.now() })));
     // Only a newly ended stretch matters here.
   }, [end?.show?.id]);
+  // Keep today's plates offline once the walk's distance is known; the result is ignored.
+  const loaded = !!days;
+  useEffect(() => {
+    if (!days) return;
+    const k = kmFromSteps([...stepsByDay(days).values()].reduce((a, b) => a + b, 0));
+    void warmArt(walkWarmIds(regionAt(k), nextRegionAhead(k)));
+    // Once, when the days first load.
+  }, [loaded]);
   if (!days || !settings) return <div className="page" />;
 
   const steps = stepsByDay(days);

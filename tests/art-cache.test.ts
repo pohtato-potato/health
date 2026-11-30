@@ -58,3 +58,14 @@ describe('art cache', () => {
     expect(await warmArt(['walk-plains-day'])).toBe(0);
   });
 });
+
+describe('walk warm ids', () => {
+  it('gives the region pair, plus the next region within 50 km', async () => {
+    const { walkWarmIds, nextRegionAhead } = await import('../src/walk/art/plates');
+    expect(walkWarmIds('plains')).toEqual(['walk-plains-day', 'walk-plains-night']);
+    expect(walkWarmIds('plains', { region: 'desert', km: 30 })).toEqual(['walk-plains-day', 'walk-plains-night', 'walk-desert-day', 'walk-desert-night']);
+    expect(walkWarmIds('plains', { region: 'desert', km: 80 })).toEqual(['walk-plains-day', 'walk-plains-night']);
+    expect(walkWarmIds('plains', { region: 'plains', km: 10 })).toEqual(['walk-plains-day', 'walk-plains-night']);
+    expect(nextRegionAhead(1e9)).toBeUndefined();
+  });
+});
