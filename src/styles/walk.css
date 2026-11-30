@@ -485,4 +485,4 @@
 @keyframes walk-poster-fill { to { --p: 100%; } }
 .walk-poster-pulse { position: absolute; left: 0; right: 0; bottom: var(--at); height: 3px; background: var(--route-ink); box-shadow: 0 0 14px var(--route-ink); opacity: 0; animation: walk-poster-pulse 600ms ease-out 1 both; }
 @keyframes walk-poster-pulse { 0%, 100% { opacity: 0; } 40% { opacity: 1; } }
-.walk-join-road.poster { opacity: 1; }
+.walk-join-poster { width: 100%; }

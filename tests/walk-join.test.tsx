@@ -45,4 +45,11 @@ describe('joining a route', () => {
     expect(html).toContain('>See its page<');
     expect(html).not.toContain('Start walking');
   });
+
+  it('draws the poster at full opacity, outside the dimmed map wrapper', () => {
+    const html = view('dandi', [run('dandi')]);
+    expect(html).toMatch(/<div class="walk-join-poster"[^>]*><div class="walk-poster/);
+    expect(html.indexOf('walk-poster')).toBeLessThan(html.indexOf('walk-join-road'));
+    expect(html).not.toMatch(/walk-join-road[^>]*><div class="walk-poster/);
+  });
 });

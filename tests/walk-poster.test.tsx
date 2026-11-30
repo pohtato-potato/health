@@ -2,7 +2,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { DayKey } from '../src/domain/dates';
 import { RoutePageView } from '../src/screens/walk/RoutePage';
+import { kmFromSteps } from '../src/domain/walk';
 import { CATALOGUE } from '../src/walk/catalogue';
+import { routeKm } from '../src/walk/runs';
 import { RoutePoster, posterFrac } from '../src/walk/ui/RoutePoster';
 
 const def = CATALOGUE.find((r) => r.id === 'xuanzang')!;
@@ -42,5 +44,25 @@ describe('route poster', () => {
     );
     expect(html.indexOf('walk-poster')).toBeGreaterThan(-1);
     expect(html.indexOf('walk-poster')).toBeLessThan(html.indexOf('walk-map'));
+  });
+});
+
+describe('the route page crossedFrom', () => {
+  const place = def.places.find((x) => x.label && x.km > 0)!;
+  let big = 1000;
+  while (kmFromSteps(big) <= place.km) big *= 2;
+  const page = (steps: Map<DayKey, number>, today: DayKey) =>
+    renderToStaticMarkup(
+      <RoutePageView def={def} run={{ id: def.id, spans: [{ from: '2026-03-01' }] }} km={routeKm({ id: def.id, spans: [{ from: '2026-03-01' }] }, def, steps)} steps={steps} usualKm={7.4} today={today} free={{ challenge: 2, expedition: 2 }} onJoin={none} onDown={none} onUp={none} onPause={none} onResume={none} onTarget={none} onBack={none} />,
+    );
+
+  it('pulses a place crossed by today’s steps', () => {
+    const steps = new Map<DayKey, number>([['2026-03-18', 500], ['2026-03-20', big]]);
+    expect(page(steps, '2026-03-20')).toContain('walk-poster-pulse');
+  });
+
+  it('does not pulse a place crossed before today', () => {
+    const steps = new Map<DayKey, number>([['2026-03-18', big]]);
+    expect(page(steps, '2026-03-20')).not.toContain('walk-poster-pulse');
   });
 });

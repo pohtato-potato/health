@@ -46,3 +46,11 @@ describe('the finish', () => {
     expect(html).toContain('>See its page<');
   });
 });
+
+describe('the finish poster', () => {
+  it('sits outside the dimmed map wrapper so it shows at full opacity', () => {
+    const html = renderToStaticMarkup(<FinishView def={byId('dandi')} doneOn="2026-03-10" from="2026-03-01" onPage={() => {}} onClose={() => {}} />);
+    expect(html).toMatch(/<div class="walk-join-poster"[^>]*><div class="walk-poster[^"]* walk-poster-fill/);
+    expect(html).not.toMatch(/walk-join-road[^>]*><div class="walk-poster/);
+  });
+});

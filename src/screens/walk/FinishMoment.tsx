@@ -9,6 +9,9 @@ import { Visa } from './Visa';
 import { WalkFrame } from './WalkFrame';
 import { auroraForInk } from '../../walk/page';
 
+/** How much of the poster is already coloured when the finish opens. */
+const FINISH_START = 0.96;
+
 const fmt = (n: number) => Math.round(n).toLocaleString('en-IN');
 
 /** The finish: the road drawn whole in its ink, the visa with its gold exit stamp (earned), and what you did. */
@@ -17,8 +20,11 @@ export function FinishView({ def, doneOn, from, onPage, onClose }: { def: RouteD
   const sig = signatureOf(def);
   return (
     <WalkFrame as="main" className="walk-moment walk-finish" tint={auroraForInk(def.ink)} style={inkStyle(def.id)}>
+      <div className="walk-join-poster" aria-hidden="true">
+        {/* Starts at 96% in colour; `fill` animates the last 4% to a whole poster. */}
+        <RoutePoster id={def.id} km={def.km * FINISH_START} fill />
+      </div>
       <div className="walk-join-road done" aria-hidden="true">
-        <RoutePoster id={def.id} km={def.km * 0.96} fill />
         <RouteMap id={def.id} km={def.km} />
       </div>
       <div className="walk-join-visa">

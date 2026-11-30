@@ -56,8 +56,10 @@ export function JoinView(p: { def: RouteDef; runs: RouteRun[]; usualKm: number; 
   const story = storyState(run, def);
   return (
     <WalkFrame as="main" className={`walk-moment walk-join${expedition ? ' exp' : ''}`} tint={auroraForInk(def.ink)} style={inkStyle(def.id)}>
-      <div className="walk-join-road" aria-hidden="true">
+      <div className="walk-join-poster" aria-hidden="true">
         <RoutePoster id={def.id} km={def.km * 0.04} />
+      </div>
+      <div className="walk-join-road" aria-hidden="true">
         <RouteMap id={def.id} km={0} />
       </div>
       <div className="walk-join-visa">
