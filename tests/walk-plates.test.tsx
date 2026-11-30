@@ -41,4 +41,21 @@ describe('walk plates', () => {
     expect(html).toContain('#f3ecdc');
     expect(html).toContain('walk-plains-night.webp');
   });
+  it('draws the lantern walker: satchel by day, lantern and glow by night', () => {
+    const day = renderToStaticMarkup(<Layered region="plains" part="day" />);
+    expect(day).toContain('r="3.4"');
+    expect(day).toContain('fill="#e0a040"');
+    expect(day).not.toContain('#ffd27a');
+    const night = renderToStaticMarkup(<Layered region="plains" part="night" />);
+    expect(night).toMatch(/<rect[^>]*fill="#ffd27a"/);
+    expect(night).toMatch(/<circle[^>]*r="9"[^>]*opacity="\.38"|<circle[^>]*opacity="\.38"[^>]*r="9"/);
+    expect(night).toContain('M6.4 -6.4 v1.4');
+    for (const html of [day, night]) {
+      expect(html).toContain('ls-walker');
+      expect(html).toContain('ls-leg a');
+      expect(html).toContain('ls-leg b');
+      expect(html).toContain('ls-arm a');
+      expect(html).toContain('ls-arm b');
+    }
+  });
 });

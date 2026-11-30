@@ -210,23 +210,36 @@ export function Layered({
           <path d="M0 9a9 9 0 0 1 9 -9h8a9 9 0 0 1 9 9v3H0Z" fill="#f2c46d" />
         </g>
       )}
-      <Walker x={WALKER_AT[0]} y={WALKER_AT[1]} ink={walkerInk} halo={night ? '#05060f' : mixOk(sky[2], '#ffffff', 0.4)} />
+      <Walker x={WALKER_AT[0]} y={WALKER_AT[1]} ink={walkerInk} night={night} halo={night ? '#05060f' : mixOk(sky[2], '#ffffff', 0.4)} />
     </svg>
   );
 }
 
-/** The walker: a stick figure, head, body, swinging arms and legs (board four), walking on the spot. */
-function Walker({ x, y, ink, halo }: { x: number; y: number; ink: string; halo: string }) {
+/** The walker (board four, option L): a slim figure with a satchel by day; at night the satchel is a small lantern that lights the road. Walks on the spot. */
+function Walker({ x, y, ink, halo, night }: { x: number; y: number; ink: string; halo: string; night: boolean }) {
+  const acc = '#e0a040';
   return (
     <g transform={`translate(${x} ${y})`}>
       <ellipse cx="0" cy="-10" rx="10" ry="16" fill={halo} opacity=".28" />
-      <g className="ls-walker" stroke={ink} strokeWidth="2.8" strokeLinecap="round" fill="none">
-        <circle cx="0" cy="-19" r="4.2" fill={ink} stroke="none" />
-        <path d="M0 -14 V-4" />
-        <path className="ls-arm a" d="M0 -12 l-4 6" />
-        <path className="ls-arm b" d="M0 -12 l4 6" />
-        <path className="ls-leg a" d="M0 -4 l-3.4 8" />
-        <path className="ls-leg b" d="M0 -4 l3.4 8" />
+      <g className="ls-walker" strokeLinecap="round">
+        {night && <circle cx="6.4" cy="-3" r="9" fill="#ffd27a" opacity=".38" />}
+        <path className="ls-leg a" d="M-1 -5 l-2.8 9" stroke={ink} strokeWidth="2.4" fill="none" />
+        <path className="ls-leg b" d="M1 -5 l2.8 9" stroke={ink} strokeWidth="2.4" fill="none" />
+        <path className="ls-arm a" d="M-3 -12.6 l-2 6" stroke={ink} strokeWidth="2" fill="none" />
+        <g className="ls-arm b">
+          <path d="M3 -12.6 l2.6 5.4" stroke={ink} strokeWidth="2" fill="none" />
+          {night ? (
+            <>
+              <path d="M6.4 -6.4 v1.4" stroke={ink} strokeWidth=".8" />
+              <rect x="4.8" y="-5" width="3.2" height="4.2" rx=".8" fill="#ffd27a" />
+            </>
+          ) : (
+            <rect x="4.4" y="-7.6" width="4" height="3.4" rx="1" fill={acc} />
+          )}
+        </g>
+        <path d="M-3.2 -14 Q0 -15.6 3.2 -14 L2.6 -4.4 Q0 -3.6 -2.6 -4.4 Z" fill={ink} />
+        <path d="M-3 -13.6 L3 -6" stroke={acc} strokeWidth="1" opacity=".9" />
+        <circle cx="0" cy="-18.6" r="3.4" fill={ink} />
       </g>
     </g>
   );
