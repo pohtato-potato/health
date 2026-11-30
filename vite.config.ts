@@ -50,6 +50,14 @@ export default defineConfig({
         globIgnores: ['**/*vietnamese*'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }: { url: URL }) =>
+              url.pathname.includes('/art/') && url.pathname.endsWith('.webp'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'art-v1', expiration: { maxEntries: 1200 } },
+          },
+        ],
       },
     }),
   ],
