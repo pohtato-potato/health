@@ -11,6 +11,7 @@ import './styles/access.css';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import './styles/football-cards.css';
+import './styles/cards-paint.css';
 import './styles/living.css';
 import './styles/walk.css';
 import './styles/you.css';

@@ -1,0 +1,34 @@
+/* Painted cards (Phase 4, board 16): a squad card's painting inside its tier's frame, a painted card back, and a
+   number that has dropped, shown against its best. The frame is the .k6 background with a 5px ring; the painting
+   fills .k6in. Frames, spin, leaf and sheen are board 16's, with cp- names so nothing here can collide. */
+@property --cp-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes cp-spin { to { --cp-a: 360deg; } }
+@keyframes cp-leaf { 50% { background-position: 100% 100%; } }
+@keyframes cp-sheen { from { background-position: 140% 0; } to { background-position: -40% 0; } }
+
+.k6.cp-paint { padding: 5px; box-sizing: border-box; background: var(--fr); animation: none; }
+.k6.cp-paint .k6in { inset: 5px; border: 0; box-shadow: none; border-radius: 12px; overflow: hidden; background: #0b0a18; }
+.k6.cp-paint.r3::after, .k6.cp-paint.r4::after, .k6.cp-paint.lgD::after { display: none; }
+.k6.cp-paint .cp-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+.k6.cp-t-bronze { --fr: linear-gradient(150deg, #6e4423, #c98b52 45%, #6e4423); }
+.k6.cp-t-silver { --fr: linear-gradient(150deg, #6d7684, #e9edf3 45%, #7b8492); }
+.k6.cp-t-gold { --fr: linear-gradient(150deg, #8a6114, #ffd66b 45%, #9a6c17); }
+.k6.cp-t-prism { --fr: conic-gradient(from var(--cp-a), #ff5f7a, #ffb51c, #2fe08a, #4fb3ff, #b78cff, #ff5f7a); animation: cp-spin 6s linear infinite; }
+.k6.cp-t-icon { --fr: linear-gradient(150deg, #13235c, #ffcf5a 30%, #1d3b8f 55%, #ffcf5a 80%, #13235c); background-size: 200% 200%; animation: cp-leaf 5s ease-in-out infinite; }
+.k6.cp-t-legend { --fr: conic-gradient(from var(--cp-a), #7a1f2b, #ffcf5a, #1d3b8f, #ffe9a8, #2b6b3a, #ffcf5a, #7a1f2b); padding: 7px; animation: cp-spin 14s linear infinite; box-shadow: 0 0 0 1px #ffcf5a88, 0 0 26px #ffcf5a40; }
+.k6.cp-t-legend .k6in { inset: 7px; }
+.k6.cp-t-legend .k6in::after { content: ""; position: absolute; inset: 5px; border: 1px solid #ffcf5aaa; border-radius: 9px; box-shadow: inset 0 0 0 3px #0b0a1866, inset 0 0 0 4px #ffcf5a55; pointer-events: none; z-index: 3; }
+.k6.cp-t-legend .k6in::before { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(115deg, transparent 38%, #fff8e080 50%, transparent 62%); background-size: 260% 100%; mix-blend-mode: overlay; animation: cp-sheen 5s cubic-bezier(.65, 0, .35, 1) infinite; pointer-events: none; }
+
+/* a card's back in the viewer: its painting, dimmed, behind the history */
+.cv-back > .cp-bk { position: sticky; top: 0; flex: none; height: 0; margin: -22px 0 -10px; z-index: 0; pointer-events: none; }
+.cv-back > .cp-bk .cp-bk-img { position: absolute; left: -18px; top: 0; width: calc(100% + 36px); aspect-ratio: 5 / 7; object-fit: cover; }
+.cv-back > .cp-bk i { position: absolute; left: -18px; top: 0; width: calc(100% + 36px); aspect-ratio: 5 / 7; background: rgba(8, 6, 20, .72); }
+.cv-back > :not(.cp-bk) { position: relative; z-index: 1; }
+
+/* now versus best: a dropped number is rose, with the arrow; the player's page also says the best */
+.cp-down.cp-down { color: #ff5f7a; }
+.pr19 > svg { align-self: center; margin-left: -4px; }
+.pr19 .cp-best, .cp-best { display: inline-flex; align-items: baseline; gap: 4px; align-self: center; font: 700 14px var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: #0b0a18d8; color: #e6e0ee; border: 1px solid #e6e0ee; }
+.cp-best b { font: 600 13px Fraunces, serif; letter-spacing: 0; margin-left: 2px; }

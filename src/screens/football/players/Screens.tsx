@@ -133,10 +133,10 @@ export function UnitView({ u, rows, starters }: { u: Unit; rows: { p: FbPlayer; 
             return (
               <li key={p.id} style={{ '--d': `${0.1 + i * 0.05}s` } as CSSProperties}>
                 <button type="button" className={`ur19-r${st ? ' xi' : ''}`} onClick={() => openPlayer(p.id)} aria-label={`${p.name}, ${rowWords(p, st)}, rated ${r}`}>
-                  <PlayerCard card={p.card} art={p.art} seed={p.id} noView />
+                  <PlayerCard card={p.card} art={p.art} seed={p.id} player={p} noView />
                   <span className="nm"><b>{p.name}</b><small>{stepName(p.card)} · {rowWords(p, st)}{p.goals ? ` · ${p.goals} ${p.goals === 1 ? 'goal' : 'goals'}` : ''}</small>
                     {p.kind === 'exercise' && p.status === 'squad' && <span className="fr"><i style={{ width: `${p.fresh ?? 100}%` }} /></span>}</span>
-                  <em className="tn">{r}</em>
+                  <em className={p.overall < p.best ? 'tn cp-down' : 'tn'}>{r}</em>
                 </button>
               </li>
             );
@@ -198,11 +198,13 @@ const nextTier = (o: number): CardTier | undefined => CARD_TIERS.find((t) => TIE
 /** One player (board two, "A player"): the card and the rating lead; then the next tier, what it is made of, its season. */
 type HistoryOf = Pick<FbPlayer, 'id' | 'name' | 'art' | 'versions' | 'overall' | 'best' | 'kind'>;
 /** The big overall, the card's step and unit, and since when it has held that card (board 21, f21-card). */
-export function PlayerHead({ p }: { p: Pick<FbPlayer, 'overall' | 'card' | 'unit' | 'versions' | 'signed'> }) {
+export function PlayerHead({ p }: { p: Pick<FbPlayer, 'overall' | 'best' | 'card' | 'unit' | 'versions' | 'signed'> }) {
   const since = p.versions[p.versions.length - 1]?.on ?? p.signed;
+  const down = p.overall < p.best;
   return (
     <div className="pr19">
-      <b className="tn" style={{ color: VALUE_INK[valueTier(p.overall, 100)] }}>{p.overall}</b>
+      <b className={down ? 'tn cp-down' : 'tn'} style={down ? undefined : { color: VALUE_INK[valueTier(p.overall, 100)] }}>{p.overall}</b>
+      {down && <><Icon name="down" size={28} stroke={2.8} color="#ff5f7a" /><span className="cp-best">Best <b>{p.best}</b></span></>}
       <span>{stepName(p.card)} · {p.unit}<em>{stepName(p.card)} since {fmtDate(since)}</em></span>
     </div>
   );

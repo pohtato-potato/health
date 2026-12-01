@@ -4,6 +4,8 @@ import { useMemo, useRef, type PointerEvent, type ReactNode } from 'react';
 import { Viewable, type CardView } from '../../../ui/CardViewer';
 import { rarityClass, stepName } from '../../../football/players/cards';
 import { artSvg } from '../../../football/players/art';
+import { cardBack, cardPainting } from '../../../football/art/cardArt';
+import { Painting } from '../../../ui/Painting';
 import { hashSeed, rng } from '../../../football/rng';
 import type { CardStep, CardTier, FbPlayer } from '../../../football/players/types';
 
@@ -47,10 +49,12 @@ export const TILTS = new Set<CardTier>(['prism', 'icon', 'legend']);
 type CardProps = { card: CardStep; art: string; seed: string; label?: string; className?: string; artNode?: ReactNode; player?: Pick<FbPlayer, 'name' | 'overall' | 'best' | 'versions' | 'kind'>; back?: ReactNode; noView?: boolean };
 
 /** The card's back in the full-screen viewer: name, tier and step, rating and its history. */
-export function playerBack(card: CardStep, label: string | undefined, p?: CardProps['player']): ReactNode {
+export function playerBack(card: CardStep, label: string | undefined, p?: CardProps['player'], seed?: string): ReactNode {
+  const back = seed === undefined ? undefined : cardBack(seed);
   const when = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   return (
     <>
+      {back && <span className="cp-bk" aria-hidden="true"><Painting id={back} className="cp-bk-img" /><i /></span>}
       <span className="cv-k">{stepName(card)}</span>
       <h2>{p?.name ?? label ?? 'A card'}</h2>
       {p && <p><span className="cv-big tn">{p.overall}</span> <span className="cv-k">overall · best {p.best}</span></p>}
@@ -69,27 +73,32 @@ export function PlayerCard(props: CardProps) {
   const { card, seed, label, player, back, noView } = props;
   const face = <CardFace {...props} />;
   if (noView) return face;
-  const view = (): CardView => ({ face: <CardFace {...props} />, back: back ?? playerBack(card, label, player), label: player ? `${player.name}, ${stepName(card)} card` : (label ?? `${stepName(card)} card`) });
+  const view = (): CardView => ({ face: <CardFace {...props} />, back: back ?? playerBack(card, label, player, seed), label: player ? `${player.name}, ${stepName(card)} card` : (label ?? `${stepName(card)} card`) });
   void seed;
   return <Viewable view={view}>{face}</Viewable>;
 }
 
 /** The card full screen, for a button that opens it without tapping the card (a player's page). */
-export const playerCardView = (props: CardProps): CardView => ({ face: <CardFace {...props} />, back: props.back ?? playerBack(props.card, props.label, props.player), label: props.player ? `${props.player.name}, ${stepName(props.card)} card` : (props.label ?? `${stepName(props.card)} card`) });
+export const playerCardView = (props: CardProps): CardView => ({ face: <CardFace {...props} />, back: props.back ?? playerBack(props.card, props.label, props.player, props.seed), label: props.player ? `${props.player.name}, ${stepName(props.card)} card` : (props.label ?? `${stepName(props.card)} card`) });
 
-function CardFace({ card, art, seed, label, className = '', artNode }: CardProps) {
+function CardFace({ card, art, seed, label, className = '', artNode, player }: CardProps) {
+  const paint = cardPainting(seed, player?.name ?? label);
   const svg = useMemo(() => glass(card.tier, seed), [card.tier, seed]);
   const r = card.tier === 'icon' || card.tier === 'legend';
   const steps = card.tier === 'legend' ? 0 : card.step;
   return (
-    <div className={`k6 ${rarityClass(card.tier)} bare8${steps ? ` s${steps}` : ''} ${className}`.trim()} role="img" aria-label={label ?? `${stepName(card)} card`} style={{ ['--d0' as string]: `${-(hashSeed(seed) % 90) / 10}s` }}>
+    <div className={`k6 ${rarityClass(card.tier)} bare8${steps ? ` s${steps}` : ''}${paint ? ` cp-paint cp-t-${card.tier}` : ''} ${className}`.trim()} role="img" aria-label={label ?? `${stepName(card)} card`} style={{ ['--d0' as string]: `${-(hashSeed(seed) % 90) / 10}s` }}>
       {(card.tier === 'gold' || card.tier === 'prism' || r) && <span className="ray6" />}
       {card.tier === 'prism' && SHARDS.map(([x, y, a]) => <span key={`${x}${y}`} className="sh6" style={{ left: `${x}%`, top: `${y}%`, transform: `rotate(${a}deg)` }} />)}
       {steps > 0 && <span className="sub8" aria-hidden="true">{Array.from({ length: steps }, (_, i) => <i key={i} />)}</span>}
       <div className="k6in">
-        <span dangerouslySetInnerHTML={{ __html: svg }} style={{ display: 'contents' }} />
-        {!r && <span className="win6" />}
-        {artNode ? <div className="k6art">{artNode}</div> : <div className="k6art" dangerouslySetInnerHTML={{ __html: artSvg(art) }} />}
+        {paint ? <Painting id={paint} className="cp-img" /> : (
+          <>
+            <span dangerouslySetInnerHTML={{ __html: svg }} style={{ display: 'contents' }} />
+            {!r && <span className="win6" />}
+            {artNode ? <div className="k6art">{artNode}</div> : <div className="k6art" dangerouslySetInnerHTML={{ __html: artSvg(art) }} />}
+          </>
+        )}
       </div>
       <span className="gla8" />
     </div>

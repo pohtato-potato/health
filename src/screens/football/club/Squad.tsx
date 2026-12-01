@@ -51,8 +51,8 @@ export function Binder({ players, starters }: { players: FbPlayer[]; starters: S
                     return (
                       <button key={p.id} type="button" className={`bd19-c${xi ? ' xi' : ''}`} style={{ '--d': `${0.1 + k++ * 0.03}s` } as CSSProperties}
                         aria-label={`${p.name}, ${p.overall}${xi ? ', starts tonight' : ''}`} onClick={() => go('/football/player', { id: p.id })}>
-                        <PlayerCard card={p.card} art={p.art} seed={p.id} noView />
-                        <b className="tn" aria-hidden="true">{p.overall}</b>
+                        <PlayerCard card={p.card} art={p.art} seed={p.id} player={p} noView />
+                        <b className={p.overall < p.best ? 'tn cp-down' : 'tn'} aria-hidden="true">{p.overall}</b>
                       </button>
                     );
                   })}
