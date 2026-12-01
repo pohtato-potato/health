@@ -16,6 +16,9 @@ import { UNIT_HABIT } from '../../../football/globe/scout';
 import { UNIT_COLOUR } from '../../../football/players/eleven';
 import { artForExercise, artForHabit } from '../../../football/players/art';
 import { PlayerCard } from '../players/Card';
+import { loanPainting } from '../../../football/art/cardArt';
+import { rarityClass } from '../../../football/players/cards';
+import { Painting } from '../../../ui/Painting';
 import type { LoanDef, Unit } from '../../../football/content/types';
 import type { FbSquadRow } from '../../../football/store/tables';
 import type { LoanStay } from '../../../football/globe/types';
@@ -35,7 +38,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** A loan full screen: the drawing on glass in its tier's colour; name, tier, unit and signature move on the back. */
 export function loanView(loan: LoanDef, extra?: string): CardView {
   return {
-    face: <GlassCard ink={TIER_COLOUR[loan.tier]} tier={loan.tier}><LoanArt loan={loan} size={220} /></GlassCard>,
+    face: <LoanCard loan={loan} size={220} />,
     back: <SimpleBack kicker={`${LOAN_TIER_NAME[loan.tier]} · ${loan.unit}`} title={loan.name} lines={[`${loan.trait.name}: ${loan.trait.text}`, loan.style, extra]} />,
     label: `${loan.name}, ${LOAN_TIER_NAME[loan.tier]} loan`,
   };
@@ -44,6 +47,22 @@ export function loanView(loan: LoanDef, extra?: string): CardView {
 /** The loan's drawing: a pose, kit colours and a shirt number; the face is line-art shading only. */
 export function LoanArt({ loan, size = 120 }: { loan: LoanDef; size?: number }) {
   return <span className="fbg-art" dangerouslySetInnerHTML={{ __html: loanSvg(loan, size) }} />;
+}
+
+/** A loan as a card: its painting in its tier's frame, the shirt number and the "Loan" pill, scaled to `size`. With no
+ *  painting it is the old drawing (on glass at the viewer's size). */
+export function LoanCard({ loan, size = 120 }: { loan: LoanDef; size?: number }) {
+  const paint = loanPainting(loan.id);
+  if (!paint) return size >= 220 ? <GlassCard ink={TIER_COLOUR[loan.tier]} tier={loan.tier}><LoanArt loan={loan} size={size} /></GlassCard> : <LoanArt loan={loan} size={size} />;
+  return (
+    <div className={`k6 ${rarityClass(loan.tier)} cp-paint cp-t-${loan.tier} cp-loan`} style={{ width: size, ['--cp-w' as string]: `${size}px` }} role="img" aria-label={`${loan.name}, ${LOAN_TIER_NAME[loan.tier]} loan`}>
+      <div className="k6in">
+        <Painting id={paint} className="cp-img" />
+        <b className="cp-num">{loan.drawing.number}</b>
+        {size >= 100 && <span className="cp-lp">Loan · {LOAN_DAYS} days</span>}
+      </div>
+    </div>
+  );
 }
 
 /** The world's four pages as doors on Club, each with its family (ledger O40) and one live line. */
@@ -71,7 +90,7 @@ export function LoanMoment({ k }: { k: string }) {
     <div className="fbg-moment loan" style={col(TIER_COLOUR[def.tier])}>
       <i className="fbg-ray" aria-hidden="true" />
       <p className="fbt-lb c">On loan · {days} days</p>
-      <Viewable view={() => loanView(def, def.arrival)} className="fbg-sil"><LoanArt loan={def} size={150} /></Viewable>
+      <Viewable view={() => loanView(def, def.arrival)} className="fbg-sil"><LoanCard loan={def} size={150} /></Viewable>
       <h1 className="fbt-t1 c">{def.name}</h1>
       <p className="fbg-say c">{def.arrival}</p>
       <p className="fbt-line c">Joins {def.unit}. Plays only on days you log {UNIT_HABIT[def.unit]}, in place of the lowest-rated starter there, who rests. While {def.name.split(' ').slice(-1)[0]} is here the {def.unit} youngsters grow half as fast again.</p>
@@ -97,7 +116,7 @@ function StayCard({ st, left, past }: { st: LoanStay; left?: number; past?: bool
   const c = TIER_COLOUR[def.tier];
   return (
     <div className="kw-loan">
-      <Viewable view={() => loanView(def, past ? `“${def.farewell}”` : undefined)}><LoanArt loan={def} size={72} /></Viewable>
+      <Viewable view={() => loanView(def, past ? `“${def.farewell}”` : undefined)}><LoanCard loan={def} size={72} /></Viewable>
       <span className="k-col" style={{ gap: 2, minWidth: 0 }}>
         <span className="k-q">{LOAN_TIER_NAME[def.tier]} · {def.unit}</span>
         <b style={{ color: c, fontSize: 17 }}>{def.name}</b>
@@ -455,7 +474,7 @@ export function PackLoan({ id }: { id: string }) {
   return (
     <div className={`fbt-item loan ${d.tier}`} style={col(TIER_COLOUR[d.tier])}>
       <span className="fbt-lb">{LOAN_TIER_NAME[d.tier]} · {LOAN_DAYS} days</span>
-      <span className="fbg-pk"><Viewable view={() => loanView(d)}><LoanArt loan={d} size={64} /></Viewable><span><b className="fbt-t2">{d.name}</b><span>Joins {d.unit} as soon as a slot is free.</span></span></span>
+      <span className="fbg-pk"><Viewable view={() => loanView(d)}><LoanCard loan={d} size={64} /></Viewable><span><b className="fbt-t2">{d.name}</b><span>Joins {d.unit} as soon as a slot is free.</span></span></span>
       <small>{d.trait.name}: {d.trait.text}</small>
     </div>
   );

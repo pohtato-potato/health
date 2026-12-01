@@ -1,0 +1,37 @@
+import './helpers/windowStub';
+import { renderToStaticMarkup as html } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { LoanCard } from '../../src/screens/football/world/WorldScreens';
+import { LOANS } from '../../src/football/content/loans';
+import { loanPainting } from '../../src/football/art/cardArt';
+import { LOAN_DAYS } from '../../src/football/globe/loans';
+
+const painted = LOANS.find((l) => loanPainting(l.id))!;
+const bare = { ...painted, id: 'no-such-loan' };
+
+describe('painted loan cards', () => {
+  it('a painted loan shows its painting, its number and the Loan pill in its tier frame', () => {
+    const out = html(<LoanCard loan={painted} size={150} />);
+    expect(out).toContain('<img');
+    expect(out).toContain(`cp-t-${painted.tier}`);
+    expect(out).toContain(`<b class="cp-num">${painted.drawing.number}</b>`);
+    expect(out).toContain(`Loan · ${LOAN_DAYS} days`);
+    expect(LOAN_DAYS).toBe(7);
+  });
+  it('small cards drop the pill but keep the number', () => {
+    const out = html(<LoanCard loan={painted} size={64} />);
+    expect(out).toContain('cp-num');
+    expect(out).not.toContain('cp-lp');
+  });
+  it('a loan with no painting keeps the old drawing', () => {
+    const out = html(<LoanCard loan={bare} size={72} />);
+    expect(out).toContain('<svg');
+    expect(out).not.toContain('cp-paint');
+    expect(out).not.toContain('<img');
+  });
+  it('the loan card has no face element', () => {
+    const out = html(<LoanCard loan={painted} size={220} />);
+    expect(out).not.toMatch(/face/i);
+    expect(out).not.toContain('<svg');
+  });
+});
