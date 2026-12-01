@@ -5,7 +5,7 @@ import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { go } from '../../../router';
 import { loadHealth } from '../../../football/store/gather';
-import { letTrialistGo, seeLoan, seeTrials, tieToOwnHabit, tieTrialist, useWorld, type BreakView, type Morning } from '../../../football/store/globeActions';
+import { letTrialistGo, seeFarewell, seeLoan, seeTrials, tieToOwnHabit, tieTrialist, useWorld, type BreakView, type Morning } from '../../../football/store/globeActions';
 import { linkOptions, PROMOTE_GROWTH, type YouthLink } from '../../../football/players/youth';
 import { loanById, LOAN_DAYS, LOAN_MENTOR, LOAN_TIER_NAME } from '../../../football/globe/loans';
 import { loanSvg } from '../../../football/globe/art';
@@ -16,7 +16,7 @@ import { UNIT_HABIT } from '../../../football/globe/scout';
 import { UNIT_COLOUR } from '../../../football/players/eleven';
 import { artForExercise, artForHabit } from '../../../football/players/art';
 import { PlayerCard } from '../players/Card';
-import { loanPainting } from '../../../football/art/cardArt';
+import { loanPainting, loanScene } from '../../../football/art/cardArt';
 import { rarityClass } from '../../../football/players/cards';
 import { Painting } from '../../../ui/Painting';
 import type { LoanDef, Unit } from '../../../football/content/types';
@@ -77,6 +77,20 @@ export function useWorldDoors(): { to: string; label: string; sub: string; icon:
   ];
 }
 
+/** Board 16's arrival and farewell scene for an icon loan: the painting full width under the shade, the kicker on top, the name and the line below. */
+export function LoanScene({ unit, when, kicker, name, line }: { unit: Unit; when: 'arrive' | 'bye'; kicker: string; name: string; line: string }) {
+  const paint = loanScene(unit, when);
+  if (!paint) return null;
+  return (
+    <section className="cp-scene" aria-label={`${name}: ${kicker}`}>
+      <Painting id={paint} className="cp-scene-img" eager />
+      <i className="cp-scene-shade" aria-hidden="true" />
+      <p className="cp-scene-kick">{kicker}</p>
+      <div className="cp-scene-bot"><b className="cp-scene-name">{name}</b><p className="cp-scene-line">{line}</p></div>
+    </section>
+  );
+}
+
 /** A loan's arrival (round seven): "On loan · 7 days", the drawing, the line, the chips. */
 export function LoanMoment({ k }: { k: string }) {
   const w = useWorld();
@@ -86,13 +100,20 @@ export function LoanMoment({ k }: { k: string }) {
   if (!st || !def) return <TreePage><Back to="/football/loans" label="Loans" /><p className="fbt-line">That loan isn't at the club.</p></TreePage>;
   const days = Math.round((Date.parse(`${st.until}T12:00:00Z`) - Date.parse(`${st.from}T12:00:00Z`)) / 86400000) + 1;
   const done = () => { void seeLoan(k).then(() => go('/football', undefined, { replace: true })); };
+  return <LoanMomentView def={def} days={days} done={done} />;
+}
+
+/** The arrival page itself: an icon loan with an arrival scene opens on it, the rest on the card. */
+export function LoanMomentView({ def, days, done }: { def: LoanDef; days: number; done: () => void }) {
+  const scene = def.tier === 'icon' && loanScene(def.unit, 'arrive') ? <LoanScene unit={def.unit} when="arrive" kicker={`On loan · ${def.unit}`} name={def.name} line={def.arrival} /> : null;
   return (
     <div className="fbg-moment loan" style={col(TIER_COLOUR[def.tier])}>
-      <i className="fbg-ray" aria-hidden="true" />
-      <p className="fbt-lb c">On loan · {days} days</p>
-      <Viewable view={() => loanView(def, def.arrival)} className="fbg-sil"><LoanCard loan={def} size={150} /></Viewable>
-      <h1 className="fbt-t1 c">{def.name}</h1>
-      <p className="fbg-say c">{def.arrival}</p>
+      {scene}
+      {!scene && <i className="fbg-ray" aria-hidden="true" />}
+      {!scene && <p className="fbt-lb c">On loan · {days} days</p>}
+      {!scene && <Viewable view={() => loanView(def, def.arrival)} className="fbg-sil"><LoanCard loan={def} size={150} /></Viewable>}
+      {!scene && <h1 className="fbt-t1 c">{def.name}</h1>}
+      {!scene && <p className="fbg-say c">{def.arrival}</p>}
       <p className="fbt-line c">Joins {def.unit}. Plays only on days you log {UNIT_HABIT[def.unit]}, in place of the lowest-rated starter there, who rests. While {def.name.split(' ').slice(-1)[0]} is here the {def.unit} youngsters grow half as fast again.</p>
       <div className="fbg-chips">
         <span className="fbg-chip" style={col(TIER_COLOUR[def.tier])}>{LOAN_TIER_NAME[def.tier]}</span>
@@ -105,6 +126,33 @@ export function LoanMoment({ k }: { k: string }) {
         <span>{def.trait.text}</span>
         <small className="fbg-q">{def.style}</small>
       </section>
+      <button type="button" className="fbt-btn gold wide" onClick={done}>Carry on</button>
+    </div>
+  );
+}
+
+/** An icon loan's farewell: "Seven days, done", the name and the farewell line, then Carry on. */
+export function LoanFarewell({ k }: { k: string }) {
+  const w = useWorld();
+  if (!w) return null;
+  const st = w.g.loans.find((s) => s.key === k);
+  const def = st ? loanById(st.loan) : undefined;
+  if (!st || !def) return <TreePage><Back to="/football/loans" label="Loans" /><p className="fbt-line">That loan isn't at the club.</p></TreePage>;
+  const done = () => { void seeFarewell(k).then(() => go('/football', undefined, { replace: true })); };
+  return <LoanFarewellView def={def} done={done} />;
+}
+
+export function LoanFarewellView({ def, done }: { def: LoanDef; done: () => void }) {
+  return (
+    <div className="fbg-moment loan" style={col(TIER_COLOUR[def.tier])}>
+      <LoanScene unit={def.unit} when="bye" kicker="Seven days, done" name={def.name} line={def.farewell} />
+      {!loanScene(def.unit, 'bye') && (
+        <>
+          <p className="fbt-lb c">Seven days, done</p>
+          <h1 className="fbt-t1 c">{def.name}</h1>
+          <p className="fbg-say c">{def.farewell}</p>
+        </>
+      )}
       <button type="button" className="fbt-btn gold wide" onClick={done}>Carry on</button>
     </div>
   );
@@ -441,6 +489,14 @@ export function MorningCards({ m }: { m: Morning }) {
         return d ? (
           <button key={s.key} type="button" className="fbt-banner fbg-arrive" style={col(TIER_COLOUR[d.tier])} onClick={() => go('/football/loan', { key: s.key })}>
             <span className="fbt-lb">On loan · {LOAN_DAYS} days</span><b className="fbt-t2">{d.name} has arrived</b><small>{LOAN_TIER_NAME[d.tier]} · {d.unit} · tap to meet them</small>
+          </button>
+        ) : null;
+      })}
+      {m.farewells.map((s) => {
+        const d = loanById(s.loan);
+        return d ? (
+          <button key={s.key} type="button" className="fbt-banner fbg-arrive" style={col(TIER_COLOUR[d.tier])} onClick={() => go('/football/loan-bye', { key: s.key })}>
+            <span className="fbt-lb">On loan · {LOAN_DAYS} days</span><b className="fbt-t2">{d.name} has gone home</b><small>{d.unit} · tap to wave goodbye</small>
           </button>
         ) : null;
       })}

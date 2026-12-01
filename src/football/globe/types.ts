@@ -53,6 +53,8 @@ export interface GlobeEngine {
 export interface GlobeUser {
   /** Loan arrivals whose moment has been seen (stay keys). */
   seenLoans: string[];
+  /** Icon-loan farewells whose scene has been seen (stay keys). */
+  seenFarewells?: string[];
   /** The last trial day whose reveal was seen. */
   seenTrials?: DayKey;
 }

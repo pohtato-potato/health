@@ -4,7 +4,7 @@ import { worldOf } from '../pyramid/shape';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { getSettings, patchSettings } from '../../db/actions';
-import { dayOfLogging, type DayKey } from '../../domain/dates';
+import { addDays, dayOfLogging, type DayKey } from '../../domain/dates';
 import { clubById, rememberClubs } from '../data/load';
 import { breakDue, BREAK_DAYS, callUps, loggedOn } from '../globe/duty';
 import { daysLeft, loanById, loansWaiting } from '../globe/loans';
@@ -30,6 +30,14 @@ async function editUser(f: (u: GlobeUser, s: FbSave) => GlobeUser | undefined) {
 }
 /** A loan's arrival moment was seen. */
 export const seeLoan = (key: string) => editUser((u) => (u.seenLoans.includes(key) ? undefined : { ...u, seenLoans: [...u.seenLoans, key].slice(-40) }));
+/** An icon loan's farewell scene was seen. */
+export const seeFarewell = (key: string) => editUser((u) => ((u.seenFarewells ?? []).includes(key) ? undefined : { ...u, seenFarewells: [...(u.seenFarewells ?? []), key].slice(-40) }));
+/** Days a farewell stays on offer after the loan has gone. */
+export const FAREWELL_DAYS = 14;
+/** Icon loans that have gone home within the last 14 days and whose farewell hasn't been seen (newest first). */
+export const farewellsFor = (stays: LoanStay[], u: GlobeUser, today: DayKey): LoanStay[] =>
+  stays.filter((s) => loanById(s.loan)?.tier === 'icon' && s.until <= today && s.until > addDays(today, -FAREWELL_DAYS) && !(u.seenFarewells ?? []).includes(s.key))
+    .sort((a, b) => (a.until < b.until ? 1 : a.until > b.until ? -1 : 0));
 /** The trial day's reveal was seen. */
 export const seeTrials = (on: DayKey) => editUser((u) => (u.seenTrials && u.seenTrials >= on ? undefined : { ...u, seenTrials: on }));
 
@@ -92,6 +100,8 @@ export interface Morning {
   scout?: ScoutLine;
   /** Loans at the club today whose arrival hasn't been seen. */
   arrivals: LoanStay[];
+  /** Icon loans that have gone home and whose farewell hasn't been seen. */
+  farewells: LoanStay[];
   intl?: BreakView;
 }
 /** The morning (spec §13): who grew overnight, who came to the trials, the scout line, loans arriving, the break. */
@@ -111,6 +121,7 @@ export function morningFor(save: FbSave, squad: FbSquadRow[], players: FbPlayer[
     grew, trials, scout,
     ...(lastTrial && lastTrial.came.length && (!u.seenTrials || u.seenTrials < lastTrial.on) && trials.length ? { newTrials: lastTrial.on } : {}),
     arrivals: loansOn(save, date, rules.loan).filter((s) => !u.seenLoans.includes(s.key)),
+    farewells: farewellsFor(g.loans, u, date),
     intl: breakView(save, players, h, date),
   };
 }
@@ -123,6 +134,8 @@ export interface WorldView {
   here: (LoanStay & { left: number })[];
   waiting: { key: string; loan: string; on: DayKey }[];
   past: LoanStay[];
+  /** Icon loans that have gone home and whose farewell scene hasn't been seen. */
+  farewells: LoanStay[];
   trials: FbSquadRow[];
   academy: FbSquadRow[];
   week: SleepWeek;
@@ -144,6 +157,7 @@ export async function loadWorld(now = Date.now()): Promise<WorldView | null> {
     save, g, rules, today, here, h, players, squad,
     waiting: loansWaiting([...g.loans, ...here], userOf(save).opened),
     past: g.loans.filter((s) => s.until < today).reverse(),
+    farewells: farewellsFor(g.loans, globeUserOf(save), today),
     trials: squad.filter((y) => y.status === 'trial'),
     academy: squad.filter((y) => y.status === 'growing'),
     week: sleepWeek(h, today, save.bedtime ?? undefined),

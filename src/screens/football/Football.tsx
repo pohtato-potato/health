@@ -19,7 +19,7 @@ import { FirstRun } from './FirstRun';
 import { BoardPage, EraMoment, EurekaMoment, ProjectsPage, StaffPage, TechPage } from './tree/TreeScreens';
 import { BoonPage, BountiesPage, TrackPage } from './tree/SeasonScreens';
 import { AlbumPage, PacksPage } from './tree/PackScreens';
-import { AcademyPage, DutyPage, LoanMoment, LoansPage, TiePage, TrialsPage } from './world/WorldScreens';
+import { AcademyPage, DutyPage, LoanFarewell, LoanMoment, LoansPage, TiePage, TrialsPage } from './world/WorldScreens';
 import { keyChances } from './CatchUp';
 import { CupRoute } from './cup/CupScreens';
 import { storyHow, TONIGHT_HOW } from './howDaily';
@@ -106,6 +106,7 @@ const INNER: Record<string, FbInner> = {
   '/football/packs': { title: 'Packs', ...CLUB_BACK, help: PACKS_HOW },
   '/football/album': { title: 'The album', back: 'Packs', to: '/football/packs', help: ALBUM_HOW(ALBUM.length, ALBUM_CARDS.length) },
   '/football/loan': { title: 'A loan', back: 'Loans', to: '/football/loans' },
+  '/football/loan-bye': { title: 'A loan goes home', back: 'Loans', to: '/football/loans' },
   '/football/loans': { title: 'Loans', ...CLUB_BACK, help: LOANS_HOW },
   '/football/trials': { title: 'Trials', ...CLUB_BACK, help: TRIALS_HOW },
   '/football/tie': { title: 'Tie to a habit', back: 'Trials', to: '/football/trials' },
@@ -175,6 +176,7 @@ export function Football() {
     '/football/album': () => <AlbumPage />,
     // Layer 4: the world.
     '/football/loan': () => <LoanMoment k={params.get('key') ?? ''} />,
+    '/football/loan-bye': () => <LoanFarewell k={params.get('key') ?? ''} />,
     '/football/loans': () => <LoansPage />,
     '/football/trials': () => <TrialsPage />,
     '/football/tie': () => <TiePage id={params.get('id') ?? ''} />,

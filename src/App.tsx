@@ -150,6 +150,7 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/football/packs': { el: () => <Football />, tab: 'football' },
   '/football/album': { el: () => <Football />, tab: 'football' },
   '/football/loan': { el: () => <Football />, tab: 'football' },
+  '/football/loan-bye': { el: () => <Football />, tab: 'football' },
   '/football/loans': { el: () => <Football />, tab: 'football' },
   '/football/trials': { el: () => <Football />, tab: 'football' },
   '/football/tie': { el: () => <Football />, tab: 'football' },
