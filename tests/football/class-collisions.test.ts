@@ -21,6 +21,8 @@ const SHARED = new Set([
   'fb-field', 'fb-takeover', 'lt-ft', 'lt-goal', 'lt-pre', 'ws-page', 'ms-streamers', 'cup-won', 'cup-lead', 'sc-page', 'sl-23', 'lk',
   // the card, its viewer back and the player head that cards-paint.css dresses
   'k6', 'k6in', 'r3', 'r4', 'lgD', 'pr19', 'cv-back', 'bd19-c',
+  // the packs page button and the painting element the walkout and the button dress
+  'kk-pack', 'painting',
   // modifiers only ever used compounded onto one of our roots
   'dim', 'dimmed', 'them', 'us', 'gk', 'rose', 'mint', 'pearl', 'r2', 'turns', 'test', 'ts',
 ]);
@@ -33,6 +35,7 @@ const RUNTIME_BUILT = [
   ...['cover', 'end', 'axis', 'quiet'].map((k) => `wr-k-${k}`), // Wrapped.tsx
   ...['swoop', 'their', 'pitch'].map((w) => `swoop-${w}`), // Swoop.tsx
   ...['bronze', 'silver', 'gold', 'prism', 'icon', 'legend'].map((t) => `cp-t-${t}`), // Card.tsx
+  ...['s1', 's1b', 's2', 's3', 's4', 's5', 's6'].map((s) => `cp-${s}`), // Walkout.tsx
 ];
 const mine = new Set<string>([...ROOTS_IN_OLD_FILES, ...RUNTIME_BUILT]);
 for (const f of NEW_FILES) for (const c of classesIn(readFileSync(`${DIR}/${f}`, 'utf8'))) if (!SHARED.has(c)) mine.add(c);

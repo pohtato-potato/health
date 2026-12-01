@@ -11,7 +11,9 @@ import type { PackEarned, PackItem, TreeUser } from '../../../football/tree/type
 import { RUNNING_LOW } from '../../../football/content/words';
 import { go } from '../../../router';
 import { useModel, type Model } from './model';
-import { PackLoan } from '../world/WorldScreens';
+import { PackLoan, loanView } from '../world/WorldScreens';
+import { loanById } from '../../../football/globe/loans';
+import { Walkout } from './Walkout';
 import { Gem, GlassCard, SimpleBack, Viewable, type CardView } from '../../../ui/CardViewer';
 import type { AlbumCard, AlbumSet } from '../../../football/content/types';
 import { Action, Door, Doors, Empty, Hero, Panel, Sect } from '../../../ui/kit/Kit';
@@ -23,8 +25,8 @@ import { leadsFrom } from '../../../football/market/market';
 import { loanLeads } from '../../../football/fog/fog';
 import { crestSvg } from '../../../football/art/crest';
 import { Art } from '../world/Fog';
-import { Painting } from '../../../ui/Painting';
-import { albumPainting, cardBack } from '../../../football/art/cardArt';
+import { Painting, paintingUrl } from '../../../ui/Painting';
+import { albumPainting, cardBack, PACK_WRAP } from '../../../football/art/cardArt';
 import { rarityClass } from '../../../football/players/cards';
 
 const RARITY_NAME: Record<Rarity, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', prism: 'Prism', icon: 'Icon', legend: 'Legend' };
@@ -133,10 +135,10 @@ export function PacksPage() {
   return (
     <div className="k-page">
       <RunningLow pools={m.t.low} />
-      {shown ? <Reveal items={shown.items} onDone={() => setShowing(null)} /> : first ? (
+      {shown ? <Walkout items={shown.items} onDone={() => setShowing(null)} /> : first ? (
         <>
-          <button type="button" className={`kk-pack ${first.size}`} disabled={shut} onClick={() => open(first.id)} aria-label={shut ? 'A pack, held for the morning' : 'Open the pack'}>
-            <Art svg={crest} />
+          <button type="button" className={`kk-pack ${first.size}${paintingUrl(PACK_WRAP) ? ' cp-wrapped' : ''}`} disabled={shut} onClick={() => open(first.id)} aria-label={shut ? 'A pack, held for the morning' : 'Open the pack'}>
+            <Painting id={PACK_WRAP} className="cp-wrap-img" fallback={<Art svg={crest} />} eager />
           </button>
           <h2 className="kk-title">{waiting.length === 1 ? `One ${PACK_WORD[first.size].toLowerCase()} to open` : `${waiting.length} packs to open`}</h2>
           <p className="k-q kk-sub">{SOURCE[first.source]}, {fmtDate(first.on)}. {first.size === 'single' ? 'One album card inside.' : 'Five things inside.'}</p>
@@ -167,16 +169,22 @@ export function PacksPage() {
   );
 }
 
-/** Five items, one after another, on a tap. */
-function Reveal({ items, onDone }: { items: PackItem[]; onDone: () => void }) {
-  const [n, setN] = useState(1);
-  const all = n >= items.length;
-  return (
-    <section className="kk-items" aria-live="polite">
-      {items.slice(0, n).map((it, i) => <Item key={i} it={it} />)}
-      <button type="button" className="k-act wide kb-gold" onClick={() => (all ? onDone() : setN(n + 1))}>{all ? 'Done' : `Next · ${n} of ${items.length}`}</button>
-    </section>
-  );
+/** An item as the full-screen viewer shows it; nothing for an item that is not there. */
+export function itemView(it: PackItem): CardView | null {
+  if (it.kind === 'album') {
+    const c = ALBUM_CARDS.find((x) => x.id === it.id);
+    const set = c && ALBUM.find((s) => s.cards.some((x) => x.id === c.id));
+    return c && set ? albumView(c, set.title) : null;
+  }
+  if (it.kind === 'boost') {
+    const b = BOOSTS.find((x) => x.id === it.id);
+    if (!b) return null;
+    const kick = b.kind === 'kit-trim' ? 'Kit trim' : 'Boost · one match';
+    return { face: <GlassCard ink="#8fdcb6" tier="silver"><Gem /></GlassCard>, back: <SimpleBack kicker={kick} title={b.name} lines={[b.text]} />, label: `${kick}: ${b.name}` };
+  }
+  if (it.kind === 'research') return { face: <GlassCard ink="#ffe27a" tier="bronze"><Gem /></GlassCard>, back: <SimpleBack kicker="Research" title={`+${it.n}`} lines={['Into the bank.']} />, label: `Research, plus ${it.n}` };
+  const d = it.kind === 'loan' && it.id ? loanById(it.id) : undefined;
+  return d ? loanView(d) : null;
 }
 export function Item({ it }: { it: PackItem }) {
   if (it.kind === 'album') {
@@ -195,12 +203,10 @@ export function Item({ it }: { it: PackItem }) {
   if (it.kind === 'boost') {
     const b = BOOSTS.find((x) => x.id === it.id)!;
     const kick = b.kind === 'kit-trim' ? 'Kit trim' : 'Boost · one match';
-    const view = (): CardView => ({ face: <GlassCard ink="#8fdcb6" tier="silver"><Gem /></GlassCard>, back: <SimpleBack kicker={kick} title={b.name} lines={[b.text]} />, label: `${kick}: ${b.name}` });
-    return <Viewable view={view} className="k-panel kk-item" style={{ ['--ink' as string]: '#8fdcb6' } as CSSProperties}><PanelTop name={kick} c="#8fdcb6" /><b className="t">{b.name}</b><span className="k-q">{b.text}</span></Viewable>;
+    return <Viewable view={() => itemView(it)!} className="k-panel kk-item" style={{ ['--ink' as string]: '#8fdcb6' } as CSSProperties}><PanelTop name={kick} c="#8fdcb6" /><b className="t">{b.name}</b><span className="k-q">{b.text}</span></Viewable>;
   }
   if (it.kind === 'research') {
-    const view = (): CardView => ({ face: <GlassCard ink="#ffe27a" tier="bronze"><Gem /></GlassCard>, back: <SimpleBack kicker="Research" title={`+${it.n}`} lines={['Into the bank.']} />, label: `Research, plus ${it.n}` });
-    return <Viewable view={view} className="k-panel kk-item" style={{ ['--ink' as string]: '#c2b2ff' } as CSSProperties}><PanelTop name="Research" c="#c2b2ff" /><b className="k-num" style={{ color: '#c2b2ff' }}>+{it.n}</b><span className="k-q">Into the bank.</span></Viewable>;
+    return <Viewable view={() => itemView(it)!} className="k-panel kk-item" style={{ ['--ink' as string]: '#c2b2ff' } as CSSProperties}><PanelTop name="Research" c="#c2b2ff" /><b className="k-num" style={{ color: '#c2b2ff' }}>+{it.n}</b><span className="k-q">Into the bank.</span></Viewable>;
   }
   if (it.kind === 'loan' && it.id) return <PackLoan id={it.id} />;
   return null;
