@@ -13,7 +13,7 @@ import { go } from '../../../router';
 import { useModel, type Model } from './model';
 import { PackLoan } from '../world/WorldScreens';
 import { Gem, GlassCard, SimpleBack, Viewable, type CardView } from '../../../ui/CardViewer';
-import type { AlbumCard } from '../../../football/content/types';
+import type { AlbumCard, AlbumSet } from '../../../football/content/types';
 import { Action, Door, Doors, Empty, Hero, Panel, Sect } from '../../../ui/kit/Kit';
 import { Bar, MarkRow, Note, PanelTop } from '../club/Bits';
 import { Icon, type IconName } from '../../../ui/Icon';
@@ -178,7 +178,7 @@ function Reveal({ items, onDone }: { items: PackItem[]; onDone: () => void }) {
     </section>
   );
 }
-function Item({ it }: { it: PackItem }) {
+export function Item({ it }: { it: PackItem }) {
   if (it.kind === 'album') {
     const c = ALBUM_CARDS.find((x) => x.id === it.id)!;
     const set = ALBUM.find((s) => s.cards.some((x) => x.id === c.id))!;
@@ -204,6 +204,26 @@ function Item({ it }: { it: PackItem }) {
   }
   if (it.kind === 'loan' && it.id) return <PackLoan id={it.id} />;
   return null;
+}
+
+/** A set's cards: the ones you have as painted faces beside their words, the rest as painted backs reading "Not found yet". */
+export function AlbumSetCards({ set, have }: { set: AlbumSet; have: Set<string> }) {
+  return (
+    <ol className="ka-cards">
+      {set.cards.map((card) => (
+        <li key={card.id} className={have.has(card.id) ? undefined : 'miss'} style={{ ['--r' as string]: RARITY_HUE[card.rarity] } as CSSProperties}>
+          {have.has(card.id) ? (
+            <Viewable view={() => albumView(card, set.title)} className="cp-alb-row">
+              <AlbumCardFace card={card} size={72} />
+              <span className="cp-alb-words"><b>{card.title}</b><span className="k-q kb-small">{RARITY_NAME[card.rarity]}</span><span>{card.fact}</span></span>
+            </Viewable>
+          ) : cardBack(card.id) ? (
+            <div className="cp-alb-row"><AlbumBack id={card.id} /><span className="cp-alb-words"><b>Not found yet</b><span className="kb-small">{RARITY_NAME[card.rarity]}</span></span></div>
+          ) : <><b>Not found yet</b><span className="kb-small">{RARITY_NAME[card.rarity]}</span></>}
+        </li>
+      ))}
+    </ol>
+  );
 }
 
 /** Each set's emblem and colour (board two, "The album"). */
@@ -241,20 +261,7 @@ export function AlbumPage() {
               <PanelTop name={set.title} c={c} right={`${n} of ${of}`} />
               <span className="k-q">{set.blurb}</span>
               <span><b>{done ? 'Set reward' : 'Finish it for'}:</b> <span className="k-q">{set.reward.name}</span></span>
-              <ol className="ka-cards">
-                {set.cards.map((card) => (
-                  <li key={card.id} className={have.has(card.id) ? undefined : 'miss'} style={{ ['--r' as string]: RARITY_HUE[card.rarity] } as CSSProperties}>
-                    {have.has(card.id) ? (
-                      <Viewable view={() => albumView(card, set.title)} className="cp-alb-row">
-                        <AlbumCardFace card={card} size={72} />
-                        <span className="cp-alb-words"><b>{card.title}</b><span className="k-q kb-small">{RARITY_NAME[card.rarity]}</span><span>{card.fact}</span></span>
-                      </Viewable>
-                    ) : cardBack(card.id) ? (
-                      <div className="cp-alb-row"><AlbumBack id={card.id} /><span className="cp-alb-words"><b>Not found yet</b><span className="kb-small">{RARITY_NAME[card.rarity]}</span></span></div>
-                    ) : <><b>Not found yet</b><span className="kb-small">{RARITY_NAME[card.rarity]}</span></>}
-                  </li>
-                ))}
-              </ol>
+              <AlbumSetCards set={set} have={have} />
             </section>
           )];
         })}
