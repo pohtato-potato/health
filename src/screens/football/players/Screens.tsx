@@ -136,7 +136,7 @@ export function UnitView({ u, rows, starters }: { u: Unit; rows: { p: FbPlayer; 
                   <PlayerCard card={p.card} art={p.art} seed={p.id} player={p} noView />
                   <span className="nm"><b>{p.name}</b><small>{stepName(p.card)} · {rowWords(p, st)}{p.goals ? ` · ${p.goals} ${p.goals === 1 ? 'goal' : 'goals'}` : ''}</small>
                     {p.kind === 'exercise' && p.status === 'squad' && <span className="fr"><i style={{ width: `${p.fresh ?? 100}%` }} /></span>}</span>
-                  <em className={p.overall < p.best ? 'tn cp-down' : 'tn'}>{r}</em>
+                  <em className="tn">{r}</em>
                 </button>
               </li>
             );
