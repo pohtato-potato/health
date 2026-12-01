@@ -38,7 +38,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** A loan full screen: the drawing on glass in its tier's colour; name, tier, unit and signature move on the back. */
 export function loanView(loan: LoanDef, extra?: string): CardView {
   return {
-    face: <LoanCard loan={loan} size={220} />,
+    face: <LoanCard loan={loan} size={220} fill />,
     back: <SimpleBack kicker={`${LOAN_TIER_NAME[loan.tier]} · ${loan.unit}`} title={loan.name} lines={[`${loan.trait.name}: ${loan.trait.text}`, loan.style, extra]} />,
     label: `${loan.name}, ${LOAN_TIER_NAME[loan.tier]} loan`,
   };
@@ -49,13 +49,13 @@ export function LoanArt({ loan, size = 120 }: { loan: LoanDef; size?: number }) 
   return <span className="fbg-art" dangerouslySetInnerHTML={{ __html: loanSvg(loan, size) }} />;
 }
 
-/** A loan as a card: its painting in its tier's frame, the shirt number and the "Loan" pill, scaled to `size`. With no
+/** A loan as a card: its painting in its tier's frame, the shirt number and the "Loan" pill, scaled to its own width (`fill` leaves the width to the viewer). With no
  *  painting it is the old drawing (on glass at the viewer's size). */
-export function LoanCard({ loan, size = 120 }: { loan: LoanDef; size?: number }) {
+export function LoanCard({ loan, size = 120, fill }: { loan: LoanDef; size?: number; fill?: boolean }) {
   const paint = loanPainting(loan.id);
   if (!paint) return size >= 220 ? <GlassCard ink={TIER_COLOUR[loan.tier]} tier={loan.tier}><LoanArt loan={loan} size={size} /></GlassCard> : <LoanArt loan={loan} size={size} />;
   return (
-    <div className={`k6 ${rarityClass(loan.tier)} cp-paint cp-t-${loan.tier} cp-loan`} style={{ width: size, ['--cp-w' as string]: `${size}px` }} role="img" aria-label={`${loan.name}, ${LOAN_TIER_NAME[loan.tier]} loan`}>
+    <div className={`k6 ${rarityClass(loan.tier)} cp-paint cp-t-${loan.tier} cp-loan`} style={fill ? undefined : { width: size }} role="img" aria-label={`${loan.name}, ${LOAN_TIER_NAME[loan.tier]} loan`}>
       <div className="k6in">
         <Painting id={paint} className="cp-img" />
         <b className="cp-num">{loan.drawing.number}</b>

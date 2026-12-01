@@ -1,7 +1,7 @@
 import './helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { LoanCard } from '../../src/screens/football/world/WorldScreens';
+import { LoanCard, loanView } from '../../src/screens/football/world/WorldScreens';
 import { LOANS } from '../../src/football/content/loans';
 import { loanPainting } from '../../src/football/art/cardArt';
 import { LOAN_DAYS } from '../../src/football/globe/loans';
@@ -28,6 +28,11 @@ describe('painted loan cards', () => {
     expect(out).toContain('<svg');
     expect(out).not.toContain('cp-paint');
     expect(out).not.toContain('<img');
+  });
+  it('the viewer face has no inline width, so the viewer sizes it, and still shows the number', () => {
+    const out = html(<>{loanView(painted).face}</>);
+    expect(out).not.toContain('style=');
+    expect(out).toContain(`<b class="cp-num">${painted.drawing.number}</b>`);
   });
   it('the loan card has no face element', () => {
     const out = html(<LoanCard loan={painted} size={220} />);
