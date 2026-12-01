@@ -43,8 +43,8 @@ describe('icon loan scenes', () => {
 
 describe('farewells', () => {
   const today = '2031-04-20';
-  const stays = [stay('a', icon, '2031-04-19'), stay('g', gold, '2031-04-19'), stay('s', icon, '2031-04-18'), stay('old', icon, '2031-03-31')];
-  it('lists a just-left icon loan, not gold, not seen, not 20 days gone', () => {
+  const stays = [stay('a', icon, '2031-04-19'), stay('t', icon, today), stay('g', gold, '2031-04-19'), stay('s', icon, '2031-04-18'), stay('old', icon, '2031-03-31')];
+  it('lists a loan that left yesterday, not one leaving today, not gold, not seen, not 20 days gone', () => {
     const got = farewellsFor(stays, { seenLoans: [], seenFarewells: ['s'] }, today).map((s) => s.key);
     expect(got).toEqual(['a']);
   });

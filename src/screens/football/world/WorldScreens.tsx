@@ -496,7 +496,7 @@ export function MorningCards({ m }: { m: Morning }) {
         const d = loanById(s.loan);
         return d ? (
           <button key={s.key} type="button" className="fbt-banner fbg-arrive" style={col(TIER_COLOUR[d.tier])} onClick={() => go('/football/loan-bye', { key: s.key })}>
-            <span className="fbt-lb">On loan · {LOAN_DAYS} days</span><b className="fbt-t2">{d.name} has gone home</b><small>{d.unit} · tap to wave goodbye</small>
+            <span className="fbt-lb">Seven days, done</span><b className="fbt-t2">{d.name} has gone home</b><small>{d.unit} · tap to wave goodbye</small>
           </button>
         ) : null;
       })}

@@ -34,9 +34,9 @@ export const seeLoan = (key: string) => editUser((u) => (u.seenLoans.includes(ke
 export const seeFarewell = (key: string) => editUser((u) => ((u.seenFarewells ?? []).includes(key) ? undefined : { ...u, seenFarewells: [...(u.seenFarewells ?? []), key].slice(-40) }));
 /** Days a farewell stays on offer after the loan has gone. */
 export const FAREWELL_DAYS = 14;
-/** Icon loans that have gone home within the last 14 days and whose farewell hasn't been seen (newest first). */
+/** Icon loans that have gone home (until before today) within the last 14 days and whose farewell hasn't been seen (newest first). */
 export const farewellsFor = (stays: LoanStay[], u: GlobeUser, today: DayKey): LoanStay[] =>
-  stays.filter((s) => loanById(s.loan)?.tier === 'icon' && s.until <= today && s.until > addDays(today, -FAREWELL_DAYS) && !(u.seenFarewells ?? []).includes(s.key))
+  stays.filter((s) => loanById(s.loan)?.tier === 'icon' && s.until < today && s.until > addDays(today, -FAREWELL_DAYS) && !(u.seenFarewells ?? []).includes(s.key))
     .sort((a, b) => (a.until < b.until ? 1 : a.until > b.until ? -1 : 0));
 /** The trial day's reveal was seen. */
 export const seeTrials = (on: DayKey) => editUser((u) => (u.seenTrials && u.seenTrials >= on ? undefined : { ...u, seenTrials: on }));
