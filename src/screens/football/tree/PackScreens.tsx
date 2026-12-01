@@ -23,9 +23,38 @@ import { leadsFrom } from '../../../football/market/market';
 import { loanLeads } from '../../../football/fog/fog';
 import { crestSvg } from '../../../football/art/crest';
 import { Art } from '../world/Fog';
+import { Painting } from '../../../ui/Painting';
+import { albumPainting, cardBack } from '../../../football/art/cardArt';
+import { rarityClass } from '../../../football/players/cards';
 
 const RARITY_NAME: Record<Rarity, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', prism: 'Prism', icon: 'Icon', legend: 'Legend' };
 const SOURCE: Record<PackEarned['source'], string> = { 'week-finished': 'A week finished', 'final-won': 'A final won', promotion: 'Promotion', tech: 'From the tree', bounty: 'A bounty', track: 'The season track', testimonial: 'A testimonial', 'cup-final': 'A cup final reached' };
+/** An album card's face. A painted card shows its painting in its rarity's frame with the tier pill and the title band; the pill and band need 14px
+ *  text, so they show only at the viewer (`fill`) or from 100px wide. An unpainted card is the glass card, as before. */
+export function AlbumCardFace({ card, size = 72, fill }: { card: AlbumCard; size?: number; fill?: boolean }) {
+  const paint = albumPainting(card.id);
+  const label = `${card.title}, ${RARITY_NAME[card.rarity]} album card`;
+  if (!paint) {
+    const glass = <GlassCard ink={RARITY_HUE[card.rarity]} tier={card.rarity}><Gem /></GlassCard>;
+    return fill ? glass : <div className="cp-alb-glass" style={{ width: size }}>{glass}</div>;
+  }
+  return (
+    <div className={`k6 ${rarityClass(card.rarity)} cp-paint cp-t-${card.rarity} cp-alb`} style={fill ? undefined : { width: size }} role="img" aria-label={label}>
+      <div className="k6in">
+        <Painting id={paint} className="cp-img" />
+        {(fill || size >= 100) && <span className="cp-tr">{RARITY_NAME[card.rarity]}</span>}
+        {(fill || size >= 100) && <div className="cp-nm"><b>{card.title}</b></div>}
+      </div>
+    </div>
+  );
+}
+/** The painted back of an album card you have not found yet; nothing when there is no back painting. */
+function AlbumBack({ id, size = 72 }: { id: string; size?: number }) {
+  const back = cardBack(id);
+  if (!back) return null;
+  return <div className="cp-alb-back" style={{ width: size }} aria-hidden="true"><Painting id={back} className="cp-img" /></div>;
+}
+
 const fmtDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 /** The running-low notice: once a pool reaches 80–85%, until the pool grows. */
@@ -63,8 +92,8 @@ export function PackHaul({ user }: { user: TreeUser }) {
       {fan.length > 0 && (
         <div className="fn20" role="img" aria-label={`${fan.length} album cards fanned out${fan.length ? `, ${fan[fan.length - 1].title} in front` : ''}`}>
           {fan.map((c, i) => (
-            <div key={c.id} className={`fn20-c${i === fan.length - 1 ? ' top' : ''}`} style={{ '--c': RARITY_HUE[c.rarity], '--a': `${i === fan.length - 1 ? 0 : (i - mid) * 9}deg`, '--d': `${0.2 + i * 0.1}s` } as CSSProperties}>
-              <b>{c.title}</b><small>{RARITY_NAME[c.rarity]}</small>
+            <div key={c.id} className={`fn20-c${i === fan.length - 1 ? ' top' : ''}${albumPainting(c.id) ? ' cp-pt' : ''}`} style={{ '--c': RARITY_HUE[c.rarity], '--a': `${i === fan.length - 1 ? 0 : (i - mid) * 9}deg`, '--d': `${0.2 + i * 0.1}s` } as CSSProperties}>
+              {albumPainting(c.id) ? <AlbumCardFace card={c} size={96} /> : <><b>{c.title}</b><small>{RARITY_NAME[c.rarity]}</small></>}
             </div>
           ))}
         </div>
@@ -156,6 +185,7 @@ function Item({ it }: { it: PackItem }) {
     return (
       <Viewable view={() => albumView(c, set.title)} className="k-panel kk-item" style={{ ['--ink' as string]: RARITY_HUE[c.rarity] } as CSSProperties}>
         <PanelTop name={`${RARITY_NAME[c.rarity]} · ${set.title}`} c={RARITY_HUE[c.rarity]} />
+        <span className="cp-alb-item"><AlbumCardFace card={c} size={72} /></span>
         <b className="t">{c.title}</b>
         <span className="k-q">{c.fact}</span>
         {it.duplicate ? <span className="k-q">Already in the album: <b className="k-num" style={{ fontSize: 18 }}>+{it.n}</b> research</span> : <b style={{ color: '#8fdcb6' }}>New in the album</b>}
@@ -215,10 +245,12 @@ export function AlbumPage() {
                 {set.cards.map((card) => (
                   <li key={card.id} className={have.has(card.id) ? undefined : 'miss'} style={{ ['--r' as string]: RARITY_HUE[card.rarity] } as CSSProperties}>
                     {have.has(card.id) ? (
-                      <Viewable view={() => albumView(card, set.title)}>
-                        <b>{card.title}</b><span className="k-q kb-small">{RARITY_NAME[card.rarity]}</span>
-                        <span>{card.fact}</span>
+                      <Viewable view={() => albumView(card, set.title)} className="cp-alb-row">
+                        <AlbumCardFace card={card} size={72} />
+                        <span className="cp-alb-words"><b>{card.title}</b><span className="k-q kb-small">{RARITY_NAME[card.rarity]}</span><span>{card.fact}</span></span>
                       </Viewable>
+                    ) : cardBack(card.id) ? (
+                      <div className="cp-alb-row"><AlbumBack id={card.id} /><span className="cp-alb-words"><b>Not found yet</b><span className="kb-small">{RARITY_NAME[card.rarity]}</span></span></div>
                     ) : <><b>Not found yet</b><span className="kb-small">{RARITY_NAME[card.rarity]}</span></>}
                   </li>
                 ))}
@@ -236,7 +268,7 @@ const RARITY_HUE: Record<Rarity, string> = { bronze: '#e0955a', silver: '#d6e8f5
 /** An album card full screen: glass in its rarity's colour, no words on the face; the fact and the set on the back. */
 export function albumView(c: AlbumCard, setTitle: string): CardView {
   return {
-    face: <GlassCard ink={RARITY_HUE[c.rarity]} tier={c.rarity}><Gem /></GlassCard>,
+    face: <AlbumCardFace card={c} fill />,
     back: <SimpleBack kicker={`${RARITY_NAME[c.rarity]} · ${setTitle}`} title={c.title} lines={[c.fact]} />,
     label: `${c.title}, ${RARITY_NAME[c.rarity]} album card`,
   };
