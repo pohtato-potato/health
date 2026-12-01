@@ -99,7 +99,7 @@
 .cp-wk.cp-s2 .cp-wk-mouth { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
 .cp-wk.cp-s5 .cp-wk-mouth { opacity: .7; }
 .cp-wk-fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 7; pointer-events: none; }
-.cp-wk .cp-wk-pack { position: absolute; left: 50%; top: 48%; width: 46%; transform: translate(-50%, -50%); border-radius: 12px; z-index: 4; box-shadow: 0 18px 40px rgba(0, 0, 0, .6); transition: opacity .4s; }
+.cp-wk .cp-wk-pack { position: absolute; left: 50%; top: 48%; width: 46%; height: auto; aspect-ratio: 3 / 4; transform: translate(-50%, -50%); border-radius: 12px; z-index: 4; box-shadow: 0 18px 40px rgba(0, 0, 0, .6); transition: opacity .4s; }
 .cp-wk.cp-s1 .cp-wk-pack { animation: cp-charge .9s cubic-bezier(.36, .07, .19, .97) forwards; }
 .cp-wk.cp-s1b .cp-wk-pack { opacity: 0; }
 .cp-wk-hints { position: absolute; left: 0; right: 0; top: calc(var(--safe-top, 0px) + 54px); text-align: center; z-index: 6; pointer-events: none; }

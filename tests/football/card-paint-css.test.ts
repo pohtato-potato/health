@@ -33,3 +33,18 @@ describe('cards-paint.css', () => {
     expect(spec(line.sel)).toBeGreaterThan(spec(globe.sel));
   });
 });
+
+describe('cards-paint.css painting sizes', () => {
+  it('the walkout pack img keeps its ratio: height auto beats the height attribute', () => {
+    const r = mine.find((x) => /\.cp-wk-pack$/.test(x.sel))!;
+    expect(r.body).toMatch(/height\s*:\s*auto/);
+    expect(r.body).toMatch(/width\s*:\s*46%/);
+  });
+  it('the other walkout paintings fill their boxes', () => {
+    for (const s of ['.cp-wk-cam .cp-wk-tun', '.cp-wk-back .painting', '.kk-pack.cp-wrapped .cp-wrap-img']) {
+      const r = mine.find((x) => x.sel === s)!;
+      expect(r.body, s).toMatch(/width\s*:\s*100%/);
+      expect(r.body, s).toMatch(/height\s*:\s*100%/);
+    }
+  });
+});
