@@ -47,7 +47,7 @@
 .cp-scene-kick { position: absolute; left: 16px; right: 16px; top: 16px; margin: 0; font: 400 14px/1.3 'DM Mono', ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: #f6f1e7; text-shadow: 0 1px 10px rgba(0, 0, 0, .8); }
 .cp-scene-bot { position: absolute; left: 16px; right: 16px; bottom: 20px; }
 .cp-scene-name { display: block; font: 600 30px/1.05 'Fraunces Variable', Fraunces, serif; color: #ff8a3d; text-shadow: 0 2px 16px rgba(0, 0, 0, .7); }
-.cp-scene-line { margin: 8px 0 0; font: italic 400 17px/1.3 'Fraunces Variable', Fraunces, serif; font-variation-settings: "SOFT" 100, "WONK" 1; color: #f6f1e7; text-shadow: 0 1px 10px rgba(0, 0, 0, .8); }
+.cp-scene .cp-scene-line { margin: 8px 0 0; font: italic 400 17px/1.3 'Fraunces Variable', Fraunces, serif; font-variation-settings: "SOFT" 100, "WONK" 1; color: #f6f1e7; text-shadow: 0 1px 10px rgba(0, 0, 0, .8); }
 
 /* album cards (board 16 .alb .tr, .nm): the tier pill on the left, no number, the title band at the foot. Text is 14px at least, so cards under 100px wide
    (the 72px tiles, the 96px fan) carry neither; they show at the viewer. Sizes scale with the card's own width (cqw of .k6in). */

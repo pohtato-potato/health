@@ -26,4 +26,10 @@ describe('cards-paint.css', () => {
     const forBinder = Math.max(...rose.filter((r) => r.sel.includes('.bd19-c')).map((r) => spec(r.sel)));
     expect(forBinder, 'binder').toBeGreaterThan(spec('.bd19-c.xi b'));
   });
+  it('the loan scene line keeps its gap under the name against .fbg-moment p', () => {
+    const globe = rulesOf(read('football-globe.css')).find((r) => r.sel === '.fbg-moment p')!;
+    const line = mine.find((r) => /cp-scene-line$/.test(r.sel) && /margin\s*:\s*8px/.test(r.body))!;
+    expect(globe.body).toMatch(/margin/);
+    expect(spec(line.sel)).toBeGreaterThan(spec(globe.sel));
+  });
 });
