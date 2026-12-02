@@ -59,7 +59,7 @@ export function LoanCard({ loan, size = 120, fill }: { loan: LoanDef; size?: num
       <div className="k6in">
         <Painting id={paint} className="cp-img" />
         <b className="cp-num">{loan.drawing.number}</b>
-        {size >= 100 && <span className="cp-lp">Loan · {LOAN_DAYS} days</span>}
+        {fill && <span className="cp-lp">Loan · {LOAN_DAYS} days</span>}
       </div>
     </div>
   );

@@ -47,4 +47,20 @@ describe('cards-paint.css painting sizes', () => {
       expect(r.body, s).toMatch(/height\s*:\s*100%/);
     }
   });
+  it('the frame is a border-box background on .k6in, above the aura, and every tier supplies it', () => {
+    const base = mine.find((r) => r.sel === '.k6.cp-paint .k6in')!;
+    expect(base.body).toMatch(/border:\s*5px solid transparent/);
+    expect(base.body).toMatch(/background:\s*var\(--cp-fr[^)]*\)\s*border-box/);
+    for (const t of ['bronze', 'silver', 'gold', 'prism', 'icon', 'legend']) expect(mine.some((r) => r.sel === `.k6.cp-t-${t} .k6in` && /--cp-fr:/.test(r.body)), t).toBe(true);
+    // the old frame-on-.k6 form (which the aura painted over) must not return
+    expect(mine.some((r) => /^\.k6\.cp-t-\w+$/.test(r.sel) && /--fr:|background:\s*var\(--fr\)/.test(r.body))).toBe(false);
+  });
+  it('the old glass shards and the legend rim overlay are hidden on painted cards', () => {
+    const hide = mine.filter((r) => /display\s*:\s*none/.test(r.body)).map((r) => r.sel);
+    expect(hide).toContain('.k6.cp-paint .sh6');
+    expect(hide).toContain('.k6.cp-paint.lgD::after');
+  });
+  it('the album title band keeps a 12px side gutter clear of the frame rule', () => {
+    expect(mine.find((r) => r.sel === '.cp-alb .cp-nm')!.body).toMatch(/padding:[^;]*max\(4\.5cqw, 12px\)/);
+  });
 });

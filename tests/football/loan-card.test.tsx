@@ -10,13 +10,19 @@ const painted = LOANS.find((l) => loanPainting(l.id))!;
 const bare = { ...painted, id: 'no-such-loan' };
 
 describe('painted loan cards', () => {
-  it('a painted loan shows its painting, its number and the Loan pill in its tier frame', () => {
+  it('a painted loan shows its painting and its number in its tier frame, and no pill', () => {
     const out = html(<LoanCard loan={painted} size={150} />);
     expect(out).toContain('<img');
     expect(out).toContain(`cp-t-${painted.tier}`);
     expect(out).toContain(`<b class="cp-num">${painted.drawing.number}</b>`);
-    expect(out).toContain(`Loan · ${LOAN_DAYS} days`);
+    expect(out).not.toContain('cp-lp');
     expect(LOAN_DAYS).toBe(7);
+  });
+  it('the Loan pill is on the full-screen card only, never on a sized one', () => {
+    for (const size of [64, 100, 150, 220]) expect(html(<LoanCard loan={painted} size={size} />), String(size)).not.toContain('cp-lp');
+    const full = html(<LoanCard loan={painted} fill />);
+    expect(full).toContain(`Loan · ${LOAN_DAYS} days`);
+    expect(full).toContain('cp-num');
   });
   it('small cards drop the pill but keep the number', () => {
     const out = html(<LoanCard loan={painted} size={64} />);

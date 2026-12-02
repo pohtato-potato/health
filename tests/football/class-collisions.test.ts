@@ -20,7 +20,7 @@ const SHARED = new Set([
   // existing pages and parts the painted match plugs into
   'fb-field', 'fb-takeover', 'lt-ft', 'lt-goal', 'lt-pre', 'ws-page', 'ms-streamers', 'cup-won', 'cup-lead', 'sc-page', 'sl-23', 'lk',
   // the card, its viewer back and the player head that cards-paint.css dresses
-  'k6', 'k6in', 'r3', 'r4', 'lgD', 'pr19', 'cv-back', 'bd19-c',
+  'k6', 'k6in', 'r3', 'r4', 'lgD', 'pr19', 'cv-back', 'bd19-c', 'sh6',
   // the packs page button and the painting element the walkout and the button dress
   'kk-pack', 'painting',
   // modifiers only ever used compounded onto one of our roots
