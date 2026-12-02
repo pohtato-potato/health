@@ -310,9 +310,18 @@ export function parseHevyText(text: string): HevyWorkout {
     }
     if (isHeaderLine(line)) continue;
 
-    const row = /^(\d{1,2})[°.:'`,]*\s+(.+)$/.exec(line);
+    let ranTogether = false;
+    let row = /^(\d{1,2})[°.:'`,]*\s+(.+)$/.exec(line);
+    // The space after the set number can be lost: "17.5kgx 12" is set 1, 7.5 kg. Only when the digits start with the number expected next.
+    if ((!row || !parseRowData(row[2])) && pending !== null) {
+      const expected = String((out.exercises.find((e) => e.name === pending)?.sets.length ?? 0) + 1);
+      const j = /^(\d{1,2})(\d[0-9.]*\s*(?:k[g9]\s*[x×X*]\s*\d+|s))\s*$/.exec(line);
+      if (j && j[1] === expected && parseRowData(j[2])) (row = [line, j[1], j[2]] as unknown as RegExpExecArray), (ranTogether = true);
+      else if (j && expected.length === 1 && j[1][0] === expected && /^\d+\s*k[g9]/.test(line.slice(1)) && parseRowData(line.slice(1))) (row = [line, expected, line.slice(1)] as unknown as RegExpExecArray), (ranTogether = true);
+    }
     if (row && pending !== null) {
       const data = parseRowData(row[2]);
+      if (data && ranTogether) data.set.unsure = data.set.unsure ?? 'the set number and weight ran together';
       if (data) {
         if (data.cardio) {
           const nm: string = pending;

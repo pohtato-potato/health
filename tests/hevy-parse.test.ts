@@ -111,3 +111,11 @@ describe('Hevy parser pieces', () => {
     expect(w.warnings.length).toBe(2);
   });
 });
+
+describe('Hevy parser, lost spaces', () => {
+  it('splits a set number that ran into the weight', () => {
+    const w = parseHevyText('Workout Detail\nTuesday, Dec 1, 2026, 17:35\nHammer Curl (Dumbbell)\nSET WEIGHT & REPS\n17.5kgx 12\n2 7.5 kg x 7\nSmith Squat\n140 kgx8\n2100 kg x 5\n');
+    expect(flat(w)).toEqual([['Hammer Curl (Dumbbell)', ['7.5x12', '7.5x7']], ['Smith Squat', ['40x8', '100x5']]]);
+    expect(w.exercises[0].sets[0].unsure).toMatch(/ran together/);
+  });
+});
