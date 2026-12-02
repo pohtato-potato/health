@@ -9,7 +9,7 @@ import { REGIONS } from '../src/ui/light'
 function webps(dir: string): string[] {
   if (!existsSync(dir)) return []
   return readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
-    d.isDirectory() ? webps(join(dir, d.name)) : d.name.endsWith('.webp') ? [join(dir, d.name)] : [],
+    d.isDirectory() ? webps(join(dir, d.name)) : d.name.endsWith('.webp') ? [join(dir, d.name).replace(/\\/g, '/')] : [],
   )
 }
 

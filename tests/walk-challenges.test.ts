@@ -139,6 +139,6 @@ describe('the shelf’s rules', () => {
 describe('the walk’s words', () => {
   it('never says "behind" (comments aside)', () => {
     const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));
-    for (const f of [...files('src/walk'), ...files('src/screens/walk')].filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes('/content/') && !f.includes('/catalogue/routes/'))) expect(readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), f).not.toMatch(/\bbehind\b/i);
+    for (const f of [...files('src/walk'), ...files('src/screens/walk')].filter((f) => /\.(ts|tsx)$/.test(f) && !f.replace(/\\/g, '/').includes('/content/') && !f.replace(/\\/g, '/').includes('/catalogue/routes/'))) expect(readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), f).not.toMatch(/\bbehind\b/i);
   });
 });
