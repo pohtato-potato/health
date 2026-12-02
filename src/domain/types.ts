@@ -306,6 +306,8 @@ export interface Settings {
   /** Weights changed on Train or with "From now on" during a set: used next time, until a set of that exercise is logged after it. */
   loadNext?: Record<string, { kg: number; at: number }>;
   readinessWeights?: { at: number; weights: import('./readiness').Weights; sessions: number };
+  /** Hevy exercise name -> exercise id, remembered from the Hevy reader's check screen (seeded in domain/hevy/match.ts). */
+  hevyNames?: Record<string, string>;
   createdAt: number;
 }
 
@@ -508,6 +510,8 @@ export interface TrainingSession {
   restWhy?: string;
   /** Home or gym: which rotation this session belongs to. Absent on plans with one rotation. */
   place?: 'home' | 'gym';
+  /** Where the session came from: this app (absent too) or a Hevy screenshot. */
+  source?: 'app' | 'hevy';
   /** Half the sets, stopping 3 reps short, no record chasing: why (a lighter week, the first session back, a sick day). */
   half?: HalfWhy;
   /** "Start with the heavy block?" was taken: its exercises come first. */

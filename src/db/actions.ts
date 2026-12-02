@@ -41,6 +41,7 @@ export function defaultSettings(): Settings {
     backup: { nudgeDays: 2 },
     plan: DEFAULT_PLAN,
     planState: { variants: {}, band: {} },
+    hevyNames: {},
     createdAt: Date.now(),
   };
 }
