@@ -66,6 +66,7 @@ import { MonthlyFilmPage } from './screens/MonthlyFilm';
 import { Moved } from './screens/reports/Moved';
 
 /** A page loaded when first opened, from its module's named export. */
+const HevyImport = lazy(() => import('./screens/HevyImport').then((m) => ({ default: m.HevyImport })));
 const YearPage = lazy(() => import('./screens/Year').then((m) => ({ default: m.YearPage })));
 const EXPERIMENTS_MOVED = { k: 'compare' };
 
@@ -193,6 +194,7 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/food': { el: () => <FoodToday /> },
   '/close': { el: () => <CloseDay /> },
   '/plan': { el: () => <PlanEditor /> },
+  '/hevy': { el: () => <Suspense fallback={null}><HevyImport /></Suspense> },
   '/records': { el: () => <RecordsWall /> },
   '/muscles': { el: () => <MuscleMapPage /> },
   '/you': { el: () => <You />, tab: 'you' },

@@ -44,6 +44,7 @@ export function defaultSettings(): Settings {
     plan: DEFAULT_PLAN,
     planState: { variants: {}, band: {} },
     exerciseLibrary: SEED_LIBRARY,
+    hevyNames: {},
     createdAt: Date.now(),
   };
 }

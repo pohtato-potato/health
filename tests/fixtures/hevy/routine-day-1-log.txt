@@ -1,0 +1,49 @@
+21:16
+Routine
+Day 1 log
+Created by someone
+Start Routine
+No data yet
+Volume Reps Duration
+Exercises Edit Routine
+Chest Press (Machine)
+SET KG REPS
+1 70 20
+2 100 9
+3 100 6
+Butterfly (Pec Deck)
+SET KG REPS
+1 15 21
+2 15 17
+3 15 7
+Lat Pulldown (Cable)
+SET KG REPS
+1 20 21
+2 25 20
+3 30 6
+Seated Palms Up Wrist Curl
+SET KG REPS
+1 15 14
+2 15 12
+Shoulder Press (Machine Plates)
+SET KG REPS
+1 10 20
+2 10 15
+3 10 6
+Preacher Curl (Dumbbell)
+SET KG REPS
+1 15 12
+2 15 6
+Triceps Pushdown
+SET KG REPS
+1 25 12
+Leg Raise Parallel Bars
+SET REPS
+1 12
+Dead Hang
+SET TIME
+1 00:18
+Chin Up
+SET REPS
+1 1
+Home Workout Profile
