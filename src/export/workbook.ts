@@ -246,7 +246,7 @@ export function workbookSheets(d: ExportData, now = new Date()): Sheet[] {
 
   // Measurements
   const heightIn = s.heightCm ? s.heightCm / 2.54 : undefined;
-  const measures: Cell[][] = [['date', 'waist_standing_in', 'waist_slouched_in', 'shoulders_in', 'shoulder_to_waist', 'waist_to_height', 'note', 'waist_relaxed_in', 'waist_to_height_basis']];
+  const measures: Cell[][] = [['date', 'waist_standing_in', 'waist_slouched_in', 'shoulders_in', 'shoulder_to_waist', 'waist_to_height', 'note', 'waist_relaxed_in', 'waist_to_height_basis', 'arm_left_in', 'arm_right_in', 'dead_hang_s', 'chin_ups']];
   const whtrRows = new Map(whtrWaists(d.measurements).map((w) => [`${w.date}|${w.at}`, w]));
   let lastShoulders: number | undefined;
   for (const m of [...d.measurements].sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at)) {
@@ -261,6 +261,10 @@ export function workbookSheets(d: ExportData, now = new Date()): Sheet[] {
       m.note ?? null,
       m.waistRelaxed ?? null,
       whtrRows.get(`${m.date}|${m.at}`) ? (whtrRows.get(`${m.date}|${m.at}`)!.relaxed ? 'relaxed' : 'tucked') : null,
+      m.armL ?? null,
+      m.armR ?? null,
+      m.hangSeconds ?? null,
+      m.chinUps ?? null,
     ]);
   }
 
@@ -350,7 +354,7 @@ export function workbookSheets(d: ExportData, now = new Date()): Sheet[] {
     ['Sessions: one row per session, with joint flags and any swaps. logged_later marks sessions typed in afterwards (sets under 30 s apart on average); their minutes are left blank. place: home or gym. half_sets: why the night was at half sets (stop 3 reps short, no record chasing). ended_early: an exercise in the session had no set at all.'],
     ['Body log: every pain, strain, soreness or tightness entry, with date, time, body part, side, kind and note. Entries made during a set name the exercise, set and side.'],
     ['Weekly: Monday-to-Sunday averages. Food averages count complete days when any are marked, else days with entries; food_basis says which and how many.'],
-    ['Measurements: waist standing (stomach tucked), relaxed and slouched, shoulders, and the shoulder-to-waist ratio (it should rise). Waist-to-height uses the relaxed waist once there is one; waist_to_height_basis says which.'],
+    ['Measurements: waist standing (stomach tucked), relaxed and slouched, shoulders, and the shoulder-to-waist ratio (it should rise). Waist-to-height uses the relaxed waist once there is one; waist_to_height_basis says which. From the check-in: both arms flexed (inches), the dead hang (seconds) and chin-ups.'],
     ['Records: the best set per exercise id (the highest estimated one-rep max for loaded reps), the best at each load, and any older names. Skipped and placeholder sets are left out.'],
     ['Targets history: the targets in force from each date.'],
     ['Plan: the training plan as it stands.'],

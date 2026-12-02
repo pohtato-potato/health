@@ -10,8 +10,9 @@ import { recompVerdict } from '../../domain/trackStats';
 import { go, openSheet } from '../../router';
 import { BenchmarkCard } from '../BenchmarkCard';
 import { WeightInsights } from '../MaintenanceCards';
-import { nextCheckInDate } from '../Photos';
+import { checkInDueDate } from '../../domain/checkinSchedule';
 import { WaistExtras } from '../TrackExtras';
+import { CheckInReadings } from './CheckInReadings';
 import { dayLabel, headInput, spanDays, type Span, type TrackData } from './data';
 import { HeroChart, TrackShell } from './Template';
 
@@ -47,8 +48,8 @@ export function ShapeTrack({ data }: { data: TrackData }) {
     waistIn: waistNow && waistThen && waistThen !== waistNow ? waistNow.waistStanding! - waistThen.waistStanding! : undefined,
     strengthPct: lifts.length ? lifts.reduce((a, b) => a + b, 0) / lifts.length : undefined,
   });
-  const due = nextCheckInDate(data.checkins);
   const last = data.checkins.map((c) => c.date).sort().pop();
+  const due = checkInDueDate(last, settings.createdAt);
 
   return (
     <TrackShell
@@ -74,7 +75,7 @@ export function ShapeTrack({ data }: { data: TrackData }) {
       ]}
       history={{
         title: 'Measurements',
-        rows: [...data.measurements].reverse().slice(0, 20).map((m) => [fmtDayMonth(m.date), [m.waistStanding !== undefined && `${m.waistStanding} in waist`, m.shoulders !== undefined && `shoulders ${m.shoulders} in`].filter(Boolean).join(' · ') || '—']),
+        rows: [...data.measurements].reverse().slice(0, 20).map((m) => [fmtDayMonth(m.date), [m.waistStanding !== undefined && `${m.waistStanding} in waist`, m.shoulders !== undefined && `shoulders ${m.shoulders} in`, m.armL !== undefined && `left arm ${m.armL} in`, m.armR !== undefined && `right arm ${m.armR} in`, m.hangSeconds !== undefined && `hang ${m.hangSeconds} s`, m.chinUps !== undefined && `${m.chinUps} chin-up${m.chinUps === 1 ? '' : 's'}`].filter(Boolean).join(' · ') || '—']),
       }}
       views={[
         { label: 'Forecast', hero: true, el: (
@@ -102,6 +103,7 @@ export function ShapeTrack({ data }: { data: TrackData }) {
           <>
       {settings.heightCm ? <BenchmarkCard measurements={data.measurements} heightCm={settings.heightCm} today={today} /> : null}
       <WaistExtras measurements={data.measurements} settings={settings} checkins={data.checkins} />
+      <CheckInReadings measurements={data.measurements} />
       <button type="button" className="btn block" onClick={() => openSheet('waist')}>
         Measure now
       </button>
@@ -114,7 +116,7 @@ export function ShapeTrack({ data }: { data: TrackData }) {
           <span className="t16">Compare photos</span>
           <span className="t13 q">
             Blurred until you tap{last ? ` · last ${fmtDayMonth(last)}` : ''}
-            {due ? ` · next check-in ${fmtDayMonth(due)}` : ''}
+            {` · ${due > today ? `next check-in ${fmtDayMonth(due)}` : 'check-in due'}`}
           </span>
         </span>
         <span className="btn sm">Open</span>

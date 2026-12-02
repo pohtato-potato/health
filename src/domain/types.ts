@@ -629,6 +629,13 @@ export interface Measurement {
   waistRelaxed?: number;
   waistSlouched?: number;
   shoulders?: number;
+  /** Inches, flexed, at the widest point. Entered at the four-weekly check-in. */
+  armL?: number;
+  armR?: number;
+  /** The dead hang, in seconds: the strength retest. */
+  hangSeconds?: number;
+  /** Chin-ups in one go: the strength retest. */
+  chinUps?: number;
   note?: string;
 }
 

@@ -5,6 +5,7 @@ import { scheduleDing, unlockAudio } from '../audio';
 import { fromFile, grabFrame, openCamera, stopCamera } from '../checkin/camera';
 import { usePhotoUrl } from '../checkin/lock';
 import { addDays, dayKey } from '../domain/dates';
+import { CHECKIN_EVERY_DAYS } from '../domain/checkinSchedule';
 import { fmt1, fmtDayMonth } from '../domain/format';
 import { weightTrend } from '../domain/streaks';
 import { prefOn, type CheckIn, type Measurement, type Pose } from '../domain/types';
@@ -17,7 +18,8 @@ import { useToast } from '../ui/Toasts';
 import { saveFullBackup } from '../db/fullBackup';
 import { askConfirm } from '../ui/Confirm';
 import { flipFor, TORSO_GUIDES } from '../checkin/framing';
-import { CheckSteps, RatioCard, TapeCard, TeeRow, type CheckStep } from './checkin/Parts';
+import { latestWithChange, STRENGTH_READINGS, fmtChange, type ReadingKey } from '../domain/strengthReadings';
+import { CheckSteps, ExtraReadings, RatioCard, TapeCard, TeeRow, type CheckStep } from './checkin/Parts';
 
 type Shot = { blob: Blob; width: number; height: number };
 type Step = CheckStep;
@@ -39,7 +41,8 @@ function useLast() {
     const lastRelaxed = [...ms].reverse().find((m) => m.waistRelaxed !== undefined);
     const lastSlouch = [...ms].reverse().find((m) => m.waistSlouched !== undefined);
     const lastShoulders = [...ms].reverse().find((m) => m.shoulders !== undefined);
-    return { last, count: checkins.length, lastWaist, lastRelaxed, lastSlouch, lastShoulders };
+    const lastReadings = Object.fromEntries(STRENGTH_READINGS.map((r) => [r.key, latestWithChange(ms, r.key)?.value])) as Partial<Record<ReadingKey, number>>;
+    return { last, count: checkins.length, lastWaist, lastRelaxed, lastSlouch, lastShoulders, lastReadings };
   }, []);
 }
 
@@ -61,6 +64,7 @@ export function CheckInScreen() {
   const [slouched, setSlouched] = useState<number | null>(null);
   const [shoulders, setShoulders] = useState<number | null>(null);
   const [tee, setTee] = useState<Record<'shoulders' | 'arms' | 'stomach', number>>({ shoulders: 0, arms: 0, stomach: 0 });
+  const [readings, setReadings] = useState<Partial<Record<ReadingKey, number>>>({});
   const [line, setLine] = useState('');
   const [saved, setSaved] = useState<CheckIn | null>(null);
   const started = useRef(Date.now());
@@ -80,7 +84,7 @@ export function CheckInScreen() {
       await db.photos.put({ id: pid, checkinId: id, date, pose: p, blob: s.blob, width: s.width, height: s.height });
       photos[p] = pid;
     }
-    const m: Measurement = { id: uid(), date, at: Date.now(), waistStanding: std, waistRelaxed: rel, waistSlouched: sl, shoulders: sh };
+    const m: Measurement = { id: uid(), date, at: Date.now(), waistStanding: std, waistRelaxed: rel, waistSlouched: sl, shoulders: sh, ...entered(readings) };
     await db.measurements.put(m);
     const tshirt = tee.shoulders && tee.arms && tee.stomach ? { ...tee } : undefined;
     const c: CheckIn = { id, date, at: Date.now(), photos, measurementId: m.id, tshirt, line: line.trim() || undefined };
@@ -158,12 +162,16 @@ export function CheckInScreen() {
           <div className="t14 lh">
             <b style={{ fontWeight: 500 }}>Shoulders:</b> <span className="q">around the widest point, arms relaxed.</span>
           </div>
+          <div className="t14 lh">
+            <b style={{ fontWeight: 500 }}>Arms:</b> <span className="q">flexed, at the widest point. Optional.</span>
+          </div>
         </div>
         <TapeCard label="Waist, relaxed" hint={last.lastRelaxed ? `Last time ${last.lastRelaxed.waistRelaxed} · stand normally, breathe out, don't pull in` : "Stand normally, breathe out, don't pull in"} value={rel} onChange={setRelaxed} />
         <TapeCard label="Waist, stomach tucked" hint={last.lastWaist ? `Last time ${last.lastWaist.waistStanding}` : 'First reading'} value={std} onChange={setStanding} />
         <TapeCard label="Waist, slouched" hint={last.lastSlouch ? `Last time ${last.lastSlouch.waistSlouched} · the gap tracks posture` : 'The gap from standing tracks posture'} value={sl} onChange={setSlouched} />
         <TapeCard label="Shoulders" hint={last.lastShoulders ? `Last time ${last.lastShoulders.shoulders}` : 'First reading'} value={sh} onChange={setShoulders} />
         <RatioCard ratio={sh / std} was={last.lastShoulders && last.lastWaist ? last.lastShoulders.shoulders! / last.lastWaist.waistStanding! : undefined} />
+        <ExtraReadings values={readings} last={last.lastReadings} onChange={(k, v) => setReadings((r) => ({ ...r, [k]: v }))} />
         <button type="button" className="btn lg block" onClick={() => setStep('tshirt')}>
           Next: t-shirt test
         </button>
@@ -186,15 +194,15 @@ export function CheckInScreen() {
           onShot={(s) => setShots((x) => ({ ...x, tshirt: s }))}
           onRetake={() => setShots((x) => ({ ...x, tshirt: undefined }))}
         />
-        <div className="t13 q lh">The same fitted t-shirt every month, so the only thing that changes is you.</div>
+        <div className="t13 q lh">The same fitted t-shirt every check-in, so the only thing that changes is you.</div>
         {QUESTIONS.map((q) => <TeeRow key={q.id} label={q.label} last={lastTee?.[q.id]} value={tee[q.id]} onPick={(n) => setTee((t) => ({ ...t, [q.id]: n }))} />)}
         <label className="ck-line">
           <b>One line for reveal day</b>
-          <input value={line} onChange={(e) => setLine(e.target.value)} placeholder="How does this month feel?" />
+          <input value={line} onChange={(e) => setLine(e.target.value)} placeholder="How do these four weeks feel?" />
           <span>Sealed until {settings.goalDate ? fmtDayMonth(settings.goalDate) : 'reveal day'}, then read back in order.</span>
         </label>
         <button type="button" className="btn lg block" onClick={save}>
-          Seal this month
+          Seal this check-in
         </button>
       </RegionFrame>
     );
@@ -214,10 +222,16 @@ export function CheckInScreen() {
     ['Posture gap', `${fmt1(sl - std)} in`, last.lastSlouch && last.lastWaist ? `${fmtD(sl - std - (last.lastSlouch.waistSlouched! - last.lastWaist.waistStanding!))}${sl - std < last.lastSlouch.waistSlouched! - last.lastWaist.waistStanding! ? ', standing taller' : ''}` : ''],
     ['Shoulders', `${sh} in`, last.lastShoulders ? fmtD(delta(sh, last.lastShoulders.shoulders)) : 'first reading'],
     ['Shoulder-to-waist', (sh / std).toFixed(2), last.lastShoulders && last.lastWaist ? fmtRatio(sh / std - last.lastShoulders.shoulders! / last.lastWaist.waistStanding!) : 'your starting point'],
+    ...STRENGTH_READINGS.flatMap((r) => {
+      const now = readings[r.key];
+      if (now === undefined) return [];
+      const was = last.lastReadings[r.key];
+      return [[r.label, `${now}${r.unit ? ` ${r.unit}` : ''}`, was === undefined ? 'first reading' : fmtChange(Math.round((now - was) * 10) / 10, r.unit)] as [string, string, string]];
+    }),
     ...(saved?.tshirt ? ([['T-shirt test', `${saved.tshirt.shoulders} · ${saved.tshirt.arms} · ${saved.tshirt.stomach}`, last.last?.tshirt ? 'shoulders · arms · stomach' : 'first test']] as [string, string, string][]) : []),
     ...(trendNow ? ([['Weight, trend', `${fmt1(trendNow.trend)} kg`, trendBefore ? fmtD(trendNow.trend - trendBefore.trend) : '']] as [string, string, string][]) : []),
   ];
-  const next = addDays(dayKey(), 30);
+  const next = addDays(dayKey(), CHECKIN_EVERY_DAYS);
 
   return (
     <RegionFrame className="bare ci-k ck-page" style={{ gap: 16, paddingTop: 'calc(12px + var(--safe-top))' }}>
@@ -226,7 +240,7 @@ export function CheckInScreen() {
         <h1 className="h1" style={{ fontSize: 32 }}>
           Check-in complete
         </h1>
-        <div className="t14 q">All done in {minutes} minute{minutes === 1 ? '' : 's'}. Here's the month.</div>
+        <div className="t14 q">All done in {minutes} minute{minutes === 1 ? '' : 's'}. Here's the four weeks.</div>
       </div>
       <div className="card" style={{ gap: 0 }}>
         {rows.map(([a, b, c]) => (
@@ -254,7 +268,7 @@ export function CheckInScreen() {
       )}
       <div className="card gold">
         <div className="lbl gold">Back up the photos</div>
-        <div className="t14 lh">Photos only change at check-ins, so a full backup now keeps this month safe. Save it to Google Drive.</div>
+        <div className="t14 lh">Photos only change at check-ins, so a full backup now keeps this check-in safe. Save it to Google Drive.</div>
         <button
           type="button"
           className="btn"
@@ -489,3 +503,6 @@ function TorsoGuides() {
     </svg>
   );
 }
+
+/** Only the readings that were typed: a skipped arm, hang or chin-up count saves nothing. */
+const entered = (r: Partial<Record<ReadingKey, number>>) => Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined)) as Partial<Record<ReadingKey, number>>;

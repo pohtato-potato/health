@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react';
-import { Stepper } from '../../ui/controls';
+import type { ReadingKey } from '../../domain/strengthReadings';
+import { DecField, IntField, Stepper } from '../../ui/controls';
 
-/** The monthly check-in's pure parts (board W8, y8-body). No router here, so they render in tests. */
+/** The four-weekly check-in's pure parts (board W8, y8-body). No router here, so they render in tests. */
 export type CheckStep = 'photos' | 'tape' | 'tshirt' | 'result';
 const STEPS: { id: CheckStep; name: string }[] = [
   { id: 'photos', name: 'Photos' },
@@ -48,6 +49,42 @@ export function TeeRow({ label, last, value, onPick }: { label: string; last?: n
       <div className="ck-tee-h">{label}{last !== undefined && <span>last time {last}</span>}</div>
       <div className="ck-tee-d">
         {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-pressed={value === n} onClick={() => onPick(n)}>{n}</button>)}
+      </div>
+    </div>
+  );
+}
+
+/** Both arms and the strength retest: optional, empty until typed, so a skipped one saves nothing. */
+export function ExtraReadings({ values, last, onChange }: { values: Partial<Record<ReadingKey, number>>; last: Partial<Record<ReadingKey, number>>; onChange: (key: ReadingKey, v: number | undefined) => void }) {
+  const hint = (k: ReadingKey, unit: string) => (last[k] !== undefined ? `Last time ${last[k]}${unit}` : 'First reading');
+  return (
+    <div className="ck-m">
+      <span className="ck-m-h">Arms and the strength test</span>
+      <span className="ck-m-lt">Optional. Every four weeks: arms flexed, then the hang and the chin-ups.</span>
+      <div className="grid2">
+        <label className="flabel">
+          <span className="lbl">Arm, left</span>
+          <DecField value={values.armL} onChange={(v) => onChange('armL', v)} placeholder={last.armL !== undefined ? String(last.armL) : 'inches'} label="Arm, left, in inches" />
+          <span className="ck-m-lt">{hint('armL', ' in')}</span>
+        </label>
+        <label className="flabel">
+          <span className="lbl">Arm, right</span>
+          <DecField value={values.armR} onChange={(v) => onChange('armR', v)} placeholder={last.armR !== undefined ? String(last.armR) : 'inches'} label="Arm, right, in inches" />
+          <span className="ck-m-lt">{hint('armR', ' in')}</span>
+        </label>
+      </div>
+      <span className="ck-m-lt">Flexed, at the widest point.</span>
+      <div className="grid2">
+        <label className="flabel">
+          <span className="lbl">Dead hang</span>
+          <IntField value={values.hangSeconds} onChange={(v) => onChange('hangSeconds', v)} placeholder={last.hangSeconds !== undefined ? String(last.hangSeconds) : 'seconds'} label="Dead hang, in seconds" />
+          <span className="ck-m-lt">{hint('hangSeconds', ' s')}</span>
+        </label>
+        <label className="flabel">
+          <span className="lbl">Chin-ups</span>
+          <IntField value={values.chinUps} onChange={(v) => onChange('chinUps', v)} placeholder={last.chinUps !== undefined ? String(last.chinUps) : 'in one go'} label="Chin-ups in one go" />
+          <span className="ck-m-lt">{hint('chinUps', '')}</span>
+        </label>
       </div>
     </div>
   );

@@ -44,6 +44,15 @@ describe('xlsx export', () => {
     const m = sheets.find((s) => s.name === 'Measurements')!;
     expect(m.rows[1][4]).toBe(1.25);
   });
+  it('carries the check-in arms, dead hang and chin-ups in the Measurements sheet', () => {
+    const d = sample();
+    d.measurements = [...d.measurements, { id: 'm2', date: '2026-10-25', at: 2, armL: 13.5, armR: 14, hangSeconds: 42, chinUps: 4 }];
+    const m = workbookSheets(d, new Date('2026-10-28T12:00:00')).find((x) => x.name === 'Measurements')!;
+    const cols = ['arm_left_in', 'arm_right_in', 'dead_hang_s', 'chin_ups'].map((h) => m.rows[0].indexOf(h));
+    expect(cols.every((c) => c > 0)).toBe(true);
+    expect(cols.map((c) => m.rows[2][c])).toEqual([13.5, 14, 42, 4]);
+    expect(cols.map((c) => m.rows[1][c])).toEqual([null, null, null, null]);
+  });
   it('adds a Checklist sheet with one column per slot: time, missed or not logged', () => {
     const d = sample();
     d.settings = { ...d.settings, checklist: [{ id: 'vit', name: 'Vitamin', slots: ['Morning', '9 pm'], active: true }] };
