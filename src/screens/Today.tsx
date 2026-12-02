@@ -244,7 +244,7 @@ export function Today() {
           rows={[
             { key: 'kcal', name: 'Calories', value: fmtInt(totals.kcal), unit: 'kcal', progress: rings.kcal.progress, target: `${fmtInt(targets.kcalMin)}–${fmtInt(targets.kcalMax)} kcal`, ink: rowInk('kcal'), known: true, done: closedFlags.kcal },
             { key: 'protein', name: 'Protein', value: String(Math.round(totals.protein)), unit: 'g', progress: rings.protein.progress, target: `of ${targets.proteinG} g`, ink: rowInk('protein'), known: true, done: closedFlags.protein },
-            { key: 'steps', name: 'Steps', value: day?.steps !== undefined ? fmtInt(totals.steps) : '—', unit: '', progress: day?.steps !== undefined ? rings.steps.progress : 0, target: `${totals.eased ? 'eased to ' : 'of '}${fmtInt(stepsGoal(targets, totals.eased))}`, ink: rowInk('steps'), known: day?.steps !== undefined, done: closedFlags.steps },
+            { key: 'steps', name: 'Steps', value: day?.steps !== undefined ? fmtInt(totals.steps) : '—', unit: '', progress: day?.steps !== undefined ? rings.steps.progress : 0, target: `${totals.eased ? 'eased to ' : 'of '}${fmtInt(stepsGoal(targets, totals.eased))}${day?.cardioSteps ? ` · +${fmtInt(day.cardioSteps)} from the treadmill` : ''}`, ink: rowInk('steps'), known: day?.steps !== undefined, done: closedFlags.steps },
             { key: 'sleep', name: 'Sleep', value: sleepMin !== undefined ? fmtDuration(sleepMin).replace(/ m$/, '') : '—', unit: '', progress: sleepMin !== undefined ? rings.sleep.progress : 0, target: `last night · aim ${fmtDuration(targets.sleepMin)}`, ink: rowInk('sleep'), known: sleepMin !== undefined, done: closedFlags.sleep },
           ]}
           closed={rings.closed}

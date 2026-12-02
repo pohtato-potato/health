@@ -279,6 +279,9 @@ export function Train() {
               <button type="button" className="tr-chipbtn" onClick={() => openSheet('short', { session: pick })}>
                 Short on time
               </button>
+              <button type="button" className="tr-chipbtn" onClick={() => openSheet('past-workout')}>
+                Log a past workout
+              </button>
               {heavy && (
                 <button type="button" className="tr-chipbtn" onClick={() => go('/session', startArgs({ heavy: '1' }))}>
                   Start with the {fmtKg(heavy.heavyKg)} kg block
@@ -291,9 +294,16 @@ export function Train() {
               )}
             </div>
 
-            <Action wide quiet={trainedToday.length > 0} onClick={() => go('/session', startArgs())}>
-              Start {codeOf(plan, pick)}
-            </Action>
+            {exs.length === 0 ? (
+              <>
+                <span className="k-q">{def?.name ?? codeOf(plan, pick)} has no exercises yet.</span>
+                <Action wide onClick={() => go('/plan', { s: pick })}>Add exercises in the plan</Action>
+              </>
+            ) : (
+              <Action wide quiet={trainedToday.length > 0} onClick={() => go('/session', startArgs())}>
+                Start {codeOf(plan, pick)}
+              </Action>
+            )}
           </>
         )}
 

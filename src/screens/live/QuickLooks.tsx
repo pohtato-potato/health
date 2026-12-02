@@ -63,13 +63,23 @@ export function SetsLook({ name, rows, note, onClose }: { name: string; rows: { 
 }
 
 /** The whole session: load blocks, how long it usually takes, the set list and Finish. */
-export function SessionLook({ blocks, usual, startedAt, onList, onFinish, onClose }: { blocks: Blocks; usual: { min: number; fromHistory: boolean }; startedAt: number; onList: () => void; onFinish: () => void; onClose: () => void }) {
+export function SessionLook({ blocks, usual, startedAt, onList, onFinish, onClose, onAdd, onCardio }: { blocks: Blocks; usual: { min: number; fromHistory: boolean }; startedAt: number; onList: () => void; onFinish: () => void; onClose: () => void; onAdd?: () => void; onCardio?: () => void }) {
   return (
     <LookSheet title="Tonight" onClose={onClose}>
       <p className="lv-sub">
         {usual.fromHistory ? 'usually' : 'about'} <b>{usual.min} min</b> · finish about <b>{timeOfDay(startedAt + usual.min * 60_000)}</b>
       </p>
       <BlockList blocks={blocks} />
+      {onAdd && (
+        <button type="button" className="lv-link" onClick={onAdd}>
+          + Add an exercise
+        </button>
+      )}
+      {onCardio && (
+        <button type="button" className="lv-link" onClick={onCardio}>
+          + Cardio
+        </button>
+      )}
       <button type="button" className="lv-link" onClick={onList}>
         Open the set list
       </button>

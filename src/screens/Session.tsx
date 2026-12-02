@@ -38,7 +38,7 @@ import { loadBlocks } from '../domain/sessionEdges';
 import { dayKey } from '../domain/dates';
 import { easyStartOn, nextWeight, weightCanChange } from '../domain/trainWeek';
 import { readinessFor } from '../state/readinessFor';
-import { go, useRoute } from '../router';
+import { go, openSheet, useRoute } from '../router';
 import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
 import { flagEvents, nextUp, pendingSwaps } from '../state/derived';
@@ -361,6 +361,15 @@ function Runner({ session, settings, plan, allSets }: { session: TrainingSession
           </div>
         );
       })}
+
+      <div className="row" style={{ gap: 8, justifyContent: 'flex-start', flexWrap: 'wrap' }}>
+        <button type="button" className="tool" onClick={() => openSheet('add-ex')}>
+          + Add an exercise
+        </button>
+        <button type="button" className="tool" onClick={() => openSheet('cardio')}>
+          + Cardio
+        </button>
+      </div>
 
       {rest && restLeft > 0 && (
         <div className="restdock">

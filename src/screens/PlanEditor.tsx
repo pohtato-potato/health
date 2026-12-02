@@ -1,10 +1,10 @@
 import { isGymKind } from '../domain/gym';
 import { useState } from 'react';
-import { CHALLENGE_IDS, CHALLENGE_NAMES, groupExercises, isSuperset, targetText, validatePlan, type ExerciseDef, type Guide, type LoadKind, type Measure, type PlanDef, type SessionDef } from '../domain/plan';
-import { addExercise, moveExercise, removeExercise, setSuperset, updateExercise } from '../domain/planEdit';
+import { CHALLENGE_IDS, CHALLENGE_NAMES, groupExercises, hasGym, isSuperset, placeOfSession, targetText, validatePlan, type ExerciseDef, type Guide, type LoadKind, type Measure, type Place, type PlanDef, type SessionDef } from '../domain/plan';
+import { addExercise, addWorkout, moveExercise, removeExercise, removeWorkout, setSuperset, updateExercise } from '../domain/planEdit';
 import { patchSettings } from '../db/actions';
 import { uid } from '../db/db';
-import { useSettings } from '../db/hooks';
+import { useSessions, useSettings } from '../db/hooks';
 import { back, useRoute } from '../router';
 import { DecField, IntField, Seg, SwitchRow } from '../ui/controls';
 import { Icon } from '../ui/Icon';
@@ -34,8 +34,14 @@ function Editor({ initial }: { initial: PlanDef }) {
   // Opened from an exercise's guide: start on that exercise, unfolded.
   const asked = params.get('ex');
   const home = initial.sessions.find((s) => s.exercises.some((e) => e.id === asked));
+  const wanted = initial.sessions.find((s) => s.id === params.get('s'));
+  const sessions = useSessions();
+  const [creating, setCreating] = useState(false);
+  const [wName, setWName] = useState('');
+  const [wFocus, setWFocus] = useState('');
+  const [wPlace, setWPlace] = useState<Place>('home');
   const [plan, setPlan] = useState(initial);
-  const [sid, setSid] = useState(home?.id ?? initial.sessions[0].id);
+  const [sid, setSid] = useState(home?.id ?? wanted?.id ?? initial.sessions[0].id);
   const [open, setOpen] = useState<string | null>(home ? asked : null);
   const session = plan.sessions.find((s) => s.id === sid)!;
   const dirty = plan !== initial;
@@ -60,7 +66,21 @@ function Editor({ initial }: { initial: PlanDef }) {
         Settings
       </button>
       <h1 className="h1">{plan.name}</h1>
-      <Seg options={plan.sessions.map((s) => ({ id: s.id, label: s.name }))} value={sid} onChange={(v) => (setSid(v), setOpen(null))} />
+      {plan.sessions.length <= 3 ? (
+        <Seg options={plan.sessions.map((s) => ({ id: s.id, label: s.name }))} value={sid} onChange={(v) => (setSid(v), setOpen(null))} />
+      ) : (
+        <div className="row wrap" style={{ gap: 8, justifyContent: 'flex-start' }} role="tablist" aria-label="Workouts">
+          {plan.sessions.map((s) => (
+            <button key={s.id} type="button" role="tab" aria-selected={s.id === sid} className={`chip sm${s.id === sid ? ' on' : ''}`} onClick={() => (setSid(s.id), setOpen(null))}>
+              {s.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="t13 q">
+        {hasGym(plan) ? `${placeOfSession(plan, sid) === 'gym' ? 'Gym' : 'Home'} workout` : 'Workout'}
+        {session.focus ? ` · ${session.focus}` : ''}
+      </div>
 
       <div className="col gap8">
         {groupExercises(session.exercises).map((g) => (
@@ -98,6 +118,63 @@ function Editor({ initial }: { initial: PlanDef }) {
       >
         + Add an exercise
       </button>
+
+      {creating ? (
+        <div className="col gap12 plan-group">
+          <label className="flabel">
+            <span className="lbl">Workout name</span>
+            <input className="field" value={wName} onChange={(e) => setWName(e.target.value)} placeholder="Pull day" spellCheck autoCapitalize="sentences" aria-label="Workout name" />
+          </label>
+          <div className="flabel">
+            <span className="lbl">Where</span>
+            <Seg options={[{ id: 'home' as Place, label: 'Home' }, { id: 'gym' as Place, label: 'Gym' }]} value={wPlace} onChange={setWPlace} />
+          </div>
+          <label className="flabel">
+            <span className="lbl">Focus (optional)</span>
+            <input className="field" value={wFocus} onChange={(e) => setWFocus(e.target.value)} placeholder="Back and biceps" spellCheck aria-label="Workout focus" />
+          </label>
+          <button
+            type="button"
+            className="btn block"
+            disabled={!wName.trim()}
+            onClick={() => {
+              const made = addWorkout(plan, { name: wName, place: wPlace, focus: wFocus }, (sessions ?? []).map((x) => x.session));
+              setPlan(made.plan);
+              setSid(made.id);
+              setOpen(null);
+              setCreating(false);
+              setWName('');
+              setWFocus('');
+            }}
+          >
+            Add the workout
+          </button>
+          <button type="button" className="link" style={{ minHeight: 44 }} onClick={() => setCreating(false)}>
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="btn ghost block" onClick={() => setCreating(true)}>
+          + New workout
+        </button>
+      )}
+      {plan.sessions.length > 1 && (
+        <button
+          type="button"
+          className="link"
+          style={{ color: 'var(--rose)', minHeight: 44 }}
+          onClick={async () => {
+            if (await askConfirm({ title: `Remove ${session.name}?`, body: 'It leaves the rotation. Sessions you already logged stay in your history.', yes: 'Remove', danger: true })) {
+              const next = removeWorkout(plan, sid);
+              setPlan(next);
+              setSid(next.sessions[0].id);
+              setOpen(null);
+            }
+          }}
+        >
+          Remove this workout
+        </button>
+      )}
 
       <div className="savebar">
         {errs.length > 0 && <div className="t13 apri">{errs[0]}</div>}

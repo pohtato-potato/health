@@ -27,3 +27,20 @@ export function withSeeds(library: ExerciseDef[] | undefined): ExerciseDef[] {
   const have = new Set((library ?? []).map((e) => e.id));
   return [...(library ?? []), ...SEED_LIBRARY.filter((e) => !have.has(e.id))];
 }
+
+/** What a new exercise is for, in plain words, with the family tag the muscle counts read. */
+export const FAMILY_CHOICES: { id: string; label: string }[] = [
+  { id: 'push-horizontal', label: 'Chest' },
+  { id: 'push-vertical', label: 'Overhead press' },
+  { id: 'shoulders', label: 'Shoulders' },
+  { id: 'pull-horizontal', label: 'Rows' },
+  { id: 'pull-vertical', label: 'Pulldowns and pull-ups' },
+  { id: 'biceps', label: 'Biceps' },
+  { id: 'triceps', label: 'Triceps' },
+  { id: 'grip', label: 'Grip and forearms' },
+  { id: 'core', label: 'Core' },
+  { id: 'squat', label: 'Squats' },
+  { id: 'lunge', label: 'Lunges' },
+  { id: 'hinge', label: 'Hinges' },
+  { id: 'calves', label: 'Calves' },
+];

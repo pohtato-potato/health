@@ -56,6 +56,9 @@ import { PlanEditor } from './screens/PlanEditor';
 import { RecordsWall } from './screens/RecordsWall';
 import { MuscleMapPage } from './screens/MuscleMap';
 import { ShortSessionSheet } from './sheets/ShortSession';
+import { AddExerciseSheet } from './sheets/AddExerciseSheet';
+import { CardioSheet } from './sheets/CardioSheet';
+import { PastWorkoutSheet } from './sheets/PastWorkoutSheet';
 import { WalkTab } from './screens/WalkTab';
 import { MedicinesPage } from './screens/Medicines';
 import { ExerciseGuidePage } from './screens/ExerciseGuide';
@@ -114,6 +117,9 @@ const SHEETS: Record<string, () => ReactNode> = {
   free: () => <FreeMealSheet />,
   nightout: () => <NightOutSheet />,
   short: () => <ShortSessionSheet />,
+  'add-ex': () => <AddExerciseSheet />,
+  cardio: () => <CardioSheet />,
+  'past-workout': () => <PastWorkoutSheet />,
   savemeal: () => <SaveMealSheet />,
 };
 

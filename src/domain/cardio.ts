@@ -25,9 +25,10 @@ const pos = (n: number | undefined): n is number => typeof n === 'number' && Num
 const round = (n: number, dp: number) => Math.round(n * 10 ** dp) / 10 ** dp;
 
 /** Any two of time, distance and speed give the third. Values already present are kept. */
-export function fillCardio<T extends { minutes?: number; km?: number; speedKmh?: number }>(v: T): T {
+type Measures = { minutes?: number; km?: number; speedKmh?: number };
+export function fillCardio<T extends Measures>(v: T): T & Measures {
   const { minutes, km, speedKmh } = v;
-  const out = { ...v };
+  const out: T & Measures = { ...v };
   if (pos(minutes) && pos(km) && !pos(speedKmh)) out.speedKmh = round(km / (minutes / 60), 1);
   else if (pos(minutes) && pos(speedKmh) && !pos(km)) out.km = round((speedKmh * minutes) / 60, 2);
   else if (pos(km) && pos(speedKmh) && !pos(minutes)) out.minutes = round((km / speedKmh) * 60, 1);
@@ -58,4 +59,38 @@ export function cardioText(e: Pick<CardioEntry, 'kind' | 'minutes' | 'km' | 'spe
   if (pos(e.speedKmh)) bits.push(`${round(e.speedKmh, 1)} km/h`);
   if (pos(e.inclinePct)) bits.push(`${round(e.inclinePct, 1)}% incline`);
   return bits.join(' · ');
+}
+
+// ---- The cardio form -----------------------------------------------------------------------------------------
+
+export type CardioField = 'minutes' | 'km' | 'speedKmh';
+
+/** What is typed in the cardio form. `touched` are the (up to two) of time, distance and speed typed last; the third is worked out. */
+export interface CardioDraft {
+  kind: CardioKind;
+  minutes?: number;
+  km?: number;
+  speedKmh?: number;
+  inclinePct?: number;
+  touched: CardioField[];
+}
+
+export const emptyCardio = (kind: CardioKind = 'treadmill'): CardioDraft => ({ kind, touched: [] });
+
+/** Types a value into time, distance or speed; once two are typed, the third follows. Clearing one lets the other two stand. */
+export function editCardio(d: CardioDraft, field: CardioField, value: number | undefined): CardioDraft {
+  const typed = pos(value) ? value : undefined;
+  const touched = typed === undefined ? d.touched.filter((f) => f !== field) : [...d.touched.filter((f) => f !== field), field].slice(-2);
+  const own: Partial<Record<CardioField, number>> = {};
+  for (const f of touched) own[f] = f === field ? typed : d[f];
+  const filled = touched.length === 2 ? fillCardio(own) : own;
+  const out: CardioDraft = { ...d, touched, minutes: undefined, km: undefined, speedKmh: undefined };
+  for (const f of ['minutes', 'km', 'speedKmh'] as const) out[f] = filled[f];
+  return out;
+}
+
+/** A cardio form with nothing worth saving in it is dropped. */
+export function cardioFromDraft(d: CardioDraft): Pick<CardioEntry, 'kind' | 'minutes' | 'km' | 'speedKmh' | 'inclinePct'> | undefined {
+  if (!pos(d.minutes) && !pos(d.km)) return undefined;
+  return { kind: d.kind, ...(pos(d.minutes) ? { minutes: d.minutes } : {}), ...(pos(d.km) ? { km: d.km } : {}), ...(pos(d.speedKmh) ? { speedKmh: d.speedKmh } : {}), ...(pos(d.inclinePct) ? { inclinePct: d.inclinePct } : {}) };
 }

@@ -28,10 +28,10 @@ export function StepsSheet() {
   const [date, setDate] = useLogDate();
   if (!settings || !days) return <Sheet title="Steps">{null}</Sheet>;
   const day = days.find((d) => d.date === date);
-  return <StepsForm key={date} date={date} today={today} initial={day?.steps} imported={!!day?.bridgeSteps} at={day?.stepsAt} target={stepsGoal(dayRings(settings, date, day, []).targets, isEased(day, placeFor(day, settings)))} loop={settings.loopSteps} outdoors={!!day?.outdoors} onDate={setDate} />;
+  return <StepsForm key={date} date={date} today={today} initial={day?.steps} treadmill={day?.cardioSteps} imported={!!day?.bridgeSteps} at={day?.stepsAt} target={stepsGoal(dayRings(settings, date, day, []).targets, isEased(day, placeFor(day, settings)))} loop={settings.loopSteps} outdoors={!!day?.outdoors} onDate={setDate} />;
 }
 
-function StepsForm({ date, today, initial, imported, at, target, loop, outdoors: wasOutdoors, onDate }: { date: string; today: string; initial?: number; imported?: boolean; at?: number; target: number; loop?: number; outdoors: boolean; onDate: (d: string) => void }) {
+function StepsForm({ date, today, initial, treadmill, imported, at, target, loop, outdoors: wasOutdoors, onDate }: { date: string; today: string; initial?: number; treadmill?: number; imported?: boolean; at?: number; target: number; loop?: number; outdoors: boolean; onDate: (d: string) => void }) {
   const toast = useToast();
   const [steps, setStepsV] = useState<number | undefined>(initial);
   const [estimate, setEstimate] = useState<boolean | undefined>(undefined);
@@ -65,6 +65,7 @@ function StepsForm({ date, today, initial, imported, at, target, loop, outdoors:
         <span className="t13 q lh">
           {initial !== undefined && at ? `Last logged ${fmtInt(initial)} at ${fmtTime(at)}. ` : ''}
           {steps !== undefined && loop ? `That's about ${fmtInt(Math.round(steps / loop))} laps of your loop. ` : ''}
+          {treadmill ? `Includes ${fmtInt(treadmill)} from the treadmill. ` : ''}
           Aim: {fmtInt(target)}.
         </span>
       </label>

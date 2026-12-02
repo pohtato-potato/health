@@ -8,7 +8,7 @@ import { fmtKg, loadOptions } from '../domain/loads';
 import { upgradePlan, validatePlan, type PlanDef } from '../domain/plan';
 import { undoImport, undoOnOffer } from '../domain/planImport';
 import { prefOn, type Settings } from '../domain/types';
-import { go } from '../router';
+import { go, openSheet } from '../router';
 import { askConfirm } from '../ui/Confirm';
 import { DecField, IntField, LinkRow, SwitchRow } from '../ui/controls';
 import { Icon } from '../ui/Icon';
@@ -50,6 +50,11 @@ export function SessionSettingsSheet() {
           value={settings.plan ? `${settings.plan.name}, from ${fmtDayMonth(settings.plan.from)}` : 'Import'}
           onClick={() => (settings.plan ? go('/plan') : planInput.current?.click())}
         />
+        {settings.plan && (
+          <button type="button" className="li" onClick={() => openSheet('past-workout')}>
+            Log a past workout
+          </button>
+        )}
         {settings.plan && (
           <button type="button" className="li q" onClick={() => planInput.current?.click()}>
             Import a plan from a file

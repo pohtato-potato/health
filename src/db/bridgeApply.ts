@@ -89,7 +89,7 @@ export async function applyBridgeDayFiles(files: readonly string[], importedAt =
       const next: Partial<Day> = {};
       // Treadmill steps from cardio ride on top of the phone's count; a day with only those is still waiting for the phone.
       const cardio = day.cardioSteps ?? 0;
-      if (!day.stepsFinal && (day.bridgeSteps || ((day.steps === undefined || day.steps === cardio) && day.bridgeSteps !== false))) {
+      if (!day.stepsFinal && (day.bridgeSteps || ((day.steps === undefined || (cardio > 0 && day.steps === cardio)) && day.bridgeSteps !== false))) {
         // An adjacent file can extend a known Health day. Its early hours alone don't establish a day total.
         const source = await db.bridgeStepReads.get(date);
         const step = source && await readBridgeStepDay(date);

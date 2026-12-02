@@ -13,7 +13,7 @@ import { useSessions } from '../../db/hooks';
 import { historyFor } from '../../domain/progression';
 import type { LiveCounter, SetEntry, Settings, TrainingSession } from '../../domain/types';
 import { patchSession, patchSettings } from '../../db/actions';
-import { go } from '../../router';
+import { go, openSheet } from '../../router';
 import { Icon } from '../../ui/Icon';
 import { useLiveTheme } from '../../ui/live/useLiveTheme';
 import { clock } from '../NextUpCard';
@@ -165,6 +165,8 @@ function LiveScreens({ r, session, settings, plan }: LiveProps) {
           blocks={blockItems}
           usual={usual}
           startedAt={session.startedAt}
+          onAdd={() => (setLook(null), openSheet('add-ex'))}
+          onCardio={() => (setLook(null), openSheet('cardio'))}
           onList={() => patchSession(session.id, { view: 'list' })}
           onFinish={() => (setLook(null), r.finish())}
           onClose={() => setLook(null)}
