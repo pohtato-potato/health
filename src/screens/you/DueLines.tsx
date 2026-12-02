@@ -16,13 +16,13 @@ export function readStorySeen(): string | undefined {
 }
 
 /** Each due thing in its own ink: the story lavender like Reports, the year and backups gold, slips coral. */
-const INK: Record<string, string> = { story: '#c2b2ff', year: '#f2c46d', backup: '#f2c46d', checkup: '#ff9a76', checkin: '#f4aedb' };
+const INK: Record<string, string> = { story: '#c2b2ff', year: '#f2c46d', backup: '#f2c46d', checkup: '#ff9a76', checkin: '#f4aedb', bridge: '#8fdcb6' };
 
 /**
  * What is due (look pass): the first is the page's one glowing action, inside its filled panel; any others are
  * quiet tappable panels under it.
  */
-export function DueLines({ items, today }: { items: DueItem[]; today: string }) {
+export function DueLines({ items, today, onBridge }: { items: DueItem[]; today: string; onBridge?: () => void }) {
   const [failed, setFailed] = useState(false);
   if (!items.length && !failed) return null;
   const act = async (d: DueItem) => {
@@ -33,6 +33,10 @@ export function DueLines({ items, today }: { items: DueItem[]; today: string }) 
       } catch {
         setFailed(true);
       }
+      return;
+    }
+    if (d.id === 'bridge') {
+      onBridge?.();
       return;
     }
     if (d.id === 'story') {

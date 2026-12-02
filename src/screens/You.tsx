@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { dayKey, daysBetween } from '../domain/dates';
 import { dataCheckup } from '../domain/checkup';
 import { dueItems } from '../domain/dueLines';
@@ -10,6 +10,8 @@ import { statDeck } from '../domain/shakeStats';
 import { wornTitle } from '../domain/titles';
 import { setStride } from '../domain/walk';
 import { db } from '../db/db';
+import { reviewBridgeMeals } from '../db/bridgeApply';
+import { BridgeSyncSheet } from '../sheets/BridgeSyncSheet';
 import { useAllDays, useAllEntries, useAllSets, useMeasurements, useSessions, useSettings, useSightings, useToday } from '../db/hooks';
 import { go } from '../router';
 import { Icon } from '../ui/Icon';
@@ -44,6 +46,9 @@ export function You() {
   const measurements = useMeasurements();
   const sightings = useSightings();
   const checkins = useLiveQuery(() => db.checkins.toArray(), []);
+  // Bevel meals that may repeat a Health entry wait for a yes or no; the line opens the same review as Settings.
+  const bevel = useLiveQuery(reviewBridgeMeals, []);
+  const [bridgeOpen, setBridgeOpen] = useState(false);
 
   const ready = settings && days && entries && sessions && sets && measurements && sightings && checkins;
   const browse = useMemo(
@@ -70,8 +75,7 @@ export function You() {
 
   const lastCheckIn = checkins.map((c) => c.date).sort().pop();
   const checkupCount = dataCheckup({ today, settings, days, entries: momentum.entries, sessions: momentum.sessions }).length;
-  // Medical day lives on Today's due card now (release 1), so the check-in leaves You.
-  const due = dueItems({ today, settings, days, lastCheckIn, storySeenWeek: readStorySeen(), checkupCount }).filter((d) => d.id !== 'checkin');
+  const due = dueItems({ today, settings, days, lastCheckIn, storySeenWeek: readStorySeen(), checkupCount, bridgeMeals: bevel?.length ?? 0 });
 
   const shown = shownTracks(settings).length;
   const subs = {
@@ -96,7 +100,7 @@ export function You() {
       </header>
       <MomentumPanel today={today} input={momentum} />
       {returnedAfterGap(days, today) && <div className="voice">{spokenLine(settings, today, 'returned', today)}</div>}
-      <DueLines items={due} today={today} />
+      <DueLines items={due} today={today} onBridge={() => setBridgeOpen(true)} />
       <FilmPoster today={today} days={days} sessions={browse.sessions} sets={browse.sets} />
       {/* Ledger O40: the family headings (Looking back, Earned, Body) take the place of the one "Look closer" label. */}
       <Doors subs={subs} counts={{ Reports: due.some((d) => d.id === 'story') ? `Week ${weekNumber(lastFullWeek(today))} is in` : undefined }} />
@@ -104,6 +108,7 @@ export function You() {
       <LiftDeck cards={deck} />
       <TrophyCase trophies={trophies} />
       <HowsToday today={today} input={slow} stat={bored} />
+      {bridgeOpen && <BridgeSyncSheet onClose={() => setBridgeOpen(false)} />}
     </div>
   );
 }
