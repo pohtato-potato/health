@@ -47,7 +47,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        globIgnores: ['**/*vietnamese*'],
+        // The OCR files (about 12 MB) are cached when the Hevy reader first runs, not on every install.
+        globIgnores: ['**/*vietnamese*', 'ocr/**'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [
@@ -56,6 +57,12 @@ export default defineConfig({
               sameOrigin && url.pathname.includes('/art/') && url.pathname.endsWith('.webp'),
             handler: 'CacheFirst',
             options: { cacheName: 'art-v1', expiration: { maxEntries: 1200 } },
+          },
+          {
+            // tesseract.js worker, core and English model, served from the app's own ocr/ folder (src/ocr/reader.ts).
+            urlPattern: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) => sameOrigin && url.pathname.includes('/ocr/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'ocr-v1', expiration: { maxEntries: 8 }, cacheableResponse: { statuses: [0, 200] } },
           },
         ],
       },
