@@ -47,3 +47,39 @@ Spec: `docs/superpowers/specs/2026-12-02-hevy-custom-workouts-treadmill.md`.
   `onLateSession` stays as an unused hook.
 - Owner: a 22 Nov gym session also happened; Hevy didn't record its exercises. Added to the owner's backup as a done gym
   session with no sets (Claude's call: 17:00 for 75 min, workout "G").
+
+## 3 Dec: food data fixes (owner's backup only, no code)
+
+- Owner: fix the old chicken and salad entries and the likely duplicates; the 23 Nov 1,119 kcal Bevel entry was a
+  double entry; the 26 Nov night out really was three heavy plates; calorie band 2,000–2,150 from 3 Dec.
+- Owner: the 24 Nov "Day 1 log" Hevy routine holds the actual sets (logged into a routine before learning how Hevy
+  workouts work), so its numbers are real.
+- Claude's calls: this one reverses the 2 Dec call "food changes apply to new entries only". Past chicken entries now
+  use the raw values (×120/165 kcal, ×22.5/31 protein), and a past salad of "100 g" counts as one 300 g serving. Three
+  more Bevel copies with the same kcal as a Health entry that day were removed (22 Nov 567, 23 Nov 81 and 141). Each
+  removed Bevel meal is marked `keep-manual` so the bridge never re-adds it. Every change is in the app's edit history.
+  Result: `health-backup-2026-12-03-food-fixed.json`.
+
+# Reminders wired back in (3 Dec 2026)
+
+Spec: `docs/superpowers/specs/2026-12-03-reminders-rewire.md`. Found by an audit after the owner got no waist reminder on
+30 Nov: the due card was dropped from Today on 19 Nov (2985b5e), and the only waist rule was a Sunday one.
+
+## Owner decisions
+
+- Waist on Monday, the coach's day, fasted and next to the weigh-in; the reading counts toward the week that just
+  ended (2A).
+- The waist lives in the morning log on its day, with no card on Home (3B).
+- Check-in every 4 weeks from the last one (4A).
+- The check-in adds left and right arms and the strength retest (dead hang, chin-ups), prompted on Today's Next card on
+  its day and on You until done (5B).
+- Bevel meals awaiting review get a line on You (6A).
+
+## Claude's calls
+
+- The waist stays due Tuesday to Sunday if Monday is missed. If the morning log is already done, a "Waist to come" row
+  (like "Weigh-in to come") appears, not a card.
+- A Monday reading closes the previous week's story and also counts for the new week. Readings keep their real date.
+- 4 weeks means 28 days. `settings.checkInDay` is ignored but kept for old backups.
+- The check-in ranks below an open morning log and above the protein moment on Next.
+- `DueCard` is removed instead of kept unmounted. Still no OS notifications.
