@@ -191,6 +191,8 @@ export const strideM = () => stride;
 
 /** The one way steps become kilometres on the walk. */
 export const kmFromSteps = (steps: number) => (steps * stride) / 1000;
+/** The other way round, with the same stride: steps for a distance walked (the treadmill's). */
+export const stepsFromKm = (km: number) => Math.round((km * 1000) / stride);
 
 export interface WalkPosition {
   km: number;

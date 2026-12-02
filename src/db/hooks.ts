@@ -5,13 +5,16 @@ import type { BodyEntry, Day, Food, FoodEntry, Measurement, SetEntry, Settings, 
 import { defaultSettings } from './actions';
 import { db } from './db';
 import { setStride } from '../domain/walk';
-import { realSets } from '../domain/plan';
+import { realSets, setExerciseLibrary } from '../domain/plan';
+import { SEED_LIBRARY } from '../domain/exerciseLibrary';
 
 /** Undefined while loading, then the settings (defaults if none saved yet). */
 export function useSettings(): Settings | undefined {
   return useLiveQuery(async () => {
-    const s = (await db.settings.get('app')) ?? defaultSettings();
+    const s0 = (await db.settings.get('app')) ?? defaultSettings();
+    const s = s0.exerciseLibrary ? s0 : { ...s0, exerciseLibrary: SEED_LIBRARY };
     setStride(s.strideM);
+    setExerciseLibrary(s.exerciseLibrary);
     return s;
   }, []);
 }

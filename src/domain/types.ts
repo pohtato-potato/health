@@ -248,6 +248,8 @@ export interface Settings {
   titlesSeen?: string[];
   /** Choices made while following the plan: harder variants and band levels. */
   planState: { variants: Record<string, number>; band: Record<string, number> };
+  /** Exercises outside the plan's sessions (gym ones, or added on the day): name, load kind, measure, muscle tags. */
+  exerciseLibrary?: import('./plan').ExerciseDef[];
   /** The session picked to start the loop at import; holds until a rotation session is done after `at`. */
   rotationStart?: { session: string; at: number };
   /** Old sets looked at and kept as real, by id, so the "unfinished sets" check leaves them be. */
@@ -323,6 +325,8 @@ export interface Day {
   weightKg?: number;
   weighedAt?: number;
   steps?: number;
+  /** The part of `steps` that came from the treadmill and walks logged as cardio (counted in `steps` already). */
+  cardioSteps?: number;
   stepsAt?: number;
   /** Apple Health observation. False means the owner took control of the field. */
   bridgeSteps?: { through: string; importedAt: number } | false;
@@ -461,6 +465,8 @@ export interface TrainingSession {
   startedAt: number;
   endedAt?: number;
   status: 'active' | 'done';
+  /** Where it came from: this app (default), or a Hevy screenshot. */
+  source?: 'app' | 'hevy';
   short: boolean;
   exercises: string[];
   swapped?: { from: string; to: string | null; reason: string }[];

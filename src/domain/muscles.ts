@@ -1,5 +1,5 @@
 import { addDays, daysBetween, type DayKey } from './dates';
-import { allExercises, realSets, type ExerciseDef, type PlanDef } from './plan';
+import { allExercises, exerciseLibrary, realSets, type ExerciseDef, type PlanDef } from './plan';
 import { restSpans } from './rest';
 import type { MuscleId, SetEntry, TrainingSession } from './types';
 
@@ -68,8 +68,28 @@ const BY_NAME: [RegExp, Muscles][] = [
   [/plank|crunch|bug|ab|core|leg raise/i, m(['abs'])],
 ];
 
-export function musclesOf(ex: Pick<ExerciseDef, 'id' | 'name'>): Muscles {
-  return EXERCISE_MUSCLES[ex.id] ?? BY_NAME.find(([re]) => re.test(ex.name))?.[1] ?? m([]);
+/** The coach's movement-pattern tags (ExerciseDef.family), for exercises the table and the names don't place. */
+export const FAMILY_MUSCLES: Record<string, Muscles> = {
+  'push-horizontal': m(['chest', 'triceps'], ['front-delts']),
+  'push-vertical': m(['front-delts', 'triceps'], ['side-delts']),
+  'pull-horizontal': m(['lats', 'upper-back'], ['biceps', 'rear-delts']),
+  'pull-vertical': m(['lats', 'upper-back'], ['biceps']),
+  back: m(['lats', 'upper-back'], ['biceps']),
+  shoulders: m(['front-delts', 'side-delts'], ['triceps']),
+  biceps: m(['biceps'], ['forearms']),
+  triceps: m(['triceps']),
+  grip: m(['forearms']),
+  core: m(['abs']),
+  squat: m(['quads', 'glutes']),
+  lunge: m(['quads', 'glutes'], ['hamstrings']),
+  hinge: m(['hamstrings', 'glutes']),
+  calves: m(['calves']),
+  carry: m(['forearms'], ['upper-back', 'abs']),
+};
+
+export function musclesOf(ex: Pick<ExerciseDef, 'id' | 'name'> & { family?: string }): Muscles {
+  const fam = ex.family ?? exerciseLibrary().find((e) => e.id === ex.id)?.family;
+  return EXERCISE_MUSCLES[ex.id] ?? BY_NAME.find(([re]) => re.test(ex.name))?.[1] ?? (fam ? FAMILY_MUSCLES[fam] : undefined) ?? m([]);
 }
 
 /** A set counts as hard when it was taken close to failure: three or fewer reps left (unrated sets count). */
@@ -78,7 +98,7 @@ const isHard = (s: SetEntry) => !s.drop && (s.rir === undefined || s.rir <= 3);
 /** Hard sets per muscle this week: a primary muscle counts the set fully, a secondary one half. */
 export function weeklyHardSets(sets: SetEntry[], plan: PlanDef, weekFrom: DayKey): Partial<Record<MuscleId, number>> {
   const to = addDays(weekFrom, 6);
-  const byId = new Map(allExercises(plan).map((e) => [e.id, e]));
+  const byId = new Map([...exerciseLibrary(), ...allExercises(plan)].map((e) => [e.id, e]));
   const out: Partial<Record<MuscleId, number>> = {};
   for (const s of realSets(sets)) {
     if (s.date < weekFrom || s.date > to || !isHard(s)) continue;
@@ -91,7 +111,7 @@ export function weeklyHardSets(sets: SetEntry[], plan: PlanDef, weekFrom: DayKey
 
 /** Days since a muscle was last worked as a primary muscle; undefined when never. */
 export function daysSince(muscle: MuscleId, sets: SetEntry[], plan: PlanDef, today: DayKey): number | undefined {
-  const byId = new Map(allExercises(plan).map((e) => [e.id, e]));
+  const byId = new Map([...exerciseLibrary(), ...allExercises(plan)].map((e) => [e.id, e]));
   let last: DayKey | undefined;
   for (const s of realSets(sets)) {
     if (s.date > today) continue;

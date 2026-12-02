@@ -19,6 +19,7 @@ import { loggedLater } from '../domain/trainingChecks';
 import { coachTags, countsAsKg, skipLabel } from '../domain/gym';
 import { cutShort, HALF_TEXT } from '../domain/deload';
 import type { BodyEntry } from '../domain/types';
+import { CARDIO_NAMES, type CardioEntry } from '../domain/cardio';
 
 export interface ExportData {
   settings: Settings;
@@ -35,6 +36,8 @@ export interface ExportData {
   matches?: MatchRow[];
   /** The body log: pain, strain, soreness and tightness. */
   body?: BodyEntry[];
+  /** Treadmill, walks and other cardio, one row each. */
+  cardio?: CardioEntry[];
 }
 export interface MatchRow { date: DayKey; season: number; round: string; competition: string; opponent: string; homeAway: 'Home' | 'Away' | 'Neutral'; score: string; result: string; values: Record<'Pace' | 'Power' | 'Fuel' | 'Rest' | 'Routine' | 'Shape', number> }
 export const MATCH_HEADERS = ['Date', 'Season', 'Matchday', 'Competition', 'Opponent', 'Home/Away', 'Score', 'Result', 'Pace', 'Power', 'Fuel', 'Rest', 'Routine', 'Shape'];
@@ -384,6 +387,7 @@ export function workbookSheets(d: ExportData, now = new Date()): Sheet[] {
     { name: 'Targets history', rows: targets },
     { name: 'Plan', rows: planRows },
     { name: 'Body log', rows: bodyRows },
+    ...(d.cardio?.length ? [{ name: 'Cardio', rows: [['Date', 'Kind', 'Minutes', 'km', 'Speed km/h', 'Incline %', 'Steps added', 'Source', 'Session'] as Cell[], ...[...d.cardio].sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at).map((c) => [c.date, CARDIO_NAMES[c.kind] ?? c.kind, c.minutes ?? null, c.km ?? null, c.speedKmh ?? null, c.inclinePct ?? null, c.steps ?? null, c.source, c.sessionId ? 'Yes' : 'No'] as Cell[])] }] : []),
     ...(routeRows.length > 1 ? [{ name: 'Routes', rows: routeRows }] : []),
     ...(d.matches?.length ? [{ name: 'Matches', rows: [MATCH_HEADERS, ...d.matches.map((m) => [m.date, m.season, m.round, m.competition, m.opponent, m.homeAway, m.score, m.result, m.values.Pace, m.values.Power, m.values.Fuel, m.values.Rest, m.values.Routine, m.values.Shape] as Cell[])] }] : []),
     ...(slots.length

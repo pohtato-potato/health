@@ -1,7 +1,8 @@
 import { addDays, atOn, dayKey, dayOfLogging, type DayKey, logHour, logMinutes } from '../domain/dates';
 import { eatenAtFor, mealTimesFor, portionFor, valuesFor } from '../domain/foods';
 import { offeredPlace, placeFor } from '../domain/places';
-import type { Swap } from '../domain/plan';
+import { setExerciseLibrary, type Swap } from '../domain/plan';
+import { SEED_LIBRARY } from '../domain/exerciseLibrary';
 import type {
   BodyEntry,
   Day,
@@ -18,6 +19,7 @@ import type {
   TrainingSession,
 } from '../domain/types';
 import { db, uid } from './db';
+import { applyCardioSteps } from './cardio';
 import { setStride } from '../domain/walk';
 import { returnDate } from '../domain/treatment';
 import { recordEdit } from './edits';
@@ -41,13 +43,16 @@ export function defaultSettings(): Settings {
     backup: { nudgeDays: 2 },
     plan: DEFAULT_PLAN,
     planState: { variants: {}, band: {} },
+    exerciseLibrary: SEED_LIBRARY,
     createdAt: Date.now(),
   };
 }
 
 export async function getSettings(): Promise<Settings> {
-  const s = (await db.settings.get('app')) ?? defaultSettings();
+  const s0 = (await db.settings.get('app')) ?? defaultSettings();
+  const s = s0.exerciseLibrary ? s0 : { ...s0, exerciseLibrary: SEED_LIBRARY };
   setStride(s.strideM);
+  setExerciseLibrary(s.exerciseLibrary);
   return s;
 }
 
@@ -401,10 +406,13 @@ export async function finishSession(id: string, flags: string[], notes: string, 
 
 /** Throws away a session and its sets. */
 export async function discardSession(id: string) {
-  await db.transaction('rw', db.sessions, db.sets, async () => {
+  const dates = (await db.cardio.where('sessionId').equals(id).toArray()).map((c) => c.date);
+  await db.transaction('rw', db.sessions, db.sets, db.cardio, async () => {
     await db.sets.where('sessionId').equals(id).delete();
+    await db.cardio.where('sessionId').equals(id).delete();
     await db.sessions.delete(id);
   });
+  for (const d of new Set(dates)) await applyCardioSteps(d);
 }
 
 /** Moves an entry to another meal; its eaten-at time moves to that meal's time. */

@@ -9,6 +9,7 @@ import type { Snapshot } from './snapshots';
 import type { FbBundle, FbClub, FbNews, FbSave, FbSeason, FbSquadRow, StoredMatch } from '../football/store/tables';
 import type { FbPlayer } from '../football/players/types';
 import type { CupDone, CupRun } from '../football/cup/store';
+import type { CardioEntry } from '../domain/cardio';
 import type { CupBook } from '../football/cup/book';
 import type { Question } from '../football/desk/content';
 import type {
@@ -92,6 +93,7 @@ export class HealthDB extends Dexie {
   cupBook!: EntityTable<CupBook, 'id'>;
   cupDone!: EntityTable<CupDone, 'n'>;
   deskQuestions!: EntityTable<Question, 'id'>;
+  cardio!: EntityTable<CardioEntry, 'id'>;
 
   constructor(name = 'health') {
     super(name);
@@ -183,6 +185,10 @@ export class HealthDB extends Dexie {
       bridgeSleepSpans: 'uuid, endDay',
       bridgeSleepReads: 'date',
     });
+    // Treadmill, walks and other cardio, logged in a session or on a past date. No existing table changes.
+    this.version(18).stores({
+      cardio: 'id, date, sessionId',
+    });
   }
 }
 
@@ -235,6 +241,7 @@ export const TABLES = [
   'cupBook',
   'cupDone',
   'deskQuestions',
+  'cardio',
 ] as const;
 export type TableName = (typeof TABLES)[number];
 

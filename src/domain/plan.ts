@@ -137,6 +137,8 @@ export interface SessionDef {
   exercises: ExerciseDef[];
   /** Exercise ids for a short-on-time session. */
   short: string[];
+  /** Made in the app ("+ New workout"). May start with no exercises. */
+  custom?: boolean;
 }
 
 export interface FlagDef {
@@ -209,8 +211,21 @@ export function allExercises(plan: PlanDef): ExerciseDef[] {
   return plan.sessions.flatMap((s) => s.exercises);
 }
 
-export function findExercise(plan: PlanDef, id: string): ExerciseDef | undefined {
-  return allExercises(plan).find((e) => e.id === id);
+let library: ExerciseDef[] = [];
+
+/**
+ * The exercise library (settings.exerciseLibrary): exercises that live outside the plan's sessions. Set whenever the
+ * settings load, like the stride, so every lookup by id can fall back to it.
+ */
+export function setExerciseLibrary(lib: ExerciseDef[] | undefined) {
+  library = lib ?? [];
+}
+
+export const exerciseLibrary = (): ExerciseDef[] => library;
+
+/** In the plan's sessions first, then the library. */
+export function findExercise(plan: PlanDef, id: string, lib: ExerciseDef[] = library): ExerciseDef | undefined {
+  return allExercises(plan).find((e) => e.id === id) ?? lib.find((e) => e.id === id);
 }
 
 export function findSession(plan: PlanDef, id: string): SessionDef | undefined {
@@ -410,7 +425,7 @@ export function validatePlan(p: unknown): string[] {
   const ids = new Set<string>();
   for (const s of plan.sessions ?? []) {
     if (!s.id || !s.name) errs.push('A session is missing its id or name.');
-    if (!Array.isArray(s.exercises) || s.exercises.length === 0) errs.push(`${s.name ?? 'A session'} has no exercises.`);
+    if (!Array.isArray(s.exercises) || (s.exercises.length === 0 && !s.custom)) errs.push(`${s.name ?? 'A session'} has no exercises.`);
     for (const e of s.exercises ?? []) {
       if (!e.id || !e.name) errs.push(`An exercise in ${s.name} is missing its id or name.`);
       if (ids.has(e.id)) errs.push(`The exercise id "${e.id}" is used twice.`);

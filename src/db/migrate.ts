@@ -2,6 +2,7 @@ import { addDays, type DayKey } from '../domain/dates';
 import { DEFAULT_MEAL_TIMES, type Day, type OccasionKind, type Place, type Settings, type Status } from '../domain/types';
 import type { HealthDB } from './db';
 import { upgradePlan } from '../domain/plan';
+import { SEED_LIBRARY } from '../domain/exerciseLibrary';
 
 export interface MigrationReport {
   changed: boolean;
@@ -35,6 +36,12 @@ export async function migrateToV2(db: HealthDB): Promise<MigrationReport> {
     const s = s0?.plan && s0.plan.version !== 2 ? { ...s0, plan: upgradePlan(s0.plan) } : s0;
     if (s && s !== s0) {
       await db.settings.put(s);
+      report.changed = true;
+    }
+    // The exercise library: installs from before it get the gym exercises their old sessions already use.
+    const cur = await db.settings.get('app');
+    if (cur && !cur.exerciseLibrary) {
+      await db.settings.put({ ...cur, exerciseLibrary: SEED_LIBRARY });
       report.changed = true;
     }
     if (s && !s.places) {

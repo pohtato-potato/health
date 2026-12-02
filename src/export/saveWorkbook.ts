@@ -21,6 +21,7 @@ export async function saveWorkbook() {
     trackValues: (tables.trackValues ?? []) as ExportData['trackValues'],
     body: (tables.body ?? []) as ExportData['body'],
     routes: (tables.routes ?? []) as ExportData['routes'],
+    cardio: (tables.cardio ?? []) as ExportData['cardio'],
     matches: (tables.fbMatches ?? []).length ? (await import('../football/store/exportRows')).matchRows(tables.fbMatches as never) : undefined,
   };
   const bytes = buildXlsx(workbookSheets(data));
