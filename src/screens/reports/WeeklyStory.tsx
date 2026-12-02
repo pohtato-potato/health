@@ -4,7 +4,8 @@ import { saveBackup } from '../../db/backup';
 import { db } from '../../db/db';
 import { saveMeasurement } from '../../db/actions';
 import { useAllDays, useAllEntries, useAllSets, useFoods, useMeasurements, useSessions, useSettings, useSightings, useToday } from '../../db/hooks';
-import { addDays, weekStart, type DayKey } from '../../domain/dates';
+import { addDays, type DayKey } from '../../domain/dates';
+import { storyWaist } from '../../domain/waistDue';
 import type { Measurement } from '../../domain/types';
 import { backupLine } from '../../domain/dueLines';
 import { fmtDayMonth, fmtInt } from '../../domain/format';
@@ -105,28 +106,35 @@ function Chapter({ c }: { c: StoryChapter }) {
   }
 }
 
-/** The Sunday waist, inside the story: one number in inches. The trend is shown, never a target. */
+/**
+ * The Monday waist, inside the story: one number in inches. The trend is shown, never a target. Week W's story counts a
+ * reading dated W to Sunday or on the Monday after, so a Monday reading closes the week that just ended. A reading
+ * is saved with today's real date.
+ */
 function WaistCard({ today, week, measurements }: { today: DayKey; week: DayKey; measurements: Measurement[] }) {
   const toast = useToast();
-  const ws = weekStart(today);
-  const thisWeek = measurements.filter((m) => m.waistStanding !== undefined && m.date >= ws && m.date <= today).sort((a, b) => b.at - a.at)[0];
-  const before = measurements.filter((m) => m.waistStanding !== undefined && m.date < (thisWeek?.date ?? ws)).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at)[0];
+  const { thisWeek, before } = storyWaist(week, measurements);
   const [val, setVal] = useState<string>(thisWeek?.waistStanding !== undefined ? String(thisWeek.waistStanding) : '');
+  // A reading saved from here on another weekday is dated that day, outside the story's window: remember it for the button.
+  const [savedVal, setSavedVal] = useState<number | undefined>();
   const n = Number(val);
   const ok = val !== '' && Number.isFinite(n) && n >= 20 && n <= 70;
   const save = async () => {
     if (!ok) return;
-    await saveMeasurement({ id: thisWeek?.id, date: thisWeek?.date ?? today, waistStanding: Math.round(n * 4) / 4 });
+    const waist = Math.round(n * 4) / 4;
+    await saveMeasurement({ id: thisWeek?.id, date: thisWeek?.date ?? today, waistStanding: waist });
+    setSavedVal(waist);
     toast({ text: `Waist saved · ${n} in`, tone: 'sage' });
   };
+  const savedNow = (thisWeek?.waistStanding ?? savedVal) !== undefined && Number(val) === (savedVal ?? thisWeek?.waistStanding);
   return (
-    <section className="k-col k-story-sec"><Sect>Sunday waist</Sect>
+    <section className="k-col k-story-sec"><Sect>Monday waist</Sect>
       <div className="k-panel ws-live">
         <label className="ws-waist">
           <span>Standing, stomach tucked in, at the navel</span>
           <span className="ws-in"><input type="number" inputMode="decimal" step="0.25" min="20" max="70" value={val} placeholder="—" aria-label="Waist in inches" onChange={(e) => setVal(e.target.value)} /><em>in</em></span>
         </label>
-        <button type="button" className="k-act wide" disabled={!ok} onClick={() => void save()}>{thisWeek && Number(val) === thisWeek.waistStanding ? 'Saved' : 'Save the waist'}</button>
+        <button type="button" className="k-act wide" disabled={!ok} onClick={() => void save()}>{savedNow ? 'Saved' : 'Save the waist'}</button>
         {before?.waistStanding !== undefined && <span className="k-q">Last time: {before.waistStanding} in on {fmtDayMonth(before.date)}. Waist moves slowly; the trend over weeks is what counts.</span>}
         <span className="k-q">For week {weekNumber(week)}’s story.</span>
       </div>

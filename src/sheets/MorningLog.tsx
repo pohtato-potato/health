@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { addDays } from '../domain/dates';
 import { fmtDayLong, fmtInt, fmtTime } from '../domain/format';
 import { homePlace } from '../domain/places';
-import type { Day, MuscleId, Settings } from '../domain/types';
-import { saveMorningLog, setTick } from '../db/actions';
+import type { Day, Measurement, MuscleId, Settings } from '../domain/types';
+import { saveMorningLog, saveWaistReading, setTick } from '../db/actions';
 import { alsoThisMorning, isMorningSlot } from '../domain/morningLog';
-import { useAllDays, useAllSets, useBody, useSessions, useSettings } from '../db/hooks';
+import { waistDue } from '../domain/waistDue';
+import { MorningWaist } from './MorningWaist';
+import { useAllDays, useAllSets, useBody, useMeasurements, useSessions, useSettings } from '../db/hooks';
 import { bodyTileWords } from '../domain/bodyLog';
 import { weightTrend } from '../domain/streaks';
 import { BodyChart } from '../ui/BodyChart';
@@ -37,11 +39,12 @@ export function MorningLog() {
   const days = useAllDays();
   const sessions = useSessions();
   const sets = useAllSets();
-  if (!settings || !days || !sessions || !sets) return <Sheet title="Good morning">{null}</Sheet>;
-  return <MorningForm key={date} settings={settings} today={date} onDate={setDate} days={days} questions={morningQuestions(settings.plan, sessions, sets, date)} />;
+  const measurements = useMeasurements();
+  if (!settings || !days || !sessions || !sets || !measurements) return <Sheet title="Good morning">{null}</Sheet>;
+  return <MorningForm key={date} settings={settings} today={date} onDate={setDate} days={days} measurements={measurements} questions={morningQuestions(settings.plan, sessions, sets, date)} />;
 }
 
-function MorningForm({ settings, today, onDate, days, questions }: { settings: Settings; today: string; onDate: (d: string) => void; days: Day[]; questions: ReturnType<typeof morningQuestions> }) {
+function MorningForm({ settings, today, onDate, days, measurements, questions }: { settings: Settings; today: string; onDate: (d: string) => void; days: Day[]; measurements: Measurement[]; questions: ReturnType<typeof morningQuestions> }) {
   const toast = useToast();
   const day = days.find((d) => d.date === today);
   const yesterdayKey = addDays(today, -1);
@@ -49,6 +52,12 @@ function MorningForm({ settings, today, onDate, days, questions }: { settings: S
   const before = [...days].filter((d) => d.date < today).sort((a, b) => b.date.localeCompare(a.date));
   const lastWeight = before.find((d) => d.weightKg !== undefined)?.weightKg;
   const lastSleep = before.find((d) => d.sleep)?.sleep;
+  // The waist is due on Monday and stays due until a reading is in for the week: the block shows until then.
+  const showWaist = waistDue(today, measurements);
+  const lastTucked = [...measurements].sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at).find((m) => m.waistStanding !== undefined)?.waistStanding;
+  const lastRelaxed = [...measurements].sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at).find((m) => m.waistRelaxed !== undefined)?.waistRelaxed;
+  const [waistTucked, setWaistTucked] = useState<number | undefined>();
+  const [waistRelaxed, setWaistRelaxed] = useState<number | undefined>();
   const places = settings.places?.length ? settings.places : [homePlace(settings)];
 
   // Nothing is pre-filled from earlier days: an untouched field stays empty and is not saved.
@@ -125,6 +134,7 @@ function MorningForm({ settings, today, onDate, days, questions }: { settings: S
       },
       yesterdayKey,
     );
+    if (showWaist) await saveWaistReading(today, { waistStanding: round1(waistTucked), waistRelaxed: round1(waistRelaxed) });
     for (const s of morningSlots) if ((day?.ticks?.[s.key] !== undefined) !== !!ticks[s.key]) await setTick(today, s.key, !!ticks[s.key]);
     closeSheet();
     const flagged = questions.filter((q) => answers[q.id]);
@@ -192,6 +202,8 @@ function MorningForm({ settings, today, onDate, days, questions }: { settings: S
         )}
         <div className="k-q">After the toilet, before food or water. Leave it if you didn't weigh. The trend is the number that matters; a single morning moves with water.</div>
       </div>
+
+      {showWaist && <MorningWaist tucked={waistTucked} relaxed={waistRelaxed} lastTucked={lastTucked} lastRelaxed={lastRelaxed} onTucked={setWaistTucked} onRelaxed={setWaistRelaxed} />}
 
       <div className="k-panel">
         <button type="button" className="row tap44" aria-expanded={more} onClick={() => setMore(!more)} style={{ minHeight: 44 }}>
@@ -286,3 +298,5 @@ function MorningForm({ settings, today, onDate, days, questions }: { settings: S
     </Sheet>
   );
 }
+
+const round1 = (n: number | undefined) => (n === undefined ? undefined : Math.round(n * 10) / 10);

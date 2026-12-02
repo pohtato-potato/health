@@ -22,6 +22,7 @@ import { db, uid } from './db';
 import { applyCardioSteps } from './cardio';
 import { setStride } from '../domain/walk';
 import { returnDate } from '../domain/treatment';
+import { mergeWaist } from '../domain/waistDue';
 import { recordEdit } from './edits';
 import { logUsage } from './usage';
 import { DEFAULT_EQUIPMENT, DEFAULT_PLAN } from '../domain/defaultPlan';
@@ -323,6 +324,16 @@ export async function saveMeasurement(m: Omit<Measurement, 'id' | 'at'> & { id?:
   const rec: Measurement = { ...m, id: m.id ?? uid(), at: Date.now() };
   await db.measurements.put(rec);
   return rec;
+}
+
+/** The waist from the morning log: merged into that day's measurement, or a new one dated that day. Nothing entered saves nothing. */
+export async function saveWaistReading(date: DayKey, patch: { waistStanding?: number; waistRelaxed?: number }) {
+  if (patch.waistStanding === undefined && patch.waistRelaxed === undefined) return undefined;
+  return db.transaction('rw', db.measurements, async () => {
+    const rec = mergeWaist(await db.measurements.where('date').equals(date).toArray(), date, patch, Date.now(), uid());
+    await db.measurements.put(rec);
+    return rec;
+  });
 }
 
 export async function deleteMeasurement(id: string) {
