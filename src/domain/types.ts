@@ -516,8 +516,6 @@ export interface TrainingSession {
   restWhy?: string;
   /** Home or gym: which rotation this session belongs to. Absent on plans with one rotation. */
   place?: 'home' | 'gym';
-  /** Where the session came from: this app (absent too) or a Hevy screenshot. */
-  source?: 'app' | 'hevy';
   /** Half the sets, stopping 3 reps short, no record chasing: why (a lighter week, the first session back, a sick day). */
   half?: HalfWhy;
   /** "Start with the heavy block?" was taken: its exercises come first. */
