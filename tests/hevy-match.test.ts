@@ -15,6 +15,14 @@ const gymPlan: PlanDef = {
 };
 
 describe('Hevy names', () => {
+  it('looks in the exercise library by exact name or id before guessing', () => {
+    const library = [{ id: 'made-up-lift', name: 'Made Up Lift' }];
+    const names = hevyNamesOf(undefined);
+    expect(matchHevyName('made up lift', { names, library })).toMatchObject({ kind: 'exercise', id: 'made-up-lift', how: 'library', unsure: false });
+    expect(matchHevyName('Made-Up-Lift', { names, library })).toMatchObject({ id: 'made-up-lift', how: 'library' });
+    expect(matchHevyName('Made Up Liftt', { names, library })).toMatchObject({ id: 'made-up-lift', how: 'close', unsure: true });
+    expect(matchHevyName('Made Up Lift', { names })).toMatchObject({ kind: 'new' });
+  });
   it('seeds the 15 mappings and treadmill', () => {
     expect(Object.keys(SEED_HEVY_NAMES)).toHaveLength(16);
     expect(SEED_HEVY_NAMES['Treadmill']).toBe(CARDIO_ID);

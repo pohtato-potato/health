@@ -56,14 +56,14 @@ export interface KnownExercise {
 
 export type NameMatch =
   | { kind: 'cardio' }
-  | { kind: 'exercise'; id: string; name?: string; how: 'remembered' | 'plan' | 'used' | 'close'; unsure: boolean }
+  | { kind: 'exercise'; id: string; name?: string; how: 'remembered' | 'plan' | 'library' | 'used' | 'close'; unsure: boolean }
   | { kind: 'new'; id: string };
 
 /**
- * Where a Hevy name goes. Order: remembered (and seeded) mappings; the plan's own exercise names; exercises used
+ * Where a Hevy name goes. Order: remembered (and seeded) mappings; the plan's own exercise names; the exercise library; exercises used
  * before; then a close spelling of any of those, marked unsure; otherwise a new exercise.
  */
-export function matchHevyName(name: string, ctx: { names: Record<string, string>; plan?: PlanDef; used?: KnownExercise[] }): NameMatch {
+export function matchHevyName(name: string, ctx: { names: Record<string, string>; plan?: PlanDef; used?: KnownExercise[]; library?: KnownExercise[] }): NameMatch {
   const key = normName(name);
   const names = Object.entries(ctx.names);
   const exact = names.find(([k]) => normName(k) === key);
@@ -72,6 +72,9 @@ export function matchHevyName(name: string, ctx: { names: Record<string, string>
   const planEx: KnownExercise[] = ctx.plan ? allExercises(ctx.plan).map((e) => ({ id: e.id, name: e.name })) : [];
   const inPlan = planEx.find((e) => normName(e.name) === key);
   if (inPlan) return { kind: 'exercise', id: inPlan.id, name: inPlan.name, how: 'plan', unsure: false };
+  // The exercise library (settings.exerciseLibrary): an exact name or id.
+  const lib = (ctx.library ?? []).find((e) => normName(e.name) === key || normName(e.id) === key);
+  if (lib) return { kind: 'exercise', id: lib.id, name: lib.name, how: 'library', unsure: false };
   const used = (ctx.used ?? []).find((e) => normName(e.name) === key);
   if (used) return { kind: 'exercise', id: used.id, name: used.name, how: 'used', unsure: false };
 
@@ -79,6 +82,7 @@ export function matchHevyName(name: string, ctx: { names: Record<string, string>
   const pool: { score: number; id: string | typeof CARDIO_ID; name?: string }[] = [
     ...names.map(([k, id]) => ({ score: similarity(k, name), id, name: k })),
     ...planEx.map((e) => ({ score: similarity(e.name, name), id: e.id, name: e.name })),
+    ...(ctx.library ?? []).map((e) => ({ score: similarity(e.name, name), id: e.id, name: e.name })),
     ...(ctx.used ?? []).map((e) => ({ score: similarity(e.name, name), id: e.id, name: e.name })),
   ].sort((a, b) => b.score - a.score);
   const best = pool[0];
