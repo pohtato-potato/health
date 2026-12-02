@@ -22,6 +22,8 @@ export interface MomentActions {
   addGap: () => void;
   typeSteps: () => void;
   addFood?: () => void;
+  /** Goes to the four-weekly check-in. */
+  openCheckIn?: () => void;
   /** Scrolls to the moon button at the end of the page. */
   toClose?: () => void;
 }
@@ -79,6 +81,8 @@ export function MomentCard({ kind, data, actions, sheen }: { kind: NextKind; dat
           act('Close the day', actions.closeDay)
         ),
       );
+    case 'checkin':
+      return card('var(--k-pearl)', 'Check-in day', 'Photos, T-shirt, tape, arms, and the hang and chin-up test.', actions.openCheckIn ? act('Open', actions.openCheckIn) : undefined);
     case 'protein':
       return card('var(--protein)', `${data.proteinGapG} g protein to go`, data.gapFoods, add);
     case 'steps':

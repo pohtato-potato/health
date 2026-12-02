@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { unlockWithFingerprint, usePhotosUnlocked } from '../checkin/lock';
 import { addDays, daysBetween } from '../domain/dates';
+import { CHECKIN_EVERY_DAYS } from '../domain/checkinSchedule';
 import { fmt1, fmtDayMonth, fmtInt } from '../domain/format';
 import { MONTH_NAMES } from '../domain/period';
 import { findExercise } from '../domain/plan';
@@ -115,7 +116,7 @@ export function RevealPage() {
     const b = goal && settings.heightCm ? benchmarkProgress(measurements, settings.heightCm, today) : undefined;
     const f = b && goal ? benchmarkOn(b, today, goal) : undefined;
     const start = checkins[0]?.date ?? today;
-    const monthly = goal ? Math.max(1, Math.round(daysBetween(start, goal) / 30.4) + 1) : 0;
+    const monthly = goal ? Math.max(1, Math.round(daysBetween(start, goal) / CHECKIN_EVERY_DAYS) + 1) : 0;
     const inside = [
       { n: fmtInt(checkins.length), what: `check-in${checkins.length === 1 ? '' : 's'} of ${monthly}` },
       { n: fmtInt(lines.length), what: `line${lines.length === 1 ? '' : 's'} sealed` },

@@ -2,7 +2,7 @@ import { addDays, weekStart } from '../domain/dates';
 import { fmtDayMonth } from '../domain/format';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import { nextCheckInDate } from '../screens/Photos';
+import { checkInDueDate } from '../domain/checkinSchedule';
 import { useAllDays, useEntries, useEntriesBetween, useMeasurements, useSettings, useToday } from '../db/hooks';
 import { go, replaceSheet } from '../router';
 import { Icon, type IconName } from '../ui/Icon';
@@ -31,7 +31,7 @@ export function MoreSheet() {
   const drinks = entries.filter((e) => e.kind === 'drink').reduce((n, e) => n + (e.drink?.count ?? 1), 0);
   const freeUsed = freeMealsThisWeek(weekEntries, today);
   const lastWaist = [...measurements].reverse().find((m) => m.waistRelaxed !== undefined || m.waistStanding !== undefined);
-  const due = nextCheckInDate(checkins);
+  const due = checkInDueDate(checkins.map((c) => c.date).sort().pop(), settings.createdAt);
   const row = (k: string, icon: IconName, title: string, sub: string, onClick: () => void) => (
     <li key={k}>
       <button type="button" className={`mr-row mr-${k}`} onClick={onClick}>
@@ -49,7 +49,7 @@ export function MoreSheet() {
         {row('nit', 'night', 'Night out', 'A free meal and drinks in one go', () => replaceSheet('nightout', d))}
         {row('fre', 'free', 'Free meal', freeUsed ? 'Used this week' : '1 left this week', () => replaceSheet('free', d))}
         {row('wst', 'tape', 'Waist', lastWaist ? `${lastWaist.waistRelaxed ?? lastWaist.waistStanding} in ${lastWaist.waistRelaxed !== undefined ? 'relaxed' : 'tucked'}` : 'Relaxed, tucked, slouched, shoulders', () => replaceSheet('waist', d))}
-        {row('chk', 'camera', 'Check-in', due ? (due <= today ? 'Due now' : `Due ${fmtDayMonth(due)}`) : 'Monthly: photos and the tape', () => go('/checkin'))}
+        {row('chk', 'camera', 'Check-in', due <= today ? 'Due now' : `Due ${fmtDayMonth(due)}`, () => go('/checkin'))}
         <li className="mr-row mr-sta">
           <span className="mr-ic" aria-hidden="true"><Icon name="sun" size={24} /></span>
           <span className="mr-tx"><b id="mr-sta-h">Status</b><span>A festival, a trip or a cold: targets go to maintenance</span></span>

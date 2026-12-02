@@ -12,6 +12,9 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { chipFor } from '../domain/statusChip';
 import { weighInToCome } from '../domain/morningLog';
+import { waistToCome } from '../domain/waistDue';
+import { checkInDue } from '../domain/checkinSchedule';
+import { WaistRow } from './today/WaistRow';
 import { OfficeUsual } from './today/OfficeUsual';
 import { bodyTileWords } from '../domain/bodyLog';
 import { prefOn } from '../domain/types';
@@ -188,7 +191,7 @@ export function Today() {
   const slots = checklistSlots(settings, today);
   const look = lookOf(theme);
   const closedFlags = { kcal: rings.kcal.closed, protein: rings.protein.closed, steps: rings.steps.closed, sleep: rings.sleep.closed };
-  const momentKind = momentFor({ minutes: logMinutes(nowMs), status: day?.status, morningDone: !!day?.morning, perfect: rings.perfect, dayClosed: !!day?.foodDone, proteinGapG: gap.gapG, stepsLeft: Math.max(0, stepsLeft), stepsKnown: day?.steps !== undefined });
+  const momentKind = momentFor({ minutes: logMinutes(nowMs), status: day?.status, morningDone: !!day?.morning, perfect: rings.perfect, dayClosed: !!day?.foodDone, proteinGapG: gap.gapG, stepsLeft: Math.max(0, stepsLeft), stepsKnown: day?.steps !== undefined, checkInDue: checkInDue(today, checkins.map((c) => c.date).sort().pop(), settings.createdAt) });
   const weighIn = weighInToCome(day, settings.places ?? []);
   // The morning log is the next thing to log at any hour until it is in (rest, a closed day and a perfect day aside).
   const morningOpen = !day?.morning && !['rest', 'closed', 'perfect'].includes(momentKind);
@@ -197,6 +200,8 @@ export function Today() {
   const weighInDue = weighIn && !['rest', 'closed', 'morning', 'perfect'].includes(momentKind);
   const nextKind: NextKind = morningOpen ? 'morning' : weighInDue && hour < 11 ? 'weighin' : momentKind;
   const weighRow = weighInDue && nextKind !== 'weighin';
+  // The waist, due on Monday, keeps its own small row once the morning log is saved (before that it sits in the log).
+  const waistRow = waistToCome({ today, measurements, morningDone: !!day?.morning, momentKind });
   const ringGold = ringsGold({ counting: goldCount, perfect: rings.perfect, played: perfectPlayed });
   // A perfect day (h7-perfect): the rings glow gold, but the numbers keep their own inks; no text turns gold.
   const rowInk = (k: keyof typeof INK_AT) => look.ring.inks[INK_AT[k]];
@@ -291,7 +296,7 @@ export function Today() {
             easedTo: totals.eased ? stepsGoal(targets, true) : undefined,
             food: { meal: MEAL_NAMES[mealNow], usual: usual.slice(0, 2).map((u) => u.food.name).join(', '), logged: !!perMeal[mealNow] },
           }}
-          actions={{ logMorning: () => openSheet('morning'), closeDay: () => go('/close'), toClose: () => document.querySelector('.td-handle')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), addGap, typeSteps: () => openSheet('steps'), addFood: () => openSheet('addfood', { meal: mealNow }) }}
+          actions={{ logMorning: () => openSheet('morning'), closeDay: () => go('/close'), toClose: () => document.querySelector('.td-handle')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), addGap, typeSteps: () => openSheet('steps'), addFood: () => openSheet('addfood', { meal: mealNow }), openCheckIn: () => go('/checkin') }}
         />
         {weighRow && (
           <div className="k-panel flat td-weighrow" style={{ '--ink': 'var(--k-pearl)' } as React.CSSProperties}>
@@ -299,6 +304,7 @@ export function Today() {
             <button type="button" className="k-act sm quiet" onClick={() => openSheet('morning')}>Add it</button>
           </div>
         )}
+        {waistRow && <WaistRow onAdd={() => openSheet('waist')} />}
       </>}
       football={<Suspense fallback={null}><MatchToday now={nowMs} /></Suspense>}
       next={recordsTonight.length ? (

@@ -1,9 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { canUseFingerprint, unlockWithFingerprint, usePhotoUrl, usePhotosUnlocked } from '../checkin/lock';
-import { addDays, daysBetween, dayKey } from '../domain/dates';
+import { daysBetween, dayKey } from '../domain/dates';
+import { checkInDueDate } from '../domain/checkinSchedule';
 import { fmtDayMonth } from '../domain/format';
-import { prefOn, type CheckIn, type Pose } from '../domain/types';
+import { prefOn, type Pose } from '../domain/types';
 import { bump } from '../db/actions';
 import { db } from '../db/db';
 import { useSettings } from '../db/hooks';
@@ -19,11 +20,6 @@ const POSES: { id: Pose; label: string }[] = [
   { id: 'tshirt', label: 'T-shirt' },
 ];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-export function nextCheckInDate(checkins: CheckIn[]): string | undefined {
-  const last = [...checkins].sort((a, b) => a.date.localeCompare(b.date)).pop();
-  return last ? addDays(last.date, 30) : undefined;
-}
 
 export function PhotosPage() {
   const settings = useSettings();
@@ -46,7 +42,7 @@ export function PhotosPage() {
   if (!settings || !checkins) return <div className="page bare" />;
   const locked = prefOn(settings.prefs, 'lockPhotos') && !!settings.photoKey && !unlocked;
   const blur = prefOn(settings.prefs, 'blurPhotos') && !revealed;
-  const due = nextCheckInDate(checkins);
+  const due = checkInDueDate([...checkins].map((c) => c.date).sort().pop(), settings.createdAt);
 
   if (locked) {
     return (
@@ -88,7 +84,7 @@ export function PhotosPage() {
 
       {withPhotos.length === 0 ? (
         <div className="card">
-          <div className="t15 lh">No photos yet. The monthly check-in takes front, side and back, with last month's outline to line up with.</div>
+          <div className="t15 lh">No photos yet. The check-in, every four weeks, takes front, side and back, with the last one's outline to line up with.</div>
           <button type="button" className="btn" onClick={() => go('/checkin')}>
             Start a check-in
           </button>
@@ -142,7 +138,7 @@ export function PhotosPage() {
       )}
 
       <button type="button" className="btn block" onClick={() => go('/checkin')}>
-        {due && due > dayKey() ? `Next check-in: ${fmtDayMonth(due)}` : "Take this month's photos"}
+        {due > dayKey() ? `Next check-in: ${fmtDayMonth(due)}` : 'Take this check-in’s photos'}
       </button>
       {!prefOn(settings.prefs, 'lockPhotos') && canUseFingerprint() && (
         <button type="button" className="link" style={{ alignSelf: 'center' }} onClick={() => go('/settings', { at: 'privacy' })}>

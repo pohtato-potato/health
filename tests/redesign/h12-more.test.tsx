@@ -23,7 +23,7 @@ describe('The + sheet (h12-more)', () => {
 
   it('renders with no data: each row still has words when nothing is logged', () => {
     expect(src).toContain("'None today. Logged quietly.'");
-    expect(src).toContain("'Monthly: photos and the tape'");
+    expect(src).toContain("'Due now'");
     expect(src).toContain("'Relaxed, tucked, slouched, shoulders'");
   });
 });

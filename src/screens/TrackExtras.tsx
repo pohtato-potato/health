@@ -218,7 +218,7 @@ export function WaistExtras({ checkins }: { measurements?: Measurement[]; settin
               );
             })}
           </div>
-          <div className="t13 q lh">Rated at each monthly check-in, in the same t-shirt{tee.since ? `; the arrows compare with ${fmtDayMonth(tee.since)}` : ''}.</div>
+          <div className="t13 q lh">Rated at each check-in, in the same t-shirt{tee.since ? `; the arrows compare with ${fmtDayMonth(tee.since)}` : ''}.</div>
         </Card>
       )}
     </>

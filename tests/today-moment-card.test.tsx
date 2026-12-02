@@ -9,6 +9,17 @@ const actions = { logMorning: noop, closeDay: noop, addGap: noop, typeSteps: noo
 const render = (kind: MomentKind, d: Partial<MomentData> = {}) => renderToStaticMarkup(<MomentCard kind={kind} data={{ ...data, ...d }} actions={actions} />);
 const buttons = (html: string) => [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]);
 
+describe('MomentCard: the check-in', () => {
+  it('names the day and what it holds, with Open going to the check-in', () => {
+    let opened = 0;
+    const html = renderToStaticMarkup(<MomentCard kind="checkin" data={data} actions={{ ...actions, openCheckIn: () => { opened++; } }} />);
+    expect(html).toContain('Check-in day');
+    expect(html).toContain('Photos, T-shirt, tape, arms, and the hang and chin-up test');
+    expect(buttons(html)).toEqual(['Open']);
+    expect(opened).toBe(0);
+  });
+});
+
 describe('MomentCard', () => {
   it('rest: "Rest is the plan", the eased steps in words, no button', () => {
     const html = render('rest');

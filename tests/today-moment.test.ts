@@ -47,6 +47,27 @@ describe('momentFor: the moment card rule', () => {
   });
 });
 
+describe('momentFor: the check-in', () => {
+  it('shows from late morning on a due day, below an open morning log and above the protein moment', () => {
+    expect(at({ checkInDue: true, minutes: hm(15), proteinGapG: 30 })).toBe('checkin');
+    expect(at({ checkInDue: true, minutes: hm(9), morningDone: false })).toBe('morning');
+    expect(at({ checkInDue: true, minutes: hm(12), proteinGapG: 40 })).toBe('checkin');
+  });
+  it('shows in the morning once the morning log is in', () => {
+    expect(at({ checkInDue: true, minutes: hm(8) })).toBe('checkin');
+  });
+  it('is not offered when it is not due', () => {
+    expect(at({ checkInDue: false, minutes: hm(15), proteinGapG: 30 })).toBe('protein');
+    expect(at({ minutes: hm(15) })).toBe('glance');
+  });
+  it('rest, a closed day, a perfect evening and the close of the day still lead', () => {
+    expect(at({ checkInDue: true, status: 'sick' })).toBe('rest');
+    expect(at({ checkInDue: true, dayClosed: true })).toBe('closed');
+    expect(at({ checkInDue: true, perfect: true, minutes: hm(19) })).toBe('perfect');
+    expect(at({ checkInDue: true, minutes: hm(21) })).toBe('close');
+  });
+});
+
 describe('logMinutes', () => {
   const local = (h: number, m: number) => new Date(2026, 9, 22, h, m).getTime();
   it('counts 00:30 as 1470, 03:59 as 1679 and 04:00 as 240', () => {
