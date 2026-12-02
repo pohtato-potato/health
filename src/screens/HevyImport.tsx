@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import '../styles/hevy.css';
 import { useAllSets, useSettings } from '../db/hooks';
-import { allExercises, findExercise, type LoadKind, type Measure, type PlanDef } from '../domain/plan';
+import { allExercises, findExercise, type ExerciseDef, type LoadKind, type Measure, type PlanDef } from '../domain/plan';
+import { FAMILY_CHOICES } from '../domain/exerciseLibrary';
 import { fmtDayMonth } from '../domain/format';
 import { dayKey } from '../domain/dates';
 import { CARDIO_ID, guessLoadKind, guessSession, hevyNamesOf, idFromName, matchHevyName, gymSessions, type NameMatch } from '../domain/hevy/match';
@@ -35,6 +36,7 @@ interface DraftEx {
   newName: string;
   load: LoadKind;
   measure: Measure;
+  family: string;
   sets: DraftSet[];
 }
 
@@ -50,19 +52,20 @@ interface Draft {
 
 let keySeq = 0;
 
-function toDraft(w: HevyWorkout, ctx: { names: Record<string, string>; plan?: PlanDef; used: { id: string; name: string }[] }): Draft {
+function toDraft(w: HevyWorkout, ctx: { names: Record<string, string>; plan?: PlanDef; used: { id: string; name: string }[]; library: ExerciseDef[] }): Draft {
   const exercises = w.exercises.map((e): DraftEx => {
     const m: NameMatch = matchHevyName(e.name, ctx);
     const seconds = e.sets.some((s) => s.seconds !== undefined);
     const hasLoad = e.sets.some((s) => !!s.loadKg);
-    const known = m.kind === 'exercise' ? findExercise(ctx.plan ?? ({ sessions: [] } as unknown as PlanDef), m.id) : undefined;
+    const known = m.kind === 'exercise' ? findExercise(ctx.plan ?? ({ sessions: [] } as unknown as PlanDef), m.id, ctx.library) : undefined;
     return {
       hevyName: e.name,
       pick: m.kind === 'exercise' ? m.id : NEW,
       closeMatch: m.kind === 'exercise' && m.unsure,
       newName: e.name,
       load: known?.load ?? guessLoadKind(e.name, hasLoad),
-      measure: seconds ? 'seconds' : 'reps',
+      measure: known?.measure ?? (seconds ? 'seconds' : 'reps'),
+      family: '',
       sets: e.sets.map((s) => ({ key: ++keySeq, setNo: s.setNo, kg: s.loadKg ?? undefined, n: s.seconds ?? s.reps, unsure: s.unsure })),
     };
   });
@@ -114,6 +117,7 @@ export function HevyImport() {
 
   const plan = settings?.plan;
   const names = useMemo(() => hevyNamesOf(settings), [settings]);
+  const library = useMemo(() => settings?.exerciseLibrary ?? [], [settings]);
   const used = useMemo(() => usedBefore(allSets ?? [], plan), [allSets, plan]);
 
   useEffect(() => {
@@ -132,10 +136,11 @@ export function HevyImport() {
       list.push({ id, label, group });
     };
     if (plan) for (const e of allExercises(plan)) add(e.id, e.name, 'In your plan');
+    for (const l of library) add(l.id, l.name, 'In your library');
     for (const u of used) add(u.id, u.name, 'Used before');
     for (const [k, id] of Object.entries(names)) add(id, k, 'Known from Hevy');
     return list;
-  }, [plan, used, names]);
+  }, [plan, library, used, names]);
 
   if (!settings || !allSets) return <div className="page" />;
 
@@ -147,7 +152,7 @@ export function HevyImport() {
     }
     setParsed(w);
     setTotals(w.totals);
-    setDraft(toDraft(w, { names, plan, used }));
+    setDraft(toDraft(w, { names, plan, used, library }));
     setDirty(false);
     setError('');
     return true;
@@ -200,11 +205,12 @@ export function HevyImport() {
         .map((e) => {
           const id = e.pick === NEW ? idFromName(e.newName) : e.pick;
           remember[e.hevyName] = id;
-          const known = findExercise(plan, id);
+          const known = findExercise(plan, id, library);
           return {
             exerciseId: id,
             name: e.pick === NEW ? e.newName.trim() : known?.name ?? options.find((o) => o.id === id)?.label ?? e.hevyName,
             load: known?.load ?? e.load,
+            ...(e.pick === NEW ? { isNew: true, measure: e.measure, ...(e.family ? { family: e.family } : {}) } : {}),
             sets: e.sets.map((s, i) => ({
               setNo: i + 1,
               loadKg: s.kg ?? null,
@@ -212,9 +218,6 @@ export function HevyImport() {
             })),
           };
         });
-      // MERGE: the section B/C branch replaces this call with its saveImportedWorkout helper, saves `draft.cardio` as
-      // cardio entries (source 'hevy'), saves new exercises into settings.exerciseLibrary, and runs late credit (D) for
-      // draft.date afterwards. Until then cardio goes into the session notes.
       const s = await saveHevyWorkout({
         date: draft.date,
         startTime: draft.time,
@@ -355,7 +358,7 @@ export function HevyImport() {
                 <label className="hv-f">
                   <span className="hv-l">Counts as{e.closeMatch ? ' (closest match, please check)' : ''}</span>
                   <select className="hv-select" aria-label={`${e.hevyName} counts as`} value={e.pick} onChange={(ev) => editEx(i, (x) => ({ ...x, pick: ev.target.value, closeMatch: false }))}>
-                    {['In your plan', 'Used before', 'Known from Hevy'].map((g) => {
+                    {['In your plan', 'In your library', 'Used before', 'Known from Hevy'].map((g) => {
                       const items = options.filter((o) => o.group === g);
                       return items.length ? (
                         <optgroup key={g} label={g}>
@@ -391,6 +394,17 @@ export function HevyImport() {
                       <select className="hv-select" aria-label="Measure" value={e.measure} onChange={(ev) => editEx(i, (x) => ({ ...x, measure: ev.target.value as Measure }))}>
                         <option value="reps">Reps</option>
                         <option value="seconds">Seconds held</option>
+                      </select>
+                    </label>
+                    <label className="hv-f">
+                      <span className="hv-l">Trains (optional)</span>
+                      <select className="hv-select" aria-label="What it trains" value={e.family} onChange={(ev) => editEx(i, (x) => ({ ...x, family: ev.target.value }))}>
+                        <option value="">Not sure</option>
+                        {FAMILY_CHOICES.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.label}
+                          </option>
+                        ))}
                       </select>
                     </label>
                     <span className="k-q">Saved as “{idFromName(e.newName) || '…'}”.</span>

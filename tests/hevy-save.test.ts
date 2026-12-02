@@ -3,9 +3,12 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getSettings } from '../src/db/actions';
 import { HealthDB, db, setDatabase } from '../src/db/db';
+import { onLateSession } from '../src/db/lateHooks';
+import { findExercise } from '../src/domain/plan';
+import { PLAN } from './fixtures';
 import { SEED_HEVY_NAMES, matchHevyName } from '../src/domain/hevy/match';
 import { parseHevyText } from '../src/domain/hevy/parse';
-import { OTHER_GYM_SESSION, cardioNote, findDuplicate, loadUnitOf, saveHevyWorkout, startMs, type HevySaveInput } from '../src/domain/hevy/save';
+import { OTHER_GYM_SESSION, findDuplicate, loadUnitOf, saveHevyWorkout, startMs, type HevySaveInput } from '../src/domain/hevy/save';
 
 let n = 0;
 beforeEach(async () => {
@@ -53,13 +56,13 @@ describe('saving a Hevy workout', () => {
       short: false,
       place: 'gym',
       notes: 'From Hevy',
-      flags: [],
       source: 'hevy',
       exercises: ['dead-hang', 'machine-pulldown', 'machine-row', 'reverse-grip-pulldown', 'hammer-curl'],
     });
     expect(s.startedAt).toBe(startMs('2026-12-02', '17:04'));
     expect(s.endedAt! - s.startedAt).toBe(75 * 60_000);
     expect(await db.sessions.get(s.id)).toEqual(s);
+    expect(await db.cardio.count()).toBe(0);
 
     const sets = (await db.sets.where('sessionId').equals(s.id).toArray()).sort((a, b) => a.at - b.at);
     expect(sets).toHaveLength(13);
@@ -89,11 +92,40 @@ describe('saving a Hevy workout', () => {
     expect(sets.reduce((v, x) => v + (x.loadKg && x.reps ? x.loadKg * x.reps : 0), 0)).toBe(7227.5);
   });
 
-  it('puts treadmill rows in the notes until the cardio table exists', async () => {
+  it('saves the 1 Dec treadmill row as a cardio entry of 1 km with its steps on that day', async () => {
     const s = await saveHevyWorkout(inputFrom(fx('workout-2026-12-01'), OTHER_GYM_SESSION));
-    expect(s.notes).toBe('From Hevy · Treadmill 1 km');
+    expect(s.notes).toBe('From Hevy');
     expect(s.session).toBe('G');
+    expect(s.source).toBe('hevy');
     expect(await db.sets.where('sessionId').equals(s.id).count()).toBe(10);
+    const rows = await db.cardio.toArray();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: 'treadmill', km: 1, sessionId: s.id, date: '2026-12-01', source: 'hevy' });
+    expect(rows[0].minutes).toBeUndefined();
+    expect(rows[0].steps).toBeGreaterThan(900);
+    const day = await db.days.get('2026-12-01');
+    expect(day?.steps).toBe(rows[0].steps);
+    expect(day?.cardioSteps).toBe(rows[0].steps);
+  });
+
+  it('adds a new exercise to the library, so findExercise knows it; known ones are not added', async () => {
+    const input = inputFrom(fx('workout-2026-12-02'));
+    input.exercises[0] = { ...input.exercises[0], exerciseId: 'made-up-hang', name: 'Made Up Hang', load: 'body', isNew: true, measure: 'seconds', family: 'grip' };
+    await saveHevyWorkout(input);
+    const lib = (await getSettings()).exerciseLibrary!;
+    const mine = lib.find((e) => e.id === 'made-up-hang');
+    expect(mine).toMatchObject({ name: 'Made Up Hang', load: 'body', measure: 'seconds', family: 'grip' });
+    expect(findExercise(PLAN, 'made-up-hang', lib)?.name).toBe('Made Up Hang');
+    expect(lib.filter((e) => e.id === 'made-up-hang')).toHaveLength(1);
+    expect(lib.some((e) => e.id === 'machine-pulldown')).toBe(true);
+  });
+
+  it('tells the late-credit hook once for a date before today', async () => {
+    const seen: string[] = [];
+    const off = onLateSession((d) => void seen.push(d));
+    await saveHevyWorkout(inputFrom(fx('workout-2026-12-01'), OTHER_GYM_SESSION));
+    off();
+    expect(seen).toEqual(['2026-12-01']);
   });
 
   it('remembers the mappings the owner picked', async () => {
@@ -118,7 +150,5 @@ describe('saving a Hevy workout', () => {
     expect(loadUnitOf('plates')).toBe('kg');
     expect(loadUnitOf('pair')).toBeUndefined();
     expect(loadUnitOf('body')).toBeUndefined();
-    expect(cardioNote({ kind: 'treadmill', name: 'Treadmill', km: 2.5, minutes: 20 })).toBe('Treadmill 2.5 km, 20 min');
-    expect(cardioNote({ kind: 'treadmill', name: 'Treadmill' })).toBe('Treadmill');
   });
 });

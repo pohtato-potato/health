@@ -1,16 +1,16 @@
 /**
- * Writes a checked Hevy workout: one TrainingSession and one SetEntry per set, the shape of the 2 Dec 2026 hand import.
- *
- * MERGE: the section B/C branch brings a `saveImportedWorkout` helper in `src/db/`, a `cardio` table and
- * `src/db/lateHooks.ts` (late credit, D). When it lands, `saveHevyWorkout` below becomes a call to that helper,
- * `cardioNote` goes (cardio rows become `cardio` entries with source 'hevy'), and the late-credit hook runs for `date`
- * after the save. Until then the sets and the session are written here with Dexie and cardio is appended to the notes.
+ * Writes a checked Hevy workout through the shared `saveImportedWorkout` helper: one TrainingSession (source 'hevy',
+ * place 'gym'), one SetEntry per set, cardio rows as real `cardio` entries linked to the session (their steps reach the
+ * day), and the late-credit hook for a date before today (the helper runs it). New exercises join `settings.exerciseLibrary`.
  */
-import { db, uid } from '../../db/db';
+import { db } from '../../db/db';
 import { patchSettings } from '../../db/actions';
+import { saveImportedWorkout, type ImportedSet } from '../../db/pastWorkout';
+import type { CardioKind } from '../cardio';
 import type { DayKey } from '../dates';
-import type { LoadUnit, SetEntry, TrainingSession } from '../types';
-import type { LoadKind } from '../plan';
+import type { LoadUnit, TrainingSession } from '../types';
+import { setExerciseLibrary, type ExerciseDef, type LoadKind, type Measure } from '../plan';
+import { makeExercise } from '../planEdit';
 import type { HevyCardio } from './parse';
 
 export interface HevySetInput {
@@ -25,6 +25,10 @@ export interface HevyExerciseInput {
   /** The name at the time (the plan's, or the new exercise's). */
   name: string;
   load: LoadKind;
+  /** A new exercise picked on the check screen: it is added to the library with these. */
+  isNew?: boolean;
+  measure?: Measure;
+  family?: string;
   sets: HevySetInput[];
 }
 
@@ -58,11 +62,8 @@ export function loadUnitOf(load: LoadKind): LoadUnit | undefined {
   return load === 'stack' || load === 'barbell' || load === 'plates' ? 'kg' : undefined;
 }
 
-/** "Treadmill 1 km, 20 min", for the session notes until the cardio table exists. */
-export function cardioNote(c: HevyCardio): string {
-  const bits = [c.km ? `${Number(c.km.toFixed(2))} km` : '', c.minutes ? `${Number(c.minutes.toFixed(1))} min` : ''].filter(Boolean);
-  return bits.length ? `${c.name || c.kind} ${bits.join(', ')}` : c.name || c.kind;
-}
+/** Hevy's cardio kinds as the app's. A run is a treadmill; anything unknown is a walk (its distance counts as steps). */
+const CARDIO_KIND: Record<HevyCardio['kind'], CardioKind> = { treadmill: 'treadmill', run: 'treadmill', walk: 'walk', cycle: 'cycle', 'cross-trainer': 'cross-trainer', other: 'walk' };
 
 /** A workout already saved for this date and start minute (a repeat of the same screenshot). */
 export async function findDuplicate(date: DayKey, startTime: string): Promise<TrainingSession | undefined> {
@@ -71,60 +72,62 @@ export async function findDuplicate(date: DayKey, startTime: string): Promise<Tr
   return same.find((s) => Math.abs(s.startedAt - at) < 60_000);
 }
 
-export async function saveHevyWorkout(input: HevySaveInput): Promise<TrainingSession> {
-  const startedAt = startMs(input.date, input.startTime);
-  const endedAt = startedAt + Math.max(1, input.minutes) * 60_000;
-  const id = uid();
-  const lifted = input.exercises.filter((e) => e.sets.length > 0);
-  const total = lifted.reduce((n, e) => n + e.sets.length, 0);
-  const noteParts = ['From Hevy', ...input.cardio.map(cardioNote)];
+/** Adds the exercises that are new to `settings.exerciseLibrary`, keeping the id the sets use. */
+async function addToLibrary(exercises: HevyExerciseInput[]): Promise<void> {
+  const fresh = exercises.filter((e) => e.isNew);
+  if (!fresh.length) return;
+  await patchSettings((s) => {
+    const lib = s.exerciseLibrary ?? [];
+    const have = new Set(lib.map((e) => e.id));
+    const add: ExerciseDef[] = [];
+    for (const e of fresh) {
+      if (have.has(e.exerciseId)) continue;
+      have.add(e.exerciseId);
+      const measure = e.measure ?? 'reps';
+      add.push({ ...makeExercise({ name: e.name, load: e.load, measure, sets: 3, range: measure === 'seconds' ? [20, 60] : [8, 12], family: e.family }), id: e.exerciseId });
+    }
+    return { exerciseLibrary: [...lib, ...add] };
+  });
+  setExerciseLibrary((await db.settings.get('app'))?.exerciseLibrary);
+}
 
-  const session: TrainingSession = {
-    id,
+export async function saveHevyWorkout(input: HevySaveInput): Promise<TrainingSession> {
+  const lifted = input.exercises.filter((e) => e.sets.length > 0);
+  await addToLibrary(lifted);
+  const sets: ImportedSet[] = [];
+  for (const ex of lifted) {
+    const unit = loadUnitOf(ex.load);
+    for (const s of [...ex.sets].sort((a, b) => a.setNo - b.setNo)) {
+      sets.push({
+        exerciseId: ex.exerciseId,
+        exercise: ex.name,
+        loadKg: s.loadKg,
+        side: 'both',
+        ...(s.seconds !== undefined ? { seconds: s.seconds } : { reps: s.reps ?? 0 }),
+        ...(unit && s.loadKg !== null ? { loadUnit: unit } : {}),
+      });
+    }
+  }
+  const saved = await saveImportedWorkout({
     date: input.date,
     session: input.session,
     planName: input.planName,
     ...(input.planVersion ? { planVersion: input.planVersion } : {}),
-    startedAt,
-    endedAt,
-    status: 'done',
-    short: false,
-    exercises: [...new Set(lifted.map((e) => e.exerciseId))],
     place: 'gym',
-    notes: noteParts.join(' · '),
-    flags: [],
+    startedAt: startMs(input.date, input.startTime),
+    durationMin: Math.max(1, input.minutes),
+    notes: 'From Hevy',
     source: 'hevy',
-  };
-
-  const rows: SetEntry[] = [];
-  let i = 0;
-  for (const ex of lifted) {
-    for (const s of [...ex.sets].sort((a, b) => a.setNo - b.setNo)) {
-      const unit = loadUnitOf(ex.load);
-      rows.push({
-        id: uid(),
-        sessionId: id,
-        date: input.date,
-        session: input.session,
-        exerciseId: ex.exerciseId,
-        exercise: ex.name,
-        setNo: s.setNo,
-        side: 'both',
-        loadKg: s.loadKg,
-        ...(s.seconds !== undefined ? { seconds: s.seconds } : { reps: s.reps ?? 0 }),
-        ...(unit && s.loadKg !== null ? { loadUnit: unit } : {}),
-        at: Math.round(startedAt + ((i + 0.5) * (endedAt - startedAt)) / total),
-      });
-      i++;
-    }
-  }
-
-  await db.transaction('rw', db.sessions, db.sets, async () => {
-    await db.sessions.put(session);
-    await db.sets.bulkPut(rows);
+    sets,
+    cardio: input.cardio.map((c) => ({
+      kind: CARDIO_KIND[c.kind],
+      ...(c.km && c.km > 0 ? { km: c.km } : {}),
+      ...(c.minutes && c.minutes > 0 ? { minutes: c.minutes } : {}),
+      source: 'hevy' as const,
+    })),
   });
   if (input.remember && Object.keys(input.remember).length) {
     await patchSettings((s) => ({ hevyNames: { ...(s.hevyNames ?? {}), ...input.remember } }));
   }
-  return session;
+  return saved.session;
 }
