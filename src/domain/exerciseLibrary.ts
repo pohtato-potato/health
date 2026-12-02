@@ -14,7 +14,7 @@ export const SEED_LIBRARY: ExerciseDef[] = [
   lib('machine-pulldown', 'Machine pulldown', 'stack', 'pull-vertical', 'machine', { machine: 'Pulldown machine' }),
   lib('reverse-grip-pulldown', 'Reverse-grip pulldown', 'stack', 'pull-vertical', 'cable', { machine: 'Lat pulldown' }),
   lib('gym-wrist-curl', 'Wrist curl', 'pair', 'grip', 'dumbbell', { isolation: true }),
-  lib('machine-shoulder-press', 'Machine shoulder press', 'plates', 'shoulders', 'machine', { machine: 'Shoulder press machine' }),
+  lib('machine-shoulder-press', 'Machine shoulder press', 'stack', 'shoulders', 'machine', { machine: 'Shoulder press machine' }),
   lib('db-preacher-curl', 'Preacher curl', 'single', 'biceps', 'dumbbell', { isolation: true }),
   lib('triceps-pushdown', 'Triceps pushdown', 'stack', 'triceps', 'cable', { machine: 'Cable stack', isolation: true }),
   lib('leg-raise', 'Leg raise', 'body', 'core', 'bodyweight'),
