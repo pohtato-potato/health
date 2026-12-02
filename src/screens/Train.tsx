@@ -327,6 +327,7 @@ export function Train() {
 
         <Sect>Around training</Sect>
         <Doors label="Around training">
+          <Door icon="upload" family="upkeep" name="From Hevy" value="Screenshot" onClick={() => go('/hevy')} />
           <Door icon="win" family="earned" name="Records" value={fmtInt(allRecords.length)} onClick={() => go('/records')} />
           <Door icon="list" family="upkeep" name="The plan" value={plan.planVersion ? `v${plan.planVersion}` : `${plan.sessions.length} sessions`} onClick={() => go('/plan')} />
           <Door icon="body" family="body" name="Body log" value={String((body ?? []).filter((b) => daysBetween(b.date, today) < 7).length || '–')} onClick={() => go('/body')} />

@@ -71,6 +71,7 @@ export function SessionSettingsSheet() {
           </button>
         )}
         <input ref={planInput} type="file" accept="application/json,.json" hidden onChange={(e) => (pickPlan(e.target.files?.[0]), (e.target.value = ''))} />
+        <LinkRow title="Add from Hevy" sub="Read a Hevy workout screenshot, on this phone" value="Open" onClick={() => go('/hevy')} />
         {plates.map((pl) => (
           <SwitchRow
             key={pl.kg}
