@@ -39,3 +39,11 @@ Spec: `docs/superpowers/specs/2026-12-02-hevy-custom-workouts-treadmill.md`.
 - Food changes apply to new entries only; entries already logged keep their numbers.
 - OCR model files ship with the app instead of loading from a CDN, so reading works offline and sends nothing out.
 - Late credit keeps the better of the old and replayed result.
+
+## Later the same day (2 Dec)
+
+- Owner: no Football replay or make-up for the late workouts. Played matches stay as played; late sessions only fix
+  Health's own counts (streaks, weekly counts, achievements, which read sessions live). Section D of the spec is dropped;
+  `onLateSession` stays as an unused hook.
+- Owner: a 22 Nov gym session also happened; Hevy didn't record its exercises. Added to the owner's backup as a done gym
+  session with no sets (Claude's call: 17:00 for 75 min, workout "G").

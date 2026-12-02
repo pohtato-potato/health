@@ -73,7 +73,7 @@ Parallel Bars → `leg-raise`; Dead Hang → `dead-hang`; Chin Up → `chin-up`;
   "+N from the treadmill" wherever the day's steps are broken down, and counted in rings, Pace and the Walk. A Hevy
   treadmill row with 0 s and a distance still counts its distance.
 
-## D. Late training credit (owner: "should have counted; lost matches and streaks undeservedly")
+## D. Late training credit — dropped by the owner on 2 Dec (see DECISIONS.md)
 
 - A done session on a day whose Brabo match was already played with a lower Power than the day now earns
   (`powerFromTraining`) means that match was played on wrong data. Replay it with its own seed and everything else as
