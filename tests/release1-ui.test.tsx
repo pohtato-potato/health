@@ -6,7 +6,6 @@ import { BODY_PARTS } from '../src/domain/gym';
 import { storyWeek } from '../src/domain/weekly';
 import { OWN } from '../src/football/store/season';
 import type { FbSave, StoredMatch } from '../src/football/store/tables';
-import { DueCard, dueToday } from '../src/screens/today/DueCard';
 import { MorningMatch, ResultRow } from '../src/screens/today/MatchToday';
 import { valueTier } from '../src/ui/inks';
 
@@ -34,27 +33,6 @@ describe('body log', () => {
     expect(bodyTileWords([], '2026-11-09')).toBe('All good. Tap where it hurts.');
     expect(bodyTileWords([e('Knee', 'sore', 1)], '2026-11-09')).toBe('Knees: sore');
     expect(bodyTileWords([e('Knee', 'sore', 1), e('Neck', 'tight', 2), e('Hip', 'pain', 3)], '2026-11-09')).toBe('3 places marked: Knees, Neck…');
-  });
-});
-
-describe('due today', () => {
-  const settings = { checkInDay: 1, createdAt: new Date('2026-09-01T09:00:00').getTime() };
-  it('puts the Sunday waist on Sunday until a waist is in for the week', () => {
-    const sun = '2026-11-15';
-    const due = dueToday({ today: sun, settings, checkins: ['2026-11-02'], measurements: [] });
-    expect(due.map((d) => d.id)).toEqual(['waist']);
-    expect(due[0].params).toEqual({ w: '2026-11-09', card: 'waist' });
-    expect(dueToday({ today: sun, settings, checkins: ['2026-11-02'], measurements: [{ date: '2026-11-15', waistStanding: 34 }] })).toEqual([]);
-  });
-  it('shows nothing on an ordinary weekday', () => expect(dueToday({ today: '2026-11-10', settings, checkins: ['2026-11-02'], measurements: [] })).toEqual([]));
-  it('offers the first Medical day a few days after starting', () => {
-    expect(dueToday({ today: '2026-09-02', settings, checkins: [], measurements: [] })).toEqual([]);
-    expect(dueToday({ today: '2026-09-10', settings, checkins: [], measurements: [] }).map((d) => d.id)).toEqual(['medical']);
-  });
-  it('renders a full-width card with words, not colour alone', () => {
-    const html = renderToStaticMarkup(<DueCard due={dueToday({ today: '2026-11-15', settings, checkins: ['2026-11-02'], measurements: [] })} />);
-    expect(html).toContain('Sunday waist');
-    expect(html).toContain('Due today');
   });
 });
 

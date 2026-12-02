@@ -16,9 +16,31 @@ const base = { today: TODAY, lastCheckIn: TODAY };
 
 describe('dueItems', () => {
   it('fixed order: story, then check-in, then backup', () => {
-    const s = { ...settings(), checkInDay: 5 };
-    const items = dueItems({ today: TODAY, settings: s, days: lastWeek, lastCheckIn: '2026-09-01' });
+    const items = dueItems({ today: TODAY, settings: settings(), days: lastWeek, lastCheckIn: '2026-09-01' });
     expect(items.map((x) => x.id)).toEqual(['story', 'checkin', 'backup']);
+  });
+
+  it('check-in is due 28 days after the last one, and listed until it is done', () => {
+    const ids = (last: string) => dueItems({ today: TODAY, settings: settings({ lastQuick: at(TODAY) }), days: [], lastCheckIn: last }).map((x) => x.id);
+    expect(ids(addDays(TODAY, -27))).not.toContain('checkin');
+    expect(ids(addDays(TODAY, -28))).toContain('checkin');
+    expect(ids(addDays(TODAY, -60))).toContain('checkin');
+    const item = dueItems({ today: TODAY, settings: settings({ lastQuick: at(TODAY) }), days: [], lastCheckIn: addDays(TODAY, -28) }).find((x) => x.id === 'checkin')!;
+    expect(item).toMatchObject({ text: 'Your check-in is due', path: '/checkin' });
+  });
+
+  it('with no check-in yet, it is due 3 days after the app was started', () => {
+    const ids = (created: string) => dueItems({ today: TODAY, settings: settings({ lastQuick: at(TODAY) }, created), days: [] }).map((x) => x.id);
+    expect(ids(addDays(TODAY, -2))).not.toContain('checkin');
+    expect(ids(addDays(TODAY, -3))).toContain('checkin');
+  });
+
+  it('Bevel meals to check get a line, singular and plural, between the check-in and the backup', () => {
+    const items = (n: number) => dueItems({ today: TODAY, settings: settings(), days: lastWeek, storySeenWeek: '2026-10-26', lastCheckIn: '2026-09-01', bridgeMeals: n });
+    expect(items(0).map((x) => x.id)).toEqual(['checkin', 'backup']);
+    expect(items(1).find((x) => x.id === 'bridge')?.text).toBe('1 Bevel meal to check');
+    expect(items(10).find((x) => x.id === 'bridge')?.text).toBe('10 Bevel meals to check');
+    expect(items(10).map((x) => x.id)).toEqual(['checkin', 'bridge', 'backup']);
   });
 
   it('story goes once that week has been opened', () => {

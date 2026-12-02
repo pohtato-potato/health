@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkInDue } from '../src/domain/checkinSchedule';
+import { checkInDue, checkInDueDate } from '../src/domain/checkinSchedule';
 import { experimentResult } from '../src/domain/experiments';
 import { heatmapLevel } from '../src/domain/heatmap';
 
@@ -27,11 +27,23 @@ describe('experiments', () => {
   });
 });
 
-describe('check-in schedule', () => {
-  it('due from the fixed day each month until one is done', () => {
-    expect(checkInDue('2026-10-01', 1, undefined)).toBe(true);
-    expect(checkInDue('2026-10-12', 1, '2026-10-03')).toBe(false);
-    expect(checkInDue('2026-11-02', 1, '2026-10-03')).toBe(true);
-    expect(checkInDue('2026-10-12', 15, '2026-09-20')).toBe(false);
+describe('check-in schedule: 28 days after the last one', () => {
+  const created = new Date('2026-09-01T09:00:00').getTime();
+  it('is due 28 days after the last check-in, not before', () => {
+    expect(checkInDueDate('2026-10-03', created)).toBe('2026-10-31');
+    expect(checkInDue('2026-10-30', '2026-10-03', created)).toBe(false);
+    expect(checkInDue('2026-10-31', '2026-10-03', created)).toBe(true);
+  });
+  it('stays due until a new one is saved', () => {
+    expect(checkInDue('2026-12-20', '2026-10-03', created)).toBe(true);
+    expect(checkInDue('2026-12-20', '2026-12-18', created)).toBe(false);
+  });
+  it('ignores the calendar month: the 1st of a month changes nothing', () => {
+    expect(checkInDue('2026-11-02', '2026-10-20', created)).toBe(false);
+  });
+  it('with none yet, is due 3 days after the app was started', () => {
+    expect(checkInDueDate(undefined, created)).toBe('2026-09-04');
+    expect(checkInDue('2026-09-03', undefined, created)).toBe(false);
+    expect(checkInDue('2026-09-04', undefined, created)).toBe(true);
   });
 });
