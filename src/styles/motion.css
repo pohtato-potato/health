@@ -1,3 +1,6 @@
+/* Motion rule (art-led redesign): only a ring closing, the live match and a goal move. Everything else is still.
+   Reduced motion shows each moment's end state with no movement. Battery saver keeps its current behaviour.
+   Note: nothing here yet keys off prefers-reduced-motion; the end-state handling is still to be built. */
 /* The motion round (O44, boards one to three). Every animation here plays once and ends still; nothing keeps
    moving under text, and nothing changes position once it lands (transforms only, no layout). */
 

@@ -37,6 +37,8 @@
   --serif: 'Fraunces Variable', Georgia, serif;
   --sans: 'DM Sans Variable', system-ui, sans-serif;
   --mono: 'DM Mono', ui-monospace, monospace;
+  /* Figures: scores, the chance, ring numbers, weights, counts. One token, so a swap is one line. */
+  --figure: 'Big Shoulders Display', 'Barlow Condensed', 'DM Sans Variable', system-ui, sans-serif;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
   /* The tab bar's own height; --tab-h is the room fixed things take at the bottom (the bar, plus the session pill while one is open). */

@@ -3,6 +3,7 @@ import { CardViewerHost } from './ui/CardViewer';
 import { TrainProto } from './screens/proto/TrainLiving';
 import { SessionProto } from './screens/proto/SessionLiving';
 import { ScenesCheck } from './screens/proto/ScenesCheck';
+import { SceneCheck } from './screens/proto/SceneCheck';
 import { ArtCheck } from './screens/dev/ArtCheck';
 import { Suspense, lazy, useEffect, useRef, type ComponentType, type ReactNode } from 'react';
 import { RegionRoot } from './ui/live/RegionFrame';
@@ -243,6 +244,7 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/proto/train': { el: () => <TrainProto /> },
   '/proto/scenes': { el: () => <ScenesCheck /> },
   '/proto/art': { el: () => <ArtCheck /> },
+  '/proto/scene': { el: () => <SceneCheck /> },
 };
 
 export function App() {
