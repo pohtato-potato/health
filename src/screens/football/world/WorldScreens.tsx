@@ -480,11 +480,16 @@ export function BreakPanel({ b, full }: { b: BreakView; full?: boolean }) {
   );
 }
 
-/** The morning on Tonight (round seven): overnight at the academy, trialists, the scout line, loans arriving. */
-export function MorningCards({ m }: { m: Morning }) {
+/**
+ * The morning on Tonight (round seven): overnight at the academy, trialists, the scout line, loans arriving. Tonight
+ * places the parts itself (`only`): the academy's overnight growth under the trials picture, the rest (loans, the
+ * break) under the hero; its scout and trials are drawn there. Left out, everything shows, as before.
+ */
+export function MorningCards({ m, only }: { m: Morning; only?: 'academy' | 'rest' }) {
+  const show = (part: 'academy' | 'rest') => !only || only === part;
   return (
     <>
-      {m.arrivals.map((s) => {
+      {show('rest') && m.arrivals.map((s) => {
         const d = loanById(s.loan);
         return d ? (
           <button key={s.key} type="button" className="fbt-banner fbg-arrive" style={col(TIER_COLOUR[d.tier])} onClick={() => go('/football/loan', { key: s.key })}>
@@ -492,7 +497,7 @@ export function MorningCards({ m }: { m: Morning }) {
           </button>
         ) : null;
       })}
-      {m.farewells.map((s) => {
+      {show('rest') && m.farewells.map((s) => {
         const d = loanById(s.loan);
         return d ? (
           <button key={s.key} type="button" className="fbt-banner fbg-arrive" style={col(TIER_COLOUR[d.tier])} onClick={() => go('/football/loan-bye', { key: s.key })}>
@@ -500,19 +505,19 @@ export function MorningCards({ m }: { m: Morning }) {
           </button>
         ) : null;
       })}
-      {m.newTrials && m.trials.length > 0 && (
+      {!only && m.newTrials && m.trials.length > 0 && (
         <button type="button" className="fbt-banner fbg-arrive" style={col('#ffe27a')} onClick={() => go('/football/trials')}>
           <span className="fbt-lb">Academy trials</span><b className="fbt-t2">{m.trials.length === 1 ? 'One came' : `${m.trials.length} came`} to the trials</b><small>Drawn by this week's sleep · tie them to a habit</small>
         </button>
       )}
-      {m.grew.length > 0 && (
+      {show('academy') && m.grew.length > 0 && (
         <section className="fbg-over" style={col('#ffe27a')}>
           <i className="fbg-mo" aria-hidden="true" />
           <span><b>Overnight at the academy</b><small>{m.grew.map((g) => `${g.name} grew +${g.n}`).join(' · ')} · bedtime kept</small></span>
         </section>
       )}
-      {m.intl && <BreakPanel b={m.intl} />}
-      {m.scout && (
+      {show('rest') && m.intl && <BreakPanel b={m.intl} />}
+      {!only && m.scout && (
         <section className="fbg-scout" style={col(UNIT_COLOUR[m.scout.unit])}>
           <span className="fbt-lb">The scout</span>
           <b>{m.scout.line}</b>
