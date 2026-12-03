@@ -1,4 +1,5 @@
 import { sessionClock } from '../domain/quietSession';
+import { OTHER_GYM_SESSION } from '../domain/hevy/save';
 import { useState, type CSSProperties } from 'react';
 import { addDays, daysBetween } from '../domain/dates';
 import { fmtDayMonth, fmtInt, weekdayName } from '../domain/format';
@@ -35,9 +36,10 @@ import { FAMILIES } from '../ui/kit/families';
 import { clock } from './NextUpCard';
 
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five'];
-/** A session's short name: its id when the plan uses codes (G1, H2), else its name. */
-const codeOf = (plan: PlanDef, id: string) => {
+/** A session's short name: its id when the plan uses codes (G1, H2), else its name. A gym workout from Hevy outside the plan is saved as "G", which reads as "Gym". */
+export const codeOf = (plan: PlanDef, id: string) => {
   const k = workoutKey(id);
+  if (!k && id === OTHER_GYM_SESSION && !findSession(plan, id)) return 'Gym';
   return k ? WORKOUT_NAME[k] : id.length <= 3 ? id : findSession(plan, id)?.name ?? id;
 };
 

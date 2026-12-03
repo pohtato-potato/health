@@ -199,7 +199,7 @@ export function RecentCard({ rows, onOpen }: { rows: RecentRow[]; onOpen: (id: s
         {rows.map((r) => {
           const key = workoutKey(r.session);
           const style = key ? { background: WORKOUT_INK[key], color: WORKOUT_ON_INK[key] } : undefined;
-          const said = `${r.day}, ${r.code}: ${r.mins === undefined ? 'logged later' : `${r.mins} minutes`}, ${r.sets} set${r.sets === 1 ? '' : 's'}${r.kg ? `, ${fmtInt(r.kg)} kilograms moved` : ''}${r.short ? ', short' : ''}${r.records ? `, ${r.records} record${r.records === 1 ? '' : 's'}` : ''}`;
+          const said = `${r.day}, ${r.code}: ${r.mins === undefined ? 'logged later' : `${r.mins} minutes`}${r.sets > 0 ? `, ${r.sets} set${r.sets === 1 ? '' : 's'}` : ''}${r.kg ? `, ${fmtInt(r.kg)} kilograms moved` : ''}${r.short ? ', short' : ''}${r.records ? `, ${r.records} record${r.records === 1 ? '' : 's'}` : ''}`;
           return (
             <button key={r.id} type="button" className="tr-sx" aria-label={said} onClick={() => onOpen(r.id)}>
               <span className={`tr-cov${key ? '' : ' plain'}`} style={style} data-workout={key}>
@@ -224,8 +224,12 @@ export function RecentCard({ rows, onOpen }: { rows: RecentRow[]; onOpen: (id: s
                       <small>min</small>
                     </>
                   )}
-                  <b className="fig">{r.sets}</b>
-                  <small>set{r.sets === 1 ? '' : 's'}</small>
+                  {r.sets > 0 && (
+                    <>
+                      <b className="fig">{r.sets}</b>
+                      <small>set{r.sets === 1 ? '' : 's'}</small>
+                    </>
+                  )}
                   {r.kg > 0 && (
                     <>
                       <b className="fig">{fmtInt(r.kg)}</b>

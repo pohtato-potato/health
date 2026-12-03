@@ -850,10 +850,10 @@ html.contrast .ld19 li i, html.contrast .lh19 span { color: #fff; }
 
 /* League, the full table (board 19, l19-full): crest, name, form, goal difference and points on every row; long
    names truncate, the numbers never do. Your row is lit orange. */
-.fb-trow a, .fb-trow-in { grid-template-columns: 22px 36px minmax(0, 1fr) auto auto; gap: 8px; }
+.fb-trow a, .fb-trow-in { grid-template-columns: 22px 30px minmax(0, 1fr) auto auto; gap: 8px; }
 .fb-tpos { font: 700 18px var(--fb-cond); color: rgba(243, 238, 230, .75); text-align: right; }
-.fb-tcrest { width: 36px; height: 36px; }
-.fb-tcrest svg { width: 30px; height: 30px; }
+.fb-tcrest { width: 30px; height: 30px; } /* the plate is 30 px in all: a 24 px crest and its 3 px ground */
+.fb-tcrest svg { width: 24px; height: 24px; }
 .fb-tname b { display: flex; align-items: center; min-width: 0; font: 700 15px/1.15 var(--sans); }
 .fb-tnm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fb-tname em { flex: none; }

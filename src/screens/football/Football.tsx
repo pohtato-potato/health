@@ -27,6 +27,7 @@ import { legendName } from './story/StoryLead';
 import { trackOf } from '../../football/tree/season';
 import { worldOf } from '../../football/pyramid/shape';
 import { go } from '../../router';
+import { Action } from '../../ui/kit/Kit';
 import { loadParcel } from '../../football/store/around';
 import { NightGround, ParcelView } from './Parcel';
 import { DeskRoute } from './desk/Desk';
@@ -67,12 +68,27 @@ function TonightRoute() {
   return <FootballHome section="tonight" help={TONIGHT_HOW}><TonightSection /></FootballHome>;
 }
 
+/** The asked-for match, or the latest; null when there is none. The id case is awaited too: a missing match must read as null (a message), not undefined (still loading, a blank page). */
+export async function matchFor(id: string | null): Promise<StoredMatch | null> {
+  return (id ? await db.fbMatches.get(id) : await db.fbMatches.orderBy('date').last()) ?? null;
+}
+
+/** No match to play: a plain line, and for a link to one that is gone, the way back. */
+export function NoMatch({ asked }: { asked: boolean }) {
+  return (
+    <>
+      <p className="fb-s">{asked ? "That match isn't in your history." : 'No match to show yet.'}</p>
+      {asked && <Action quiet onClick={() => go('/football', undefined, { replace: true })}>Back to Football</Action>}
+    </>
+  );
+}
+
 function MatchRoute({ id, at, paused, ft = false }: { id: string | null; at?: number; paused?: boolean; ft?: boolean }) {
   const save = useSave();
   const [ended, setEnded] = useState(ft);
-  const m = useLiveQuery(async () => (id ? db.fbMatches.get(id) : (await db.fbMatches.orderBy('date').last())) ?? null, [id]);
+  const m = useLiveQuery(() => matchFor(id), [id]);
   if (save === undefined || m === undefined) return null;
-  if (!save || !m) return <FootballHome section="tonight"><p className="fb-s">No match to show yet.</p></FootballHome>;
+  if (!save || !m) return <FootballHome section="tonight"><NoMatch asked={!!id} /></FootballHome>;
   if (ended) return <FootballHome section="tonight"><FullTime m={m} save={save} onWatch={() => setEnded(false)} /></FootballHome>;
   return <MatchPlayer key={`${m.id}:${at ?? ''}`} m={m} save={save} at={at} paused={paused} onEnd={() => { setEnded(true); window.scrollTo(0, 0); }} />;
 }

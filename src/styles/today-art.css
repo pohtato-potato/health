@@ -38,7 +38,7 @@
 .td-num.rad .fig { text-shadow: 0 0 14px color-mix(in srgb, var(--c) 55%, transparent), 0 1px 8px rgba(0, 0, 0, 0.85); }
 .td-num .td-num-unit { font: 400 14px var(--sans); color: #ece6f5; text-shadow: 0 1px 6px #000; }
 .td-num-of { font: 400 14px/1.25 var(--sans); color: #ece6f5; text-shadow: 0 1px 6px #000; }
-.td-ringmore { padding: 10px 12px; border-radius: 14px; background: rgba(6, 5, 14, 0.62); color: var(--text); font-size: 15px; }
+.td-ringmore { color: #ece6f5; font-size: 15px; text-shadow: 0 1px 6px #000; }
 @media (max-width: 359px) { .lr, .lr-spin, .lr .gr, .lr-themed svg, .lr-chainbox { width: 168px; height: 168px; } .td-num .fig, .td-num.rad .fig { font-size: 34px; } }
 
 /* No ambient motion on Today: a perfect day's gold rings sit still (the moment itself is the only thing that moves). */

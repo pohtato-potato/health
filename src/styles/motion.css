@@ -78,8 +78,7 @@
 .tabbar a.mo-tap svg :is(path, line, circle, rect, polyline, polygon) { stroke-dasharray: 120; animation: mo-draw 700ms ease-out both; }
 @keyframes mo-bounce { 0% { transform: scale(.7) translateY(4px); } 50% { transform: scale(1.18) translateY(-3px); } 100% { transform: none; } }
 @keyframes mo-draw { from { stroke-dashoffset: 120; } to { stroke-dashoffset: 0; } }
-.tabbar a.fb.mo-night .fb-tabmark { border-color: #ffb066; color: #ffc58a; box-shadow: 0 0 22px 2px #ff7a1a, 0 0 34px -2px #6c3fc4; animation: fb-mark-night 3s ease-in-out infinite; }
-@keyframes fb-mark-night { 50% { box-shadow: 0 0 30px 6px #ff7a1a, 0 0 40px 0 #6c3fc4; } }
+.tabbar a.fb.mo-night .fb-tabmark { border-color: #ffb066; color: #ffc58a; box-shadow: 0 0 22px 2px #ff7a1a, 0 0 34px -2px #6c3fc4; }
 
 /* 15 · Moving between tabs: the page slides the way you are going; the tab bar stays put. */
 .tabbar { view-transition-name: mo-tabbar; }

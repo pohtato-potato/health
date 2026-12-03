@@ -4,8 +4,7 @@
  * Loaded after the older sheets so its shared tokens win.
  */
 :root {
-  /* Type: Fraunces for numbers and titles, Atkinson Hyperlegible for everything else. */
-  --sans: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  /* Type: Fraunces for numbers and titles, Atkinson Hyperlegible for everything else (--sans is declared once, in app.css). */
 
   /* Metric inks, made vivid. One meaning each, on every page and every theme. */
   --kcal: #e98a5b;

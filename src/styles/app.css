@@ -35,7 +35,7 @@
   --paper: #eee8dc;
   --paper-ink: #2a2620;
   --serif: 'Fraunces Variable', Georgia, serif;
-  --sans: 'DM Sans Variable', system-ui, sans-serif;
+  --sans: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, sans-serif;
   --mono: 'DM Mono', ui-monospace, monospace;
   /* Figures: scores, the chance, ring numbers, weights, counts. One token, so a swap is one line. */
   --figure: 'Big Shoulders Display', 'Barlow Condensed', 'DM Sans Variable', system-ui, sans-serif;
@@ -774,8 +774,7 @@ textarea.field {
 .fab-plus.docked { position: static; flex: none; }
 .tabbar a.fb { color: #ffc79a; }
 .tabbar a.fb.on { color: #ffd9b8; }
-.fb-tabmark { display: grid; place-items: center; width: 44px; height: 44px; margin-top: -16px; border-radius: 50%; border: 2.5px solid #ff7a1a; background: #140d1a; color: #ffa25c; box-shadow: 0 0 14px -2px #ff7a1a, 0 0 22px -6px #6c3fc4; animation: fb-mark 3s ease-in-out infinite; }
-@keyframes fb-mark { 50% { box-shadow: 0 0 22px 0 #ff7a1a, 0 0 30px -4px #6c3fc4; } }
+.fb-tabmark { display: grid; place-items: center; width: 44px; height: 44px; margin-top: -16px; border-radius: 50%; border: 2.5px solid #ff7a1a; background: #140d1a; color: #ffa25c; box-shadow: 0 0 14px -2px #ff7a1a, 0 0 22px -6px #6c3fc4; }
 /* Finding 16 (O42): while a session is open the pill sits in its own strip on the tab bar, and --tab-h grows by that
    strip, so every page's bottom room, its own bottom button and the other floating controls sit above it, never under. */
 .app:has(> .resume) { --tab-h: calc(var(--tab-base) + 56px); }
@@ -802,12 +801,6 @@ textarea.field {
   height: 8px;
   border-radius: 4px;
   background: var(--sage);
-  animation: pulse 1.6s ease-in-out infinite;
-}
-@keyframes pulse {
-  50% {
-    opacity: 0.35;
-  }
 }
 
 /* Sheets */
