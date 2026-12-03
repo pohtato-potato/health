@@ -210,6 +210,7 @@ export function Train() {
               </div>
               <span className="tr-q">In progress · {clock(sessionClock(active, sets?.filter((x) => x.sessionId === active.id) ?? [], now))}</span>
               <b className={`tr-mega${(activeDef ? codeOf(plan, active.session) : `Session ${active.session}`).length > 4 ? ' long' : ''}`}>{activeDef ? codeOf(plan, active.session) : `Session ${active.session}`}</b>
+              {(activeDef?.focus || activeDef?.name) && <span className="tr-muscles">{activeDef?.focus || activeDef?.name}</span>}
               <span className="tr-muscles">
                 {activeSets} set{activeSets === 1 ? '' : 's'} logged{active.short ? ' · short session' : ''}
               </span>

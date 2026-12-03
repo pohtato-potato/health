@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ErrorBoundary, RouteFallback } from '../src/ui/ErrorBoundary';
+import { ErrorBoundary, RouteBoundary, RouteFallback } from '../src/ui/ErrorBoundary';
+import { go } from '../src/router';
+
+vi.mock('../src/router', () => ({ go: vi.fn() }));
 
 // The tests run without a DOM, so the boundary's own steps are driven by hand.
 function boundary(resetKey?: string) {
@@ -38,5 +41,19 @@ describe('the error boundary', () => {
     expect(h).toContain('This screen hit a problem');
     expect(h).toContain('Try again');
     expect(h).toContain('Back to Today');
+  });
+  it('Back to Today resets the boundary as well as navigating', () => {
+    const reset = vi.fn();
+    const tree = RouteFallback({ reset }) as { props: { children: { props: { children: string; onClick: () => void } }[] } };
+    const back = tree.props.children.find((c) => c.props.children === 'Back to Today')!;
+    back.props.onClick();
+    expect(reset).toHaveBeenCalledOnce();
+    expect(go).toHaveBeenCalledWith('/today', undefined, { replace: true });
+  });
+  it('the route boundary key follows the path and its params (two matches, same path)', () => {
+    const key = (path: string, q: string) => (RouteBoundary({ path, params: new URLSearchParams(q), children: null }) as { props: { resetKey: string } }).props.resetKey;
+    expect(key('/football/match', 'id=1')).not.toBe(key('/football/match', 'id=2'));
+    expect(key('/football/match', 'id=1')).toBe(key('/football/match', 'id=1'));
+    expect(key('/today', '')).not.toBe(key('/train', ''));
   });
 });

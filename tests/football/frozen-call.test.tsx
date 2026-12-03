@@ -87,3 +87,13 @@ describe('what follows a pick', () => {
     expect(out).not.toContain('cf-drain');
   });
 });
+
+describe('the call without a frozen painting keeps its shape keys', () => {
+  it('each slab carries its shape key and the line says what the shapes are', async () => {
+    art.off = true;
+    const { s, p } = await waiting(6);
+    const out = html(<LivePlay p={p} save={s} onEnd={() => {}} />);
+    expect(out.match(/<button[^>]*class="mx-slab"[^>]*><b[^>]*>(?:<svg class="ms-key")/g)).toHaveLength(3);
+    expect(out).toContain('The shapes are your chances');
+  });
+});

@@ -38,7 +38,7 @@ import { CALL_HOW, MATCH_HOW } from '../howDaily';
 import { Gremlin, Pundit } from '../Studio';
 import '../../../styles/look-tonight.css';
 import '../../../styles/match-art.css';
-import { CallPitch, onPitch, Pitch } from './Pitch';
+import { CallPitch, onPitch, Pitch, ShapeKey } from './Pitch';
 import { WonderSave } from './Save';
 import { MomentBackdrop, useMomentArt } from './MomentArt';
 import { ErrorBoundary } from '../../../ui/ErrorBoundary';
@@ -344,10 +344,10 @@ export function CallView({ offer, p, save, onPick }: { offer: CallOffer; p: Paus
   const [bad, setBad] = useState(false);
   const frozen = bad ? undefined : liveArt('freeze');
   const take = offer.options[0], shoot = offer.options[1], keep = offer.options[2];
-  const slabs: { pick: CallPick; ink: string; name: string; line: string; fig: string }[] = [
-    { pick: 'take', ink: AXIS_INK[take.axis!], name: TAKE_LABEL[take.type!] ?? 'Take it on', line: `${take.axis} takes it on. ${fair(take.pct)}`, fig: `${take.pct}%` },
-    { pick: 'shoot', ink: AXIS_INK.Power, name: 'Shoot on sight', line: 'From range. A screamer if it lands.', fig: `${shoot.pct}%` },
-    { pick: 'keep', ink: AXIS_INK.Routine, name: 'Keep the ball', line: keep.pct ? `No shot. Their next attack is ${keep.pct} points easier to stop.` : 'No shot. They have no attack left to stop.', fig: 'Safe' },
+  const slabs: { pick: CallPick; ink: string; name: string; line: string; fig: string; key: ReactNode }[] = [
+    { pick: 'take', ink: AXIS_INK[take.axis!], name: TAKE_LABEL[take.type!] ?? 'Take it on', line: `${take.axis} takes it on. ${fair(take.pct)}`, fig: `${take.pct}%`, key: <ShapeKey ink={AXIS_INK[take.axis!]} /> },
+    { pick: 'shoot', ink: AXIS_INK.Power, name: 'Shoot on sight', line: 'From range. A screamer if it lands.', fig: `${shoot.pct}%`, key: <ShapeKey ink={AXIS_INK.Power} dashed /> },
+    { pick: 'keep', ink: AXIS_INK.Routine, name: 'Keep the ball', line: keep.pct ? `No shot. Their next attack is ${keep.pct} points easier to stop.` : 'No shot. They have no attack left to stop.', fig: 'Safe', key: <ShapeKey ink={AXIS_INK.Routine} none /> },
   ];
   const own: BugSide = { name: 'Brabo', short: 'BRA', crest: crestSvg(save.crest.step, save.crest.opt, 30), n: offer.score[0], ours: true };
   const them: BugSide = { name: clubName(opp.id), short: bugShort(clubName(opp.id)), crest: clubCrestHtml(opp, 30), n: offer.score[1], ours: false };
@@ -369,11 +369,12 @@ export function CallView({ offer, p, save, onPick }: { offer: CallOffer; p: Paus
       <div className="mx-slabs">
         {slabs.map((o, i) => (
           <button key={o.pick} type="button" className="mx-slab" style={{ ['--ink' as string]: o.ink, ['--i' as string]: i } as CSSProperties} onClick={() => onPick(o.pick)}>
-            <b className={`mx-pct fig${o.fig === 'Safe' ? ' mx-word' : ''}`}>{o.fig}</b>
+            <b className={`mx-pct fig${o.fig === 'Safe' ? ' mx-word' : ''}`}>{!frozen && o.key}{o.fig}</b>
             <span><b>{o.name}</b><small>{o.line}</small></span>
           </button>
         ))}
       </div>
+      {!frozen && <p className="mx-note">The shapes are your chances.</p>}
       <p className="mx-note">Odds from tonight’s numbers. Not watching? Your assistant takes the best odds.</p>
     </Fit>
   );

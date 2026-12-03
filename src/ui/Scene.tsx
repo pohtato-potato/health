@@ -18,7 +18,8 @@ type Common = {
 /** The shared image: a missing entry or a failed load leaves nothing (no broken icon), so the ground shows. */
 function Pic({ painting, focal, alt, decorative, cls }: Pick<Common, 'painting' | 'focal' | 'alt' | 'decorative'> & { cls: string }) {
   const url = paintingUrl(painting);
-  const [failed, setFailed] = useState(false);
+  const [bad, setBad] = useState<string>();
+  const failed = bad === painting;
   if (!url || failed) return null;
   return (
     <img
@@ -28,7 +29,7 @@ function Pic({ painting, focal, alt, decorative, cls }: Pick<Common, 'painting' 
       aria-hidden={decorative || !alt ? true : undefined}
       decoding="async"
       style={focal ? { objectPosition: focal } : undefined}
-      onError={() => setFailed(true)}
+      onError={() => setBad(painting)}
     />
   );
 }
@@ -47,7 +48,8 @@ export function Scene({ painting, focal, height, grade, alt, decorative, scrim, 
 /** A framed picture for a section with a picture of its own. The dark fade sits only behind the caption. */
 export function Frame({ painting, focal, height, grade, alt, decorative, caption, crest, className, children }: Common & { height?: number | string; caption?: ReactNode; crest?: ReactNode }) {
   const url = paintingUrl(painting);
-  const [failed, setFailed] = useState(false);
+  const [bad, setBad] = useState<string>();
+  const failed = bad === painting;
   const style = { ...(height !== undefined ? { '--frame-h': typeof height === 'number' ? `${height}px` : height } : null), ...(grade ? { '--frame-grade': grade } : null) } as CSSProperties;
   return (
     <figure className={['frame', !url || failed ? 'empty' : '', className].filter(Boolean).join(' ')} style={style}>
@@ -60,7 +62,7 @@ export function Frame({ painting, focal, height, grade, alt, decorative, caption
           loading="lazy"
           decoding="async"
           style={focal ? { objectPosition: focal } : undefined}
-          onError={() => setFailed(true)}
+          onError={() => setBad(painting)}
         />
       ) : null}
       {crest ? <div className="frame-crest">{crest}</div> : null}

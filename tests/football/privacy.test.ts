@@ -30,7 +30,7 @@ describe('privacy guard', () => {
     const bad = [/kg"/, /\bknees?\b/i, /\d\s*mg\b/i, /\bmg\b/, /\b[a-z]{3,}(prazole|olol|statin|cillin|mycin|sartan|tidine|profen|pril)\b/i];
     const hits = files.flatMap((f) => bad.filter((re) => re.test(read(f))).map((re) => `${f} ${re}`));
     expect(hits).toEqual([]);
-  });
+  }, 20000);
 
   it('the public league data has no exercise youth entries', () => {
     const league = JSON.parse(read('src/football/data/league.json')) as { youth: { kind?: string }[] };

@@ -242,15 +242,6 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
             <p key={a} className="tn-line"><b style={{ color: AXIS_INK[a] }}>{a} isn’t logged yet.</b> It plays low and wild until {LOG_FOR[a]}.</p>
           ))}
           {noData.length > 0 && <p className="tn-line"><b style={{ color: AXIS_INK[noData[0]] }}>{noData.join(' and ')} {noData.length === 1 ? 'has' : 'have'} no data yet.</b> No data plays as an even 10.</p>}
-          {side && (
-            <div className="tn-note">
-              <b className="tn-note-h">Your side tonight</b>
-              {t.knocks.map((k) => <span key={k.why}><b>{k.why}</b>{k.d ? ` · ${k.axis} ${k.d > 0 ? '+' : ''}${k.d}` : ''}</span>)}
-              {t.stack > 0 && <span><b>Weekly stack</b> · {t.stack} {t.stack === 1 ? 'ability' : 'abilities'} earned this week lift your attack</span>}
-              {t.loansPlaying.length > 0 && !t.morning.intl && <span>{t.xi.filter((x) => x.player.startsWith('loan:')).map((x) => x.name).join(' and ')} on loan in the eleven{t.loanRested.length ? `; ${t.loanRested.length === 1 ? 'one starter rests' : `${t.loanRested.length} starters rest`} to make room` : ''}.</span>}
-            </div>
-          )}
-          <Waiting t={t} />
         </>
       )}
 
@@ -291,13 +282,25 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
         <>
           <TnSect>{trials > 0 ? 'Academy trials' : 'Academy'}</TnSect>
           {trials > 0 && (
-            <button type="button" className="tn-framebtn" onClick={() => go('/football/trials')} aria-label={`${trials === 1 ? 'One' : trials} came to the trials, drawn by this week’s sleep. Open the trials`}>
-              <Frame className="tn-acad" painting="fb-season-axis-rest" decorative grade="brightness(.7)" caption={<><b className="fig tn-acad-n">{trials}</b><span>came to the trials, drawn by this week’s sleep · tie them to a habit</span></>} />
-            </button>
+            <Frame className="tn-acad" painting="fb-season-axis-rest" decorative grade="brightness(.7)" caption={
+              <button type="button" className="tn-framebtn" onClick={() => go('/football/trials')} aria-label={`${trials === 1 ? 'One' : trials} came to the trials, drawn by this week’s sleep. Open the trials`}>
+                <b className="fig tn-acad-n">{trials}</b><span>came to the trials, drawn by this week’s sleep · tie them to a habit</span>
+              </button>
+            } />
           )}
           <MorningCards m={t.morning} only="academy" />
         </>
       )}
+
+      {side && (
+        <div className="tn-note">
+          <b className="tn-note-h">Your side tonight</b>
+          {t.knocks.map((k) => <span key={k.why}><b>{k.why}</b>{k.d ? ` · ${k.axis} ${k.d > 0 ? '+' : ''}${k.d}` : ''}</span>)}
+          {t.stack > 0 && <span><b>Weekly stack</b> · {t.stack} {t.stack === 1 ? 'ability' : 'abilities'} earned this week lift your attack</span>}
+          {t.loansPlaying.length > 0 && !t.morning.intl && <span>{t.xi.filter((x) => x.player.startsWith('loan:')).map((x) => x.name).join(' and ')} on loan in the eleven{t.loanRested.length ? `; ${t.loanRested.length === 1 ? 'one starter rests' : `${t.loanRested.length} starters rest`} to make room` : ''}.</span>}
+        </div>
+      )}
+      <Waiting t={t} />
 
       <TonightDoors t={t} />
       {plan && t.tactic && (
