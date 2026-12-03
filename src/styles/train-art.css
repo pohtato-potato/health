@@ -1,0 +1,145 @@
+/*
+ * Train, art-led (spec 4, board 5). Loaded after train.css, so where the two meet this file wins.
+ * The next workout's colour fills the top; the plan sits under a band in its colour; exercise rows stay plain with their
+ * weights as big figures; the rest is one plain ground with Fraunces section titles. Colour fills carry the text colour
+ * made for them (WORKOUT_ON_INK, inline). Gold is for records only. Nothing here moves.
+ */
+.page.tr-art.k-light.tr-gym, .page.tr-art.k-light.tr-home { --k-bg: var(--ink); --ground: var(--ink); }
+.tr-art .k-page { gap: 14px; }
+
+/* ---- the colour field ---- */
+/* It bleeds past the page's padding on three sides; the page lays children out stretched, so the width is the screen's. */
+.tr-wfield {
+  align-self: stretch; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px;
+  margin: calc(-18px - var(--safe-top)) -22px 0; padding: calc(18px + var(--safe-top)) 22px 18px;
+  border-radius: 0 0 26px 26px; font-family: var(--sans);
+}
+.tr-wfield.plain { background: #1b1e3d; color: var(--text); }
+.tr-thead { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; margin-bottom: 14px; }
+.tr-wfield .tr-ttl { color: inherit; }
+.tr-actions { display: inline-flex; align-items: center; gap: 2px; margin-right: -8px; }
+.tr-actions .k-help { color: inherit; }
+.tr-actions .k-help i { border-color: currentColor; }
+.tr-actions .k-help:focus-visible { outline-color: currentColor; }
+.tr-words-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
+.tr-words { font: 700 17px/1.3 var(--sans); }
+.tr-q { font-size: 15px; font-weight: 700; margin-top: 10px; }
+.tr-mega { display: block; font: 300 112px/0.9 var(--serif); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.tr-mega.long { font-size: 46px; line-height: 1.08; font-weight: 400; text-wrap: balance; }
+.tr-muscles { font-size: 16px; line-height: 1.35; }
+.tr-covers { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; margin-top: 16px; }
+.tr-cover {
+  box-sizing: border-box; min-width: 0; min-height: 88px; padding: 10px 12px; border-radius: 16px; border: 2px solid transparent;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; text-align: left;
+  background: var(--cv, #2b2d4d); color: var(--cv-on, #fff); font: inherit;
+}
+button.tr-cover { cursor: pointer; }
+button.tr-cover:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.tr-cv-code { display: flex; align-items: center; gap: 6px; }
+.tr-cv-code b { font: 400 24px/1.1 var(--serif); }
+.tr-cv-sub, .tr-cv-min { font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
+/* Done: darker, in the same hue, still white text at a safe contrast; "Done Tue" says why. */
+.tr-cover.done { background: color-mix(in srgb, #0e1020 55%, var(--cv, #2b2d4d)); color: #fff; border-color: var(--cv, #2b2d4d); }
+
+/* ---- Or: repeat chips ---- */
+.page.tr-art .tr-or { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.page.tr-art .tr-or .tr-chipbtn { display: inline-flex; align-items: center; padding: 0 16px; border: 1.5px solid rgba(237, 230, 218, 0.55); border-radius: 999px; background: none; color: var(--text); font: 700 15px var(--sans); text-decoration: none; }
+.page.tr-art .tr-or .tr-chipbtn.on { background: var(--text); color: var(--ink); border-color: var(--text); }
+
+/* ---- the body card, plain ---- */
+.page.tr-art .tr-body.k-panel { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); }
+
+/* ---- the plan: a band in the workout's colour, then plain rows ---- */
+.tr-band { align-self: stretch; box-sizing: border-box; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 6px -22px 0; padding: 22px 22px 14px; }
+.tr-band.plain { background: #1b1e3d; color: var(--text); }
+.tr-band-l { display: flex; flex-direction: column; min-width: 0; }
+.tr-band-l > span { font-size: 15px; }
+.tr-band-ttl { font: 400 56px/1 var(--serif); overflow-wrap: anywhere; }
+.tr-band-r { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 14px; flex: 0 1 auto; }
+.tr-band-r > span:first-child { font-size: 15px; white-space: nowrap; }
+.tr-band .fig { font-size: 36px; line-height: 1; }
+
+.page.tr-art .tr-exs { display: flex; flex-direction: column; gap: 0; padding: 0; background: none; border: 0; }
+.page.tr-art .tr-block-h { padding: 12px 0 2px; font: 700 14px/1.3 var(--sans); letter-spacing: 0.02em; color: var(--quiet); }
+.page.tr-art .tr-group.sep { border-top: 0; }
+.page.tr-art .tr-ex { align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(237, 230, 218, 0.12); }
+.page.tr-art .tr-ex-text b { font: 700 17px/1.25 var(--sans); }
+.page.tr-art .tr-weight { display: inline-flex; align-items: baseline; justify-content: center; gap: 4px; min-width: 76px; min-height: 52px; padding: 0 14px; border-radius: 14px; border: 1.5px solid rgba(237, 230, 218, 0.5); background: rgba(255, 255, 255, 0.05); color: var(--text); font: 700 16px/1 var(--sans); align-self: center; }
+.page.tr-art .tr-weight .fig { font-size: 34px; line-height: 1; align-self: center; }
+.page.tr-art .tr-weight small { font-size: 14px; font-weight: 400; color: var(--quiet); }
+.page.tr-art .tr-weight.still { border-color: transparent; background: none; }
+/* "Try more" is a hint, not a record: no gold. */
+.page.tr-art .tr-up { border-color: var(--text); color: var(--text); }
+
+.tr-start { display: block; }
+.tr-more { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 14px; }
+.tr-linkbtn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--text); font: 700 15px var(--sans); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.tr-linkbtn:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+
+/* ---- sections: Fraunces titles on the plain ground ---- */
+.tr-sec { display: flex; flex-direction: column; gap: 10px; }
+.tr-sh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 10px; }
+.tr-sh-t { margin: 0; font: 400 23px/1.2 var(--serif); color: var(--text); }
+.tr-sh > span { font-size: 14px; color: var(--quiet); text-align: right; }
+.tr-art .lv-link { display: inline-flex; align-items: center; gap: 2px; font-size: 15px; }
+.tr-p { margin: 0; font-size: 15px; color: var(--quiet); }
+
+.tr-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.tr-tile { min-width: 0; display: flex; flex-direction: column; align-items: stretch; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); }
+.tr-tile .fig { font-size: 42px; line-height: 1; }
+.tr-tile span { font-size: 14px; color: var(--quiet); }
+
+.tr-recs { display: flex; flex-direction: column; }
+.tr-rec { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.09); }
+.tr-rec .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 16px; }
+.tr-rec small { font-size: 14px; color: var(--quiet); }
+.tr-rec .fig { font-size: 28px; line-height: 1.05; }
+.tr-rec .lv-tag { flex: none; }
+.page.tr-art .fig.gd, .tr-art .fig.gd { color: var(--gold); }
+
+/* ---- cards: small covers in tier colours (the tier's word stays on each) ---- */
+.tr-art .lv-cards-row { gap: 10px; }
+.tr-art .lv-card-ex { width: 136px; height: auto; min-height: 184px; border-radius: 14px; padding: 10px; }
+.tr-art .lv-card-ex-name { font-size: 17px; }
+.tr-art .lv-card-ex.t-first-light { --tier: var(--tier-first-light); }
+.tr-art .lv-card-ex.t-clean { --tier: var(--tier-clean); }
+.tr-art .lv-card-ex.t-even { --tier: var(--tier-even); }
+.tr-art .lv-card-ex.t-plated { --tier: var(--tier-plated); }
+.tr-art .lv-card-ex.t-first-light, .tr-art .lv-card-ex.t-clean, .tr-art .lv-card-ex.t-even, .tr-art .lv-card-ex.t-plated {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tier) 42%, #0e1020), color-mix(in srgb, var(--tier) 12%, #0e1020));
+  border: 1.5px solid var(--tier);
+}
+
+/* ---- recent sessions: a cover in the workout's colour, the day, then the figures ---- */
+.tr-sessions { display: flex; flex-direction: column; gap: 10px; }
+.tr-sx { box-sizing: border-box; width: 100%; min-height: 88px; display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 8px; border: 0; border-radius: 18px; background: rgba(255, 255, 255, 0.05); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.tr-sx:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.tr-cov { box-sizing: border-box; flex: none; width: 72px; height: 72px; padding: 6px 8px; border-radius: 14px; display: flex; align-items: flex-end; }
+.tr-cov.plain { background: #2b2d4d; color: #fff; }
+.tr-cov b { font: 400 28px/1 var(--serif); }
+.tr-sb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.tr-sd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 16px; }
+.tr-recchip { font: 700 14px/1.4 var(--sans); font-style: normal; padding: 1px 10px; border-radius: 999px; background: var(--gold); color: #1b1408; }
+.tr-sf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; }
+.tr-sf .fig { font-size: 30px; line-height: 1.05; }
+.tr-sf small { font-size: 14px; color: var(--quiet); margin-right: 8px; }
+.tr-sx .q { flex: none; color: var(--quiet); display: inline-flex; }
+
+.tr-film { font-size: 15px; }
+.tr-film .fig { font-size: 26px; line-height: 1; }
+
+/* ---- the older cards that stay (tonight, four weeks ago): plain panels ---- */
+.page.tr-art .lv-card { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); }
+.page.tr-art .lv-tr-tonight.gold { border-color: var(--gold); box-shadow: none; }
+
+/* The weight sheet's number. */
+.tr-stepper-v b.fig { font-size: 56px; }
+
+/* Figures are Big Shoulders everywhere on Train. Older page rules (`.tr-stepper-v b`, `.lv-tr-stats b` ...) set Fraunces on a
+   bare `b` and beat the single-class `.fig` token rule, so this comes last and outranks them all. */
+.page.tr-art .fig, .page.tr-art b.fig, .tr-wsheet .fig, .tr-wsheet b.fig { font-family: var(--figure); font-weight: 800; font-variant-numeric: tabular-nums lining-nums; }
+
+@media (max-width: 359px) {
+  .tr-mega { font-size: 92px; }
+  .tr-band-ttl { font-size: 46px; }
+}

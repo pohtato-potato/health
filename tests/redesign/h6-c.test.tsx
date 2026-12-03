@@ -13,46 +13,46 @@ const rows: RingRow[] = [
   { key: 'sleep', name: 'Sleep', value: '7 h 05', unit: '', target: '', ink: '#7cf', known: true, progress: 1.3, done: true },
 ];
 
-describe('Home C: the desk header bars on the aurora (h6-c)', () => {
+// Art-led redesign (spec 3): the day panel, the Next panel's bar and the aurora are gone. The painting leads with the rings
+// and the four numbers in it; below it, one plain ground.
+describe('Home C, now the art-led Today (h6-c)', () => {
   const page = () =>
     renderToStaticMarkup(
-      <TodayLayout walk={slot('walk')} line={slot('line')} rings={slot('rings')} dayChip="2 of 4 closed" moment={slot('moment')} next={slot('next')} nextChip="40 g to go" log={slot('log')} handle={slot('handle')} />,
+      <TodayLayout walk={slot('walk')} line={slot('line')} rings={slot('rings')} moment={slot('moment')} next={slot('next')} log={slot('log')} handle={slot('handle')} />,
     );
 
-  it('puts the rings under The day and the moment with training under Next, in that order', () => {
+  it('puts the heading and the rings in the painting, then the moment, in that order', () => {
     const html = page();
-    const bars = [...html.matchAll(/<h2 class="td-panel-title"[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1]);
-    expect(bars).toEqual(['The day', 'Next']);
+    expect(html).toContain('class="scene scrim td-scene"');
+    expect(html.indexOf('data-section="line"')).toBeGreaterThan(html.indexOf('class="scene'));
+    expect(html.indexOf('data-section="moment"')).toBeGreaterThan(html.indexOf('data-section="rings"'));
     const order = [...html.matchAll(/data-section="(\w+)"/g)].map((m) => m[1]);
     expect(order).toEqual(['walk', 'line', 'rings', 'moment', 'next', 'log', 'handle']);
+    expect(html).not.toContain('td-panel-title');
   });
 
-  it('shows each bar’s status chip as words', () => {
-    const html = page();
-    expect(html).toContain('2 of 4 closed');
-    expect(html).toContain('40 g to go');
+  it('grades the painting by how many rings are closed', () => {
+    const html = renderToStaticMarkup(<TodayLayout scene={{ painting: 'walk-plains-day', grade: 'saturate(0.6) brightness(0.9)', closed: 1 }} line={null} rings={null} moment={null} next={null} log={null} handle={null} />);
+    expect(html).toContain('--scene-grade:saturate(0.6) brightness(0.9)');
+    expect(html).toContain('data-closed="1"');
   });
 
-  it('leaves out a chip that has nothing to say', () => {
-    const html = renderToStaticMarkup(<TodayLayout walk={null} line={null} rings={slot('rings')} moment={slot('moment')} next={slot('next')} log={null} handle={null} />);
-    expect(html).not.toContain('td-pchip');
+  it('draws no aurora: one plain ground', () => {
+    expect(page()).not.toContain('td-aur');
   });
 
-  it('draws the aurora as decoration only', () => {
-    expect(page()).toMatch(/<div class="td-aur" aria-hidden="true"><\/div>/);
-  });
-
-  it('gives each ring a named bar filled to its share, capped at full', () => {
-    const html = renderToStaticMarkup(<RingsNumbers rows={rows} rings={null} closed={1} onLogFood={noop} onSaveSteps={noop} showCopyHint={false} />);
+  it('gives each ring a named figure in its ink with its "of target"', () => {
+    const html = renderToStaticMarkup(<RingsNumbers rows={rows.map((r) => ({ ...r, of: `of ${r.name}` }))} rings={null} closed={1} onLogFood={noop} onSaveSteps={noop} showCopyHint={false} />);
     expect(html).toContain('Calories');
-    expect(html).toContain('--p:60%');
-    expect(html).toContain('--p:100%');
+    expect(html).toContain('--c:#f95');
+    expect(html).toContain('<span class="td-num-of">of Calories</span>');
+    expect(html).toContain('<b class="fig tn">');
+    expect(html).toContain('aria-label="Calories 1,200 kcal. Show target"');
   });
 
-  it('renders with no data: an empty bar and a dash, not 0', () => {
+  it('renders with no data: a dash, not 0', () => {
     const html = renderToStaticMarkup(<RingsNumbers rows={rows} rings={null} closed={0} onLogFood={noop} onSaveSteps={noop} showCopyHint={false} />);
-    expect(html).toMatch(/Steps<\/span><b class="tn">—<\/b>/);
-    expect(html).toContain('--p:0%');
+    expect(html).toMatch(/Steps<\/span><span class="td-num-top"><b class="fig tn">—<\/b><\/span>/);
   });
 
   it('makes the page heading the level-one heading when asked', () => {

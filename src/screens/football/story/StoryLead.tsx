@@ -33,7 +33,7 @@ export function RivalPanel({ r, matches, record }: { r: Rival; matches: StoredMa
   return (
     <Panel ink={CORAL} className="lt-rival" label={`${c.name}: the rivalry`} onClick={() => go('/football/rival', { id: r.clubId })}>
       <div className="lt-rhead">
-        <Art svg={clubCrestHtml(c, 44)} />
+        <Art svg={clubCrestHtml(c, 44)} className="crest-ground sm" />
         <span className="k-col">
           <b className="lt-rname">{c.name}</b>
           <span className="k-q">{legend ? `${howText(r).replace(/^The legend: t/, 'T')} Never fades.` : howText(r)}</span>

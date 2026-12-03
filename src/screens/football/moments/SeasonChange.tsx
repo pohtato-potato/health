@@ -50,7 +50,7 @@ export function SeasonChange({ c, crest, onDone }: { c: Change; crest?: string; 
       <LiftBody lift={lift}>
       <div className="sc-stairs" aria-hidden="true" style={{ ['--n' as string]: tiers.length } as CSSProperties}>
         {tiers.map((t, k) => <i key={t} className={t === c.to ? 'on' : t === c.from ? 'was' : undefined} style={{ ['--k' as string]: k, animationDelay: `${(k * 0.1).toFixed(1)}s` } as CSSProperties}><span>{t}</span></i>)}
-        {crest && <span className="sc-crest" style={{ ['--k' as string]: tiers.indexOf(c.to), ['--f' as string]: tiers.indexOf(c.from) } as CSSProperties}><Art svg={crest} /></span>}
+        {crest && <span className="sc-crest" style={{ ['--k' as string]: tiers.indexOf(c.to), ['--f' as string]: tiers.indexOf(c.from) } as CSSProperties}><Art svg={crest} className="crest-ground sm" /></span>}
       </div>
       <h2 className="sc-title">{title}<br /><span>{sub}</span></h2>
       <p className="mo-lead">{how(c)}</p>

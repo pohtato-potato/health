@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { Scene } from '../../ui/Scene';
 
 /** The theme's four ring inks as page variables, for the aurora, the panel bars and the ring bars (board seven). */
 export function panelVars(inks: readonly string[]): CSSProperties {
@@ -6,7 +7,7 @@ export function panelVars(inks: readonly string[]): CSSProperties {
 }
 
 /** One of Home's panels (board six, Home C): a labelled header bar with an optional status chip, then its body. */
-export function TodayPanel({ id, title, chip, chipInk, className, action, children }: { id: string; title: string; chip?: string; chipInk?: string; className?: string; /** A button at the end of the header bar. */ action?: ReactNode; children: ReactNode }) {
+export function TodayPanel({ id, title, chip, chipInk, className, action, children }: { id: string; title: string; chip?: ReactNode; chipInk?: string; className?: string; /** A button at the end of the header bar. */ action?: ReactNode; children: ReactNode }) {
   return (
     <section className={`td-panel${className ? ` ${className}` : ''}`} aria-labelledby={`td-panel-${id}`}>
       <header className="td-panel-bar">
@@ -23,42 +24,63 @@ export function TodayPanel({ id, title, chip, chipInk, className, action, childr
   );
 }
 
+/** The painting that leads Today and how it is graded (desaturated while rings are open, colour as they close). */
+export interface TodayScene {
+  /** A painting id from the art manifest (`walk-${region}-day|night`); none leaves the plain ground. */
+  painting?: string;
+  alt?: string;
+  grade: string;
+  /** Rings closed (0 to 4): the grade's step, for the CSS and for tests. */
+  closed: number;
+  /** A ring moment is playing: the painting steps up from the grade before (`from`), or washes gold. */
+  moment?: { kind: 'ring' | 'perfect'; id: number; from: string; gold?: string };
+}
+
 /**
- * Today, Home C (board six): the aurora behind everything, the walk as a short banner, the page heading with the
- * clock and the day's line, then the desk's labelled panels: The day (the rings with a bar for each) and Next (the
- * one lit thing to log, then training). Then Football's panel and the day's other panels (status, what is due,
- * banners, the season), and, scrolled, tonight's shape and the log. The moon Close the day rides at the end.
+ * Today (art-led redesign, spec 3, board 5): the painting leads, edge to edge, up behind the status bar. "Today",
+ * the date and the stretch sit over its sky, the rings in the sky under them, the four numbers on its foot, then the
+ * painting fades into one plain page. Below it, top to bottom: Next, banners and the record night, last night and
+ * tonight's strip, meals, the season, On this day, the log with Up next, tonight's chances, the checklist, and Close
+ * the day at the end.
  */
-export function TodayLayout(p: { walk?: ReactNode; status?: ReactNode; due?: ReactNode; banner?: ReactNode; line: ReactNode; season?: ReactNode; rings: ReactNode; dayChip?: string; moment: ReactNode; football?: ReactNode; meals?: ReactNode; next: ReactNode; nextChip?: string; nextInk?: string; shape?: ReactNode; fx?: ReactNode; log: ReactNode; handle: ReactNode; overlays?: ReactNode; before?: ReactNode; light?: CSSProperties; glow?: boolean; /** All rings closed (h7-perfect): the day panel breathes a gold glow. */ perfect?: boolean }) {
+export function TodayLayout(p: { scene?: TodayScene; walk?: ReactNode; status?: ReactNode; due?: ReactNode; banner?: ReactNode; line: ReactNode; season?: ReactNode; rings: ReactNode; moment: ReactNode; football?: ReactNode; meals?: ReactNode; onThisDay?: ReactNode; next: ReactNode; shape?: ReactNode; checklist?: ReactNode; fx?: ReactNode; log: ReactNode; handle: ReactNode; overlays?: ReactNode; before?: ReactNode; light?: CSSProperties; glow?: boolean }) {
+  const sc = p.scene;
+  const m = sc?.moment;
+  const vars = m ? ({ '--grade-from': m.from, '--grade-to': sc!.grade, ...(m.gold ? { '--grade-gold': m.gold } : null) } as CSSProperties) : undefined;
   return (
     <>
       {p.before}
       {p.overlays}
       <div className={`page td-page k-page k-light today${p.glow ? ' td-glow' : ''}`} style={p.light}>
-        <div className="td-aur" aria-hidden="true"></div>
         {p.fx}
         {p.walk}
-        {p.line}
-        <TodayPanel id="day" title="The day" chip={p.dayChip} className={p.perfect ? 'td-perfect' : undefined}>
-          {p.perfect && (
-            <span className="td-twinkles" aria-hidden="true">
-              {[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ '--t': i } as CSSProperties} />)}
-            </span>
-          )}
-          {p.rings}
-        </TodayPanel>
-        <TodayPanel id="next" title="Next" chip={p.nextChip} chipInk={p.nextInk}>
-          {p.moment}
-          {p.next}
-        </TodayPanel>
+        <div className="td-top" style={vars} data-closed={sc?.closed}>
+          <Scene
+            painting={sc?.painting ?? ''}
+            focal="40% 40%"
+            height="auto"
+            grade={sc?.grade}
+            alt={sc?.alt}
+            decorative={!sc?.alt}
+            scrim
+            className={`td-scene${m ? (m.kind === 'perfect' ? ' golden' : ' stepping') : ''}`}
+          >
+            {p.line}
+            {p.rings}
+          </Scene>
+        </div>
+        {p.banner}
+        {p.moment}
+        {p.next}
         {p.football}
         {p.meals}
         {p.status}
         {p.due}
-        {p.banner}
         {p.season}
-        {p.shape}
+        {p.onThisDay}
         {p.log}
+        {p.shape}
+        {p.checklist}
         {/* The moon button closes the page, in the flow: nothing fixed covers content at any scroll (design check). */}
         {p.handle}
       </div>

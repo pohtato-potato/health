@@ -30,7 +30,9 @@ describe('Home after the owner’s review (h6-c)', () => {
 
   it('puts tonight’s match in one panel: opponent and kick-off, the win chip, three numbers, the shape', () => {
     const html = card([31, 27, 42]);
-    expect(html).toMatch(/<h2 class="td-panel-title"[^>]*>Test Town \(A\) · 4 am<\/h2><span class="td-pchip"[^>]*>31% win<\/span>/);
+    expect(html).toMatch(/<h2 class="td-panel-title"[^>]*>Tonight’s chances<\/h2><span class="td-pchip"[^>]*>Test Town \(A\) · 4 am<\/span>/);
+    // The figures are in result inks (win orange, draw pearl, loss rose in the real page), big figures.
+    expect(html).toContain('<b class="fig tn" style="color:#fa0">31%</b>');
     expect(html).toContain('win 31 in 100, draw 27, loss 42');
     expect(html).toMatch(/<b>Tonight’s shape<\/b><span> · Power in fog: no data.<\/span>/);
     expect(html).not.toMatch(/Pace \d+ tonight|lead you on|played out/);
@@ -41,9 +43,9 @@ describe('Home after the owner’s review (h6-c)', () => {
     expect(fogLine([], [])).toBeUndefined();
   });
 
-  it('renders with no data: no chance yet, no chip and no numbers', () => {
+  it('renders with no data: no chance yet and no numbers', () => {
     const html = card();
-    expect(html).not.toContain('td-pchip');
+    expect(html).not.toContain('% win');
     expect(html).not.toContain('tm-pcts');
     expect(html).toContain('Tonight’s shape');
   });

@@ -21,9 +21,11 @@ export const inkOf = (c: Card): string => (c.axis ? AXIS_INK[c.axis] : c.kind ==
 /** Raw SVG in a span (the crest kit draws strings). */
 export const Svg = ({ svg, className }: { svg: string; className?: string }) => <span className={`cup-svg ${className ?? ''}`} dangerouslySetInnerHTML={{ __html: svg }} />;
 
-export function Crest({ id, size = 28, own }: { id: string; size?: number; own?: { step: 1 | 2 | 3 | 4 | 5; opt: 'a' | 'b' | 'c' | 'd' | 'e' } }) {
-  if (own) return <Svg svg={crestSvg(own.step, own.opt, size)} />;
-  try { return <Svg svg={clubCrestHtml(clubById(id), size)} />; } catch { return <span className="cup-crest-x" style={{ width: size, height: size }} />; }
+/** A crest never sits on the aurora: it wears the near-black plate (`bare` where the caller already gives it one). */
+export function Crest({ id, size = 28, own, bare }: { id: string; size?: number; own?: { step: 1 | 2 | 3 | 4 | 5; opt: 'a' | 'b' | 'c' | 'd' | 'e' }; bare?: boolean }) {
+  const plate = bare ? undefined : size > 80 ? 'crest-ground' : 'crest-ground sm';
+  if (own) return <Svg svg={crestSvg(own.step, own.opt, size)} className={plate} />;
+  try { return <Svg svg={clubCrestHtml(clubById(id), size)} className={plate} />; } catch { return <span className="cup-crest-x" style={{ width: size, height: size }} />; }
 }
 
 /** The slanted white slab the tactics board uses for headings. */

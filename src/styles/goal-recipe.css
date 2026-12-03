@@ -1,46 +1,4 @@
-/* The goal recipe (boards 10 and 14) and the painting behind a matchday moment. Timings are the boards' own. */
-.grec { --ink: #ff8a3d; --t0: 0s; --end: 3.8s; position: fixed; inset: 0; z-index: 70; overflow: hidden; background: #0b0a18; color: #fff; cursor: pointer;
-  animation: gr-out .5s ease-in calc(var(--end) - .5s) both; }
-.gr-cam { position: absolute; inset: 0; overflow: hidden; }
-.gr-cam .gr-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 60%; animation: gr-push 2.6s cubic-bezier(.2, .7, .2, 1) var(--t0) both; }
-.grec.dimmed .gr-img { filter: brightness(.7); }
-.grec.them .gr-img { animation: gr-push-soft 2.6s cubic-bezier(.2, .7, .2, 1) var(--t0) both, gr-dim 1.4s ease var(--t0) both; }
-.gr-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
-.gr-shade { position: absolute; inset: 0; background: linear-gradient(#0b0a18b3, transparent 28%, transparent 52%, #0b0a18dd); z-index: 1; }
-.gr-top { position: absolute; z-index: 4; top: max(18px, env(safe-area-inset-top)); left: 16px; }
-.gr-bug { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: #0b0a18d9; font: 700 18px var(--fb-cond, "Barlow Condensed", sans-serif); letter-spacing: .04em; }
-.gr-bug small { font-size: 14px; font-weight: 600; color: #cfd3ea; }
-.gr-sc { display: inline-flex; gap: 6px; padding: 0 8px; border-radius: 6px; background: #ffffff1c; }
-.gr-d { display: inline-grid; overflow: hidden; height: 24px; min-width: 12px; text-align: center; font-variant-numeric: tabular-nums; }
-.gr-d i { grid-area: 1 / 1; font-style: normal; line-height: 24px; }
-.gr-d.turns i:first-child { animation: gr-turn-old .5s cubic-bezier(.16, 1, .3, 1) calc(var(--t0) + .9s) both; }
-.gr-d.turns i + i { color: var(--ink); animation: gr-turn-new .5s cubic-bezier(.16, 1, .3, 1) calc(var(--t0) + .9s) both; }
-.gr-bot { position: absolute; z-index: 4; left: 18px; right: 18px; bottom: calc(58px + env(safe-area-inset-bottom)); }
-.gr-kin { display: flex; gap: 2px; font: 700 74px/.9 var(--fb-cond, "Barlow Condensed", sans-serif); color: var(--ink); letter-spacing: .01em; text-shadow: 0 6px 24px #000a; animation: gr-pop .7s cubic-bezier(.2, 1.6, .4, 1) calc(var(--t0) + .5s) both; transform-origin: 0 100%; }
-.gr-kin span { display: inline-block; animation: gr-rise .7s cubic-bezier(.16, 1, .3, 1) calc(var(--t0) + var(--i) * .07s) both; }
-.gr-sweep { display: block; height: 5px; border-radius: 3px; background: var(--ink); transform-origin: left; margin: 6px 0 8px; animation: gr-draw .8s cubic-bezier(.16, 1, .3, 1) calc(var(--t0) + .35s) both; }
-.gr-who { margin: 0; font: italic 300 17px var(--serif, Fraunces, serif); color: #f3eedf; animation: gr-fade .6s ease calc(var(--t0) + 1.1s) both; }
-.grec.them .gr-kin { animation-duration: 1s; }
-.grec.them .gr-kin span { animation-duration: 1.1s; animation-delay: calc(var(--t0) + var(--i) * .12s); }
-.grec.them .gr-sweep { animation-duration: 1.2s; }
-.grec.them .gr-d.turns i:first-child { animation-duration: .9s; }
-.grec.them .gr-d.turns i + i { animation-duration: .9s; }
-/* The pink beat before a late winner. */
-.gr-late { position: absolute; z-index: 5; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #1a0b16b3; animation: gr-late 1.7s ease both; pointer-events: none; }
-.gr-late b { font: 700 clamp(48px, 16vw, 84px)/.9 var(--fb-cond, "Barlow Condensed", sans-serif); letter-spacing: .04em; color: var(--late, #f4aedb); text-shadow: 0 0 28px color-mix(in srgb, var(--late, #f4aedb) 53%, transparent); animation: gr-pop .7s cubic-bezier(.2, 1.6, .4, 1) both; }
-.gr-late i { display: block; width: 160px; height: 5px; border-radius: 3px; background: var(--late, #f4aedb); transform-origin: left; animation: gr-draw .8s cubic-bezier(.16, 1, .3, 1) .2s both; }
-@keyframes gr-push { 0% { transform: scale(1); } 35% { transform: scale(1.28) translate(-2%, 4%); } 55% { transform: scale(1.3) translate(-2%, 4%); } 100% { transform: scale(1.12) translate(0, 2%); } }
-@keyframes gr-push-soft { from { transform: scale(1); } to { transform: scale(1.08); } }
-@keyframes gr-dim { to { filter: saturate(.45) brightness(.8); } }
-@keyframes gr-pop { 0% { transform: scale(.4); opacity: 0; } 55% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
-@keyframes gr-rise { from { transform: translateY(60%); opacity: 0; clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes gr-draw { from { transform: scaleX(0); } }
-@keyframes gr-fade { from { opacity: 0; } }
-@keyframes gr-turn-old { to { transform: translateY(-100%); } }
-@keyframes gr-turn-new { from { transform: translateY(100%); } }
-@keyframes gr-out { to { opacity: 0; } }
-@keyframes gr-late { 0% { opacity: 0; } 12% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
-
+/* The painting behind a matchday moment, the walk-out, the line-up and the frozen call's plate. The goal is match-art.css (part 6). */
 /* The painting that stays behind a moment's own words. */
 .mp-back { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .mp-back .mp-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -49,8 +7,8 @@
 .mp-back.rose .mp-img { filter: saturate(.45) brightness(.6); }
 .ws-page > .mp-back { z-index: -1; }
 .fb-takeover > .mp-back.mp-back { position: absolute; z-index: 0; }
-.lt-goal > .mp-back.mp-back, .lt-ft > .mp-back.mp-back { position: fixed; }
-.lt-goal > :not(.mp-back):not(.fb-field):not(.grec), .lt-ft > :not(.mp-back):not(.ms-streamers) { position: relative; z-index: 1; }
+.lt-ft > .mp-back.mp-back { position: fixed; }
+.lt-ft > :not(.mp-back):not(.ms-streamers) { position: relative; z-index: 1; }
 
 /* Before kick-off (call 8): the walk-out is a slow push with a light bloom (build10 pre-tunnel), then the line-up
    painting stays behind the plan. */
@@ -65,15 +23,14 @@
 .lt-pre-art > .mp-back::after { background: linear-gradient(#0b0a1866, #0b0a18b3 20%, #0b0a18b3 75%, #0b0a188c); }
 .lt-pre-art > :not(.mp-back):not(.fb-field) { position: relative; z-index: 1; }
 
-/* The frozen call (board 11): the colour drains out of the painting, the player on the ball is ringed in orange,
-   and the three options sit under it. The drain and the ring settle on the expo-out curve; the ring then breathes. */
-.lt-frozen > .cf-back.cf-back { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; container-type: size; }
-/* The plate is the painting's own box (9:16, a little over-scaled), placed so its focal row (the runner) sits about a third
-   down, above the options. The ring's SVG fills this same box, so it tracks the runner at any screen shape. */
-.cf-plate { --pw: calc(max(100cqw, 56.25cqh) * 1.3); --ph: calc(var(--pw) * 16 / 9); position: absolute; width: var(--pw); height: var(--ph);
-  left: calc((100cqw - var(--pw)) / 2); top: clamp(calc(100cqh - var(--ph)), calc(36cqh - var(--fy, .5) * var(--ph)), 0px); }
-.lt-frozen > :not(.cf-back):not(.fb-field) { position: relative; z-index: 1; }
-.cf-back::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0b0a18b3, #0b0a1800 30%, #0b0a18e6); }
+/* The frozen call (board 11, framed in part 6): the colour drains out of the painting, the player on the ball is ringed
+   in orange. The painting sits inside the call's frame (.mx-frame) and never behind the question or the slabs. The drain
+   and the ring settle on the expo-out curve; the ring then breathes. */
+.cf-back { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; }
+/* The plate is the painting's own box (9:16), placed so its focal row (the runner) sits about 40% down the frame, above the
+   question. The ring's SVG fills this same box, so it tracks the runner at any frame shape. */
+.cf-plate { --pw: max(100cqw, 56.25cqh); --ph: calc(var(--pw) * 16 / 9); position: absolute; width: var(--pw); height: var(--ph);
+  left: calc((100cqw - var(--pw)) / 2); top: clamp(calc(100cqh - var(--ph)), calc(40cqh - var(--fy, .5) * var(--ph)), 0px); }
 .cf-plate .cf-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cf-plate .cf-drain { animation: cf-drain 1.4s cubic-bezier(.16, 1, .3, 1) both; }
 .cf-ring { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; overflow: visible; }

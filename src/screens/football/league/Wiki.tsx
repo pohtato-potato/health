@@ -17,7 +17,7 @@ const dayShort = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en
 export function WikiPage({ name, nick, crest, rival, facts, history, league, onBack }: { name: string; nick: string; crest: string; rival?: string; facts: [string, string][]; history?: string; league: string[]; onBack?: () => void }) {
   return (
     <article className="wk23" aria-label={`${name} wiki`}>
-      <div className="mast-23"><Art svg={crest} /><span><b>{name}</b><small>{nick ? `${nick} · ` : ''}wiki</small></span></div>
+      <div className="mast-23"><Art svg={crest} className="crest-ground" /><span><b>{name}</b><small>{nick ? `${nick} · ` : ''}wiki</small></span></div>
       {rival && <div className="rival">{BOLT}<span>{rival}</span></div>}
       <dl className="ibox">{facts.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}</dl>
       <h3>Their history</h3>

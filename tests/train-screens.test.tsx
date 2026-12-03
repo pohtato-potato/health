@@ -7,7 +7,7 @@ vi.hoisted(() => {
 });
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TonightCard } from '../src/screens/train/Cards';
-import { BodyPanel, ExerciseBlock, MuscleBars, WeekLead } from '../src/screens/train/Week';
+import { AlsoChips, BodyPanel, ExerciseBlock, MuscleBars, WeekLead } from '../src/screens/train/Week';
 import { BodyCard, FourWeeksCard, MonthCard, PlanCard, RecordsCard, RecentCard } from '../src/screens/train/Sections';
 
 const noop = () => {};
@@ -17,28 +17,28 @@ const MUSCLES = [
   { name: 'Biceps', muscles: ['biceps' as const], sets: 18, lo: 8, hi: 14, state: 'high' as const },
 ];
 
-describe('the week (look pass L2)', () => {
-  const h = renderToStaticMarkup(
-    <WeekLead
-      words="Two done, two to go"
-      done={[{ code: 'GA', day: 'Tue', place: 'gym' }, { code: 'HA', day: 'Thu', place: 'home' }]}
-      picks={[{ id: 'GB', code: 'GB', focus: 'Legs and arms', minutes: 60, place: 'gym' }, { id: 'HB', code: 'HB', focus: 'Chest and arms', minutes: 65, place: 'home' }]}
-      picked="GB"
-      onPick={noop}
-      also={[{ id: 'GA', label: 'repeat GA' }]}
-      allDone={false}
-    />,
-  );
-  it('says the count, any order, and what was done', () => {
+describe('the week (look pass L2, now the colour field)', () => {
+  const covers = [
+    { id: 'G1', code: 'G1', focus: 'Legs and arms', minutes: 60, place: 'gym' as const, done: 'Tue', pick: false },
+    { id: 'B', code: 'H2', focus: 'Chest and arms', minutes: 65, place: 'home' as const, pick: true },
+  ];
+  const h = renderToStaticMarkup(<WeekLead words="Two done, two to go" head={{ id: 'G2', code: 'G2', focus: 'Back and shoulders' }} question="Which one today?" covers={covers} onPick={noop} />);
+  it('says the count, any order, and the question', () => {
     expect(h).toContain('Two done, two to go');
     expect(h).toContain('any order');
-    expect(h).toContain('GA Tue');
-  });
-  it('offers what is left as picks, one chosen', () => {
     expect(h).toContain('Which one today?');
-    expect(h).toMatch(/role="radio" aria-checked="true" aria-label="GB, at the gym: [^"]+" class="tr-pick gym on"/);
-    expect(h).toMatch(/aria-checked="false" aria-label="[^"]+, at home: [^"]+" class="tr-pick home"/);
-    expect(h).toContain('repeat GA');
+  });
+  it('names the picked workout huge with its muscles, and offers the others as covers', () => {
+    expect(h).toContain('>G2</b>');
+    expect(h).toContain('Back and shoulders');
+    expect(h).toMatch(/<button type="button" class="tr-cover"[^>]*aria-label="H2, at home: Chest and arms, 65 minutes. Pick it"/);
+    expect(h).toContain('Done Tue');
+  });
+  it('the repeat chips are plain buttons, capitalised, one marked', () => {
+    const c = renderToStaticMarkup(<AlsoChips also={[{ id: 'GA', label: 'repeat GA' }]} picked="GA" onPick={noop} />);
+    expect(c).toContain('>Repeat GA<');
+    expect(c).toContain('aria-pressed="true"');
+    expect(AlsoChips({ also: [], picked: 'x', onPick: noop })).toBeNull();
   });
 });
 
@@ -57,7 +57,8 @@ describe('the exercises', () => {
     />,
   );
   it('weights are buttons, effort is a chip, going up is suggested', () => {
-    expect(h).toMatch(/<button type="button" class="tr-weight"[^>]*>35 kg<\/button>/);
+    // The weight is a big figure with its unit beside it (spec 4), still a button.
+    expect(h).toMatch(/<button type="button" class="tr-weight"[^>]*><b class="fig">35<\/b><small>kg<\/small><\/button>/);
     expect(h).toContain('stop 2–3 short');
     expect(h).toMatch(/class="tr-eff hard">to 0–1 left/);
     expect(h).toContain('Top of the range last time: try 37.5');
@@ -132,8 +133,9 @@ describe('the sections', () => {
     expect(MonthCard({ month: 'November', next: '1 Dec', m: { sessions: 0, records: 0 }, film: false, onFilm: noop })).toBeNull();
   });
   it('recent sessions, with record tags', () => {
-    const h = renderToStaticMarkup(<RecentCard rows={[{ id: 'a', title: 'Session B', sub: 'Tue · 90 min · 26 sets', records: 2 }]} onOpen={noop} />);
+    const h = renderToStaticMarkup(<RecentCard rows={[{ id: 'a', session: 'B', code: 'H2', day: 'Tuesday', mins: 90, sets: 24, kg: 4000, records: 2 }]} onOpen={noop} />);
     expect(h).toContain('2 records');
+    expect(h).toContain('4,000');
     expect(RecentCard({ rows: [], onOpen: noop })).toBeNull();
   });
   it('the plan', () => {

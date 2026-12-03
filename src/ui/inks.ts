@@ -59,3 +59,27 @@ export function rivalInk(colours: string[] | undefined): string {
   }
   return '#93c3dc';
 }
+
+/**
+ * Workout colours: FILL colours for colour fields with text on them. Keyed by the app's session ids: the home
+ * sessions are A and B (the redesign calls them H1 and H2), the gym ones G1 and G2. Mirrored in tokens.css (--wk-*).
+ */
+export type WorkoutKey = 'A' | 'B' | 'G1' | 'G2';
+export const WORKOUT_NAME: Record<WorkoutKey, string> = { A: 'H1', B: 'H2', G1: 'G1', G2: 'G2' };
+export const WORKOUT_INK: Record<WorkoutKey, string> = { A: '#c2408f', B: '#4150d4', G1: '#17847e', G2: '#b8862b' };
+/** The text colour that sits on each fill (at least 4.5:1). */
+export const WORKOUT_ON_INK: Record<WorkoutKey, string> = { A: '#ffffff', B: '#ffffff', G1: '#ffffff', G2: '#0e1020' };
+/** The same hues lightened for use as text on the dark page (at least 4.5:1 on it). */
+export const WORKOUT_TEXT_INK: Record<WorkoutKey, string> = { A: '#cc5ea2', B: '#7580e0', G1: '#2d9792', G2: '#b8862b' };
+export const workoutKey = (sessionId: string): WorkoutKey | undefined =>
+  sessionId === 'H1' ? 'A' : sessionId === 'H2' ? 'B' : sessionId === 'A' || sessionId === 'B' || sessionId === 'G1' || sessionId === 'G2' ? sessionId : undefined;
+
+/** Result inks: win is Brabo orange, draw pearl (the chance bar's DRAW_INK), loss rose (the chance bar itself uses the rival's colour). */
+export const RESULT_INK = { win: BRABO_INK, draw: '#c4c1cf', loss: '#e79a9a' } as const;
+
+/** Card tier colours, as the cards already wear them (living.css). Always beside the tier's word. */
+export const TIER_INK = { 'First light': '#8e8ba6', Clean: '#6fe0b0', Even: '#7fc4f0', Plated: '#d9e2ec' } as const;
+
+/** The grounds the inks sit on: the page, and the near-black plate for crests off a painting. */
+export const PAGE_GROUND = '#0e1020';
+export const CREST_GROUND = ['#0d1426', '#070a13'] as const;

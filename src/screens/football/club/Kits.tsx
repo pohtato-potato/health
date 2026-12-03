@@ -154,7 +154,7 @@ function CrestHistory({ c }: { c: Club }) {
         const opt = pick && pick !== 'keep' ? pick : 'a';
         return (
           <div key={st} className="kb-mrow" style={{ opacity: got ? 1 : 0.6, minHeight: 56 }}>
-            {got ? <Art svg={crestSvg(st, opt, 52)} /> : <span className="kq-ring" style={{ ['--v' as string]: '#a9a7b8', width: 52, height: 52 }} aria-hidden="true"><b>?</b></span>}
+            {got ? <Art svg={crestSvg(st, opt, 52)} className="crest-ground sm" /> : <span className="kq-ring" style={{ ['--v' as string]: '#a9a7b8', width: 52, height: 52 }} aria-hidden="true"><b>?</b></span>}
             <span className="k-col" style={{ gap: 0 }}><b>{got ? CREST_LINES[st] : 'Still sealed'}</b><span className="k-q">Step {st}{got && pick === 'keep' ? ' · kept the old crest' : ''}</span></span>
           </div>
         );

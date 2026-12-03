@@ -45,13 +45,25 @@ const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const out = (t: number) => 1 - (1 - t) ** 3;
 const u = (e: number, from: number, ms: number) => Math.max(0, Math.min(1, (e - from) / ms));
 const along = (pts: Pt[], t: number): Pt => {
-  const n = pts.length - 1, s = Math.min(n - 1e-6, t * n), i = Math.floor(s), f = s - i;
+  const n = pts.length - 1, tt = Number.isFinite(t) ? Math.max(0, Math.min(1, t)) : 0;
+  const s = Math.min(n - 1e-6, tt * n), i = Math.max(0, Math.min(n - 1, Math.floor(s))), f = s - i;
   return [lerp(pts[i][0], pts[i + 1][0], f), lerp(pts[i][1], pts[i + 1][1], f)];
 };
 
 const MOVE: Pt[] = [[42, 60], [60, 78], [36, 96], [47, 109]];
 const DEF: Pt[] = [[50, 74], [30, 92], [56, 104], [44, 116]];
-const GOAL = { swoop: { cx: 44.5, cy: 73, rx: 24, ry: 13 }, their: { cx: 45, cy: 94, rx: 30, ry: 24 }, pitch: { cx: 45, cy: 121, rx: 15, ry: 7.5 } };
+// The shape sits inside each plate's goal frame (measured on the 90 x 160 overlay, part 6): the swoop's net opening, the pitch
+// plate's near goal, and, for their chance, the opening seen from behind your net. Before this the swoop's shape spilled
+// below the goal line and the pitch's sat above the goal.
+const GOAL = { swoop: { cx: 45, cy: 70.5, rx: 24, ry: 10.5 }, their: { cx: 45, cy: 94, rx: 30, ry: 24 }, pitch: { cx: 45.6, cy: 134.6, rx: 14.2, ry: 5.9 } };
+/** The goal frame of each plate: the posts' inside edges, the bar, and the goal line (the lowest the shape may reach). */
+export const GOAL_FRAME: Record<Way, { x0: number; x1: number; top: number; line: number }> = {
+  swoop: { x0: 18.5, x1: 71.5, top: 58.7, line: 81 },
+  pitch: { x0: 31.3, x1: 60, top: 128.6, line: 140.5 },
+  their: { x0: 4, x1: 84, top: 5, line: 141 },
+};
+/** The extent of a way's shape (the full hexagon) on the overlay, for checks. */
+export const shapeBox = (way: Way) => { const g = GOAL[way]; return { x0: g.cx - g.rx, x1: g.cx + g.rx, top: g.cy - g.ry, line: g.cy + g.ry }; };
 // Board 11's legs are 900 ms; squeezed to 560 so the move, the push and the cut fit the 3 s before the shot.
 const LEG = 560;
 
@@ -63,7 +75,7 @@ export interface Scene {
 
 /** The three passes down the pitch, `e` ms in. */
 function buildUp(e: number): { figs: Fig[]; ball: Pt; line: Pt[] } {
-  const cl = Math.min(e, 3 * LEG), i = Math.min(2, Math.floor(cl / LEG)), t = ease((cl - i * LEG) / LEG);
+  const cl = Number.isFinite(e) ? Math.max(0, Math.min(e, 3 * LEG)) : 0, i = Math.min(2, Math.floor(cl / LEG)), t = ease((cl - i * LEG) / LEG);
   const b = along([MOVE[i], MOVE[i + 1]], t);
   const us: Fig[] = MOVE.map((p, j) => ({ team: 'us', pose: j === 3 ? 'shoot' : j % 2 ? 'pass' : 'run', x: p[0] + Math.sin((i + t) * 3 + j) * 0.8, y: p[1] - 3 + (i + t) * 2.2, s: 0.8 + j * 0.07 }));
   const them: Fig[] = DEF.map((p, j) => ({ team: 'them', pose: 'run', x: p[0] + (b[0] - p[0]) * 0.18 * t, y: p[1] - 3 + (i + t) * 1.6, s: 0.85 + j * 0.07 }));
@@ -74,7 +86,7 @@ const NEAR = (g: { cx: number; cy: number; rx: number; ry: number }, p: Pt): Pt 
 
 /** `e`: ms into `phase`. 'retry' holds the end of the move; 'result' holds the end of the shot. */
 export function sceneAt(way: Way, phase: StagePhase, e: number, shot: StageShot | undefined, goal: boolean): Scene {
-  const s = baseScene(way, phase, e, shot, goal);
+  const s = baseScene(way, phase, Number.isFinite(e) && e > 0 ? e : 0, shot, goal);
   return phase === 'result' ? { ...s, filter: FINISH_GRADE } : s;
 }
 
@@ -185,7 +197,7 @@ export function ChanceStage({ c, stage, phase, shot, k, fallback, onWord, onFail
     if (!limit) return;
     let raf = 0;
     const t0 = performance.now();
-    const f = (now: number) => { const ms = Math.min(limit, now - t0); setClock({ phase, k, ms }); if (ms < limit) raf = requestAnimationFrame(f); };
+    const f = (now: number) => { const ms = Math.max(0, Math.min(limit, now - t0)); setClock({ phase, k, ms }); if (ms < limit) raf = requestAnimationFrame(f); };
     raf = requestAnimationFrame(f);
     return () => cancelAnimationFrame(raf);
   }, [phase, k, limit]);

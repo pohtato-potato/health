@@ -1,0 +1,117 @@
+/* The live match, art-led (part 6): the score bug in the corner, the play view, the call, the goal "From the dark", and
+   half-time. Every class here is prefixed mx-. Contrast on a painting is by a scrim or a dark plate behind the text; type is
+   14 px and up. The motion is part of the design: no reduced-motion variant (owner's standing rule, PRODUCT.md). */
+
+/* ---- the ground: plain dark, no aurora (crests never sit on the purple) ---- */
+.fb-au.mx-page { background: #0b0a18; }
+.fb-au.mx-page > .fb-field { display: none; }
+.fb-au:has(.lt-ft) { background: var(--ink, #0e1020); }
+.fb-au:has(.lt-ft) > .fb-field { display: none; }
+/* Full time after a played night: the crests sit on the near-black plate, never on the page's ground. */
+.lt-ft .fb-duel > .fb-art.crest-ground { flex: none; }
+.lt-pre .md-opp > .fb-art.crest-ground { flex: none; }
+
+/* ---- the score bug: it stays in the corner ---- */
+.mx-corner { position: absolute; top: calc(var(--safe-top, 0px) + 12px); left: 12px; z-index: 6; }
+.mx-bug { display: inline-flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 14px; background: rgba(6, 6, 12, 0.88); border: 1px solid rgba(255, 255, 255, 0.14); color: #f3eee6; max-width: 100%; }
+.mx-bc { flex: none; width: 30px; height: 30px; display: grid; place-items: center; }
+.mx-bc svg, .mx-bc img { width: 100%; height: 100%; }
+.mx-sc { display: inline-flex; align-items: center; gap: 4px; line-height: 1; }
+.mx-n { font-size: 30px; line-height: 1; color: #f3eee6; }
+.mx-n.us { color: var(--res-win); }
+.mx-dash { font-size: 24px; color: rgba(243, 238, 230, 0.75); }
+.mx-min { font-size: 18px; line-height: 1; color: #e2dbec; }
+.mx-bug.mx-big { gap: 14px; padding: 8px 18px; border-radius: 18px; }
+.mx-bug.mx-big .mx-bc { width: 40px; height: 40px; }
+.mx-bug.mx-big .mx-n { font-size: 44px; }
+.mx-bug.mx-big .mx-dash { font-size: 34px; }
+.mx-bug.mx-big .mx-min { font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase; }
+/* A goal: the scorer's digit drops in heavily at the beat (5b); the old one leaves. */
+.mx-n.mx-dropn { position: relative; display: inline-block; width: 0.62em; height: 1.1em; text-align: center; }
+.mx-n.mx-dropn i { position: absolute; left: 0; right: 0; top: 0; font-style: normal; }
+.mx-n.mx-dropn .mx-old { animation: mx-out 0.22s ease-in var(--g-beat, 0ms) both; }
+.mx-n.mx-dropn .mx-new { animation: mx-drop 0.55s cubic-bezier(.2, .9, .3, 1.2) var(--g-beat, 0ms) both; }
+@keyframes mx-out { to { opacity: 0; transform: translateY(0.5em); } }
+@keyframes mx-drop { from { opacity: 0; transform: translateY(-1.4em) scale(1.6); } 55% { opacity: 1; transform: translateY(0.14em) scale(1); } to { opacity: 1; transform: none; } }
+
+/* ---- the play view: the score bug, the chance and the crowd, nothing else (6.1) ---- */
+.mx-live > .lt-fit.lt-fit { position: relative; padding: 0 !important; gap: 0 !important; min-height: 0; height: var(--fit); }
+.mx-live .mx-stage { position: absolute; inset: 0; flex: none; min-height: 0; border-radius: 0; }
+.mx-live .mx-stage .swoop { border-radius: 0; }
+/* The crowd is light rising from the foot of the picture with the run of play (--m is the momentum's glow). */
+.mx-stage .mx-crowd::before { display: none; }
+.mx-stage .mx-crowd::after { inset: auto 0 0; height: calc(30% + var(--m, 0) * 45%); background: radial-gradient(90% 90% at 50% 100%, rgba(255, 130, 40, 0.85), transparent 70%); opacity: var(--m, 0); mix-blend-mode: screen; transition: opacity 1.2s cubic-bezier(.16, 1, .3, 1), height 1.2s cubic-bezier(.16, 1, .3, 1); }
+.mx-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mx-foot { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mx-foot .ms-sound, .mx-foot .ms-skip { min-height: 44px; padding: 0 16px; border-radius: 999px; font: 700 14px var(--sans); background: rgba(8, 8, 18, 0.8); cursor: pointer; }
+.mx-foot .ms-sound { border: 1.5px solid #ff9a4d; color: #ff9a4d; }
+.mx-foot .ms-sound[aria-pressed="true"] { background: #ff9a4d; color: #14101c; }
+.mx-foot .ms-skip { border: 1.5px solid rgba(243, 238, 230, 0.6); color: #f3eee6; }
+
+/* ---- the call (6.2): the frozen picture framed, the question set into it, three slabs ---- */
+.mx-call > .lt-fit.lt-fit { gap: 10px !important; }
+.mx-calltop { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.mx-calltag { padding: 4px 12px; border-radius: 12px; background: #ff9a4d; color: #14101e; font: 700 15px var(--sans); }
+.mx-frame { position: relative; flex: 1 1 0; min-height: 200px; max-height: 360px; margin: 0; border-radius: 22px; overflow: hidden; background: #0b0a18; }
+.mx-callstage { position: absolute; inset: 0; display: flex; justify-content: center; padding: 12px 12px 96px; background: var(--crest-ground); }
+.mx-callstage .ms-callpitch { height: 100%; width: auto; max-width: 100%; }
+.mx-ask { position: absolute; inset: auto 0 0; z-index: 2; display: flex; align-items: flex-end; gap: 6px; padding: 56px 12px 12px 16px; background: linear-gradient(transparent, rgba(6, 5, 14, 0.92) 55%); }
+.mx-q { flex: 1; margin: 0; font: 600 23px/1.2 var(--serif); color: #f6f1e8; }
+.mx-slabs { display: flex; flex-direction: column; gap: 8px; }
+.mx-slab { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 6px 16px; border: 0; border-radius: 16px; background: var(--ink); color: #14101e; text-align: left; font-family: var(--sans); cursor: pointer; animation: k-rise 0.35s ease-out both; animation-delay: calc(var(--i, 0) * 70ms); }
+.mx-slab:active { transform: scale(0.98); }
+.mx-slab:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.mx-pct { flex: none; min-width: 84px; font-size: 44px; line-height: 1; color: #14101e; }
+.mx-pct.mx-word { font-size: 32px; }
+.mx-slab > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mx-slab > span b { font: 700 17px/1.2 var(--sans); }
+.mx-slab small { font: 400 15px/1.3 var(--sans); color: #14101e; }
+.mx-note { margin: 0; font: 400 14px/1.35 var(--sans); color: var(--k-quiet, #cfc8dc); }
+
+/* ---- half-time: the studio painting clear in the top half, the score on a dark plate, the words on their own scrim ---- */
+.mx-half > .lt-fit.lt-fit { gap: 0 !important; }
+.mx-halftop { display: flex; justify-content: center; padding: 6px 0 10px; }
+.mx-sheet { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; margin: 0 -16px calc(-12px - var(--tab-h) - var(--safe-bottom, 0px)); padding: 16px 16px calc(12px + var(--tab-h) + var(--safe-bottom, 0px)); background: rgba(11, 10, 24, 0.96); }
+.lt-half-art .mx-sheet { margin-top: 40dvh; padding-top: 44px; background: linear-gradient(rgba(11, 10, 24, 0), rgba(11, 10, 24, 0.94) 44px, rgba(11, 10, 24, 0.96)); }
+
+/* ---- a goal, "From the dark" (6.3) ---- */
+.mx-goal { --mx-rgb: 255, 140, 60; position: fixed; inset: 0; z-index: 70; overflow: hidden; background: #07060d; color: #fff; font-family: var(--sans); animation: mx-beat 0.42s ease-out var(--g-beat) both; }
+.mx-goal.them { --mx-rgb: 231, 154, 154; }
+.mx-gpaint { position: absolute; inset: 0; transform-origin: 50% 60%; animation: mx-push calc(var(--g-end) - var(--g-paint)) cubic-bezier(.16, 1, .3, 1) var(--g-paint) both; }
+.mx-gpaint .mp-back.dim .mp-img { filter: brightness(.85) saturate(1.05); }
+.mx-gpaint .mp-back::after { background: linear-gradient(#0b0a1866, #0b0a1800 35%, #0b0a1899); }
+.mx-gdark { position: absolute; inset: 0; z-index: 1; background: #07060d; animation: mx-gone 1.2s ease-in-out var(--g-paint) both; }
+.mx-glight { position: absolute; inset: 0; z-index: 2; mix-blend-mode: screen; background: radial-gradient(90% 55% at 30% 100%, rgba(var(--mx-rgb), 0.85), transparent 70%); animation: mx-in 0.9s ease-out var(--g-light) both, mx-low 0.9s ease-in var(--g-paint) forwards; }
+.mx-goal.them .mx-glight { background: radial-gradient(90% 55% at 70% 100%, rgba(var(--mx-rgb), 0.7), transparent 70%); }
+.mx-gstack { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 56px 20px 80px; }
+.mx-gmark { position: relative; flex: none; width: 180px; height: 180px; }
+.mx-gring { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(255, 228, 196, 0.9); box-shadow: 0 0 30px rgba(var(--mx-rgb), 0.6), inset 0 0 30px rgba(var(--mx-rgb), 0.4); animation: mx-ring 0.7s cubic-bezier(.16, 1, .3, 1) var(--g-ring) both, mx-fade 0.6s ease-in var(--g-paint) forwards; }
+.mx-gcrest { position: absolute; left: 50%; top: 50%; width: 124px; height: 124px; margin: -62px; border-radius: 50%; display: grid; place-items: center; background: var(--crest-ground); animation: mx-crest 0.8s cubic-bezier(.16, 1, .3, 1) var(--g-crest) both, mx-fade 0.6s ease-in var(--g-paint) forwards; }
+.mx-gcrest svg, .mx-gcrest img { width: 84%; height: 84%; }
+.mx-gtext { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; animation: mx-in 0.45s ease-out var(--g-line) both, mx-fade 0.6s ease-in var(--g-paint) forwards; }
+.mx-gmin { font-size: 44px; line-height: 1; color: var(--mx-ink); }
+.mx-gtag { padding: 3px 12px; border-radius: 999px; border: 1.5px solid var(--mx-ink); font: 700 14px var(--sans); letter-spacing: 0.14em; color: #fff; }
+.mx-gline { margin: 0; max-width: 300px; font: 400 18px/1.4 var(--sans); color: #fbeedd; }
+.mx-gscore { font-size: 112px; line-height: 1; color: var(--mx-ink); text-shadow: 0 6px 30px rgba(0, 0, 0, 0.6); animation: mx-land 0.52s cubic-bezier(.2, .9, .3, 1.2) var(--g-beat) both, mx-fade 0.6s ease-in var(--g-paint) forwards; }
+.mx-goal .mx-bug { position: absolute; top: calc(var(--safe-top, 0px) + 12px); left: 12px; z-index: 8; }
+.mx-gon { position: absolute; z-index: 8; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); width: calc(100% - 40px); max-width: 420px; margin: 0 auto; min-height: 56px; border: 0; border-radius: 18px; background: var(--mx-ink); color: #14101e; font: 700 17px var(--sans); cursor: pointer; animation: mx-in 0.6s ease-out calc(var(--g-paint) + 700ms) both; }
+.mx-gon:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (max-height: 700px) { .mx-gscore { font-size: 88px; } .mx-gmark { width: 150px; height: 150px; } .mx-gcrest { width: 104px; height: 104px; margin: -52px; } }
+@keyframes mx-in { from { opacity: 0; } }
+@keyframes mx-fade { to { opacity: 0; } }
+@keyframes mx-low { to { opacity: 0.25; } }
+@keyframes mx-gone { to { opacity: 0; } }
+@keyframes mx-ring { from { opacity: 0; transform: scale(0.4); } }
+@keyframes mx-crest { from { opacity: 0; transform: translateY(40px) scale(0.85); } }
+@keyframes mx-land { from { opacity: 0; transform: scale(1.6); } 55% { opacity: 1; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes mx-push { from { transform: scale(1); } to { transform: scale(1.12); } }
+@keyframes mx-beat { 0%, 100% { transform: none; } 14% { transform: scale(1.03) translateY(3px); } 34% { transform: scale(0.995); } }
+
+/* ---- figures are Big Shoulders ----
+   Older rules set a family on a bare `b` (or the old condensed face) and outrank the single-class `.fig` token rule. This
+   last block names the page and the element so every score, minute and chance on these screens computes Big Shoulders. */
+.mx-page .fig, .mx-page b.fig, .mx-page .mx-n i, .mx-goal .fig, .mx-goal b.fig, .mx-goal .mx-n i {
+  font-family: var(--figure);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums lining-nums;
+}

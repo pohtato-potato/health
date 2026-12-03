@@ -16,7 +16,7 @@ function OldSelfCard({ o, tier }: { o: OldSelf; tier?: number }) {
   return (
     <li><Panel ink={LAV} className="lt-old">
       <div className="lt-rhead">
-        <Art svg={kitCrest(shape, sym, def?.colours[0] ?? '#c4abff', 44, o.name)} />
+        <Art svg={kitCrest(shape, sym, def?.colours[0] ?? '#c4abff', 44, o.name)} className="crest-ground sm" />
         <div className="k-col">
           <b className="lt-rname">{o.name}</b>
           <span className="k-q">{[o.nickname, tier ? tierName(tier as 1) : undefined, `rated ${o.rating}`].filter(Boolean).join(' · ')}</span>

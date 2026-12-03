@@ -138,7 +138,7 @@ export function PacksPage() {
       {shown ? <Walkout items={shown.items} onDone={() => setShowing(null)} /> : first ? (
         <>
           <button type="button" className={`kk-pack ${first.size}${paintingUrl(PACK_WRAP) ? ' cp-wrapped' : ''}`} disabled={shut} onClick={() => open(first.id)} aria-label={shut ? 'A pack, held for the morning' : 'Open the pack'}>
-            <Painting id={PACK_WRAP} className="cp-wrap-img" fallback={<Art svg={crest} />} eager />
+            <Painting id={PACK_WRAP} className="cp-wrap-img" fallback={<Art svg={crest} className="crest-ground" />} eager />
           </button>
           <h2 className="kk-title">{waiting.length === 1 ? `One ${PACK_WORD[first.size].toLowerCase()} to open` : `${waiting.length} packs to open`}</h2>
           <p className="k-q kk-sub">{SOURCE[first.source]}, {fmtDate(first.on)}. {first.size === 'single' ? 'One album card inside.' : 'Five things inside.'}</p>

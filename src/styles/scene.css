@@ -1,0 +1,39 @@
+/*
+ * Scene and Frame (art-led redesign). A Scene is the page's lead painting: edge to edge, running up behind the
+ * status bar, fading into the page background at its foot. A Frame is a framed picture for a section with a
+ * picture of its own. A missing or failed image leaves the plain page background (no broken-image icon).
+ * Nothing here moves; the picture's grade is a static filter.
+ */
+.scene {
+  --scene-pt: calc(18px + var(--safe-top, 0px)); /* the page's top padding, pulled back so the picture runs up behind the bar */
+  --scene-px: 22px; /* the page's side padding */
+  position: relative;
+  margin: calc(-1 * var(--scene-pt)) calc(-1 * var(--scene-px)) 0;
+  height: var(--scene-h, 420px);
+  flex: none;
+  overflow: hidden;
+  background: var(--ink);
+  isolation: isolate;
+}
+.scene > .scene-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--scene-pos, 50% 50%); filter: var(--scene-grade, none); z-index: 0; }
+/* The fade into the page background, always on. */
+.scene::after { content: ''; position: absolute; inset: auto 0 0; height: 45%; background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 55%, transparent) 35%, color-mix(in srgb, var(--ink) 92%, transparent) 80%, var(--ink)); z-index: 1; pointer-events: none; }
+/* An optional darker scrim only where text sits (the foot, behind the status). */
+.scene.scrim::before { content: ''; position: absolute; inset: auto 0 0; height: 60%; background: linear-gradient(transparent, rgba(6, 5, 14, 0.6)); z-index: 1; pointer-events: none; }
+.scene-body { position: absolute; left: var(--scene-px); right: var(--scene-px); bottom: 18px; z-index: 2; }
+
+.frame {
+  position: relative;
+  margin: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  flex: none;
+  height: var(--frame-h, 200px);
+  background: var(--surface);
+  isolation: isolate;
+}
+.frame.empty { background: transparent; box-shadow: inset 0 0 0 1px var(--hairline); }
+.frame > .frame-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--frame-pos, 50% 50%); filter: var(--frame-grade, none); }
+/* The dark fade sits only behind the caption text. */
+.frame figcaption { position: absolute; inset: auto 0 0; padding: 44px 14px 12px; background: linear-gradient(rgba(6, 5, 14, 0), rgba(6, 5, 14, 0.6) 44px, rgba(6, 5, 14, 0.9)); display: flex; flex-direction: column; gap: 2px; font-size: var(--text-min, 14px); color: var(--text); }
+.frame .frame-crest { position: absolute; top: 10px; right: 10px; z-index: 2; }

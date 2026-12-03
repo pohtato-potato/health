@@ -34,12 +34,13 @@ describe('Checklist, hold to tick (k7-live, k7-frames)', () => {
     expect(src).toMatch(/e\.detail === 0/);
   });
 
-  it('loops the hint ring on the next row to do, and only there', () => {
+  it('marks the hint ring on the next row to do, and only there (still, no loop)', () => {
     const html = panel();
     expect((html.match(/td-ck-ring hint/g) ?? []).length).toBe(1);
     expect(html.indexOf('td-ck-ring hint')).toBeGreaterThan(html.indexOf('Stretch'));
     const css = readFileSync('src/styles/today.css', 'utf8');
-    expect(css).toMatch(/\.td-ck-ring\.hint[^{]*\{[^}]*infinite/);
+    expect(css).toMatch(/\.td-ck-ring\.hint[^{]*\{[^}]*stroke-dashoffset/);
+    expect(css).not.toMatch(/\.td-ck-ring\.hint[^{]*\{[^}]*infinite/);
   });
 
   it('renders with no data: nothing at all', () => {

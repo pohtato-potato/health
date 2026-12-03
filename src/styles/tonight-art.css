@@ -1,0 +1,134 @@
+/*
+ * Football › Tonight, art-led (spec 5, board 5). Loaded after look-tonight.css, so where the two meet this file wins.
+ * The hero is the ground's painting edge to edge behind the sub-tabs, both crests in its night sky, the chance as one
+ * big figure in the result inks and the away end glowing with it (a static gradient, no motion). Below it is one
+ * plain ground: Fraunces section titles, figures in Big Shoulders in their inks, art only where a section has a
+ * picture of its own. Crests sit in the hero's sky or on the near-black crest plate, never on the page's colour.
+ * Nothing under 14 px. Nothing here moves.
+ */
+
+/* ---- the page: one plain ground, no aurora ---- */
+.fb-au:has(.tn-page) { background: var(--ink); }
+.fb-au:has(.tn-page) > .fb-field { display: none; }
+.tn-page { gap: 14px; }
+.tn-page .fbt-banner { animation: none; }
+
+/* ---- the hero ---- */
+/* It bleeds past the page's 16 px sides and up behind the four words (the nav stays above it). */
+.lth-wrap { --lth-ink: #f3eee6; --lth-quiet: #e2dbec; --lth-top: calc(14px + var(--safe-top, 0px) + 48px + 14px);
+  display: block; margin: calc(-1 * var(--lth-top)) -16px 0; }
+.fb-page:has(> .lt-page .lth-hero) > .k-nav { position: relative; z-index: 6; }
+.fb-page:has(> .lt-page .lth-hero) > .k-nav a { color: #e2dbec; text-shadow: 0 1px 6px #000; }
+.fb-page:has(> .lt-page .lth-hero) > .k-nav a[aria-current='page'] { color: #fff; }
+.lth-hero.scene { margin: 0; height: clamp(480px, 74dvh, 560px); color: var(--lth-ink); background: var(--ink); }
+/* The page's own fade at the foot, in the page's ground, tall enough to sit the chance on. */
+.lth-hero.scene::after { height: 52%; background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 60%, transparent) 30%, color-mix(in srgb, var(--ink) 94%, transparent) 72%, var(--ink)); }
+.lth-art { position: absolute; inset: 0; z-index: 0; background: var(--ink); }
+.lth-art-l { position: absolute; inset: 0; }
+.lth-art .painting { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; transition-duration: 1.2s; transition-timing-function: cubic-bezier(.16, 1, .3, 1); }
+/* A shade behind the sub-tabs and the names, so they read on any painting. */
+.lth-shade { position: absolute; inset: 0 0 auto; height: 46%; z-index: 1; pointer-events: none; background: linear-gradient(rgba(9, 10, 24, .78), rgba(9, 10, 24, .35) 60%, transparent); }
+/* The plain night ground: the crest plate's near-black with a static glow of moonlight and the touchline. */
+.lth-nightsky { position: absolute; inset: 0; z-index: 0;
+  background: radial-gradient(90% 38% at 50% 0%, rgba(110, 130, 210, .3), transparent 72%), linear-gradient(transparent 61.5%, rgba(255, 255, 255, .08) 62%, transparent 62.6%), var(--crest-ground); }
+/* The away end: a static glow whose strength (--glow, 0 to 1) follows the win chance. */
+.lth-awayend { position: absolute; left: -30px; bottom: 150px; width: 250px; height: 210px; z-index: 2; pointer-events: none; opacity: var(--glow, .2); mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 130, 40, .85), transparent); }
+
+.lth-cr { display: grid; place-items: center; width: 84px; height: 84px; }
+.lth-cr svg, .lth-cr img { width: 100%; height: 100%; }
+.lth-cr.lth-unknown { border-radius: 50%; border: 3px dashed rgba(243, 238, 230, .55); box-sizing: border-box; }
+.lth-face { position: absolute; left: 16px; right: 16px; top: var(--lth-top); z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr); align-items: start; }
+.lth-sd { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; text-shadow: 0 1px 8px #000; }
+.lth-sd .lth-cr { filter: drop-shadow(0 0 14px var(--g)); }
+.lth-nm { font: 700 17px/1.15 var(--sans); color: var(--lth-ink); overflow-wrap: anywhere; text-wrap: balance; }
+.lth-sd small { font: 400 14px/1.25 var(--sans); color: var(--lth-quiet); }
+.lth-vv { display: grid; place-items: center; height: 84px; font: 400 26px/1 var(--serif); color: #fff; text-shadow: 0 1px 8px #000; }
+
+.lth-pbot { position: absolute; left: 16px; right: 16px; bottom: 20px; z-index: 3; display: flex; flex-direction: column; gap: 6px; text-shadow: 0 2px 14px rgba(0, 0, 0, .8); }
+.lth-tag { align-self: flex-start; padding: 3px 12px; border-radius: 999px; background: var(--res-win); color: #2a1804; font: 700 14px/1.4 var(--sans); text-shadow: none; }
+.lth-lbl { font: 400 14px var(--sans); color: var(--lth-quiet); }
+.lth-pc { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.lth-win { display: flex; flex-direction: column; }
+.lth-big { font-size: clamp(72px, 22vw, 96px); line-height: .85; }
+.lth-win > span { font: 700 18px/1.2 var(--sans); color: var(--lth-ink); }
+.lth-split { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font: 700 16px/1.1 var(--sans); }
+.lth-split .fig { font-size: 36px; line-height: 1; margin-right: 6px; }
+.lth-cap { margin: 0; font: 400 14px/1.3 var(--sans); color: var(--lth-quiet); }
+.lth-where { margin: 0; font: 700 15px/1.3 var(--sans); color: #fff; }
+.lth-where span { font-weight: 400; color: var(--lth-quiet); }
+.lth-where span::before { content: ' · '; }
+html.contrast .lth-hero { --lth-quiet: #f3eee6; }
+
+/* ---- section titles: Fraunces on the plain ground ---- */
+.tn-sect { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 10px 0 0; font: 400 23px/1.2 var(--serif); letter-spacing: 0; text-transform: none; color: var(--text); }
+.tn-sect small { font: 400 14px/1.3 var(--sans); color: var(--quiet); text-align: right; }
+.tn-sub { margin: 4px 0 0; font: 700 15px/1.3 var(--sans); color: var(--quiet); }
+.tn-line { margin: 0; font-size: 15px; line-height: 1.35; color: #e6dff0; }
+
+/* ---- expected points: one figure ---- */
+.tn-xp { display: flex; align-items: baseline; gap: 8px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 154, 77, .1); border: 1px solid rgba(255, 154, 77, .3); }
+.tn-xp-l { flex: 1; display: flex; flex-direction: column; font-size: 15px; color: var(--text); }
+.tn-xp-l small { font-size: 14px; color: var(--quiet); }
+.tn-xp .fig { font-size: 44px; line-height: 1; }
+.tn-xp > small { font-size: 14px; color: var(--quiet); }
+
+/* ---- your shape: six axis paintings, each figure in its axis ink ---- */
+.tn-axes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tn-axes .frame.tn-ax { height: auto; aspect-ratio: 1; border-radius: 14px; }
+.tn-ax figcaption { inset: 0; padding: 8px 10px; justify-content: flex-end; gap: 0; background: linear-gradient(transparent 30%, rgba(6, 5, 14, .85)); }
+.tn-ax-n { font: 400 14px/1.2 var(--sans); color: var(--text); }
+.tn-ax .fig { font-size: 36px; line-height: 1; }
+.tn-ax-w { font: 700 14px/1.2 var(--sans); color: #e2dbec; }
+.tn-note { display: flex; flex-direction: column; gap: 2px; font-size: 15px; line-height: 1.35; color: #e6dff0; }
+.tn-note-h { font: 700 14px var(--sans); color: #8fdcb6; }
+.tn-note b { color: var(--text); }
+
+/* ---- the plan: three plain settings, the read, Change the plan ---- */
+.tn-plan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tn-plan.one { grid-template-columns: minmax(0, 1fr); }
+.tn-set { box-sizing: border-box; min-height: 64px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 10px 12px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .06); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.tn-set:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.tn-set small { font-size: 14px; color: var(--quiet); }
+.tn-set b { font: 700 clamp(15px, 4.6vw, 18px)/1.15 var(--sans); overflow-wrap: anywhere; }
+.tn-read { margin: 0; font-size: 15px; line-height: 1.4; color: #e6dff0; }
+.tn-read b { color: #ffb27a; }
+
+/* ---- the scout, and their abilities as dark plates under their crest ---- */
+.tn-scout { margin: 0; font-size: 15px; line-height: 1.45; color: #e6dff0; }
+.tn-abil { display: flex; flex-direction: column; gap: 8px; }
+.tn-ab { position: relative; box-sizing: border-box; min-height: 72px; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 12px 74px; border-radius: 16px; background: var(--crest-ground); color: var(--text); }
+.tn-ab b { font-size: 16px; }
+.tn-ab > span:not(.tn-ab-cr) { font-size: 14px; line-height: 1.35; color: #cfc8dc; }
+.tn-ab .tn-ab-cr { position: absolute; left: 12px; top: 12px; width: 50px; height: 50px; padding: 2px; box-sizing: border-box; border-radius: 12px; background: rgba(255, 255, 255, .04); }
+.tn-ab .tn-ab-cr svg, .tn-ab .tn-ab-cr img { width: 100%; height: 100%; }
+.tn-ab .tn-ab-cr .fb-crest-pw, .lt-ncrest.crest-ground .fb-crest-pw { display: block; width: 100%; height: 100%; }
+.tn-ab .tn-ab-cr.lt-unknown { border: 2px dashed #6e6a80; }
+
+/* ---- academy trials: framed with an existing painting ---- */
+.tn-framebtn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; color: inherit; font: inherit; }
+.tn-framebtn:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; border-radius: 22px; }
+.frame.tn-acad { height: 170px; }
+.tn-acad figcaption { flex-direction: row; align-items: baseline; gap: 12px; font-size: 15px; }
+.tn-acad-n { font-size: 56px; line-height: 1; flex: none; color: var(--text); }
+
+/* ---- around tonight: tiles, the cup tile wearing its trophy painting ---- */
+.tn-around { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tn-tile { position: relative; overflow: hidden; box-sizing: border-box; min-height: 76px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 0; padding: 10px 12px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .06); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.tn-tile:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.tn-tile b { position: relative; font-size: 17px; line-height: 1.2; }
+.tn-tile span { position: relative; font-size: 14px; color: #cfc8dc; }
+.tn-tile.art { min-height: 110px; }
+.tn-tile.art b, .tn-tile.art span { text-shadow: 0 1px 6px #000; color: var(--text); }
+.tn-tile.art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 30%, rgba(6, 5, 14, .8)); }
+.tn-tile.art b, .tn-tile.art span { z-index: 1; }
+.tn-tile-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.6); }
+.tn-around > :last-child:nth-child(odd) { grid-column: span 2; }
+
+/* ---- a double-header night's crests sit on the crest plate ---- */
+.lt-ncrest.crest-ground { width: 48px; height: 48px; padding: 4px; box-sizing: border-box; flex: none; }
+.lt-ncrest.crest-ground svg, .lt-ncrest.crest-ground img { width: 100%; height: 100%; }
+
+/* ---- figures are Big Shoulders ----
+   Older rules set a family on a bare `b` and outrank the single-class `.fig` token rule, so this comes last and
+   outranks them all. */
+.lt-page.tn-page .fig, .lt-page.tn-page b.fig { font-family: var(--figure); font-weight: 800; font-variant-numeric: tabular-nums lining-nums; }

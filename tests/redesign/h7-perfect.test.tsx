@@ -6,15 +6,14 @@ import { DrawerHandle } from '../../src/screens/today/TodayDrawer';
 import { MomentCard } from '../../src/screens/today/MomentCard';
 
 const layout = (perfect: boolean) =>
-  renderToStaticMarkup(<TodayLayout walk={null} line={null} rings={<div className="td-ringfig" />} dayChip={perfect ? 'Perfect day' : '2 of 4 closed'} perfect={perfect} moment={null} next={null} log={null} handle={null} />);
+  renderToStaticMarkup(<TodayLayout glow={perfect} walk={null} line={null} rings={<div className="td-ringfig" />} moment={null} next={null} log={null} handle={null} />);
 const noop = () => {};
 
 describe('A perfect day, without gold (h7-perfect)', () => {
-  it('sets the glow class on the day panel when all the rings closed, and says so in its chip', () => {
-    const html = layout(true);
-    expect(html).toMatch(/<section class="td-panel td-perfect" aria-labelledby="td-panel-day">/);
-    expect(html).toContain('>Perfect day<');
-    expect(html).toMatch(/<span class="td-twinkles" aria-hidden="true">/);
+  // Art-led redesign: the day panel is gone (the rings sit in the painting); a perfect day settles to the page's small gold glow.
+  it('sets the glow class on the page when all the rings closed', () => {
+    expect(layout(true)).toMatch(/class="page td-page k-page k-light today td-glow"/);
+    expect(layout(false)).not.toContain('td-glow');
   });
 
   it('says it is all in, with no gold text', () => {
@@ -32,10 +31,12 @@ describe('A perfect day, without gold (h7-perfect)', () => {
     expect(renderToStaticMarkup(<DrawerHandle closeLabel="Close the day · Plated" gold onCloseDay={noop} />)).toContain('Close the day · Plated');
   });
 
-  it('breathes as decoration only; no reduced-motion variant', () => {
+  it('sits still afterwards: no ambient animation on Today; no reduced-motion variant', () => {
     const css = readFileSync('src/styles/today.css', 'utf8');
-    expect(css).toMatch(/\.td-perfect \.td-ringfig \{ animation: td-breathe [^}]*infinite/);
-    expect(css).not.toContain('prefers-reduced-motion'); // no reduced-motion variants (PRODUCT.md)
+    const art = readFileSync('src/styles/today-art.css', 'utf8');
+    expect(css).not.toContain('td-breathe');
+    expect(art).toMatch(/\.td-page \.lr-gold, \.td-page \.lr-gold-core \{ animation: none; \}/);
+    expect(art).not.toContain('prefers-reduced-motion'); // no reduced-motion variants (PRODUCT.md)
   });
 
   it('renders with no data: no glow on an ordinary day', () => {

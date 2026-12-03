@@ -14,7 +14,7 @@ export interface BugSide {
 function BugTeam({ s, right }: { s: BugSide; right?: boolean }) {
   return (
     <div className={`mb-s${right ? ' r' : ''}${s.ours ? ' us' : ''}`}>
-      <span className="mb-cr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: s.crest }} />
+      <span className="mb-cr crest-ground" aria-hidden="true" dangerouslySetInnerHTML={{ __html: s.crest }} />
       <b><span className="mb-fn">{s.name}</span><span className="mb-ab" aria-hidden="true">{s.short}</span></b>
     </div>
   );

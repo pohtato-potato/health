@@ -81,7 +81,7 @@ export function AtlasView({ a, start }: { a: AtlasModel; start?: Layer }) {
             <li key={r.id} className={`fg-tr${me ? ' me' : ''}`}>
               <a href={`#/football/club-page?id=${encodeURIComponent(r.id)}`} aria-label={`${on === 0 ? '' : `${i + 1}, `}${me ? 'Brabo United' : c.name}${f ? `, known ${pctOf(f)}%` : ''}${r.pts !== undefined ? `, ${r.pts} points` : ''}`}>
                 <span className="q">{on === 0 ? '' : i + 1}</span>
-                {me ? <Art svg={own} /> : <ClubBadge id={r.id} />}
+                {me ? <Art svg={own} className="crest-ground sm" /> : <ClubBadge id={r.id} />}
                 <span className="nm"><b>{me ? 'Brabo United' : c.name}</b>{f && <span>Known {pctOf(f)}%</span>}</span>
                 <b className="n">{r.pts ?? ''}</b>
               </a>

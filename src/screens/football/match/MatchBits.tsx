@@ -22,7 +22,7 @@ export const pctInk = (pct: number) => ({ color: VALUE_INK[valueTier(pct, 100)] 
 /** Brabo first or home first: the score with both crests, Brabo always named "Brabo". */
 export function ScoreBar({ save, oppId, braboHome, score, big = false }: { save: FbSave; oppId: string; braboHome: boolean; score: [number, number]; big?: boolean }) {
   const opp = clubById(oppId);
-  const own = <Art svg={crestSvg(save.crest.step, save.crest.opt, 28)} />, them = <Art svg={clubCrestHtml(opp, 28)} />;
+  const own = <Art svg={crestSvg(save.crest.step, save.crest.opt, 28)} className="crest-ground sm" />, them = <Art svg={clubCrestHtml(opp, 28)} className="crest-ground sm" />;
   const sides = braboHome ? [['Brabo', own, score[0]], [clubName(opp.id), them, score[1]]] as const : [[clubName(opp.id), them, score[1]], ['Brabo', own, score[0]]] as const;
   return (
     <header className={`mt-score${big ? ' big' : ''}`} aria-label={`${sides[0][0]} ${sides[0][2]}, ${sides[1][0]} ${sides[1][2]}`}>
@@ -95,9 +95,9 @@ export function Board({ sides, clock, label }: { sides: [BoardSide, BoardSide]; 
   const [l, r] = sides;
   return (
     <header className="lt-board ms-board" aria-label={label ?? `${clubName(l.id)} ${l.n}, ${clubName(r.id)} ${r.n}`}>
-      <span className="ms-side"><Art svg={l.crest} /><b>{clubName(l.id)}</b></span>
+      <span className="ms-side"><Art svg={l.crest} className="crest-ground sm" /><b>{clubName(l.id)}</b></span>
       <b className="ms-score" aria-hidden="true"><FlipNum n={l.n} from={l.from} ink={clubInk(l.id)} /><i>–</i><FlipNum n={r.n} from={r.from} ink={clubInk(r.id)} /></b>
-      <span className="ms-side"><Art svg={r.crest} /><b>{clubName(r.id)}</b></span>
+      <span className="ms-side"><Art svg={r.crest} className="crest-ground sm" /><b>{clubName(r.id)}</b></span>
       {clock && <span className="lt-clock">{clock}</span>}
     </header>
   );

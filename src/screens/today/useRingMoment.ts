@@ -1,13 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { buzz, chime } from '../../audio';
 import { db } from '../../db/db';
 import type { DayKey } from '../../domain/dates';
 import { ringMomentKey, ringMomentMarks, ringMomentsDue, type RingKey, type RingMoment } from '../../domain/ringMoments';
 import { quietNow } from '../../ui/quiet';
 
-export const RING_MS = 3600;
-export const PERFECT_MS = 5200;
+export const RING_MS = 2400;
+export const PERFECT_MS = 3600;
+/** How long past its length a moment may run when its animations start late (a busy first paint) before it is cleared anyway. */
+export const MOMENT_GRACE_MS = 2500;
 
 export type PlayingMoment = RingMoment & { id: number };
 
@@ -18,6 +20,13 @@ export function useRingMoment(i: { date: DayKey; closed: Record<RingKey, boolean
   const perfectPlayed = useLiveQuery(async () => !!(await db.seen.get(ringMomentKey(i.date, 'perfect'))), [i.date]);
   const busy = useRef(false);
   const nextId = useRef(1);
+  const endTimer = useRef<number | undefined>(undefined);
+  const finish = useCallback(() => {
+    window.clearTimeout(endTimer.current);
+    busy.current = false;
+    setPlaying(null);
+    setGoldCount(null);
+  }, []);
   const key = `${i.date}|${i.closed.kcal}|${i.closed.protein}|${i.closed.steps}|${i.closed.sleep}|${i.hold}|${i.rest}|${i.momentsOn}`;
 
   useEffect(() => {
@@ -40,13 +49,11 @@ export function useRingMoment(i: { date: DayKey; closed: Record<RingKey, boolean
       if (i.buzzOn && loud) buzz(m.kind === 'perfect' ? [60, 60, 60, 60, 160] : [40, 50, 80]);
       if (m.kind === 'perfect') {
         setGoldCount(0);
-        [900, 1120, 1340, 1560].forEach((at, n) => window.setTimeout(() => setGoldCount(n + 1), at));
+        [500, 780, 1060, 1340].forEach((at, n) => window.setTimeout(() => setGoldCount(n + 1), at));
       }
-      window.setTimeout(() => {
-        busy.current = false;
-        setPlaying(null);
-        setGoldCount(null);
-      }, m.kind === 'perfect' ? PERFECT_MS : RING_MS);
+      // The moment ends when its layers finish (done(), from RingMomentFx), so a slow first paint can't cut it short;
+      // this is the backstop if they never report.
+      endTimer.current = window.setTimeout(finish, (m.kind === 'perfect' ? PERFECT_MS : RING_MS) + MOMENT_GRACE_MS);
     }, 350);
     return () => {
       cancelled = true;
@@ -54,5 +61,5 @@ export function useRingMoment(i: { date: DayKey; closed: Record<RingKey, boolean
     };
   }, [key, playing]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { playing, goldCount, perfectPlayed };
+  return { playing, goldCount, perfectPlayed, done: finish };
 }

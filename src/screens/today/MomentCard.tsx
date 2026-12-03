@@ -32,14 +32,14 @@ export interface MomentActions {
 export type NextKind = MomentKind | 'weighin';
 
 /**
- * The one lit panel on Today (board five): the next thing to log, filled in its own colour, with the page's one
- * glowing action. Ready to close: the panel's action closes the day, or adds the protein with a small way down to the moon button. A gold panel on a
+ * Next on Today (art-led redesign, spec 3): one line and one button, in the ink of the ring it serves. Ready to close: the panel's action closes the day, or adds the protein with a small way down to the moon button. A gold panel on a
  * perfect day. Nothing when there is nothing to say.
  */
 export function MomentCard({ kind, data, actions, sheen }: { kind: NextKind; data: MomentData; actions: MomentActions; sheen?: boolean }) {
   const card = (ink: string, title: string, sub: string, act?: ReactNode, gold = false) => (
     <section className={`k-panel flat td-moment${gold ? ' gold' : ''}${gold && sheen ? ' sheen' : ''}`} style={{ '--ink': ink } as React.CSSProperties} data-section="moment">
       <span className="td-moment-text">
+        <span className="td-moment-lbl">Next</span>
         <b className="td-moment-title">{title}</b>
         {sub && <span className="k-q td-moment-sub">{sub}</span>}
       </span>

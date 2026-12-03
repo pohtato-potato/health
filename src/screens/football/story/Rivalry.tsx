@@ -21,9 +21,9 @@ export function RivalryView({ r, matches, own = { step: 1, opt: 'a' } }: { r: Ri
     <div className="lt-story">
       <section className="rv20" aria-label={`The rival: ${c.name}`}>
         <div className="fo20" role="img" aria-label={`Your crest and ${c.name}’s, face to face`}>
-          <span className="a"><Art svg={crestSvg(own.step, own.opt, 96)} /></span>
+          <span className="a"><Art svg={crestSvg(own.step, own.opt, 96)} className="crest-ground" /></span>
           <svg className="bolt" viewBox="0 0 44 90" aria-hidden="true"><path d="M26 0 L6 50 H20 L14 90 L40 34 H24 Z" fill="#fff" stroke="#ffd36b" strokeWidth="2" /></svg>
-          <span className="b"><Art svg={clubCrestHtml(c, 96)} /></span>
+          <span className="b"><Art svg={clubCrestHtml(c, 96)} className="crest-ground" /></span>
         </div>
         <p className="vs20"><b>{c.name}</b><span>{r.how === 'legend' ? 'Your legend rival' : 'Your rival'}{r.since ? ` since ${dayShort(r.since)}` : ''}</span></p>
         <p className="rv20-how">{howText(r)}</p>

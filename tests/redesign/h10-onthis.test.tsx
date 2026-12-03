@@ -25,8 +25,13 @@ describe('On this day (h10-onthis)', () => {
     expect(html).toMatch(/<span class="otd-date">Wed 19 Aug<\/span><p class="otd-line">6,000 steps, Session A.<\/p>/);
   });
 
-  it('keeps the tape as decoration', () => {
-    expect(card()).toMatch(/<i class="otd-tape" aria-hidden="true"><\/i>/);
+  // Art-led redesign (spec 3): the taped snapshot is now a postcard, a framed walk painting with the day's figure.
+  it('is a postcard of the walk painting from that day, with the steps as a big figure', () => {
+    const html = card({ painting: 'walk-plains-day', figure: '6,000', place: 'Haryana' });
+    expect(html).toContain('class="frame td-otd"');
+    expect(html).toContain('src="/art/walk/walk-plains-day.webp');
+    expect(html).toMatch(/<b class="fig huge tn">6,000<\/b><span class="otd-where">steps, in Haryana<\/span>/);
+    expect(card()).not.toContain('otd-tape');
   });
 
   it('sets that day’s numbers against today’s, with "now" in words', () => {

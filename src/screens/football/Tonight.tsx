@@ -1,5 +1,6 @@
-// Tonight (look pass L4, kit-visual-3 "Tonight"): one lead (the match, both crests, what is at stake), tonight's
-// shape, the plan and anything waiting as filled panels, one glowing action, doors for the rest.
+// Tonight (art-led redesign, spec 5): the ground's painting leads with both crests and the chance in it; below, one plain
+// ground in this order: expected points, your shape (six axis paintings), the plan, the scout and their abilities,
+// academy trials, around tonight. Anything waiting to be seen sits right under the painting.
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { loadExpected } from '../../football/store/chance';
@@ -29,14 +30,15 @@ import { TacticPicker } from './players/Rotation';
 import { breakBeforeFor, matchdayList, paceNight, paceOn } from '../../football/pace';
 import { ChanceBar, lateFor, lossInkOf, shownChance, useChances } from './Chance';
 import { chancePercents } from '../../football/chance';
-import { heroLook, TonightHero } from './TonightHero';
+import { TonightHero } from './TonightHero';
 import { AdBoards, adBoardNames } from './AdBoards';
 import { atKaai, tonightArt, wakeArtIds } from '../../football/art/tonightArt';
+import { trophyArt } from '../../football/art/matchArt';
 import { isDerby } from '../../football/rivals';
 import { useBuiltIds } from '../../football/store/hooks';
 import { useRingsToday } from '../../state/useRingsToday';
 import { warmArt } from '../../art/warm';
-import { BRABO_INK } from '../../ui/inks';
+import { BRABO_INK, RESULT_INK } from '../../ui/inks';
 import { tablesFor } from '../../football/store/league';
 import type { Result } from '../../football/types';
 import type { NightChance } from '../../football/store/chance';
@@ -44,7 +46,9 @@ import { paceSum, PaceSumView } from './PaceSum';
 import type { Fixture } from '../../football/store/tonight';
 import { TACTIC_NAME } from '../../football/rotation/night';
 import { AXIS_INK } from '../../ui/inks';
-import { Action, Door, FamilyDoors, Panel, Sect } from '../../ui/kit/Kit';
+import { Action, Panel } from '../../ui/kit/Kit';
+import { Frame } from '../../ui/Scene';
+import { Painting } from '../../ui/Painting';
 import { Sheet } from '../../ui/Sheet';
 import { loadDesk } from '../../football/store/desk';
 import { loadBook, loadRun } from '../../football/cup/store';
@@ -55,6 +59,7 @@ import { weekStrip } from '../../domain/pledge';
 import { clockOf } from '../Pledge';
 import { watchWaiting } from './match/Waiting';
 import '../../styles/look-tonight.css';
+import '../../styles/tonight-art.css';
 import { db } from '../../db/db';
 import { useSeenBefore } from '../../ui/motion/motion';
 import { useMarkMatchNight } from '../../ui/motion/matchNight';
@@ -85,7 +90,6 @@ export const scoreLine = (m: StoredMatch) => {
 };
 export const RESULT = { W: 'Won', D: 'Drew', L: 'Lost' } as const;
 
-const BRABO = '#ff7a1a';
 /** What an unlogged axis waits on, in words (the same answers Today gives). */
 /** O42 slip 36: the whole phrase, so the verb agrees ("until your steps are in"). */
 const LOG_FOR: Record<Axis, string> = { Pace: 'your steps are in', Power: 'a session is in', Fuel: 'your food is in', Rest: 'your sleep is in', Routine: 'the checklist is ticked', Shape: 'a weigh-in is in' };
@@ -185,18 +189,13 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
   const hf = f ?? t.next;
   const hopp = t.opp ?? (t.next?.opp ? clubById(t.next.opp) : undefined);
   const where = hf ? [f ? undefined : 'Tomorrow', hf.round ?? hf.label, hf.opp ? (hf.braboHome ? 'home' : 'away') : undefined].filter(Boolean).join(' · ') : 'Between seasons';
-  // One glowing action: last night's match first, then the plan.
-  const act = t.save.paused
-    ? <Action wide onClick={watchWaiting}>Watch last night’s match</Action>
-    : t.tactic && f ? <Action wide onClick={() => setPlan(true)}>Change the plan</Action> : null;
+  const trials = t.morning.newTrials && t.morning.trials.length > 0 ? t.morning.trials.length : 0;
+  const side = t.knocks.length > 0 || t.stack > 0 || (t.loansPlaying.length > 0 && !t.morning.intl);
 
   return (
-    <div className="k-page lt-page">
-      {!f && t.next && !t.morning.intl && <NoMatchTonight t={t} next={t.next} />}
-      {t.morning.intl && <Panel ink="#93c3dc"><b className="k-lb">No game tonight</b><span className="k-q">The season waits for the break. Next up, once it’s over:</span></Panel>}
+    <div className="k-page lt-page tn-page">
       {hf ? (
         <TonightHero
-          look={heroLook({ comp: hf.comp, rival: Boolean(hopp && t.save.rivals.some((r) => r.clubId === hopp.id)), big: Boolean(ranks?.big) })}
           us={{ name: 'Brabo', crest: own, ink: BRABO_INK, pos: ranks?.us?.pos, form: ranks?.us?.form }}
           them={hopp ? { name: hopp.name, crest: clubCrestHtml(hopp, 96), ink: lossInkOf(hopp.id), pos: ranks?.them?.pos, form: ranks?.them?.form } : undefined}
           where={where}
@@ -210,42 +209,100 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
       ) : (
         <header className="lt-lead lt-quiet"><span className="lt-vs"><b className="lt-opp">{where}</b></span></header>
       )}
+      {!f && t.next && !t.morning.intl && <NoMatchTonight t={t} next={t.next} />}
+      {t.morning.intl && <Panel ink="#93c3dc"><b className="k-lb">No game tonight</b><span className="k-q">The season waits for the break. Next up, once it’s over:</span></Panel>}
+      {t.save.paused && <Action wide onClick={watchWaiting}>Watch last night’s match</Action>}
+      {t.save.paused && <WaitingMatch save={t.save} />}
+      {away.length > 0 && <CatchUp ms={away} />}
+      <MorningCards m={t.morning} only="rest" />
       {f && atKaai({ home: f.braboHome, moved: Boolean(t.save.moved), comp: f.comp, opp: f.opp }) && <AdBoards names={adBoardNames(t.save)} />}
       {many && <NightList t={t} chances={chances ?? []} />}
-      {pace && <PaceSumView p={pace} />}
-            {xp && t.opp && !t.morning.intl && <p className="k-q lt-ctr">The head of data: <b>{xpWords(xp.xp, xp.usual).replace(/^E/, 'e')}</b>.</p>}
-      {unlogged.map((a) => (
-        <Panel key={a} ink={AXIS_INK[a]}><span><b style={{ color: AXIS_INK[a] }}>{a} isn’t logged yet.</b> It plays low and wild until {LOG_FOR[a]}.</span></Panel>
-      ))}
-      {noData.length > 0 && <Panel ink={AXIS_INK[noData[0]]}><span><b style={{ color: AXIS_INK[noData[0]] }}>{noData.join(' and ')} {noData.length === 1 ? 'has' : 'have'} no data yet.</b> No data plays as an even 10.</span></Panel>}
-      {f && t.tactic && (
-        <div className={`lt-plan${league ? '' : ' one'}`}>
-          <Panel ink={BRABO} onClick={() => setPlan(true)} label="Change the plan"><span className="k-q">Plan</span><b className="lt-v" style={{ color: '#ff9a4d' }}>{TACTIC_NAME[t.tactic.pick]}</b></Panel>
-          {league && p && <Panel onClick={() => setPlan(true)} label="Change the tempo"><span className="k-q">Tempo</span><b className="lt-v">{TEMPO_NAME[p.tempo ?? 'normal']}</b></Panel>}
-          {league && p && <Panel onClick={() => setPlan(true)} label="Change the width"><span className="k-q">Width</span><b className="lt-v">{WIDTH_NAME[p.width ?? 'middle'].replace('Through the ', '').replace('Down the ', '').replace(/^./, (c) => c.toUpperCase())}</b></Panel>}
+
+      {xp && t.opp && !t.morning.intl && (
+        <div className="tn-xp" role="group" aria-label={xpWords(xp.xp, xp.usual)}>
+          <span className="tn-xp-l"><small>The head of data</small>{xp.usual ? 'Expected points on a usual night' : 'Expected points tonight'}</span>
+          <b className="fig" style={{ color: XP_INK }}>{xp.xp.toFixed(1)}</b><small>of 3</small>
         </div>
       )}
-      {read && <Panel ink={read.tacticRight || read.widthRight ? '#f2c46d' : '#93c3dc'}><b className="k-lb">{read.tacticRight && read.widthRight ? 'Good read' : 'The read'}</b><span className="k-q">{read.line}</span></Panel>}
-      {paced && night.matchdays.length > 1 && <Panel ink="#f2c46d"><b className="k-lb">Three a day: {matchdayList(night.matchdays)} tonight</b><span className="k-q">{night.rounds.length ? `${night.rounds.join('; ')} on the way. ` : ''}All on today’s numbers, each with its own dice. You watch the last one; your assistant plays the others.</span></Panel>}
+
+      {f && (
+        <>
+          <TnSect aside={unlogged.length ? `${unlogged.length} not logged` : noData.length ? `${noData.length} with no data` : 'all six logged'}>Your shape</TnSect>
+          <div className="tn-axes">
+            {AXES.map((a) => {
+              const word = t.flags[a] === 'not-logged' ? 'not logged' : t.flags[a] === 'no-data' ? 'no data' : undefined;
+              return (
+                <Frame key={a} className="tn-ax" painting={`fb-season-axis-${a.toLowerCase()}`} decorative grade="brightness(.62)"
+                  caption={<><span className="tn-ax-n">{a}</span>{word ? <small className="tn-ax-w">{word}</small> : <b className="fig" style={{ color: AXIS_INK[a] }}>{Math.round(t.liveValues[a])}</b>}</>} />
+              );
+            })}
+          </div>
+          {pace && <PaceSumView p={pace} />}
+          {unlogged.map((a) => (
+            <p key={a} className="tn-line"><b style={{ color: AXIS_INK[a] }}>{a} isn’t logged yet.</b> It plays low and wild until {LOG_FOR[a]}.</p>
+          ))}
+          {noData.length > 0 && <p className="tn-line"><b style={{ color: AXIS_INK[noData[0]] }}>{noData.join(' and ')} {noData.length === 1 ? 'has' : 'have'} no data yet.</b> No data plays as an even 10.</p>}
+        </>
+      )}
+
+      {f && t.tactic && (
+        <>
+          <TnSect>The plan</TnSect>
+          <div className={`tn-plan${league ? '' : ' one'}`}>
+            <button type="button" className="tn-set" onClick={() => setPlan(true)} aria-label="Change the plan"><small>Plan</small><b>{TACTIC_NAME[t.tactic.pick]}</b></button>
+            {league && p && <button type="button" className="tn-set" onClick={() => setPlan(true)} aria-label="Change the tempo"><small>Tempo</small><b>{TEMPO_NAME[p.tempo ?? 'normal']}</b></button>}
+            {league && p && <button type="button" className="tn-set" onClick={() => setPlan(true)} aria-label="Change the width"><small>Width</small><b>{WIDTH_NAME[p.width ?? 'middle'].replace('Through the ', '').replace('Down the ', '').replace(/^./, (c) => c.toUpperCase())}</b></button>}
+          </div>
+          {read && <p className="tn-read"><b>{read.tacticRight && read.widthRight ? 'Good read' : 'The read'}:</b> {read.line}</p>}
+          {paced && night.matchdays.length > 1 && <p className="tn-read"><b>Three a day: {matchdayList(night.matchdays)} tonight.</b> {night.rounds.length ? `${night.rounds.join('; ')} on the way. ` : ''}All on today’s numbers, each with its own dice. You watch the last one; your assistant plays the others.</p>}
+          {!t.save.paused && <Action wide onClick={() => setPlan(true)}>Change the plan</Action>}
+        </>
+      )}
+
+      {(t.morning.scout || t.known.length > 0 || t.hiddenNote) && (
+        <>
+          <TnSect>{t.morning.scout ? 'The scout' : 'Their abilities'}</TnSect>
+          {t.morning.scout && <p className="tn-scout">{t.morning.scout.line}{t.morning.scout.weak ? ` ${t.morning.scout.weak.line}` : ''}</p>}
+          {t.morning.scout && (t.known.length > 0 || t.hiddenNote) && <h3 className="tn-sub">Their abilities</h3>}
+          {(t.known.length > 0 || t.hiddenNote) && (
+            <div className="tn-abil">
+              {t.known.map((a) => (
+                <div key={a.name} className="tn-ab">
+                  {hopp ? <Art svg={clubCrestHtml(hopp, 46)} className="tn-ab-cr crest-ground" /> : <span className="tn-ab-cr crest-ground lt-unknown" aria-hidden="true" />}
+                  <b>{a.name}</b><span>{a.text}</span>
+                </div>
+              ))}
+              {t.hiddenNote && <p className="tn-line">{t.known.length ? 'One more' : 'One ability'}, found out after you first play them.</p>}
+            </div>
+          )}
+        </>
+      )}
+
+      {(trials > 0 || t.morning.grew.length > 0) && (
+        <>
+          <TnSect>{trials > 0 ? 'Academy trials' : 'Academy'}</TnSect>
+          {trials > 0 && (
+            <Frame className="tn-acad" painting="fb-season-axis-rest" decorative grade="brightness(.7)" caption={
+              <button type="button" className="tn-framebtn" onClick={() => go('/football/trials')} aria-label={`${trials === 1 ? 'One' : trials} came to the trials, drawn by this week’s sleep. Open the trials`}>
+                <b className="fig tn-acad-n">{trials}</b><span>came to the trials, drawn by this week’s sleep · tie them to a habit</span>
+              </button>
+            } />
+          )}
+          <MorningCards m={t.morning} only="academy" />
+        </>
+      )}
+
+      {side && (
+        <div className="tn-note">
+          <b className="tn-note-h">Your side tonight</b>
+          {t.knocks.map((k) => <span key={k.why}><b>{k.why}</b>{k.d ? ` · ${k.axis} ${k.d > 0 ? '+' : ''}${k.d}` : ''}</span>)}
+          {t.stack > 0 && <span><b>Weekly stack</b> · {t.stack} {t.stack === 1 ? 'ability' : 'abilities'} earned this week lift your attack</span>}
+          {t.loansPlaying.length > 0 && !t.morning.intl && <span>{t.xi.filter((x) => x.player.startsWith('loan:')).map((x) => x.name).join(' and ')} on loan in the eleven{t.loanRested.length ? `; ${t.loanRested.length === 1 ? 'one starter rests' : `${t.loanRested.length} starters rest`} to make room` : ''}.</span>}
+        </div>
+      )}
       <Waiting t={t} />
-      {waiting}
-      {(t.known.length > 0 || t.hiddenNote) && (
-        <Panel ink="#c2b2ff">
-          <b className="k-lb">Their abilities</b>
-          {t.known.map((a) => <span key={a.name} className="k-q"><b style={{ color: '#ede6da' }}>{a.name}</b> · {a.text}</span>)}
-          {t.hiddenNote && <span className="k-q">{t.known.length ? 'One more' : 'One ability'}, found out after you first play them.</span>}
-        </Panel>
-      )}
-      {(t.knocks.length > 0 || t.stack > 0 || (t.loansPlaying.length > 0 && !t.morning.intl)) && (
-        <Panel ink="#8fdcb6">
-          <b className="k-lb">Your side tonight</b>
-          {t.knocks.map((k) => <span key={k.why} className="k-q"><b style={{ color: '#ede6da' }}>{k.why}</b>{k.d ? ` · ${k.axis} ${k.d > 0 ? '+' : ''}${k.d}` : ''}</span>)}
-          {t.stack > 0 && <span className="k-q"><b style={{ color: '#ede6da' }}>Weekly stack</b> · {t.stack} {t.stack === 1 ? 'ability' : 'abilities'} earned this week lift your attack</span>}
-          {t.loansPlaying.length > 0 && !t.morning.intl && <span className="k-q">{t.xi.filter((x) => x.player.startsWith('loan:')).map((x) => x.name).join(' and ')} on loan in the eleven{t.loanRested.length ? `; ${t.loanRested.length === 1 ? 'one starter rests' : `${t.loanRested.length} starters rest`} to make room` : ''}.</span>}
-        </Panel>
-      )}
+
       <TonightDoors t={t} />
-      {act && <div className="lt-act">{act}</div>}
       {plan && t.tactic && (
         <Sheet title="Tonight’s plan" sub={f && t.opp ? `${where} v ${t.opp.name}` : undefined} onClose={() => setPlan(false)}>
           <div className="lt-sheet">
@@ -260,6 +317,14 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
     </div>
   );
 }
+
+/** A section title in Fraunces on the plain ground, with a small aside on its right. */
+function TnSect({ children, aside }: { children: ReactNode; aside?: string }) {
+  return <h2 className="tn-sect"><span>{children}</span>{aside && <small>{aside}</small>}</h2>;
+}
+
+/** Expected points are Brabo's points: the club orange of a win. */
+const XP_INK = RESULT_INK.win;
 
 const WORD_N = ['No', 'One', 'Two', 'Three', 'Four'];
 /** The chance that belongs to a fixture: by opponent (one drawn on the night has none yet). */
@@ -277,7 +342,7 @@ function NightList({ t, chances }: { t: TonightData; chances: NightChance[] }) {
         return (
           <Panel key={`${f.comp}:${f.opp}:${i}`} ink={f.comp === 'league' ? '#93c3dc' : '#f2c46d'}>
             <div className="lt-nrow">
-              {opp ? <Art svg={clubCrestHtml(opp, 40)} className="lt-ncrest" /> : <span className="lt-ncrest lt-unknown" aria-hidden="true" />}
+              {opp ? <Art svg={clubCrestHtml(opp, 40)} className="lt-ncrest crest-ground" /> : <span className="lt-ncrest lt-unknown" aria-hidden="true" />}
               <span className="lt-ntext">
                 <span className="k-q">{f.round ?? f.label}{f.opp ? ` · ${f.braboHome ? 'home' : 'away'}` : ''}</span>
                 <b>{opp ? `v ${opp.name}` : 'Drawn on the night'}</b>
@@ -310,7 +375,7 @@ function Waiting({ t }: { t: TonightData }) {
 }
 
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
-/** The rest of tonight, one tap away: how it adds up, the desk, the cups. */
+/** The rest of tonight, one tap away: how it adds up, the desk, the cups (the cup tile wears its trophy painting). */
 function TonightDoors({ t }: { t: TonightData }) {
   const desk = useLiveQuery(() => loadDesk(t), [t]);
   const cup = useLiveQuery(async () => {
@@ -320,18 +385,26 @@ function TonightDoors({ t }: { t: TonightData }) {
     return { live: Boolean(live), name: cupByN(live ? live.cup : cupsOpen(book)).name };
   }, []);
   const dice = desk && (desk.dice.length || desk.desk.spends.length) ? desk : null;
+  const tro = cup ? trophyArt(cup.name, 'plinth') ?? trophyArt('bigcup', 'plinth') : undefined;
   return (
     <>
-      <Sect>Around tonight</Sect>
-      <div className="lt-doors">
-        <FamilyDoors two label="Around tonight" groups={{
-          plans: [
-            <Door key="blend" icon="trend" name="How it adds up" value="Your shape" count={t.nudges.length ? `${t.nudges.length} ${t.nudges.length === 1 ? 'nudge' : 'nudges'} in it` : undefined} family="plans" onClick={() => go('/football/blend')} />,
-            dice && <Door key="desk" icon="desk" name="The desk" value={dice.shut ? 'Closed' : dice.left.length ? `${WORDS[dice.left.length] ?? dice.left.length} dice` : 'All spent'} family="plans" onClick={() => go('/football/desk')} />,
-          ],
-          world: [cup && <Door key="cup" icon="win" name={cup.live ? 'A cup run' : 'Cups'} value={cup.name.replace(/^The /, '')} family="world" onClick={() => go(cup.live ? '/football/cup/run' : '/football/cup')} />],
-        }} />
-      </div>
+      <TnSect>Around tonight</TnSect>
+      <nav className="tn-around" aria-label="Around tonight">
+        <button type="button" className="tn-tile" onClick={() => go('/football/blend')} aria-label={`How it adds up: your shape${t.nudges.length ? `. ${t.nudges.length} ${t.nudges.length === 1 ? 'nudge' : 'nudges'} in it` : ''}`}>
+          <b>How it adds up</b><span>{t.nudges.length ? `${t.nudges.length} ${t.nudges.length === 1 ? 'nudge' : 'nudges'} in it` : 'Your shape'}</span>
+        </button>
+        {dice && (
+          <button type="button" className="tn-tile" onClick={() => go('/football/desk')}>
+            <b>The desk</b><span>{dice.shut ? 'Closed' : dice.left.length ? `${WORDS[dice.left.length] ?? dice.left.length} dice` : 'All spent'}</span>
+          </button>
+        )}
+        {cup && (
+          <button type="button" className="tn-tile art" onClick={() => go(cup.live ? '/football/cup/run' : '/football/cup')}>
+            {tro && <Painting id={tro} className="tn-tile-img" eager />}
+            <b>{cup.live ? 'A cup run' : 'Cups'}</b><span>{cup.name.replace(/^The /, '')}</span>
+          </button>
+        )}
+      </nav>
     </>
   );
 }

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { CLUBS } from '../../src/football/data/load';
@@ -14,6 +14,13 @@ import type { Tonight as TonightData } from '../../src/football/store/hooks';
 /** A pending moment (opening night) shows alone on Tonight (look pass L4); clear it to see the rest. */
 const calm = (t: TonightData): TonightData => ({ ...t, save: { ...t.save, openings: [] } });
 
+
+// The pledge panel reads the days live, which a static render never sees; this stands one in for the test that needs it.
+const pledged = vi.hoisted(() => ({ on: false }));
+vi.mock('../../src/db/hooks', async (orig) => {
+  const m = await orig<typeof import('../../src/db/hooks')>();
+  return { ...m, useAllDays: () => (pledged.on ? [{ date: '2026-11-06', pledge: { at: null } }] : m.useAllDays()) };
+});
 
 let n = 0;
 beforeEach(async () => {
@@ -84,5 +91,14 @@ describe('Tonight', () => {
     expect(out).toContain('lth-painted');
     expect(out).not.toMatch(/<img[^>]*class="painting/);
     expect(out).not.toContain('lth-stand');
+  });
+
+  it('a night with no match still shows the lights-out pledge', async () => {
+    pledged.on = true;
+    try {
+      const t = (await loadTonight('2026-11-06'))!;
+      const out = html(<TonightView t={calm({ ...t, fixture: null, opp: null } as unknown as TonightData)} />);
+      expect(out).toContain('Lights-out pledge');
+    } finally { pledged.on = false; }
   });
 });

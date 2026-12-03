@@ -24,6 +24,7 @@ import type { Axis, CallRecord, ChanceEvent, ModKind } from '../../football/type
 import { AXIS_INK } from '../../ui/inks';
 import { Action, Panel } from '../../ui/kit/Kit';
 import '../../styles/look-tonight.css';
+import '../../styles/match-art.css';
 
 const CALL_WORD = { take: 'took it on', shoot: 'shot on sight', keep: 'kept the ball' } as const;
 /** "71′ · you took it on (48%): in." */
@@ -121,9 +122,9 @@ export function FullTimeView({ m, save, studio, press, tier = 6, onWatch, papers
       {studio && <Studio lines={studio.text.split('\n')} />}
       <article className={`fb-card hot fb-result r-${m.result}`}>
         <div className="fb-duel">
-          <Art svg={crest(m.home)} />
+          <Art svg={crest(m.home)} className="crest-ground" />
           <b className="fb-score" aria-label={scoreLine(m)}>{s[0]}–{s[1]}</b>
-          <Art svg={crest(m.away)} />
+          <Art svg={crest(m.away)} className="crest-ground" />
         </div>
         <p className="fb-s fb-ctr">{scoreLine(m)}</p>
         <span className={`fb-tag ${m.result === 'W' ? 'or' : 'pu'} fb-ctrself`}>{RESULT[m.result]}</span>

@@ -10,12 +10,21 @@ const rows = (stepsKnown = true): RingRow[] => [
 const render = (r: RingRow[]) => renderToStaticMarkup(<RingsNumbers rows={r} rings={<svg />} closed={0} onLogFood={() => {}} onSaveSteps={() => {}} showCopyHint={false} />);
 
 describe('RingsNumbers', () => {
-  it('at rest shows each name, number and unit with its bar, and no target', () => {
+  // Art-led redesign (spec 3): the numbers are a 2 x 2 grid on the painting (name, figure in its ink, "of target"), no bars.
+  it('at rest shows each name, number and unit, and the target only when the row gives its short "of" line', () => {
     const html = render(rows());
     for (const t of ['Calories', '1,640', 'kcal', '98', '>g<', '7,310', 'steps']) expect(html).toContain(t);
     expect(html).not.toContain('of 130');
-    expect(html).toContain('class="td-bar"');
-    expect(html.toLowerCase()).not.toContain('closed<');
+    expect(html).not.toContain('td-bar');
+    expect(html).not.toContain('td-num-ok');
+    const withOf = render(rows().map((r) => (r.key === 'protein' ? { ...r, of: 'of 130 g' } : r)));
+    expect(withOf).toContain('<span class="td-num-of">of 130 g</span>');
+  });
+  it('says "N of 4 closed" under the rings, and "closed" beside a name once its goal is met', () => {
+    expect(render(rows())).toContain('<p class="td-count">0 of 4 closed</p>');
+    const done = renderToStaticMarkup(<RingsNumbers rows={rows().map((r) => (r.key === 'kcal' ? { ...r, done: true } : r))} rings={<svg />} closed={1} count="1 of 4 closed" onLogFood={() => {}} onSaveSteps={() => {}} showCopyHint={false} />);
+    expect(done).toContain('<i class="td-num-ok"> closed</i>');
+    expect(done).toContain('1 of 4 closed');
   });
   it('shows steps not logged as "—", never 0', () => {
     const html = render(rows(false));

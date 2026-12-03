@@ -78,8 +78,9 @@ describe('watching a chance, painted', () => {
     expect(sceneAt('swoop', 'enter', 2500, shot, true).blur).toBe(true);
     const end = sceneAt('swoop', 'result', 0, shot, false);
     expect(end.landed).toBe(true);
-    expect(end.ball!.x).toBeCloseTo(44.5 + 0.1 * 24, 5);
-    expect(end.ball!.y).toBeCloseTo(73 - 0.1 * 13, 5);
+    // The measured goal frame (part 6): cx 45, cy 70.5, rx 24, ry 10.5.
+    expect(end.ball!.x).toBeCloseTo(45 + 0.1 * 24, 5);
+    expect(end.ball!.y).toBeCloseTo(70.5 - 0.1 * 10.5, 5);
   });
 
   it('the verdict word keeps ours orange and theirs rose', () => {

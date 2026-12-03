@@ -13,7 +13,7 @@ const m = { id: 'm1', date: '2026-01-07', comp: 'league', home: OWN, away: 'bay'
 describe('The morning after a win (s8-win)', () => {
   it('names last night, the result in words and the score', () => {
     const html = renderToStaticMarkup(<ResultRow m={m} save={save} today="2026-01-08" pos={4} />);
-    expect(html).toMatch(/<h2 id="tm-res-h" class="tm-res-h">Last night<\/h2><span class="tm-res-word">Won<\/span>/);
+    expect(html).toMatch(/<h2 id="tm-res-h" class="tm-res-h">Last night<\/h2><span class="tm-res-word" style="background:#ff9a4d">Won<\/span>/);
     expect(html).toMatch(/<b class="tm-res-score tn">2–1<\/b>/);
     expect(html).toContain('aria-label="Won 2–1 against');
   });
@@ -31,7 +31,7 @@ describe('The morning after a win (s8-win)', () => {
 
   it('sits between Next and the meals', () => {
     const src = readFileSync('src/screens/today/TodayLayout.tsx', 'utf8');
-    expect(src).toMatch(/id="next"[\s\S]*<\/TodayPanel>\s*\{p\.football\}[\s\S]*\{p\.log\}/);
+    expect(src).toMatch(/\{p\.moment\}[\s\S]*\{p\.football\}\s*\{p\.meals\}[\s\S]*\{p\.log\}/);
   });
 
   it('renders with no data: a cup match with no values has no line and no points', () => {

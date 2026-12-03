@@ -56,7 +56,7 @@ export function FirstRun({ now = Date.now(), start = 0, onDone }: { now?: number
           <div className="fb-pick" role="radiogroup" aria-label="Crest">
             {CRESTS.map((c) => (
               <button key={c} type="button" role="radio" aria-checked={crest === c} className={`fb-pickone${crest === c ? ' on' : ''}`} onClick={() => setCrest(c)}>
-                <Art svg={crestSvg(1, c, 56, `Crest option ${c.toUpperCase()}`)} />
+                <Art svg={crestSvg(1, c, 56, `Crest option ${c.toUpperCase()}`)} className="crest-ground sm" />
                 <span>{crest === c ? 'Picked' : c.toUpperCase()}</span>
               </button>
             ))}

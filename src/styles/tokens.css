@@ -63,6 +63,65 @@
   color-scheme: dark;
 }
 
+/* Art-led redesign: type sizes, colour roles, crest ground. Titles use --serif (Fraunces), text --sans, figures --figure. */
+:root {
+  --text-body: 15px;
+  --text-min: 14px;
+
+  /* Workouts: FILL colours for colour fields. Home sessions take night hues, gym sessions earth hues.
+     The app's session ids are A and B (home) and G1 and G2 (gym); the spec calls the home ones H1 and H2. */
+  --wk-h1: #c2408f;
+  --wk-h2: #4150d4;
+  --wk-g1: #17847e;
+  --wk-g2: #b8862b;
+  /* The text that sits on each fill (at least 4.5:1). */
+  --wk-h1-on: #ffffff;
+  --wk-h2-on: #ffffff;
+  --wk-g1-on: #ffffff;
+  --wk-g2-on: #0e1020;
+  /* Lightened variants for a workout's colour used as text on the dark page (at least 4.5:1 on the page). */
+  --wk-h1-text: #cc5ea2;
+  --wk-h2-text: #7580e0;
+  --wk-g1-text: #2d9792;
+  --wk-g2-text: #b8862b;
+
+  /* Results: win is Brabo orange, draw pearl, loss rose. */
+  --res-win: #ff9a4d;
+  --res-draw: #c4c1cf;
+  --res-loss: #e79a9a;
+
+  /* Card tiers: quiet, and always beside the tier's word. */
+  --tier-first-light: #8e8ba6;
+  --tier-clean: #6fe0b0;
+  --tier-even: #7fc4f0;
+  --tier-plated: #d9e2ec;
+
+  /* Gold (--gold) is for records and the perfect day only. */
+
+  /* Crests off a painting sit on the near-black ground. In a painting they sit in its night sky. */
+  --crest-ground: linear-gradient(#0d1426, #070a13);
+}
+
+/* Figures: Big Shoulders, tabular lining numerals, tight tracking. */
+.fig {
+  font-family: var(--figure);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.01em;
+}
+
+.crest-ground {
+  background: var(--crest-ground);
+  border-radius: 14px;
+  padding: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* The small plate: a crest in a list row, a table or a scoreline. */
+.crest-ground.sm { padding: 3px; border-radius: 10px; box-sizing: border-box; flex: none; }
+.crest-ground.sm > svg, .crest-ground.sm > .fb-crest-pw { display: block; }
+
 ::selection {
   background: rgba(242, 196, 109, 0.35);
   color: var(--text);
