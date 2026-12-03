@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState, type AnimationEvent } from 'react';
 import { RING_INK, RING_WORD } from '../../domain/ringMoments';
 import type { PlayingMoment } from './useRingMoment';
 
@@ -19,7 +19,7 @@ export const momentWord = (m: PlayingMoment): string => (m.kind === 'ring' ? `${
  * light over the land, and "A perfect day" in gold (about 3 s). The painting's own step in colour is Today's
  * scene (it reads `playing` too); the page settles to the small gold day glow afterwards.
  */
-export function RingMomentFx({ playing }: { playing: PlayingMoment | null }) {
+export function RingMomentFx({ playing, onDone }: { playing: PlayingMoment | null; onDone?: () => void }) {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   useLayoutEffect(() => {
     if (!playing) return;
@@ -27,11 +27,18 @@ export function RingMomentFx({ playing }: { playing: PlayingMoment | null }) {
     setAt(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: 180, y: 220 });
   }, [playing?.id]);
   if (!playing || !at) return null;
-  return <MomentLayers playing={playing} at={at} />;
+  return <MomentLayers playing={playing} at={at} onDone={onDone} />;
+}
+
+/** True once every layer's animation inside the moment has run to its end. */
+export function layersFinished(root: Element): boolean {
+  if (typeof root.getAnimations !== 'function') return true;
+  const all = root.getAnimations({ subtree: true });
+  return all.length > 0 && all.every((a) => a.playState === 'finished');
 }
 
 /** The moment's layers, given where the rings are on screen. */
-export function MomentLayers({ playing, at }: { playing: PlayingMoment; at: { x: number; y: number } }) {
+export function MomentLayers({ playing, at, onDone }: { playing: PlayingMoment; at: { x: number; y: number }; onDone?: () => void }) {
   const perfect = playing.kind === 'perfect';
   const ink = playing.kind === 'ring' ? RING_INK[playing.ring] : RING_INK.kcal;
   const pos = { left: at.x, top: at.y };
@@ -43,8 +50,12 @@ export function MomentLayers({ playing, at }: { playing: PlayingMoment; at: { x:
   );
   // The line sits just under the rings and their count.
   const wordStyle = { left: '50%', top: at.y + 128 };
+  // Ends on the last layer finishing, not on a clock: the layers start on first paint, which a busy page delays.
+  const ended = (e: AnimationEvent<HTMLDivElement>) => {
+    if (onDone && layersFinished(e.currentTarget)) onDone();
+  };
   return (
-    <div className={`rm-fx${perfect ? ' perfect' : ''}`} key={playing.id} data-moment={perfect ? 'perfect' : playing.ring} style={{ ['--rm-ink' as string]: ink, ['--rm-x' as string]: `${at.x}px`, ['--rm-y' as string]: `${at.y}px` }}>
+    <div className={`rm-fx${perfect ? ' perfect' : ''}`} key={playing.id} data-moment={perfect ? 'perfect' : playing.ring} style={{ ['--rm-ink' as string]: ink, ['--rm-x' as string]: `${at.x}px`, ['--rm-y' as string]: `${at.y}px` }} onAnimationEnd={ended}>
       <i className="rm-flood" />
       {perfect && <i className="rm-goldwash" />}
       {perfect && <i className="rm-goldlight" />}

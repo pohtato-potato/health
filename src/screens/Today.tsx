@@ -110,7 +110,7 @@ export function Today() {
   const [ringSpin, setRingSpin] = useState(0);
   const [ringPlay, setRingPlay] = useState(0);
   const ringDay = settings && days && entries ? dayRings(settings, today, days.find((d) => d.date === today), entries).rings : undefined;
-  const { playing, goldCount, perfectPlayed } = useRingMoment({
+  const { playing, goldCount, perfectPlayed, done: momentDone } = useRingMoment({
     date: today,
     closed: { kcal: !!ringDay?.kcal.closed, protein: !!ringDay?.protein.closed, steps: !!ringDay?.steps.closed, sleep: !!ringDay?.sleep.closed },
     hold: !ringDay || !!route.params.get('sheet') || momentShowing,
@@ -220,7 +220,7 @@ export function Today() {
       scene={{ painting: plate?.id, grade: sceneGrade(rings.closed), closed: rings.closed, moment: sceneMoment }}
       glow={!!glow}
       light={panelVars(look.ring.inks)}
-      fx={<RingMomentFx playing={playing} />}
+      fx={<RingMomentFx playing={playing} onDone={momentDone} />}
       overlays={
         <>
           {drawerOpen && (
