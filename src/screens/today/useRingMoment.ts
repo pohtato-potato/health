@@ -6,8 +6,8 @@ import type { DayKey } from '../../domain/dates';
 import { ringMomentKey, ringMomentMarks, ringMomentsDue, type RingKey, type RingMoment } from '../../domain/ringMoments';
 import { quietNow } from '../../ui/quiet';
 
-export const RING_MS = 3600;
-export const PERFECT_MS = 5200;
+export const RING_MS = 2400;
+export const PERFECT_MS = 3600;
 
 export type PlayingMoment = RingMoment & { id: number };
 
@@ -40,7 +40,7 @@ export function useRingMoment(i: { date: DayKey; closed: Record<RingKey, boolean
       if (i.buzzOn && loud) buzz(m.kind === 'perfect' ? [60, 60, 60, 60, 160] : [40, 50, 80]);
       if (m.kind === 'perfect') {
         setGoldCount(0);
-        [900, 1120, 1340, 1560].forEach((at, n) => window.setTimeout(() => setGoldCount(n + 1), at));
+        [500, 780, 1060, 1340].forEach((at, n) => window.setTimeout(() => setGoldCount(n + 1), at));
       }
       window.setTimeout(() => {
         busy.current = false;

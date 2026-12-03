@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { addDays, dayKey, logHour, weekStart } from '../domain/dates';
+import { addDays, dayKey, logHour, partOfDay, weekStart } from '../domain/dates';
 import { revealDue } from '../domain/creatures';
 import { fmtDayShort, fmtDuration, fmtInt, fmtTime } from '../domain/format';
 import { findSession } from '../domain/plan';
@@ -23,7 +23,7 @@ import { RingsNumbers } from './today/RingsNumbers';
 import { LiveRings } from './today/LiveRings';
 import { RingMomentFx } from './today/RingMomentFx';
 import { useRingMoment } from './today/useRingMoment';
-import { RING_WORD, ringsGold } from '../domain/ringMoments';
+import { RING_INK, ringsGold } from '../domain/ringMoments';
 import { lookOf } from '../domain/themes';
 import { useLiveTheme } from '../ui/live/useLiveTheme';
 import { MEAL_NAMES } from '../domain/types';
@@ -62,11 +62,16 @@ import {
 import { Banners } from './Banners';
 import { OnThisDayCard } from './OnThisDay';
 import '../styles/today.css';
+import '../styles/today-art.css';
 import { SeasonStrip, useUnlockedIds } from '../ui/Theme';
 import { hasReward } from '../domain/rewards';
 import { RecordsStrip } from './today/NextStrip';
 import { recordGains, tonight } from '../domain/trainView';
 import { regionAt } from '../domain/regions';
+import { plateFor } from '../walk/art/plates';
+import { STRETCHES } from '../walk/content';
+import { stretchAt } from '../walk/road';
+import { GOLD_GRADE, sceneGrade } from './today/sceneGrade';
 import { themeDayOn } from '../domain/calendar';
 
 // Football's card loads with Football's data, apart from Today's own bundle.
@@ -203,10 +208,16 @@ export function Today() {
   // The waist, due on Monday, keeps its own small row once the morning log is saved (before that it sits in the log).
   const waistRow = waistToCome({ today, measurements, morningDone: !!day?.morning, momentKind });
   const ringGold = ringsGold({ counting: goldCount, perfect: rings.perfect, played: perfectPlayed });
+  // The painting: the Walk's plate for where you are and the hour, desaturated while rings are open, colour as they close.
+  const plate = plateFor(regionAt(walkKm), partOfDay(new Date(nowMs)));
+  const stretchName = stretchAt(walkKm, STRETCHES)?.name;
+  // A ring moment steps the painting up from the grade before it (or washes it gold).
+  const sceneMoment = playing ? { kind: playing.kind, id: playing.id, from: sceneGrade(playing.kind === 'perfect' ? 3 : Math.max(0, rings.closed - 1)), gold: GOLD_GRADE } : undefined;
   // A perfect day (h7-perfect): the rings glow gold, but the numbers keep their own inks; no text turns gold.
   const rowInk = (k: keyof typeof INK_AT) => look.ring.inks[INK_AT[k]];
   return (
     <TodayLayout
+      scene={{ painting: plate?.id, grade: sceneGrade(rings.closed), closed: rings.closed, moment: sceneMoment }}
       glow={!!glow}
       light={panelVars(look.ring.inks)}
       fx={<RingMomentFx playing={playing} />}
@@ -226,12 +237,13 @@ export function Today() {
           )}
         </>
       }
-      banner={<><OfficeUsual /><Banners noMorning={morningOpen} /><OnThisDayCard /></>}
+      banner={<><OfficeUsual /><Banners noMorning={morningOpen} /></>}
+      onThisDay={<OnThisDayCard />}
       line={
         <TodayLine
           head="Today"
           level={1}
-          sub={[fmtDayShort(today), here?.name, chipFor(days, today).now ? chipFor(days, today).text : undefined].filter(Boolean).join(' · ')}
+          sub={[fmtDayShort(today), stretchName, here?.name, chipFor(days, today).now ? chipFor(days, today).text : undefined].filter(Boolean).join(' · ')}
           text={lineKind === 'flag' ? lineText : ''}
           kind={lineKind}
           clock={fmtTime(nowMs)}
@@ -240,20 +252,17 @@ export function Today() {
         />
       }
       season={<SeasonStrip settings={settings} today={today} />}
-      dayChip={playing?.kind === 'ring' ? `${RING_WORD[playing.ring]} closed` : rings.perfect ? 'Perfect day' : rings.closed >= rings.of ? closedWords(rings.closed, rings.of) : `${rings.closed} of ${rings.of} closed`}
-      perfect={rings.perfect}
-      nextChip={rings.perfect && !day?.foodDone ? 'All met' : gap.gapG > 0 && !closedFlags.protein && !day?.foodDone ? `${Math.round(gap.gapG)} g to go` : undefined}
-      nextInk={look.ring.inks[INK_AT.protein]}
       rings={
         <RingsNumbers
           rows={[
-            { key: 'kcal', name: 'Calories', value: fmtInt(totals.kcal), unit: 'kcal', progress: rings.kcal.progress, target: `${fmtInt(targets.kcalMin)}–${fmtInt(targets.kcalMax)} kcal`, ink: rowInk('kcal'), known: true, done: closedFlags.kcal },
-            { key: 'protein', name: 'Protein', value: String(Math.round(totals.protein)), unit: 'g', progress: rings.protein.progress, target: `of ${targets.proteinG} g`, ink: rowInk('protein'), known: true, done: closedFlags.protein },
-            { key: 'steps', name: 'Steps', value: day?.steps !== undefined ? fmtInt(totals.steps) : '—', unit: '', progress: day?.steps !== undefined ? rings.steps.progress : 0, target: `${totals.eased ? 'eased to ' : 'of '}${fmtInt(stepsGoal(targets, totals.eased))}${day?.cardioSteps ? ` · +${fmtInt(day.cardioSteps)} from the treadmill` : ''}`, ink: rowInk('steps'), known: day?.steps !== undefined, done: closedFlags.steps },
-            { key: 'sleep', name: 'Sleep', value: sleepMin !== undefined ? fmtDuration(sleepMin).replace(/ m$/, '') : '—', unit: '', progress: sleepMin !== undefined ? rings.sleep.progress : 0, target: `last night · aim ${fmtDuration(targets.sleepMin)}`, ink: rowInk('sleep'), known: sleepMin !== undefined, done: closedFlags.sleep },
+            { key: 'kcal', name: 'Calories', value: fmtInt(totals.kcal), unit: 'kcal', progress: rings.kcal.progress, target: `${fmtInt(targets.kcalMin)}–${fmtInt(targets.kcalMax)} kcal`, of: `of ${fmtInt(targets.kcalMin)}–${fmtInt(targets.kcalMax)}`, ink: rowInk('kcal'), known: true, done: closedFlags.kcal },
+            { key: 'protein', name: 'Protein', value: String(Math.round(totals.protein)), unit: 'g', progress: rings.protein.progress, target: `of ${targets.proteinG} g`, of: `of ${targets.proteinG} g`, ink: rowInk('protein'), known: true, done: closedFlags.protein },
+            { key: 'steps', name: 'Steps', value: day?.steps !== undefined ? fmtInt(totals.steps) : '—', unit: '', progress: day?.steps !== undefined ? rings.steps.progress : 0, target: `${totals.eased ? 'eased to ' : 'of '}${fmtInt(stepsGoal(targets, totals.eased))}${day?.cardioSteps ? ` · +${fmtInt(day.cardioSteps)} from the treadmill` : ''}`, of: `${totals.eased ? 'eased to ' : 'of '}${fmtInt(stepsGoal(targets, totals.eased))}`, ink: rowInk('steps'), known: day?.steps !== undefined, done: closedFlags.steps },
+            { key: 'sleep', name: 'Sleep', value: sleepMin !== undefined ? fmtDuration(sleepMin).replace(/ m$/, '') : '—', unit: '', progress: sleepMin !== undefined ? rings.sleep.progress : 0, target: `last night · aim ${fmtDuration(targets.sleepMin)}`, of: `of ${fmtDuration(targets.sleepMin)}`, ink: rowInk('sleep'), known: sleepMin !== undefined, done: closedFlags.sleep },
           ]}
           closed={rings.closed}
           of={rings.of}
+          count={rings.perfect ? 'Perfect day' : rings.closed >= rings.of ? closedWords(rings.closed, rings.of) : `${rings.closed} of ${rings.of} closed`}
           play={ringPlay}
           rings={
             <div className="td-ringfig" onPointerDown={konami.onPointerDown} onPointerUp={konami.onPointerUp} onPointerCancel={konami.onPointerCancel} onClickCapture={konami.onClickCapture} style={konami.style}>
@@ -268,6 +277,7 @@ export function Today() {
                 chain={rings.perfect ? (playing?.kind === 'perfect' ? 'draw' : 'still') : undefined}
                 spin={ringSpin + (playing?.kind === 'perfect' ? playing.id : 0)}
                 play={ringPlay}
+                flare={playing?.kind === 'ring' ? RING_INK[playing.ring] : undefined}
                 onTap={() => {
                   setRingSpin((n) => n + 1);
                   setRingPlay((n) => n + 1);
@@ -306,12 +316,12 @@ export function Today() {
         )}
         {waistRow && <WaistRow onAdd={() => openSheet('waist')} />}
       </>}
-      football={<Suspense fallback={null}><MatchToday now={nowMs} /></Suspense>}
+      football={<Suspense fallback={null}><MatchToday now={nowMs} closed={rings.closed} /></Suspense>}
       next={recordsTonight.length ? (
         <RecordsStrip rows={recordGains(recordsTonight, sets)} onFinale={() => { const tn = tonight(sessions, sets, today); if (tn) go('/session/replay', { id: tn.session.id }); }} />
       ) : undefined}
       shape={<Suspense fallback={null}><MatchToday now={nowMs} part="shape" /></Suspense>}
-      meals={<MealsPanel meals={MEALS.map((m) => ({ meal: m, kcal: perMeal[m]?.kcal, protein: perMeal[m]?.protein, canRepeat: sameAsYesterday(monthEntries, m, today, 0).length > 0 }))} kcalAim={targets.kcalMax} proteinAim={targets.proteinG} onOpen={(m) => go('/food', { meal: m })} onRepeat={(m) => void repeat(m)} />}
+      meals={<MealsPanel meals={MEALS.map((m) => ({ meal: m, kcal: perMeal[m]?.kcal, protein: perMeal[m]?.protein, canRepeat: sameAsYesterday(monthEntries, m, today, 0).length > 0 }))} onOpen={(m) => go('/food', { meal: m })} onRepeat={(m) => void repeat(m)} />}
       log={
         <section className="td-log" data-section="log" aria-label="Log">
           <LogBuckets
@@ -320,19 +330,19 @@ export function Today() {
               morning: { at: day?.morning?.at },
               checklist: { done: slots.filter((x) => day?.ticks?.[x.key] !== undefined).length, of: slots.length },
               steps: { n: day?.steps, of: stepsGoal(targets, totals.eased) },
-              session: up || trainedToday.length ? { name: trainedToday.length ? findSession(settings.plan!, trainedToday[0].session)?.name ?? 'Session' : sessionName, done: trainedToday.length > 0 } : undefined,
+              session: up || trainedToday.length ? { name: trainedToday.length ? findSession(settings.plan!, trainedToday[0].session)?.name ?? 'Session' : sessionName, done: trainedToday.length > 0, id: trainedToday.length ? trainedToday[0].session : up?.sessionId } : undefined,
             }}
             on={{ food: () => go('/food'), morning: () => openSheet('morning'), checklist: () => document.getElementById('td-panel-checklist')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), steps: () => openSheet('steps'), session: () => go('/train'), more: () => openSheet('more') }}
           />
           <LogSearch foods={foods} onAction={(a) => (a.sheet ? openSheet(a.sheet) : go(a.route!))} onFood={(f) => openSheet('addfood', { food: f.id })} onQuick={() => openSheet('quick')} />
-          {slots.length > 0 && (
-            <>
-              <ChecklistPanel items={slots.map((x) => ({ key: x.key, name: slots.filter((y) => y.itemId === x.itemId).length > 1 ? `${x.name} · ${x.slot}` : x.name, on: day?.ticks?.[x.key] !== undefined, at: day?.ticks?.[x.key] }))} onToggle={(key, on) => { const slot = slots.find((y) => y.key === key)?.slot ?? 'Daily'; const t = tickFor(today, slot, settings, day, on, Date.now()); void setTick(today, key, on, t.at, t.recordedLate); }} />
-              <p className="td-hint k-q">Press and hold an item to tick it. Hold a ticked one to untick it.</p>
-            </>
-          )}
         </section>
       }
+      checklist={slots.length > 0 ? (
+        <div className="td-checklist" data-section="checklist">
+          <ChecklistPanel items={slots.map((x) => ({ key: x.key, name: slots.filter((y) => y.itemId === x.itemId).length > 1 ? `${x.name} · ${x.slot}` : x.name, on: day?.ticks?.[x.key] !== undefined, at: day?.ticks?.[x.key] }))} onToggle={(key, on) => { const slot = slots.find((y) => y.key === key)?.slot ?? 'Daily'; const t = tickFor(today, slot, settings, day, on, Date.now()); void setTick(today, key, on, t.at, t.recordedLate); }} />
+          <p className="td-hint k-q">Press and hold an item to tick it. Hold a ticked one to untick it.</p>
+        </div>
+      ) : undefined}
       handle={<DrawerHandle closeLabel={day?.foodDone || day?.partial ? 'Day closed' : rings.perfect ? 'Close the day · Plated' : 'Close the day'} gold={rings.perfect && !day?.foodDone} onCloseDay={() => go('/close')} />}
     />
   );

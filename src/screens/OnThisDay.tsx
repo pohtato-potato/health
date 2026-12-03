@@ -6,7 +6,10 @@ import { festivalOn } from '../domain/festivals';
 import { fmt1, fmtDayMonth, fmtDayShort, fmtInt } from '../domain/format';
 import { findSession } from '../domain/plan';
 import { weightTrend } from '../domain/streaks';
-import { arrivals } from '../domain/walk';
+import { arrivals, kmFromSteps } from '../domain/walk';
+import { regionAt, stateAt } from '../domain/regions';
+import { plateFor } from '../walk/art/plates';
+import { Frame } from '../ui/Scene';
 import { bump } from '../db/actions';
 import { db } from '../db/db';
 import { useAllDays, useAllEntries, useSessions, useSettings, useToday } from '../db/hooks';
@@ -71,6 +74,9 @@ export function OnThisDayCard() {
   const session = sessions.find((s) => s.status === 'done' && s.date === d);
   const steps = new Map(days.filter((x) => x.steps !== undefined).map((x) => [x.date, x.steps!]));
   const city = arrivals(steps).find((a) => a.date === d && a.km > 0)?.name;
+  // The postcard: the walk painting for where you had walked to by then, by day.
+  const kmThen = kmFromSteps(days.filter((x) => x.date <= d).reduce((n, x) => n + (x.steps ?? 0), 0));
+  const painting = plateFor(regionAt(kmThen), 'day')?.id;
   const lines = [
     day?.steps !== undefined && `${fmtInt(day.steps)} steps`,
     rings.perfect && 'a perfect day',
@@ -97,6 +103,9 @@ export function OnThisDayCard() {
       when={`${pick.label.replace(/ today$/, '')}, on ${fmtDayMonth(d)}.`}
       dateLabel={fmtDayShort(d)}
       line={lines.length ? `${lines.join(', ')}.` : 'A quiet day, logged all the same.'}
+      painting={painting}
+      figure={day?.steps !== undefined ? fmtInt(day.steps) : undefined}
+      place={stateAt(kmThen)}
       rows={rows}
       extras={extras}
       open={open}
@@ -119,11 +128,11 @@ export function OnThisDayCard() {
 export interface MemoryRow { name: string; then: string; now: string }
 
 /**
- * On this day (board 10 `h10-onthis`), on Home on a memory date only: a taped snapshot of that day drops in, with the
- * date and the day's line in text, then that day's numbers against today's. More (wins, unlocks, what was eaten) opens
+ * On this day (art-led redesign, spec 3), on Home on a memory date only: a postcard of the walk painting from that
+ * day with the date, the day's steps as a big figure and the day's line, then that day's numbers against today's. More (wins, unlocks, what was eaten) opens
  * under it.
  */
-export function MemoryCard({ when, dateLabel, line, rows, extras, open, onToggle, onHide }: { when: string; dateLabel: string; line: string; rows: MemoryRow[]; extras: string[]; open: boolean; onToggle: () => void; onHide?: () => void }) {
+export function MemoryCard({ when, dateLabel, line, painting, figure, place, rows, extras, open, onToggle, onHide }: { when: string; dateLabel: string; line: string; /** The walk painting from that day, the day's steps as a big figure and where you were. */ painting?: string; figure?: string; place?: string; rows: MemoryRow[]; extras: string[]; open: boolean; onToggle: () => void; onHide?: () => void }) {
   return (
     <TodayPanel id="onthis" title="On this day" chip={when.replace(/, on .*$/, '')} className="otd" action={onHide && (
       <button type="button" className="otd-close" onClick={onHide}>
@@ -131,11 +140,21 @@ export function MemoryCard({ when, dateLabel, line, rows, extras, open, onToggle
         Close
       </button>
     )}>
-      <div className="otd-snap">
-        <i className="otd-tape" aria-hidden="true" />
-        <span className="otd-date">{dateLabel}</span>
-        <p className="otd-line">{line}</p>
-      </div>
+      <Frame
+        className="td-otd"
+        painting={painting ?? ''}
+        height={200}
+        alt={place ? `The walk, in ${place}` : 'The walk'}
+        decorative={!painting}
+        caption={
+          <>
+            <span className="otd-date">{dateLabel}</span>
+            {figure && <b className="fig huge tn">{figure}</b>}
+            {figure && <span className="otd-where">steps{place ? `, in ${place}` : ''}</span>}
+            <p className="otd-line">{line}</p>
+          </>
+        }
+      />
       {rows.length > 0 && (
         <dl className="otd-rows">
           {rows.map((r) => (

@@ -13,16 +13,20 @@ import { prefOn } from '../../domain/types';
 import { clubCrestHtml, crestSvg } from '../../football/art/crest';
 import { clubById } from '../../football/data/load';
 import { movedAxes, wentAhead } from '../../football/matchup';
-import { DRAW_INK, lateFor, lossInkOf, oppDrawing, shownChance, useChances } from '../football/Chance';
+import { lateFor, oppDrawing, shownChance, useChances } from '../football/Chance';
 import { chancePercents } from '../../football/chance';
 import { TodayPanel } from './TodayLayout';
-import { loadTonight, type Tonight } from '../../football/store/hooks';
+import { Frame } from '../../ui/Scene';
+import { useMomentArt } from '../football/match/MomentArt';
+import { tonightArt } from '../../football/art/tonightArt';
+import { isDerby } from '../../football/rivals';
+import { loadTonight, useBuiltIds, type Tonight } from '../../football/store/hooks';
 import { OWN } from '../../football/store/season';
 import { storedGate } from '../../football/store/matchGate';
 import type { FbSave, StoredMatch } from '../../football/store/tables';
 import { AXES, type Axis, type AxisValues } from '../../football/types';
 import { go } from '../../router';
-import { AXIS_INK, brighten, valueTier } from '../../ui/inks';
+import { AXIS_INK, RESULT_INK, brighten, valueTier } from '../../ui/inks';
 import { Radar } from '../football/Radar';
 import { Art } from '../football/Tonight';
 import { ordinal } from '../../football/habitLines';
@@ -64,9 +68,9 @@ export function MorningMatch({ m, save, today, more }: { m: StoredMatch; save: F
     <section className="k-panel tm-match" style={{ '--t1': inkOf(m.home), '--t2': inkOf(m.away) } as React.CSSProperties} aria-label="The morning match">
       <p className="tm-lb">{m.round ?? 'League'} · {playedWhen(m, today)}</p>
       <div className="tm-duel">
-        <figure><Art svg={crest(save, m.home, 56)} /><figcaption style={{ color: inkOf(m.home) }}>{name(m.home)}</figcaption></figure>
+        <figure><span className="crest-ground"><Art svg={crest(save, m.home, 56)} /></span><figcaption style={{ color: inkOf(m.home) }}>{name(m.home)}</figcaption></figure>
         <span className="tm-v" aria-hidden="true">v</span>
-        <figure><Art svg={crest(save, m.away, 56)} /><figcaption style={{ color: inkOf(m.away) }}>{name(m.away)}</figcaption></figure>
+        <figure><span className="crest-ground"><Art svg={crest(save, m.away, 56)} /></span><figcaption style={{ color: inkOf(m.away) }}>{name(m.away)}</figcaption></figure>
       </div>
       <p className="tm-c">Last night’s shape is in. Watch it to see the score.</p>
       <button type="button" className="tm-watch" onClick={() => storedGate.watch(m)}>Watch the match</button>
@@ -94,10 +98,14 @@ export function carriedLine(m: Pick<StoredMatch, 'values' | 'flags' | 'result'>)
 
 const PTS = { W: 3, D: 1, L: 0 } as const;
 
+const FT = { W: 'ft-win', D: 'ft-draw', L: 'ft-loss' } as const;
+const FT_ALT = { W: 'Full time: a win', D: 'Full time: a draw', L: 'Full time: a loss' } as const;
+
 /**
- * The morning after (board 8 `s8-win`), between Next and the meals: last night's result named in words, the score
- * large between the two crests, which two parts carried it, and in the league the points and the place. The score
- * opens last night's match; tonight's opponent sits under it.
+ * Last night (art-led redesign, spec 3): the full-time painting for the result (win, draw or loss; home or away) as a
+ * framed picture, both crests on their dark plates and the score in big figures, who carried it, the points and the
+ * place, and a "Won", "Drew" or "Lost" chip in the result's ink. Tapping the picture opens the match; tonight's
+ * opponent sits under it when given.
  */
 export function ResultRow({ m, save, today, next, pos }: { m: StoredMatch; save: FbSave; today: DayKey; next?: { opp: string; home: boolean; round?: string }; pos?: number }) {
   const mine = m.score;
@@ -105,27 +113,76 @@ export function ResultRow({ m, save, today, next, pos }: { m: StoredMatch; save:
   const night = when === 'this morning' ? 'Last night' : when[0].toUpperCase() + when.slice(1);
   const carried = carriedLine(m);
   const table = m.comp === 'league' ? `+${PTS[m.result]} pt${PTS[m.result] === 1 ? '' : 's'}${pos ? ` · ${ordinal(pos)}` : ''}` : undefined;
+  const art = useMomentArt(FT[m.result], { save, home: m.home === OWN, oppId: m.opp, matchId: m.id });
+  const res = ({ W: 'win', D: 'draw', L: 'loss' } as const)[m.result];
   return (
-    <section className={`k-panel flat tm-res r-${m.result}`} aria-labelledby="tm-res-h">
+    <section className={`td-sec tm-res r-${m.result}`} aria-labelledby="tm-res-h">
       <header className="tm-res-head">
         <h2 id="tm-res-h" className="tm-res-h">{night}</h2>
-        <span className="tm-res-word">{WORD[m.result]}</span>
+        <span className="tm-res-word" style={{ background: RESULT_INK[res] }}>{WORD[m.result]}</span>
       </header>
-      <button type="button" className="tm-res-main" onClick={() => go('/football/match', { id: m.id })}
-        aria-label={`${WORD[m.result]} ${mine[0]}–${mine[1]} against ${name(m.opp)}${m.pens ? `, ${m.pens[0]}–${m.pens[1]} on penalties` : ''}. Open the match`}>
-        <span className="tm-res-crest" aria-hidden="true"><Art svg={crest(save, OWN, 40)} /></span>
-        <b className="tm-res-score tn">{mine[0]}–{mine[1]}</b>
-        <span className="tm-res-crest" aria-hidden="true"><Art svg={crest(save, m.opp, 40)} /></span>
-        <span className="tm-res-vs">{m.round ?? 'League'} · against <span style={{ color: inkOf(m.opp) }}>{name(m.opp)}</span>{m.pens ? ` · ${m.pens[0]}–${m.pens[1]} pens` : ''}</span>
-      </button>
-      {(carried || table) && (
-        <div className="tm-res-foot">
-          {carried && <span className="tm-res-why">{carried}</span>}
-          {table && <span className="tm-res-pts">{table}</span>}
-        </div>
-      )}
+      <Frame
+        className="td-last"
+        painting={art?.id ?? ''}
+        height={250}
+        alt={FT_ALT[m.result]}
+        decorative={!art}
+        caption={
+          <>
+            <button type="button" className="tm-res-main" onClick={() => go('/football/match', { id: m.id })}
+              aria-label={`${WORD[m.result]} ${mine[0]}–${mine[1]} against ${name(m.opp)}${m.pens ? `, ${m.pens[0]}–${m.pens[1]} on penalties` : ''}. Open the match`}>
+              <span className="tm-res-score-row">
+                <span className="tm-res-crest crest-ground" aria-hidden="true"><Art svg={crest(save, OWN, 40)} /></span>
+                <b className="tm-res-score tn">{mine[0]}–{mine[1]}</b>
+                <span className="tm-res-crest crest-ground" aria-hidden="true"><Art svg={crest(save, m.opp, 40)} /></span>
+              </span>
+              <span className="tm-res-vs">{m.round ?? 'League'} · against <span style={{ color: inkOf(m.opp) }}>{name(m.opp)}</span>{m.pens ? ` · ${m.pens[0]}–${m.pens[1]} pens` : ''}</span>
+              {(carried || table) && (
+                <span className="tm-res-foot">
+                  {carried && <span className="tm-res-why">{carried}</span>}
+                  {table && <span className="tm-res-pts">{table}</span>}
+                </span>
+              )}
+            </button>
+          </>
+        }
+      />
       {next?.opp && <p className="tm-res-next">Tonight: {name(next.opp)}, {next.home ? 'at home' : 'away'}</p>}
     </section>
+  );
+}
+
+/**
+ * Tonight's strip (art-led redesign, spec 3): a thin strip of tonight's ground painting with their crest on its dark
+ * plate, "Tonight: X, home/away" and the chance as it stands. Tapping it opens Tonight (Football).
+ */
+export function TonightStrip({ t, closed }: { t: Tonight; closed: number }) {
+  const f = t.fixture;
+  const built = useBuiltIds();
+  const chances = useChances(t.date);
+  const chance = chances === undefined ? undefined : chances[0] ?? null;
+  const oppId = f?.opp;
+  if (!f || !oppId || t.morning.intl || t.played.length) return null;
+  const art = built ? tonightArt({ home: f.braboHome, moved: Boolean(t.save.moved), done: built, oppId, comp: f.comp, round: f.round, derby: isDerby(t.save.rivals, oppId), closed }) : undefined;
+  const pct = chance ? chancePercents(shownChance(chance, lateFor(t.date)).c) : undefined;
+  const where = f.braboHome ? 'home' : 'away';
+  return (
+    <Frame
+      className="td-strip"
+      painting={art ?? ''}
+      height={84}
+      decorative
+      caption={
+        <button type="button" className="td-strip-btn" onClick={() => go('/football')} aria-label={`Tonight: ${name(oppId)}, ${where}${pct ? `. ${pct[0]} in 100 to win as it stands` : ''}. Open Tonight`}>
+          <span className="crest-ground" aria-hidden="true"><Art svg={crest(t.save, oppId, 36)} /></span>
+          <span className="td-strip-txt">
+            <b>Tonight: {short(oppId)}, {where}</b>
+            {pct && <span><b className="fig tn" style={{ color: RESULT_INK.win }}>{pct[0]}%</b> to win as it stands</span>}
+          </span>
+          <i className="td-strip-chev" aria-hidden="true">›</i>
+        </button>
+      }
+    />
   );
 }
 
@@ -188,7 +245,7 @@ export function TonightShape({ t, stadium, buzzOn, reel }: { t: Tonight; stadium
     <MatchCard
       title={`${oppId ? name(oppId) : 'Drawn on the night'} (${f.braboHome ? 'H' : 'A'}) · 4 am`}
       pct={pct}
-      inks={[BRABO_INK, DRAW_INK, lossInkOf(oppId)]}
+      inks={[RESULT_INK.win, RESULT_INK.draw, RESULT_INK.loss]}
       fogLine={fogLine(noData, unlogged)}
       notes={[
         others.length ? `Also tonight: ${others.map((x) => (x.opp ? name(x.opp) : x.round ?? x.label)).join(', ')}. One shape plays ${others.length === 1 ? 'both' : 'them all'}.` : '',
@@ -223,11 +280,11 @@ export function fogLine(noData: Axis[], unlogged: Axis[]): string | undefined {
  */
 export function MatchCard({ title, pct, inks, fogLine: fl, notes, radar, children }: { title: string; pct?: [number, number, number]; inks: [string, string, string]; fogLine?: string; notes: string[]; radar: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <TodayPanel id="match" title={title} chip={pct ? `${pct[0]}% win` : undefined} chipInk={inks[0]} className="tm-card">
+    <TodayPanel id="match" title="Tonight’s chances" chip={title} chipInk={inks[0]} className="tm-card">
       {pct && (
         <div className="tm-pcts" role="group" aria-label={`Tonight’s chance: win ${pct[0]} in 100, draw ${pct[1]}, loss ${pct[2]}`}>
           {(['win', 'draw', 'loss'] as const).map((w, i) => (
-            <span key={w} className="tm-pct" aria-hidden="true"><b className="tn" style={{ color: inks[i] }}>{pct[i]}%</b>{w}</span>
+            <span key={w} className="tm-pct" aria-hidden="true"><b className="fig tn" style={{ color: inks[i] }}>{pct[i]}%</b>{w}</span>
           ))}
         </div>
       )}
@@ -261,7 +318,7 @@ function FlyLayer({ flies }: { flies: Fly[] }) {
 }
 
 /** Football on Today: `top` is the morning match or last night's result (first screen); `shape` is tonight's shape (scrolled). */
-export function MatchToday({ now, part = 'top' }: { now: number; part?: 'top' | 'shape' }) {
+export function MatchToday({ now, part = 'top', closed = 0 }: { now: number; part?: 'top' | 'shape'; /** Rings closed today: tonight's ground wakes as they close. */ closed?: number }) {
   const date = dayOfLogging(now);
   const settings = useSettings();
   const got = useLiveQuery(async () => {
@@ -294,6 +351,10 @@ export function MatchToday({ now, part = 'top' }: { now: number; part?: 'top' | 
       </>
     );
   }
-  const f = t.fixture;
-  return lead ? <MorningMatch m={lead} save={t.save} today={date} more={unwatched.length - 1} /> : latest && latest.date === addDays(date, -1) ? <ResultRow m={latest} save={t.save} today={date} pos={pos} next={f?.opp ? { opp: f.opp, home: f.braboHome, round: f.round } : undefined} /> : null;
+  return (
+    <>
+      {lead ? <MorningMatch m={lead} save={t.save} today={date} more={unwatched.length - 1} /> : latest && latest.date === addDays(date, -1) ? <ResultRow m={latest} save={t.save} today={date} pos={pos} /> : null}
+      <TonightStrip t={t} closed={closed} />
+    </>
+  );
 }

@@ -1,0 +1,202 @@
+/*
+ * Today, art-led (spec 3, board 5). Loaded after today.css, so where the two meet this file wins.
+ * The painting leads (Scene), the page below is one plain ground with Fraunces section titles, figures are Big
+ * Shoulders (.fig) in their metric inks, and art appears only where a section has a picture of its own (Frame).
+ * Only the ring moments move (.rm-fx, the painting's step, the ring flare); nothing here is ambient.
+ */
+
+/* ---- the page: one plain ground ---- */
+.page.td-page.k-light.today { --k-bg: var(--ink); --ground: var(--ink); gap: 18px; }
+.td-page.k-light.today.td-glow::after { z-index: -1; }
+
+/* ---- the scene: painting edge to edge, with the heading, rings and numbers in it ---- */
+.td-top { display: contents; }
+.td-scene { min-height: 600px; display: flex; flex-direction: column; }
+.td-scene .scene-body { position: relative; inset: auto; left: auto; right: auto; bottom: auto; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: calc(var(--scene-pt) + 2px) var(--scene-px) 18px; }
+/* A dark fade behind the heading, so its words read on the sky at any hour. */
+.td-scene .scene-body::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 180px; background: linear-gradient(rgba(6, 5, 14, 0.7), transparent); z-index: -1; pointer-events: none; }
+.td-scene .td-line-wrap { gap: 2px; }
+.td-scene .td-headrow { align-items: center; }
+.td-scene .td-head { font: 400 34px/1.1 var(--serif); color: var(--text); text-shadow: 0 1px 8px #000; }
+.td-scene .td-sub { font: 400 15px/1.35 var(--sans); color: #ece6f5; text-shadow: 0 1px 6px #000; }
+.td-scene .td-clock, .td-scene button.td-clock { font: 400 15px var(--sans); color: #ece6f5; text-shadow: 0 1px 6px #000; }
+.td-scene .td-line-flag, .td-scene .td-why { text-shadow: 0 1px 6px #000; }
+.td-scene .td-line-flag { color: #ffd0b8; }
+.td-scene .td-why { color: #ece6f5; }
+
+.td-rings { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; }
+.td-ringbox { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: auto; }
+.td-ringbox .td-ringfig { display: grid; place-items: center; }
+.lr, .lr-spin, .lr .gr, .lr-themed svg, .lr-chainbox { width: 196px; height: 196px; }
+.td-count { margin: 0; padding: 3px 14px; border-radius: 999px; background: rgba(6, 5, 14, 0.55); font: 400 16px/1.3 var(--sans); color: var(--text); text-shadow: 0 1px 6px #000; }
+.td-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.td-num { --c: var(--text); display: flex; flex-direction: column; align-items: flex-start; flex-wrap: nowrap; gap: 0; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--text); }
+.td-num-name { flex: none; font: 400 14px/1.2 var(--sans); color: #ece6f5; text-shadow: 0 1px 6px #000; }
+.td-num-ok { font-style: normal; color: #ece6f5; }
+.td-num-top { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+.td-num .fig, .td-num.rad .fig { font-size: 40px; line-height: 1; color: var(--c); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85); letter-spacing: 0.01em; white-space: nowrap; }
+.td-num.rad .fig { text-shadow: 0 0 14px color-mix(in srgb, var(--c) 55%, transparent), 0 1px 8px rgba(0, 0, 0, 0.85); }
+.td-num .td-num-unit { font: 400 14px var(--sans); color: #ece6f5; text-shadow: 0 1px 6px #000; }
+.td-num-of { font: 400 14px/1.25 var(--sans); color: #ece6f5; text-shadow: 0 1px 6px #000; }
+.td-ringmore { padding: 10px 12px; border-radius: 14px; background: rgba(6, 5, 14, 0.62); color: var(--text); font-size: 15px; }
+@media (max-width: 359px) { .lr, .lr-spin, .lr .gr, .lr-themed svg, .lr-chainbox { width: 168px; height: 168px; } .td-num .fig, .td-num.rad .fig { font-size: 34px; } }
+
+/* No ambient motion on Today: a perfect day's gold rings sit still (the moment itself is the only thing that moves). */
+.td-page .lr-gold, .td-page .lr-gold-core { animation: none; }
+.td-page .lr-chain.draw path { animation-duration: 1.4s; animation-delay: 0.9s; }
+
+/* ---- section titles: Fraunces on the plain ground; no card boxes ---- */
+.td-page .td-panel { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.td-page .td-panel-bar { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; min-height: 0; padding: 0; background: none; }
+.td-page .td-panel-title, .td-page .td-lb-h, .td-page .tm-res-h { margin: 0; font: 400 23px/1.2 var(--serif); letter-spacing: 0; text-transform: none; color: var(--text); }
+.td-page .td-pchip { min-height: 0; padding: 0; border-radius: 0; background: none; font: 400 14px/1.3 var(--sans); color: var(--quiet); white-space: normal; text-align: right; }
+.td-page .td-pchip { display: inline-flex; align-items: baseline; gap: 4px; font-size: 14px; }
+.td-page .td-pchip .fig { font-size: 22px; line-height: 1; margin: 0 1px 0 4px; color: var(--text); }
+.td-page .td-pchip .fig:first-child { margin-left: 0; }
+.td-page .td-ck-all .td-pchip { color: var(--gold); }
+.td-page .td-panel-body { padding: 10px 0 0; gap: 10px; }
+html.contrast .td-page .td-panel { background: none; border: 0; }
+
+/* ---- Next: one line and one button, in the ink of the ring it serves ---- */
+.td-page .td-moment.k-panel:not(.gold) { --act: var(--ink); --act-ink: var(--ground); border: 1px solid color-mix(in srgb, var(--ink) 38%, transparent); background: color-mix(in srgb, var(--ink) 11%, transparent); box-shadow: none; border-radius: 18px; }
+.td-page .td-moment.k-panel.gold { --act: var(--gold); --act-ink: var(--ground); border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); background: color-mix(in srgb, var(--gold) 11%, transparent); box-shadow: none; border-radius: 18px; }
+.td-moment-lbl { font: 400 14px/1.2 var(--sans); color: color-mix(in srgb, var(--ink) 50%, #fff); }
+.td-moment.gold .td-moment-lbl { color: var(--gold); }
+.td-page .td-moment-title { font: 700 18px/1.25 var(--sans); }
+.td-page .td-moment.gold .td-moment-title { font: 700 18px/1.25 var(--sans); color: var(--text); }
+.td-page .td-moment-sub { font-size: 15px; color: #e6dff0; }
+.td-page .td-moment-btn.k-act, .td-page .td-moment-btn.gold.k-act { background: var(--act); color: var(--act-ink); box-shadow: none; }
+.td-page .td-moment-link { color: var(--text); }
+
+/* ---- Last night: a framed full-time painting, both crests on their plates, the score in big figures ---- */
+/* Last night: the legacy .tm-res card centred its items and padded and filled itself; the frame needs the full width. */
+.td-sec, .td-page .tm-res { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: 100%; padding: 0; border: 0; border-radius: 0; background: none; cursor: default; }
+.td-last { align-self: stretch; width: 100%; }
+.tm-res-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-height: 0; padding: 0; background: none; }
+.tm-res-word { padding: 2px 12px; border-radius: 999px; background: var(--res-win); color: var(--ground); font: 700 14px/1.4 var(--sans); }
+.td-page .tm-res.r-W { --res: var(--res-win); } .td-page .tm-res.r-D { --res: var(--res-draw); } .td-page .tm-res.r-L { --res: var(--res-loss); }
+.td-last figcaption { inset: 0; padding: 0; gap: 0; justify-content: flex-end; background: linear-gradient(transparent 25%, rgba(6, 5, 14, 0.92)); }
+.td-last .tm-res-main { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; flex: 1; justify-content: flex-end; width: 100%; margin: 0; padding: 44px 14px 12px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.tm-res-score-row { display: flex; align-items: center; gap: 14px; }
+.tm-res-crest.crest-ground { padding: 4px; border-radius: 12px; }
+.tm-res-score { font-family: var(--figure); font-weight: 800; font-size: 56px; line-height: 1; color: var(--text); letter-spacing: 0.01em; }
+.tm-res-vs { font-size: 14px; color: #e6dff0; text-align: left; }
+.tm-res-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 0; width: 100%; }
+.tm-res-why { flex: 1 1 160px; font-size: 14px; color: var(--text); }
+.tm-res-pts { padding: 0; border: 0; font: 700 14px var(--sans); color: var(--text); white-space: nowrap; }
+.tm-res-next { margin: 0; padding: 0; border: 0; font-size: 14px; color: var(--quiet); }
+.tm-res > :last-child:not(.tm-res-next) { margin-bottom: 0; }
+
+/* The morning match waiting to be watched: crests on their dark plates. */
+.tm-match .crest-ground { padding: 6px; }
+.tm-match figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+/* ---- Tonight's strip: a thin strip of tonight's ground; tap to open Tonight ---- */
+.td-strip { border-radius: 18px; }
+.td-strip figcaption { inset: 0; padding: 0; background: linear-gradient(90deg, rgba(6, 5, 14, 0.82), rgba(6, 5, 14, 0.4)); justify-content: center; }
+.td-strip-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 76px; padding: 10px 14px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.td-strip-btn .crest-ground { flex: none; padding: 4px; border-radius: 12px; }
+.td-strip-txt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.td-strip-txt > b { font: 700 16px/1.25 var(--sans); }
+.td-strip-txt > span { font-size: 14px; }
+.td-strip-txt .fig { font-size: 22px; }
+.td-strip-chev { font-style: normal; font-size: 28px; color: var(--text); }
+
+/* ---- Meals: one row each, with kcal and g figures ---- */
+.td-page .td-ml { gap: 0; }
+.td-page .td-ml-row { overflow: visible; border: 0; border-radius: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); background: none; }
+.td-page .td-ml-row:not(.in) { border-style: solid; }
+.td-page .td-ml-open { min-height: 52px; padding: 6px 0; color: var(--text); }
+.td-page .td-ml-name { font: 700 16px var(--sans); }
+.td-page .td-ml-v { display: flex; align-items: baseline; gap: 4px; font-size: 14px; color: var(--quiet); }
+.td-page .td-ml-v .fig { font-size: 26px; line-height: 1; }
+.td-page .td-ml-v .fig.kc, .td-page .td-ml-v .fig.pr { margin-left: 10px; }
+.td-page .td-ml-v .fig:first-child { margin-left: 0; }
+.fig.kc, .td-page .td-pchip .fig.kc { color: var(--kcal); } .fig.pr, .td-page .td-pchip .fig.pr { color: var(--protein); }
+.td-page .td-ml-v small { font-size: 14px; color: var(--quiet); }
+.td-page .td-ml-add { min-height: 40px; border-color: var(--quiet); color: var(--text); }
+.td-page .td-ml-row .td-same { margin: 0 0 8px; padding: 0; color: var(--steps); }
+
+/* ---- On this day: a postcard of the walk painting from that day ---- */
+.td-otd figcaption { gap: 0; }
+.td-otd .otd-date, .td-otd .otd-where { font: 400 14px/1.3 var(--sans); color: var(--text); }
+.td-otd .fig.huge { font-size: 56px; line-height: 1; color: var(--text); }
+.td-otd .otd-line { margin: 2px 0 0; font-size: 14px; line-height: 1.35; color: #e6dff0; }
+.otd .td-pchip { margin-left: auto; }
+
+/* ---- Log: four tiles with big figures, Up next as a slab, the More line ---- */
+.td-page .td-lb { gap: 12px; }
+.td-page .td-lb-grid { gap: 12px; }
+.td-page .td-bk { overflow: visible; min-height: 0; padding: 10px 12px; justify-content: flex-start; gap: 2px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.05); color: var(--text); }
+.td-page .td-bk.k-food { --c: var(--kcal); } .td-page .td-bk.k-steps { --c: var(--steps); } .td-page .td-bk.k-check { --c: var(--text); } .td-page .td-bk.k-morning { --c: var(--sleep); }
+.td-page .td-bk-hd { font: 400 14px/1.3 var(--sans); color: var(--quiet); }
+.td-page .td-bk .fig { font: 800 36px/1.05 var(--figure); color: var(--c); white-space: nowrap; }
+.td-page .td-bk small { display: block; font: 400 14px/1.3 var(--sans); color: var(--quiet); }
+.td-upnext { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--surface); color: var(--text); }
+.td-upnext-txt { display: flex; flex-direction: column; min-width: 0; }
+.td-upnext-txt small { font: 700 14px/1.3 var(--sans); }
+.td-upnext-name { font: 400 34px/1.05 var(--serif); }
+.td-upnext-go { flex: none; min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--wk-on, var(--text)); color: var(--wk-fill, var(--ground)); font: 700 16px var(--sans); cursor: pointer; }
+.td-page .td-more { min-height: 44px; padding: 0; border-radius: 0; background: none; color: var(--quiet); font: 400 14px/1.35 var(--sans); }
+.td-page .td-log { gap: 12px; }
+
+/* ---- Tonight's chances: figures in result inks; the shape in axis inks (the radar) ---- */
+.tm-pcts { gap: 8px; }
+.tm-pct { font-size: 14px; color: var(--quiet); }
+.tm-pct .fig, .tm-pct b { font: 800 46px/1 var(--figure); letter-spacing: 0.01em; }
+.tm-shapeh { color: var(--quiet); }
+.tm-shapeh b { color: var(--text); }
+
+/* ---- Checklist: hold-to-tick pills ---- */
+.td-checklist { display: flex; flex-direction: column; gap: 8px; }
+.td-page .td-panel-body > .td-chips { flex-direction: row; flex-wrap: wrap; gap: 8px; margin: 0; }
+.td-page .td-panel-body > .td-chips .td-hold { width: auto; min-height: 48px; gap: 8px; padding: 0 14px 0 8px; border: 1px solid color-mix(in srgb, var(--steps) 40%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--steps) 12%, transparent); font-size: 15px; justify-content: flex-start; }
+.td-page .td-panel-body > .td-chips .td-hold.on { background: color-mix(in srgb, var(--steps) 24%, transparent); }
+.td-page .td-hint { margin: 0; font-size: 14px; color: var(--quiet); }
+.td-page .td-handle { margin-top: 6px; }
+
+/* =====================================================================================================
+ * The ring moments (spec 3): one ring about 2 s, a perfect day about 3 s. The whole screen floods in the ring's
+ * ink from the rings and drains, a ripple runs out with sparks, the painting steps up in colour, one line says
+ * what happened. A perfect day: the same flood, the rings turn gold in turn (LiveRings), the star chain draws, a gold
+ * wash and gold light over the land and a warm grade on the painting, settling to the small gold day glow.
+ * ===================================================================================================== */
+.td-page > .rm-fx { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+.rm-fx > i, .rm-fx > b { position: absolute; display: block; }
+.rm-flood { inset: 0; opacity: 0; mix-blend-mode: screen; background: radial-gradient(140% 100% at var(--rm-x) var(--rm-y), var(--rm-ink) 0, color-mix(in srgb, var(--rm-ink) 55%, transparent) 45%, transparent 85%); clip-path: circle(0 at var(--rm-x) var(--rm-y)); animation: rm-flood 2.2s ease-out both; }
+@keyframes rm-flood {
+  0%, 10% { opacity: 0; clip-path: circle(0 at var(--rm-x) var(--rm-y)); }
+  22% { opacity: 0.65; }
+  45% { clip-path: circle(150vmax at var(--rm-x) var(--rm-y)); opacity: 0.55; }
+  100% { opacity: 0; clip-path: circle(150vmax at var(--rm-x) var(--rm-y)); }
+}
+.rm-ripple { width: 60px; height: 60px; margin: -30px; border-radius: 50%; border: 3px solid var(--rm-ink); opacity: 0; animation: rm-ripple 1.5s cubic-bezier(0.2, 0.8, 0.3, 1) 0.3s both; }
+.rm-ripple.late { animation-delay: 0.8s; }
+@keyframes rm-ripple { 0% { opacity: 0.9; transform: scale(0.6); } 100% { opacity: 0; transform: scale(14); } }
+.rm-spark { width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--rm-ink); box-shadow: 0 0 10px var(--rm-ink); opacity: 0; animation: rm-spark 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+@keyframes rm-spark { 0% { opacity: 1; transform: translate(0, 0) scale(1.4); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.3); } }
+.rm-word { transform: translateX(-50%); padding: 6px 20px; border-radius: 999px; background: rgba(6, 5, 14, 0.72); font: 400 28px/1.2 var(--serif); color: var(--text); text-shadow: 0 2px 12px #000; white-space: nowrap; opacity: 0; animation: rm-word 1.8s ease-out 0.45s both; }
+.rm-fx.perfect .rm-word { color: var(--gold); animation-duration: 2s; animation-delay: 1.3s; }
+@keyframes rm-word { 0% { opacity: 0; margin-top: 8px; } 14%, 80% { opacity: 1; margin-top: 0; } 100% { opacity: 0; } }
+.rm-goldwash { inset: 0; mix-blend-mode: soft-light; background: linear-gradient(rgba(255, 214, 140, 0.55), rgba(242, 170, 80, 0.65)); opacity: 0; animation: rm-gwash 3.6s ease-out both; }
+@keyframes rm-gwash { 0%, 36% { opacity: 0; } 62% { opacity: 1; } 100% { opacity: 0; } }
+.rm-goldlight { inset: 0; mix-blend-mode: screen; background: radial-gradient(90% 55% at 50% 62%, rgba(255, 205, 120, 0.5), transparent 72%); opacity: 0; animation: rm-glight 3.6s ease-out both; }
+@keyframes rm-glight { 0%, 40% { opacity: 0; } 64% { opacity: 1; } 100% { opacity: 0; } }
+/* The painting steps up from the grade before (or washes warm gold and settles). */
+@keyframes td-step { 0%, 30% { filter: var(--grade-from); } 70%, 100% { filter: var(--grade-to); } }
+@keyframes td-gold { 0%, 36% { filter: var(--grade-from); } 62% { filter: var(--grade-gold); } 100% { filter: var(--grade-to); } }
+.td-scene.stepping > .scene-img { animation: td-step 2.2s ease-out both; }
+.td-scene.golden > .scene-img { animation: td-gold 3.6s ease-out both; }
+/* The rings flare in the closing ring's ink. */
+.lr-spin.flare { animation: lr-flare 1.3s ease-out both; }
+@keyframes lr-flare { 0% { filter: none; } 25% { filter: drop-shadow(0 0 18px var(--flare)) brightness(1.25); } 100% { filter: drop-shadow(0 0 0 transparent) brightness(1); } }
+
+/* Figures are Big Shoulders everywhere on Today. Older page rules (`.td-num b`, `.td-ml-v b`, `.tm-pct b` ...) set Fraunces or
+   Atkinson on a bare `b` and beat the single-class `.fig` token rule, so this comes last and outranks them all. */
+.page.td-page .fig, .page.td-page b.fig, .page.td-page .tm-res-score { font-family: var(--figure); font-weight: 800; font-variant-numeric: tabular-nums lining-nums; }
+
+/* No full-time painting for this night (a home match before the move has none, by design): a compact plate on the
+   crest ground instead of an empty frame. */
+.td-page .td-last.empty { height: auto; min-height: 0; background: var(--crest-ground); box-shadow: none; }
+.td-page .td-last.empty figcaption { position: static; background: none; }
+.td-page .td-last.empty .tm-res-main { padding-top: 16px; }

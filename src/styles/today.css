@@ -158,18 +158,6 @@
 @keyframes lr-star { from { opacity: 0; transform: scale(0); transform-box: fill-box; transform-origin: center; } to { opacity: 1; transform: scale(1); transform-box: fill-box; transform-origin: center; } }
 
 /* What a closing ring does to the sky. Fixed behind the page's words, in front of the aurora. */
-.lv.lv-tab > .rm-fx { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
-.rm-fx > i { position: absolute; display: block; }
-.rm-flush { inset: 0; opacity: 0; animation: rm-flush 3.4s ease both; }
-.rm-flush.gold { animation: rm-flush-gold 5s ease both; }
-@keyframes rm-flush { 0% { opacity: 0; } 18% { opacity: 0.55; } 60% { opacity: 0.4; } 100% { opacity: 0; } }
-@keyframes rm-flush-gold { 0%, 25% { opacity: 0; } 45% { opacity: 0.34; } 75% { opacity: 0.26; } 100% { opacity: 0; } }
-.rm-ripple { width: 150px; height: 150px; margin: -75px; border-radius: 50%; border: 3px solid var(--rm-ink); opacity: 0; animation: rm-ripple 2s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
-@keyframes rm-ripple { 0% { opacity: 0.9; transform: scale(0.6); } 100% { opacity: 0; transform: scale(6); } }
-.rm-spark { width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--rm-ink); box-shadow: 0 0 10px var(--rm-ink); opacity: 0; animation: rm-spark 1.3s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
-@keyframes rm-spark { 0% { opacity: 1; transform: translate(0, 0) scale(1.4); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.3); } }
-.rm-bloom { width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: radial-gradient(circle, #ffd98a 0, #e6c47a88 35%, transparent 70%); opacity: 0; animation: rm-bloom 2.6s 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-@keyframes rm-bloom { 0% { opacity: 0; transform: scale(1); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(120); } }
 .td-moment.sheen { position: relative; overflow: hidden; }
 .td-moment.sheen::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, #ffe7a855 48%, transparent 66%); transform: translateX(-110%); animation: td-sheen 1.6s 2s cubic-bezier(0.3, 0.7, 0.2, 1) both; pointer-events: none; }
 @keyframes td-sheen { to { transform: translateX(110%); } }
@@ -279,7 +267,6 @@
 .page.td-page { gap: 12px; padding-bottom: calc(var(--tab-h) + var(--safe-bottom) + 92px); font-family: var(--sans); }
 /* A perfect day or a record night lights the page with gold from the top. */
 .k-light.today.td-glow::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(80% 36% at 50% 0%, rgba(255, 210, 87, 0.26), transparent 70%); }
-.td-page > .rm-fx { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
 
 /* The walk: a short banner, edge to edge; date and place under it, apart from the road. */
 .td-walkwrap { display: flex; flex-direction: column; gap: 8px; margin: calc(-18px - var(--safe-top)) -22px 0; }
@@ -428,17 +415,6 @@ button.td-clock { min-height: 44px; min-width: 44px; padding: 0 0 0 8px; border:
 
 /* Home C (board six): the aurora behind the page, and the desk's labelled panels with status chips and ring bars. */
 .td-page { isolation: isolate; }
-.td-aur {
-  position: fixed; inset: -20%; z-index: -1; pointer-events: none; filter: blur(28px); opacity: 0.6;
-  background:
-    radial-gradient(40% 30% at 20% 18%, color-mix(in srgb, var(--td-i1, #ff8a4d) 50%, transparent), transparent 70%),
-    radial-gradient(45% 30% at 85% 30%, color-mix(in srgb, var(--td-i2, #b79bff) 42%, transparent), transparent 70%),
-    radial-gradient(50% 35% at 40% 75%, color-mix(in srgb, var(--td-i3, #5ff0b0) 34%, transparent), transparent 70%),
-    radial-gradient(40% 30% at 90% 90%, color-mix(in srgb, var(--td-i4, #6cc8ff) 30%, transparent), transparent 70%);
-  animation: td-aur 18s ease-in-out infinite alternate;
-}
-@keyframes td-aur { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(4%, -3%) rotate(6deg); } 100% { transform: translate(-4%, 4%) rotate(-5deg); } }
-html.contrast .td-aur { display: none; }
 
 .td-panel { border-radius: 20px; border: 1.5px solid var(--td-edge); background: color-mix(in srgb, #120d1c 66%, transparent); overflow: hidden; }
 .td-panel-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; background: linear-gradient(90deg, color-mix(in srgb, var(--td-i1, #ff8a4d) 20%, transparent), color-mix(in srgb, var(--td-i2, #b79bff) 13%, transparent)); }
@@ -536,13 +512,6 @@ html.contrast .td-rec-was, html.contrast .td-rec-note { color: #f3ecdd; }
 /* A perfect day (board 7 h7-perfect): the day panel's rings breathe a gold glow with a few twinkles; no text turns gold. */
 .td-panel.td-perfect { position: relative; border-color: color-mix(in srgb, #ffd257 70%, transparent); box-shadow: 0 0 28px -8px rgb(255 210 87 / 0.55); }
 .td-perfect .td-pchip { color: #241a05; background: #ffd257; }
-.td-perfect .td-ringfig { animation: td-breathe 3.2s ease-in-out infinite; }
-@keyframes td-breathe { 0%, 100% { filter: drop-shadow(0 0 4px rgb(255 210 87 / 0.35)); } 50% { filter: drop-shadow(0 0 16px rgb(255 210 87 / 0.8)); } }
-.td-twinkles { position: absolute; inset: 44px 0 0; pointer-events: none; z-index: 0; }
-.td-twinkles i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #ffe7a0; box-shadow: 0 0 8px #ffd257; opacity: 0; animation: td-twinkle 2.6s calc(var(--t) * 0.5s) ease-in-out infinite; }
-.td-twinkles i:nth-child(1) { left: 8%; top: 14%; } .td-twinkles i:nth-child(2) { left: 34%; top: 6%; } .td-twinkles i:nth-child(3) { left: 30%; top: 78%; }
-.td-twinkles i:nth-child(4) { left: 4%; top: 64%; } .td-twinkles i:nth-child(5) { left: 40%; top: 42%; }
-@keyframes td-twinkle { 0%, 100% { opacity: 0; transform: scale(0.4); } 50% { opacity: 1; transform: scale(1); } }
 .td-moment.gold .td-moment-title { color: var(--k-cream, #f3ece0); }
 
 /* The morning after (board 8 s8-win): last night's result, between Next and the meals. */

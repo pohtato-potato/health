@@ -27,7 +27,7 @@ function StarChain({ draw }: { draw: boolean }) {
  * They glow (look pass, rule 9): a closed ring burns with a bright edge, all four closed turn gold, and the count
  * lives in the heading above, so the middle stays clear.
  */
-export function LiveRings({ progress, label, style, design, inks, goldClosed, goldCount, chain, spin, play, onTap }: {
+export function LiveRings({ progress, label, style, design, inks, goldClosed, goldCount, chain, spin, play, flare, onTap }: {
   /** Calories, protein, steps and sleep, outer to inner. */
   progress: number[];
   label: string;
@@ -46,6 +46,8 @@ export function LiveRings({ progress, label, style, design, inks, goldClosed, go
   spin: number;
   /** Bump to draw the rings in again. */
   play: number;
+  /** A ring has just closed: the rings flare in its ink (a colour, e.g. `var(--protein)`). */
+  flare?: string;
   onTap: () => void;
 }) {
   const [shown, setShown] = useState<number[]>(progress);
@@ -80,11 +82,11 @@ export function LiveRings({ progress, label, style, design, inks, goldClosed, go
   const gold = RADII.map((_, i) => i < goldCount || (!!goldClosed && closed[i]));
   return (
     <button type="button" className="lr" aria-label={`${label}. Tap to spin them.`} onClick={onTap}>
-      <div ref={group} className="lr-spin">
+      <div ref={group} className={`lr-spin${flare ? ' flare' : ''}`} style={flare ? ({ '--flare': flare } as React.CSSProperties) : undefined}>
         {style ? (
-          <span className="lr-themed"><ThemedRings style={style} progress={shown} size={164} label="" gold={gold} /></span>
+          <span className="lr-themed"><ThemedRings style={style} progress={shown} size={196} label="" gold={gold} /></span>
         ) : (
-          <GlowRings design={design} inks={inks} shown={shown} closed={closed} gold={gold} size={164} />
+          <GlowRings design={design} inks={inks} shown={shown} closed={closed} gold={gold} size={196} />
         )}
       </div>
       {chain && (

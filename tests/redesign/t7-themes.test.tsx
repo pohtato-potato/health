@@ -18,10 +18,9 @@ describe('Twelve themes on Home C (t7-themes)', () => {
     for (const t of THEMES) expect(Object.keys(panelVars(t.look.ring.inks))).toHaveLength(4);
   });
 
-  it('colours the aurora and the panel bars from those inks, with the Dusk inks as the fallback', () => {
-    const aur = css.slice(css.indexOf('.td-aur {'), css.indexOf('@keyframes td-aur'));
-    for (const v of ['--td-i1', '--td-i2', '--td-i3', '--td-i4']) expect(aur).toContain(`var(${v}`);
-    const bar = css.slice(css.indexOf('.td-panel-bar {'));
-    expect(bar.slice(0, bar.indexOf('}'))).toContain('var(--td-i1');
+  // Art-led redesign: the aurora is gone (one plain ground below the painting), so the inks no longer colour a background.
+  it('has no aurora: the page below the painting is one plain ground', () => {
+    expect(css).not.toContain('.td-aur {');
+    expect(css).not.toContain('@keyframes td-aur');
   });
 });
