@@ -1,12 +1,13 @@
 // Train's lead (look pass L2; board five "Train: any order, your body, weights you can change", board four's gym and
 // home looks): the week in any order, today's pick, the session's exercises with their effort and weights as buttons.
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { fmtKg } from '../../domain/loads';
 import type { MuscleRow } from '../../domain/trainWeek';
 import type { MuscleId } from '../../domain/types';
 import { BodyHeat } from '../../ui/BodyMap';
 import { Icon } from '../../ui/Icon';
 import { Action, Panel } from '../../ui/kit/Kit';
+import { WORKOUT_INK, WORKOUT_ON_INK, workoutKey, type WorkoutKey } from '../../ui/inks';
 import { Sheet } from '../../ui/Sheet';
 
 /** Sets per muscle in the colours chosen in October: green on target, yellow low, blue high. */
@@ -24,56 +25,116 @@ export interface Pick {
   place: Place;
 }
 
-/** The week: how many done, which, and today's pick from what is left. Any order; any one can be swapped for another. */
+/** A workout's fill and the text colour that sits on it; none for a session with no workout colour. */
+export function workoutFill(sessionId: string): { key: WorkoutKey; ink: string; on: string } | undefined {
+  const key = workoutKey(sessionId);
+  return key ? { key, ink: WORKOUT_INK[key], on: WORKOUT_ON_INK[key] } : undefined;
+}
+
+/** One of the week's other workouts, drawn as a small cover inside the colour field. */
+export interface Cover {
+  id: string;
+  code: string;
+  focus: string;
+  minutes: number;
+  place: Place;
+  /** The weekday it was done this week ("Tue"), when it was. */
+  done?: string;
+  /** Tappable: still to do this week, or the whole week is done and one can go again. */
+  pick: boolean;
+}
+
+/**
+ * The colour field at the top of Train (spec 4, board 5): the workout picked for today (the next one, unless another was
+ * chosen) fills it with its colour; its name huge, its muscles, and the week's other workouts as small covers.
+ */
 export function WeekLead(p: {
   words: string;
-  done: { code: string; day: string; place: Place }[];
-  picks: Pick[];
-  picked: string;
+  head: { id: string; code: string; focus: string };
+  question: string;
+  covers: Cover[];
   onPick: (id: string) => void;
-  also: { id: string; label: string }[];
-  allDone: boolean;
+  /** Help and settings, at the field's right. */
+  actions?: ReactNode;
 }) {
+  const fill = workoutFill(p.head.id);
   return (
-    <section className="tr-week" aria-label="This week">
-      <div className="k-row">
+    <section className={`tr-wfield${fill ? '' : ' plain'}`} style={fill ? { background: fill.ink, color: fill.on } : undefined} data-workout={fill?.key} aria-label="This week">
+      <div className="tr-thead">
+        <h1 className="k-title lg tr-ttl">Train</h1>
+        <span className="tr-actions">{p.actions}</span>
+      </div>
+      <div className="tr-words-row">
         <b className="tr-words">{p.words}</b>
-        <span className="k-q">any order</span>
+        <span>any order</span>
       </div>
-      {p.done.length > 0 && (
-        <div className="k-chips">
-          {p.done.map((d, i) => (
-            <span key={`${d.code}${i}`} className="tr-done">
-              <Icon name="check" size={16} stroke={2.4} />
-              {d.code} {d.day}
-            </span>
-          ))}
-        </div>
-      )}
-      <b>{p.allDone ? 'Another today?' : p.picks.length === 1 ? 'Today' : 'Which one today?'}</b>
-      <div className="tr-picks" role="radiogroup" aria-label="Which session today">
-        {p.picks.map((s) => (
-          <button key={s.id} type="button" role="radio" aria-checked={s.id === p.picked} aria-label={`${s.code}, ${s.place === "gym" ? "at the gym" : "at home"}: ${s.focus}, ${s.minutes} minutes`} className={`tr-pick ${s.place}${s.id === p.picked ? ' on' : ''}`} onClick={() => p.onPick(s.id)}>
-            <span className="tr-pick-code">
-              <Icon name={placeIcon(s.place)} size={20} stroke={1.8} />
-              <b>{s.code}</b>
-            </span>
-            <span>{s.focus}</span>
-            <span className="k-q">{s.minutes} min</span>
-          </button>
-        ))}
-      </div>
-      {p.also.length > 0 && (
-        <div className="tr-or">
-          <span className="k-q">Or</span>
-          {p.also.map((a) => (
-            <button key={a.id} type="button" className={a.id === p.picked ? 'on' : undefined} aria-pressed={a.id === p.picked} onClick={() => p.onPick(a.id)}>
-              {a.label}
-            </button>
-          ))}
+      <span className="tr-q">{p.question}</span>
+      <b className={`tr-mega${p.head.code.length > 4 ? ' long' : ''}`}>{p.head.code}</b>
+      <span className="tr-muscles">{p.head.focus}</span>
+      {p.covers.length > 0 && (
+        <div className="tr-covers" role="group" aria-label="The other workouts this week">
+          {p.covers.map((c) => {
+            const cf = workoutFill(c.id);
+            const style = cf ? ({ '--cv': cf.ink, '--cv-on': cf.on } as CSSProperties) : undefined;
+            const said = `${c.code}, ${c.place === 'gym' ? 'at the gym' : 'at home'}: ${c.focus}, ${c.minutes} minutes${c.done ? `. Done ${c.done}` : ''}`;
+            const inner = (
+              <>
+                <span className="tr-cv-code">
+                  <Icon name={placeIcon(c.place)} size={18} stroke={1.8} />
+                  <b>{c.code}</b>
+                </span>
+                <span className="tr-cv-sub">{c.done ? `Done ${c.done}` : c.focus}</span>
+                {!c.done && <span className="tr-cv-min">{c.minutes} min</span>}
+              </>
+            );
+            const cls = `tr-cover${cf ? '' : ' plain'}${c.done ? ' done' : ''}`;
+            return c.pick ? (
+              <button key={c.id} type="button" className={cls} style={style} data-workout={cf?.key} aria-label={`${said}. Pick it`} onClick={() => p.onPick(c.id)}>
+                {inner}
+              </button>
+            ) : (
+              <div key={c.id} className={cls} style={style} data-workout={cf?.key} role="group" aria-label={said}>
+                {inner}
+              </div>
+            );
+          })}
         </div>
       )}
     </section>
+  );
+}
+
+/** "Or" with a repeat of a done workout, or an extra one, as plain chips. */
+export function AlsoChips({ also, picked, onPick }: { also: { id: string; label: string }[]; picked: string; onPick: (id: string) => void }) {
+  if (!also.length) return null;
+  return (
+    <div className="tr-or" role="group" aria-label="Or repeat one">
+      <span className="k-q">Or</span>
+      {also.map((a) => (
+        <button key={a.id} type="button" className={`tr-chipbtn${a.id === picked ? ' on' : ''}`} aria-pressed={a.id === picked} onClick={() => onPick(a.id)}>
+          {a.label.charAt(0).toUpperCase() + a.label.slice(1)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The plan's band in the workout's colour: its name, how long it usually takes, and the plate changes. */
+export function PlanBand(p: { id: string; code: string; focus?: string; minutes: number; note: string }) {
+  const fill = workoutFill(p.id);
+  return (
+    <div className={`tr-band${fill ? '' : ' plain'}`} style={fill ? { background: fill.ink, color: fill.on } : undefined} data-workout={fill?.key}>
+      <span className="tr-band-l">
+        <b className="tr-band-ttl">{p.code}</b>
+        {p.focus && <span>{p.focus}</span>}
+      </span>
+      <span className="tr-band-r">
+        <span>
+          <b className="fig">{p.minutes}</b> min
+        </span>
+        <span>{p.note}</span>
+      </span>
+    </div>
   );
 }
 
@@ -93,7 +154,7 @@ export interface ExRow {
 /** One block of exercises: a heading (the load at home, or none), the rows, pairs marked "back to back". */
 export function ExerciseBlock({ head, groups, ink }: { head?: ReactNode; groups: ExRow[][]; ink: string }) {
   return (
-    <Panel ink={ink} className="tr-exs">
+    <section className="tr-exs" style={{ '--ink': ink } as CSSProperties}>
       {head && <span className="tr-block-h">{head}</span>}
       {groups.map((g, gi) => (
         <div key={g[0].id} className={`tr-group${g.length > 1 ? ' pair' : ''}${gi > 0 ? ' sep' : ''}`}>
@@ -110,7 +171,20 @@ export function ExerciseBlock({ head, groups, ink }: { head?: ReactNode; groups:
           ))}
         </div>
       ))}
-    </Panel>
+    </section>
+  );
+}
+
+/** "35 kg" as a big figure and its unit; a word ("find", "body") stays a word. */
+function WeightText({ text }: { text: string }) {
+  const m = /^(-?[\d.,]+)\s+(.+)$/.exec(text);
+  return m ? (
+    <>
+      <b className="fig">{m[1]}</b>
+      <small>{m[2]}</small>
+    </>
+  ) : (
+    <small>{text}</small>
   );
 }
 
@@ -130,10 +204,10 @@ function ExerciseLine({ r }: { r: ExRow }) {
       {r.weight &&
         (r.weight.onTap ? (
           <button type="button" className="tr-weight" onClick={r.weight.onTap} aria-label={r.weight.label}>
-            {r.weight.text}
+            <WeightText text={r.weight.text} />
           </button>
         ) : (
-          <span className="tr-weight still">{r.weight.text}</span>
+          <span className="tr-weight still"><WeightText text={r.weight.text} /></span>
         ))}
       {r.up && <span className="tr-up">{r.up}</span>}
     </div>
@@ -202,7 +276,7 @@ export function WeightSheet(p: { name: string; kg: number | null; unit: string; 
             <Icon name="minus" size={26} stroke={2.2} />
           </button>
           <span className="tr-stepper-v">
-            <b>{kg === null ? '–' : fmtKg(kg)}</b> {p.unit}
+            <b className="fig">{kg === null ? '–' : fmtKg(kg)}</b> {p.unit}
           </span>
           <button type="button" className="tr-step" aria-label="Heavier" onClick={() => setKg((k) => p.step(k, 1))}>
             <Icon name="plus" size={26} stroke={2.2} />

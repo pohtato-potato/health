@@ -6,6 +6,41 @@ import type { VolumeRow } from '../../domain/trainView';
 import type { MuscleId } from '../../domain/types';
 import { BodyHeat } from '../../ui/BodyMap';
 import { Icon } from '../../ui/Icon';
+import { WORKOUT_INK, WORKOUT_ON_INK, workoutKey } from '../../ui/inks';
+import { fmtInt } from '../../domain/format';
+
+
+/** A section's title on Train: Fraunces on the plain ground, with a quiet aside. */
+export function SecHead({ title, aside }: { title: string; aside?: string }) {
+  return (
+    <div className="tr-sh">
+      <h2 className="tr-sh-t">{title}</h2>
+      {aside && <span>{aside}</span>}
+    </div>
+  );
+}
+
+/** Around training, first: three figures. Records in gold; sessions this month; the usual session's minutes. */
+export function AroundFigures({ records, sessions, monthShort, usualMin }: { records: number; sessions: number; monthShort: string; usualMin?: number }) {
+  return (
+    <div className="tr-tiles" role="group" aria-label="Training in figures">
+      <div className="tr-tile">
+        <b className="fig gd">{fmtInt(records)}</b>
+        <span>{records === 1 ? 'Record' : 'Records'}</span>
+      </div>
+      <div className="tr-tile">
+        <b className="fig">{sessions}</b>
+        <span>Sessions in {monthShort}</span>
+      </div>
+      {usualMin !== undefined && (
+        <div className="tr-tile">
+          <b className="fig">{usualMin}</b>
+          <span>min, usual</span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** The same session about four weeks ago against the latest. */
 export function FourWeeksCard({ name, then, rows }: { name: string; then: DayKey; rows: { name: string; then: string; now: string; up: boolean }[] }) {
@@ -85,26 +120,25 @@ export function BodyCard({ rows, line, onOpen }: { rows: VolumeRow[]; line?: str
 export function RecordsCard({ total, rows, onAll }: { total: number; rows: { what: string; name: string; when: string }[]; onAll: () => void }) {
   if (!rows.length) return null;
   return (
-    <div className="lv-card">
-      <div className="lv-tr-cardhead">
-        <span className="lv-card-h">Records</span>
+    <section className="tr-sec">
+      <div className="tr-sh">
+        <h2 className="tr-sh-t">Records</h2>
         <button type="button" className="lv-link" onClick={onAll}>
           All {total} <Icon name="right" size={16} stroke={2.2} />
         </button>
       </div>
-      {rows.map((r) => {
-        const row = (
-          <div key={`${r.name}${r.what}`} className="lv-tr-rec">
+      <div className="tr-recs">
+        {rows.map((r) => (
+          <div key={`${r.name}${r.what}`} className="tr-rec">
             <span className="grow">
-              <span className="lv-tr-rec-what goldtxt num tn">{r.what}</span>
-              <span className="lv-small">{r.name}</span>
+              <b className="fig gd">{r.what}</b>
+              <small>{r.name}</small>
             </span>
             <span className="lv-tag gold">{r.when}</span>
           </div>
-        );
-        return row;
-      })}
-    </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -112,29 +146,21 @@ export function RecordsCard({ total, rows, onAll }: { total: number; rows: { wha
 export function MonthCard({ month, next, m, film, onFilm }: { month: string; next: string; m: { sessions: number; records: number; usualMin?: number; improved?: { name: string; pct: number } }; film: boolean; onFilm: () => void }) {
   if (!m.sessions && !film) return null;
   return (
-    <div className="lv-card">
-      <div className="lv-tr-cardhead">
-        <span className="lv-card-h">{month} so far</span>
-        <span className="lv-small">full report on {next}</span>
-      </div>
-      <div className="lv-tr-stats">
+    <section className="tr-sec">
+      <SecHead title={`${month} so far`} aside={`full report on ${next}`} />
+      <div className="tr-film">
         <span>
-          <b className="num tn">{m.sessions}</b>
-          <small>session{m.sessions === 1 ? '' : 's'}</small>
+          <b className="fig">{m.sessions}</b> session{m.sessions === 1 ? '' : 's'} · <b className="fig gd">{m.records}</b> record{m.records === 1 ? '' : 's'}
+          {m.usualMin !== undefined && (
+            <>
+              {' '}
+              · <b className="fig">{m.usualMin}</b> min, usual session
+            </>
+          )}
         </span>
-        <span>
-          <b className="num tn">{m.records}</b>
-          <small>record{m.records === 1 ? '' : 's'}</small>
-        </span>
-        {m.usualMin !== undefined && (
-          <span>
-            <b className="num tn">{m.usualMin}</b>
-            <small>min, usual session</small>
-          </span>
-        )}
       </div>
       {m.improved && (
-        <p className="lv-small">
+        <p className="tr-p">
           Most improved: {lowerFirst(m.improved.name)}, up {m.improved.pct}%.
         </p>
       )}
@@ -143,31 +169,79 @@ export function MonthCard({ month, next, m, film, onFilm }: { month: string; nex
           Last month’s film <Icon name="right" size={16} stroke={2.2} />
         </button>
       )}
-    </div>
+    </section>
   );
 }
 
-/** The last few sessions, records in gold. */
-export function RecentCard({ rows, onOpen }: { rows: { id: string; title: string; sub: string; records: number }[]; onOpen: (id: string) => void }) {
+export interface RecentRow {
+  id: string;
+  /** The session's id, for its colour. */
+  session: string;
+  /** Its short name on the cover: H1, G2. */
+  code: string;
+  /** The weekday it was done. */
+  day: string;
+  /** Minutes; absent when it was entered after the fact. */
+  mins?: number;
+  sets: number;
+  kg: number;
+  short?: boolean;
+  records: number;
+}
+
+/** The last few sessions: a cover in the workout's colour, the day, then minutes, sets and kg in big figures. */
+export function RecentCard({ rows, onOpen }: { rows: RecentRow[]; onOpen: (id: string) => void }) {
   if (!rows.length) return null;
   return (
-    <div className="lv-card">
-      <div className="lv-card-h">Recent sessions</div>
-      {rows.map((r) => (
-        <button key={r.id} type="button" className="lv-row lv-tr-recent" onClick={() => onOpen(r.id)}>
-          <span className="grow">
-            <span>{r.title}</span>
-            <span className="lv-small">{r.sub}</span>
-          </span>
-          {r.records > 0 && (
-            <span className="lv-tag gold">
-              {r.records} record{r.records === 1 ? '' : 's'}
-            </span>
-          )}
-          <span className="q"><Icon name="right" size={18} /></span>
-        </button>
-      ))}
-    </div>
+    <section className="tr-sec">
+      <SecHead title="Recent sessions" />
+      <div className="tr-sessions">
+        {rows.map((r) => {
+          const key = workoutKey(r.session);
+          const style = key ? { background: WORKOUT_INK[key], color: WORKOUT_ON_INK[key] } : undefined;
+          const said = `${r.day}, ${r.code}: ${r.mins === undefined ? 'logged later' : `${r.mins} minutes`}, ${r.sets} set${r.sets === 1 ? '' : 's'}${r.kg ? `, ${fmtInt(r.kg)} kilograms moved` : ''}${r.short ? ', short' : ''}${r.records ? `, ${r.records} record${r.records === 1 ? '' : 's'}` : ''}`;
+          return (
+            <button key={r.id} type="button" className="tr-sx" aria-label={said} onClick={() => onOpen(r.id)}>
+              <span className={`tr-cov${key ? '' : ' plain'}`} style={style} data-workout={key}>
+                <b>{r.code}</b>
+              </span>
+              <span className="tr-sb">
+                <span className="tr-sd">
+                  {r.day}
+                  {r.short ? ' · short' : ''}
+                  {r.records > 0 && (
+                    <i className="tr-recchip">
+                      {r.records} record{r.records === 1 ? '' : 's'}
+                    </i>
+                  )}
+                </span>
+                <span className="tr-sf">
+                  {r.mins === undefined ? (
+                    <small className="later">logged later</small>
+                  ) : (
+                    <>
+                      <b className="fig">{r.mins}</b>
+                      <small>min</small>
+                    </>
+                  )}
+                  <b className="fig">{r.sets}</b>
+                  <small>set{r.sets === 1 ? '' : 's'}</small>
+                  {r.kg > 0 && (
+                    <>
+                      <b className="fig">{fmtInt(r.kg)}</b>
+                      <small>kg</small>
+                    </>
+                  )}
+                </span>
+              </span>
+              <span className="q" aria-hidden="true">
+                <Icon name="right" size={18} />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -175,9 +249,9 @@ export function RecentCard({ rows, onOpen }: { rows: { id: string; title: string
 export function PlanCard({ name, version, sessions, since, warmup, rules, onOpen }: { name: string; version?: string; sessions: string[]; since: DayKey; warmup?: string; rules: { title: string; text: string }[]; onOpen: () => void }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="lv-card">
+    <section className="tr-sec">
+      <SecHead title="The plan" />
       <button type="button" className="lv-tr-plan" onClick={onOpen}>
-        <span className="lv-card-h">The plan</span>
         <span className="lv-tr-plan-name">{name}</span>
         <span className="lv-small">
           {sessions.join(' · ')}
@@ -205,6 +279,6 @@ export function PlanCard({ name, version, sessions, since, warmup, rules, onOpen
           )}
         </>
       )}
-    </div>
+    </section>
   );
 }

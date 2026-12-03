@@ -1,5 +1,5 @@
 import { sessionClock } from '../domain/quietSession';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { addDays, daysBetween } from '../domain/dates';
 import { fmtDayMonth, fmtInt, weekdayName } from '../domain/format';
 import { fmtKg } from '../domain/loads';
@@ -26,15 +26,20 @@ import { loadBlocks, plateChanges, usualLength } from '../domain/sessionEdges';
 import { filmDue, formFocus, fourWeeksAgo, monthSoFar, tonight } from '../domain/trainView';
 import { alsoOffer, easyStartOf, easyStartOn, effortOf, effortText, goUpHint, muscleWeek, nextWeight, stepWeight, suggestNext, weekOf, weekWords, weightCanChange } from '../domain/trainWeek';
 import { TonightCard } from './train/Cards';
-import { FourWeeksCard, MonthCard, PlanCard, RecentCard, RecordsCard } from './train/Sections';
-import { BodyPanel, ExerciseBlock, WeekLead, WeightSheet, type ExRow, type Pick, type Place } from './train/Week';
-import { Action, Door, Doors, Empty, HelpButton, Panel, Sect, type HowThisWorks } from '../ui/kit/Kit';
+import { AroundFigures, FourWeeksCard, MonthCard, PlanCard, RecentCard, RecordsCard, SecHead } from './train/Sections';
+import { AlsoChips, BodyPanel, ExerciseBlock, PlanBand, WeekLead, WeightSheet, workoutFill, type Cover, type ExRow, type Place } from './train/Week';
+import { Action, Door, Doors, Empty, HelpButton, Panel, type HowThisWorks } from '../ui/kit/Kit';
+import { WORKOUT_NAME, workoutKey } from '../ui/inks';
+import '../styles/train-art.css';
 import { FAMILIES } from '../ui/kit/families';
 import { clock } from './NextUpCard';
 
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five'];
 /** A session's short name: its id when the plan uses codes (G1, H2), else its name. */
-const codeOf = (plan: PlanDef, id: string) => (id.length <= 3 ? id : findSession(plan, id)?.name ?? id);
+const codeOf = (plan: PlanDef, id: string) => {
+  const k = workoutKey(id);
+  return k ? WORKOUT_NAME[k] : id.length <= 3 ? id : findSession(plan, id)?.name ?? id;
+};
 
 /** "How this works" for Train: four steps and the week's numbers. */
 function trainHow(plan: PlanDef, target: number, easy: { days: number; sets: number; rir: number } | undefined): HowThisWorks {
@@ -72,7 +77,7 @@ export function Train() {
   const plan = settings.plan;
   if (!plan) {
     return (
-      <div className="page tr-kit tr-home k-light">
+      <div className="page tr-kit tr-art tr-home k-light">
         <div className="k-page">
           <h1 className="k-title lg">Train</h1>
           <Empty icon="train" ink="#ff9a76" title="No plan yet" line="Add one, and Train runs it: the week, the weights and every rule.">
@@ -157,7 +162,7 @@ export function Train() {
       up: st && !easy && !halfTonight ? goUpHint(ex, st, kg, settings) : undefined,
     };
   };
-  const inkFor = place === 'gym' ? '#9db4d6' : '#e9a07a';
+  const inkFor = workoutFill(pick)?.ink ?? (place === 'gym' ? '#9db4d6' : '#e9a07a');
   const exBlocks =
     place === 'gym' || blocks.every((b) => b.kg === null)
       ? [{ head: undefined as string | undefined, groups: groupExercises(exs).map((g) => g.map(row)) }]
@@ -167,55 +172,72 @@ export function Train() {
         }));
 
   const editing = weightFor ? exs.find((e) => e.id === weightFor) : undefined;
-  const picks: Pick[] = (week.left.length ? week.left : week.slots.map((s) => s.sessionId)).map((id) => ({ id, code: codeOf(plan, id), focus: findSession(plan, id)?.focus || nameOf(id), minutes: findSession(plan, id)?.minutes ?? 60, place: gym ? placeOfSession(plan, id) : 'home' }));
+  const allDone = !week.left.length;
+  const covers: Cover[] = week.slots
+    .filter((sl) => sl.sessionId !== pick)
+    .map((sl) => ({ id: sl.sessionId, code: codeOf(plan, sl.sessionId), focus: findSession(plan, sl.sessionId)?.focus || nameOf(sl.sessionId), minutes: findSession(plan, sl.sessionId)?.minutes ?? 60, place: gym ? placeOfSession(plan, sl.sessionId) : 'home', done: sl.done?.day, pick: !sl.done || allDone }));
+  const pickable = covers.filter((c) => c.pick).length + (week.slots.some((sl) => sl.sessionId === pick && (!sl.done || allDone)) ? 1 : 0);
+  const question = allDone ? 'Another today?' : pickable === 1 ? 'Today' : 'Which one today?';
   const also = week.left.length ? alsoOffer(plan, week).map((id) => ({ id, label: extraSessions(plan).some((x) => x.id === id) ? nameOf(id).toLowerCase() : `repeat ${codeOf(plan, id)}` })) : extraSessions(plan).map((x) => ({ id: x.id, label: x.name.toLowerCase() }));
   const safety = (plan.gymSafety?.[0] ?? GYM_SAFETY[0]).text.split(/(?<=\.)\s/).slice(0, 2).join(' ');
   const how = trainHow(plan, week.target, easyStartOf(plan));
   const activeDef = active ? findSession(plan, active.session) : undefined;
   const activeSets = active ? sets.filter((s) => s.sessionId === active.id && !s.drop).length : 0;
 
+  const actions = (
+    <>
+      <HelpButton how={how} />
+      <button type="button" className="k-help" aria-label="Session settings, the plan and import" onClick={() => openSheet('session-settings')}>
+        <Icon name="more" size={24} stroke={2} />
+      </button>
+    </>
+  );
+  const activeFill = active ? workoutFill(active.session) : undefined;
+  const pickFill = workoutFill(pick);
+  const startStyle = pickFill ? ({ '--act': pickFill.ink, '--act-ink': pickFill.on } as CSSProperties) : undefined;
+
   return (
-    <div className={`page tr-kit k-light ${place === 'gym' ? 'tr-gym' : 'tr-home'}`}>
+    <div className={`page tr-kit tr-art k-light ${place === 'gym' ? 'tr-gym' : 'tr-home'}`}>
       <div className="k-page">
-        <header className="k-row tr-head">
-          <h1 className="k-title lg">Train</h1>
-          <span className="k-row" style={{ gap: 2 }}>
-            <HelpButton how={how} />
-            <button type="button" className="k-help" aria-label="Session settings, the plan and import" onClick={() => openSheet('session-settings')}>
-              <Icon name="more" size={24} stroke={2} />
-            </button>
-          </span>
-        </header>
-
-        {triggers.map((t) => (
-          <Panel key={t.id} ink="#f2c46d">
-            <b className="k-lb">{t.title}</b>
-            <span>{t.message}</span>
-          </Panel>
-        ))}
-
         {active ? (
           <>
-            <Panel ink="#8fc9b0">
-              <span className="k-lb">In progress · {clock(sessionClock(active, sets?.filter((x) => x.sessionId === active.id) ?? [], now))}</span>
-              <span className="k-title">{activeDef?.name ?? `Session ${active.session}`}</span>
-              <span className="k-q">
+            <section className={`tr-wfield${activeFill ? '' : ' plain'}`} style={activeFill ? { background: activeFill.ink, color: activeFill.on } : undefined} data-workout={activeFill?.key} aria-label="In progress">
+              <div className="tr-thead">
+                <h1 className="k-title lg tr-ttl">Train</h1>
+                <span className="tr-actions">{actions}</span>
+              </div>
+              <span className="tr-q">In progress · {clock(sessionClock(active, sets?.filter((x) => x.sessionId === active.id) ?? [], now))}</span>
+              <b className={`tr-mega${(activeDef ? codeOf(plan, active.session) : `Session ${active.session}`).length > 4 ? ' long' : ''}`}>{activeDef ? codeOf(plan, active.session) : `Session ${active.session}`}</b>
+              <span className="tr-muscles">
                 {activeSets} set{activeSets === 1 ? '' : 's'} logged{active.short ? ' · short session' : ''}
               </span>
-            </Panel>
+            </section>
+            {triggers.map((t) => (
+              <Panel key={t.id} ink="#f2c46d">
+                <b className="k-lb">{t.title}</b>
+                <span>{t.message}</span>
+              </Panel>
+            ))}
             <Action wide onClick={() => go('/session')}>Back to the session</Action>
           </>
         ) : (
           <>
             <WeekLead
               words={weekWords(week.doneCount, week.target)}
-              done={week.slots.filter((s) => s.done).map((s) => ({ code: codeOf(plan, s.sessionId), day: s.done!.day, place: s.place }))}
-              picks={picks}
-              picked={pick}
+              head={{ id: pick, code: codeOf(plan, pick), focus: def?.focus || def?.name || nameOf(pick) }}
+              question={question}
+              covers={covers}
               onPick={setPicked}
-              also={also}
-              allDone={!week.left.length}
+              actions={actions}
             />
+            <AlsoChips also={also} picked={pick} onPick={setPicked} />
+
+            {triggers.map((t) => (
+              <Panel key={t.id} ink="#f2c46d">
+                <b className="k-lb">{t.title}</b>
+                <span>{t.message}</span>
+              </Panel>
+            ))}
 
             {tn && (
               <TonightCard
@@ -233,16 +255,7 @@ export function Train() {
 
             <BodyPanel rows={muscles} onOpen={() => go('/muscles')} />
 
-            <div className="k-row end tr-session-h">
-              <span className="k-col">
-                <span className="k-title">{codeOf(plan, pick)}</span>
-                <span className="k-q">{def?.focus || def?.name}</span>
-              </span>
-              <span className="k-col k-r">
-                <b className="k-num">{usual.min} min</b>
-                <span className="k-q">{changes > 0 ? `${WORDS[changes] ?? changes} plate change${changes === 1 ? '' : 's'}` : `${exs.length} exercises`}</span>
-              </span>
-            </div>
+            <PlanBand id={pick} code={codeOf(plan, pick)} focus={def?.focus || def?.name} minutes={usual.min} note={changes > 0 ? `${WORDS[changes] ?? changes} plate change${changes === 1 ? '' : 's'}` : `${exs.length} exercises`} />
 
             {easy && (
               <Panel ink="#d9e8f3">
@@ -275,35 +288,37 @@ export function Train() {
             )}
             <span className="k-q">Tap any weight to change it. It stays changed for next time.</span>
 
-            <div className="tr-also">
-              <button type="button" className="tr-chipbtn" onClick={() => openSheet('short', { session: pick })}>
-                Short on time
-              </button>
-              <button type="button" className="tr-chipbtn" onClick={() => openSheet('past-workout')}>
-                Log a past workout
-              </button>
-              {heavy && (
-                <button type="button" className="tr-chipbtn" onClick={() => go('/session', startArgs({ heavy: '1' }))}>
-                  Start with the {fmtKg(heavy.heavyKg)} kg block
-                </button>
-              )}
-              {isTripDay && (
-                <button type="button" className="tr-chipbtn" onClick={() => go('/session', { start: TRIP_SESSION_ID })}>
-                  Trip workout instead
-                </button>
-              )}
-            </div>
-
             {exs.length === 0 ? (
               <>
                 <span className="k-q">{def?.name ?? codeOf(plan, pick)} has no exercises yet.</span>
                 <Action wide onClick={() => go('/plan', { s: pick })}>Add exercises in the plan</Action>
               </>
             ) : (
-              <Action wide quiet={trainedToday.length > 0} onClick={() => go('/session', startArgs())}>
-                Start {codeOf(plan, pick)}
-              </Action>
+              <div className="tr-start" style={startStyle}>
+                <Action wide quiet={trainedToday.length > 0} onClick={() => go('/session', startArgs())}>
+                  Start {codeOf(plan, pick)}
+                </Action>
+              </div>
             )}
+
+            <div className="tr-more">
+              <button type="button" className="tr-linkbtn" onClick={() => openSheet('short', { session: pick })}>
+                Short on time
+              </button>
+              <button type="button" className="tr-linkbtn" onClick={() => openSheet('past-workout')}>
+                Log a past workout
+              </button>
+              {heavy && (
+                <button type="button" className="tr-linkbtn" onClick={() => go('/session', startArgs({ heavy: '1' }))}>
+                  Start with the {fmtKg(heavy.heavyKg)} kg block
+                </button>
+              )}
+              {isTripDay && (
+                <button type="button" className="tr-linkbtn" onClick={() => go('/session', { start: TRIP_SESSION_ID })}>
+                  Trip workout instead
+                </button>
+              )}
+            </div>
           </>
         )}
 
@@ -335,17 +350,12 @@ export function Train() {
 
         <TidyCards settings={settings} sessions={sessions} sets={sets} />
 
-        <Sect>Around training</Sect>
-        <Doors label="Around training">
-          <Door icon="upload" family="upkeep" name="From Hevy" value="Screenshot" onClick={() => go('/hevy')} />
-          <Door icon="win" family="earned" name="Records" value={fmtInt(allRecords.length)} onClick={() => go('/records')} />
-          <Door icon="list" family="upkeep" name="The plan" value={plan.planVersion ? `v${plan.planVersion}` : `${plan.sessions.length} sessions`} onClick={() => go('/plan')} />
-          <Door icon="body" family="body" name="Body log" value={String((body ?? []).filter((b) => daysBetween(b.date, today) < 7).length || '–')} onClick={() => go('/body')} />
-        </Doors>
-
-        {four && <FourWeeksCard name={nameOf(tn?.session.session ?? pick)} then={four.then} rows={four.rows} />}
+        <SecHead title="Around training" />
+        <AroundFigures records={allRecords.length} sessions={month.sessions} monthShort={d.toLocaleString('en-IN', { month: 'short' })} usualMin={month.usualMin} />
 
         <RecordsCard total={allRecords.length} rows={recs.map((r) => ({ what: fmtSet(r), name: r.exercise, when: r.date === today ? 'tonight' : fmtDayMonth(r.date) }))} onAll={() => go('/records')} />
+
+        {four && <FourWeeksCard name={nameOf(tn?.session.session ?? pick)} then={four.then} rows={four.rows} />}
 
         <CardsRow
           cards={[...new Map(allExercises(plan).map((e) => [e.id, e])).values()]
@@ -358,13 +368,6 @@ export function Train() {
             .map(({ ex, card, back }) => ({ key: ex.id, name: ex.name, pose: POSES[poseFor(ex)], tier: card.tier, next: card.next, seed: ex.id, back }))}
         />
 
-        <Panel ink={FAMILIES.record.ink} onClick={() => go('/football/bounties')} label="Bounties, in Football's record: training jobs in Football's bounty list, this week">
-          <b className="k-lb">Bounties<small className="k-head-fam">Football · {FAMILIES.record.name}</small></b>
-          <span>Training jobs sit in Football's one bounty list, with the rest. Every week has at least one.</span>
-        </Panel>
-
-        <MonthCard month={monthName} next={`1 ${nextMonth}`} m={month} film={filmDue(sessions, today)} onFilm={() => go('/film')} />
-
         <RecentCard
           rows={[...done]
             .reverse()
@@ -375,15 +378,34 @@ export function Train() {
               const mins = Math.round(((s.endedAt ?? s.startedAt) - s.startedAt) / 60000);
               return {
                 id: s.id,
-                title: `${weekdayName(s.date)} · ${nameOf(s.session)}`,
-                sub: `${loggedLater(mine) ? 'logged later' : `${mins} min`} · ${st.sets} set${st.sets === 1 ? '' : 's'}${st.kg ? ` · ${fmtInt(st.kg)} kg moved` : ''}${s.short ? ' · short' : ''}`,
+                session: s.session,
+                code: codeOf(plan, s.session),
+                day: weekdayName(s.date),
+                mins: loggedLater(mine) ? undefined : mins,
+                sets: st.sets,
+                kg: st.kg,
+                short: !!s.short,
                 records: st.records,
               };
             })}
           onOpen={(id) => go('/session/view', { id })}
         />
 
-        <PlanCard name={plan.name} version={plan.planVersion} sessions={plan.sessions.map((x) => x.id)} since={plan.from} warmup={plan.warmup} rules={plan.rules ?? []} onOpen={() => go('/plan')} />
+        <MonthCard month={monthName} next={`1 ${nextMonth}`} m={month} film={filmDue(sessions, today)} onFilm={() => go('/film')} />
+
+        <PlanCard name={plan.name} version={plan.planVersion} sessions={plan.sessions.map((x) => codeOf(plan, x.id))} since={plan.from} warmup={plan.warmup} rules={plan.rules ?? []} onOpen={() => go('/plan')} />
+
+        <Doors label="Around training, the links">
+          <Door icon="win" family="earned" name="Records" value={fmtInt(allRecords.length)} onClick={() => go('/records')} />
+          <Door icon="body" family="body" name="Body log" value={String((body ?? []).filter((b) => daysBetween(b.date, today) < 7).length || '–')} onClick={() => go('/body')} />
+          <Door icon="upload" family="upkeep" name="From Hevy" value="Screenshot" onClick={() => go('/hevy')} />
+          <Door icon="list" family="upkeep" name="The plan" value={plan.planVersion ? `v${plan.planVersion}` : `${plan.sessions.length} sessions`} onClick={() => go('/plan')} />
+        </Doors>
+
+        <Panel ink={FAMILIES.record.ink} onClick={() => go('/football/bounties')} label="Bounties, in Football's record: training jobs in Football's bounty list, this week">
+          <b className="k-lb">Bounties<small className="k-head-fam">Football · {FAMILIES.record.name}</small></b>
+          <span>Training jobs sit in Football's one bounty list, with the rest. Every week has at least one.</span>
+        </Panel>
       </div>
 
       {editing && (

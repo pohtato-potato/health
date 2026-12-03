@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Tier } from '../../domain/cards';
 import type { Pose, Pt } from '../../domain/poses';
+import { SecHead } from './Sections';
 
 /** A star field from a string, the same every time. */
 function field(seed: string, n = 26): Pt[] {
@@ -99,18 +100,13 @@ export function CardsRow({ cards }: { cards: (Props & { key: string })[] }) {
   if (!cards.length) return null;
   const mastered = cards.filter((c) => c.tier === 'Mastery').length;
   return (
-    <div className="lv-card">
-      <div className="lv-tr-cardhead">
-        <span className="lv-card-h">Your cards</span>
-        <span className="lv-small">
-          {cards.length} exercise{cards.length === 1 ? '' : 's'} · {mastered} mastered
-        </span>
-      </div>
+    <section className="tr-sec">
+      <SecHead title="Your cards" aside={`${cards.length} exercise${cards.length === 1 ? '' : 's'} · ${mastered} mastered`} />
       <div className="lv-cards-row">
         {cards.map(({ key, ...c }) => (
           <ExerciseCard key={key} {...c} />
         ))}
       </div>
-    </div>
+    </section>
   );
 }
