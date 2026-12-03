@@ -143,3 +143,9 @@ button.tr-cover:focus-visible { outline: 3px solid currentColor; outline-offset:
   .tr-mega { font-size: 92px; }
   .tr-band-ttl { font-size: 46px; }
 }
+/* Hevy: gym workouts are logged in Hevy, so reading its screenshot sits at the top, as easy as starting a session. */
+.page.tr-art .tr-hevy { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 12px 18px; border: 1.5px solid rgba(237, 230, 218, 0.55); border-radius: 20px; background: rgba(255, 255, 255, 0.06); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.page.tr-art .tr-hevy > span { display: flex; flex-direction: column; gap: 2px; }
+.page.tr-art .tr-hevy b { font: 700 17px var(--sans); }
+.page.tr-art .tr-hevy small { font-size: 14px; color: var(--quiet); }
+.page.tr-art .tr-hevy:focus-visible { outline: 3px solid var(--k-cream); outline-offset: 2px; }

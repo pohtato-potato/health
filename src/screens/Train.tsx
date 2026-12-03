@@ -234,6 +234,13 @@ export function Train() {
               actions={actions}
             />
             <AlsoChips also={also} picked={pick} onPick={setPicked} />
+            <button type="button" className="tr-hevy" onClick={() => go('/hevy')}>
+              <Icon name="upload" size={24} />
+              <span>
+                <b>Log a gym workout from Hevy</b>
+                <small>Pick the screenshots; you check every set before it saves</small>
+              </span>
+            </button>
 
             {triggers.map((t) => (
               <Panel key={t.id} ink="#f2c46d">
