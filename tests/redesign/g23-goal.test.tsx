@@ -1,111 +1,111 @@
+// Part 6, spec 6.3: the goal "From the dark" (replaces the scene/recipe goal pages of g23 and boards 10 and 14).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { GoalScene, goalKind } from '../../src/screens/football/match/Takeover';
-import { GoalRecipe, RECIPE_INKS } from '../../src/screens/football/match/GoalRecipe';
+import { GOAL_INK, GOAL_MS, GoalDark } from '../../src/screens/football/match/GoalDark';
+import { CornerBug } from '../../src/screens/football/match/Corner';
+import type { BugSide } from '../../src/screens/football/match/Broadcast';
 
-const base = { minute: 72, fixture: 'Brabo v Harbour Town', pct: 68, score: { home: 'Brabo', away: 'Harbour Town', n: [2, 1] as [number, number] }, facts: ['Tap-in', 'Power unit', 'In front'], onOn: () => {} };
+const own = (n: number): BugSide => ({ name: 'Brabo', short: 'BRA', crest: '<svg class="own-crest"></svg>', n, ours: true });
+const opp = (n: number): BugSide => ({ name: 'Harbour Town', short: 'HAR', crest: '<svg class="opp-crest"></svg>', n, ours: false });
+const base = { minute: 71, line: 'Test Striker is first to it. 71′.', crest: '<svg class="own-crest"></svg>', sides: [opp(1), own(2)] as [BugSide, BugSide], drop: { side: 1 as const, from: 1 }, onOn: () => {} };
 
-describe('Goal scenes (g23-tap, g23-scr, g23-run, t17-bloom)', () => {
-  it('the chance kind picks the scene; a third goal by one player is the hat-trick', () => {
-    expect(goalKind({ type: 'Tap-in' }, 1)).toBe('tap');
-    expect(goalKind({ type: 'Set piece' }, 2)).toBe('tap');
-    expect(goalKind({ type: 'Long shot' }, 1)).toBe('scr');
-    expect(goalKind({ type: 'Counter-attack' }, 2)).toBe('run');
-    expect(goalKind({ type: 'Counter-attack' }, 3)).toBe('hat');
+describe('The goal, from the dark (6.3)', () => {
+  it('lasts about four seconds, the beats strictly in the spec order', () => {
+    const order = ['dark', 'light', 'ring', 'crest', 'line', 'beat', 'paint', 'end'] as const;
+    for (let i = 1; i < order.length; i++) expect(GOAL_MS[order[i]], `${order[i]} after ${order[i - 1]}`).toBeGreaterThan(GOAL_MS[order[i - 1]]);
+    expect(GOAL_MS.end).toBeGreaterThanOrEqual(3500);
+    expect(GOAL_MS.end).toBeLessThanOrEqual(4500);
+    // The score lands (the beat) before the painting rises behind it.
+    expect(GOAL_MS.beat).toBeLessThan(GOAL_MS.paint);
   });
 
-  it('the tap-in shows the scorer card, the chance and the score, with no radar', () => {
-    const out = renderToStaticMarkup(<GoalScene {...base} kind="tap" scorer="Test Striker" line="Test Striker is first to it. 72′."><i className="card-x" /></GoalScene>);
-    expect(out).toContain('class="gs-card"');
-    expect(out).toContain('card-x');
-    expect(out).toContain('<b>68%</b><span>to score. Test Striker did.</span>');
-    expect(out).toContain('aria-label="Brabo 2, Harbour Town 1"');
-    expect(out).toContain('Test Striker is first to it. 72′.');
-    expect(out).toContain('Test Striker leans in and pokes the ball into the net');
-    expect(out).not.toMatch(/radar|ms-stadium|md-stadium/);
+  it('the markup is those beats in order, and the CSS times each from its own variable', () => {
+    const out = renderToStaticMarkup(<GoalDark {...base} />);
+    const at = (s: string) => out.indexOf(s);
+    // dark, then the light, then the ring, the crest, the minute and line, the score, the bug, the button.
+    const seq = ['mx-gdark', 'mx-glight', 'mx-gring', 'mx-gcrest', 'mx-gmin', 'mx-gline', 'mx-gscore', 'mx-bug', 'mx-gon'].map(at);
+    expect(seq.every((n) => n >= 0)).toBe(true);
+    expect([...seq].sort((a, b) => a - b)).toEqual(seq);
+    for (const v of ['light', 'ring', 'crest', 'line', 'beat', 'paint', 'end']) expect(out).toContain(`--g-${v}:${GOAL_MS[v as keyof typeof GOAL_MS]}ms`);
+    const css = readFileSync('src/styles/match-art.css', 'utf8');
+    expect(css).toMatch(/\.mx-glight \{[^}]*var\(--g-light\)/);
+    expect(css).toMatch(/\.mx-gring \{[^}]*var\(--g-ring\)/);
+    expect(css).toMatch(/\.mx-gcrest \{[^}]*var\(--g-crest\)/);
+    expect(css).toMatch(/\.mx-gtext \{[^}]*var\(--g-line\)/);
+    expect(css).toMatch(/\.mx-gscore \{[^}]*var\(--g-beat\)/);
+    expect(css).toMatch(/\.mx-gpaint \{[^}]*var\(--g-paint\)/);
+    expect(css).toMatch(/@keyframes mx-beat/);
   });
 
-  it('the screamer and the breakaway draw their own scene; the ghost cards are hidden from screen readers', () => {
-    const scr = renderToStaticMarkup(<GoalScene {...base} kind="scr" pct={14} />);
-    expect(scr).toContain('Screamer');
-    expect(scr).toContain('gs-shard');
-    expect(scr).toContain('arcs into the top corner');
-    const run = renderToStaticMarkup(<GoalScene {...base} kind="run" pct={23} />);
-    expect(run).toContain('Gone');
-    expect(run.match(/class="gs-ghost" aria-hidden="true"/g)).toHaveLength(2);
-  });
-
-  it('the hat-trick orbits the three minutes and has no odds', () => {
-    const out = renderToStaticMarkup(<GoalScene {...base} kind="hat" scorer="Test Striker" minutes={[17, 72, 87]} />);
-    expect(out).toContain('Hat-trick');
-    expect(out).toContain('three goals: 17′, 72′, 87′');
-    expect(out).not.toContain('ws-odds');
-  });
-
-  it('renders with no scorer, line or facts', () => {
-    const out = renderToStaticMarkup(<GoalScene {...base} kind="tap" facts={[]} />);
-    expect(out).toContain('<span>to score.</span>');
-    expect(out).toContain('Your player leans in');
-    expect(out).not.toContain('ws-facts');
+  it('shows the minute, the scorer line, the crest and the new score, in the orange ink', () => {
+    const out = renderToStaticMarkup(<GoalDark {...base} />);
+    expect(out).toContain('class="mx-goal us"');
+    expect(out).toContain(`--mx-ink:${GOAL_INK.us}`);
+    expect(GOAL_INK.us).toBe('var(--res-win)');
+    expect(out).toContain('71′');
+    expect(out).toContain('Test Striker is first to it. 71′.');
+    expect(out).toContain('own-crest');
+    expect(out).toContain('1–2');
+    expect(out).toContain('role="alert"');
     expect(out).toContain('Carry on');
+  });
+
+  it('has no bursts, confetti, canvas or comic shapes', () => {
+    const out = renderToStaticMarkup(<GoalDark {...base} tag="LATE WINNER" />);
+    expect(out).not.toMatch(/<canvas|<polygon|burst|confetti|stamp|spark/);
+    const css = readFileSync('src/styles/match-art.css', 'utf8');
+    expect(css).not.toMatch(/burst|confetti|stamp|spark/);
+    expect(out).toContain('LATE WINNER');
+  });
+
+  it('their goal is the same staging in the rose ink, with their crest', () => {
+    const out = renderToStaticMarkup(<GoalDark {...base} theirs crest='<svg class="opp-crest"></svg>' line="Harbour Town score." sides={[opp(2), own(1)]} drop={{ side: 0, from: 1 }} />);
+    expect(out).toContain('class="mx-goal them"');
+    expect(out).toContain(`--mx-ink:${GOAL_INK.them}`);
+    expect(GOAL_INK.them).toBe('var(--res-loss)');
+    expect(out).toContain('opp-crest');
+    expect(out).toContain('They score, 71 minutes');
+    const tokens = readFileSync('src/styles/tokens.css', 'utf8');
+    expect(tokens).toMatch(/--res-loss: #e79a9a/);
+  });
+
+  it('the painting is a backdrop under the dark, and a goal with no painting is still the sequence', () => {
+    const withArt = renderToStaticMarkup(<GoalDark {...base} art={{ id: 'fb-m-home-goal', backdrop: false }} />);
+    expect(withArt).toContain('data-art="fb-m-home-goal"');
+    expect(withArt.indexOf('mx-gpaint')).toBeLessThan(withArt.indexOf('mx-gdark'));
+    const none = renderToStaticMarkup(<GoalDark {...base} />);
+    expect(none).not.toContain('mp-back');
+    expect(none).toContain('mx-gdark');
   });
 });
 
-describe('The goal recipe (boards 10 and 14)', () => {
-  const art = { id: 'fb-m-home-goal', backdrop: false };
-  const r = { art, minute: 34, names: ['BRA', 'HAR'] as [string, string], from: [1, 1] as [number, number], to: [2, 1] as [number, number] };
-
-  it('our goal: the painting, the word letter by letter, the sweep, the turning digit and the confetti canvas', () => {
-    const out = renderToStaticMarkup(<GoalRecipe {...r} line="Test Striker, low into the corner." />);
-    expect(out).toContain('fb-m-home-goal');
-    for (const ch of ['G', 'O', 'A', 'L']) expect(out).toContain(`>${ch}</span>`);
-    expect(out).toContain('--i:3');
-    expect(out).toContain('gr-sweep');
-    expect(out).toContain('<canvas');
-    expect(out).toContain('<i>1</i><i>2</i>');
-    expect(out).toContain('Test Striker, low into the corner.');
-    expect(out).toContain(RECIPE_INKS.us);
-    expect(out).not.toContain('LATE WINNER');
+describe('The score bug in the corner (5b)', () => {
+  it('shows the new score once the goal lands: the new digit is in the bug and the label reads the new score', () => {
+    const out = renderToStaticMarkup(<CornerBug sides={[opp(1), own(2)]} minute={71} drop={{ side: 1, from: 1 }} />);
+    expect(out).toContain('aria-label="Harbour Town 1, Brabo 2, 71 minutes"');
+    expect(out).toContain('<i class="mx-new">2</i>');
+    expect(out).toContain('<i class="mx-old" aria-hidden="true">1</i>');
+    // The scorer's side is the one that drops; the other digit is plain.
+    expect(out).toMatch(/<b class="mx-n fig">1<\/b>/);
   });
 
-  it('their goal is rose and has no confetti; the second digit turns', () => {
-    const out = renderToStaticMarkup(<GoalRecipe {...r} theirs from={[1, 1]} to={[1, 2]} />);
-    expect(out).toContain('grec them');
-    expect(out).toContain(RECIPE_INKS.them);
-    expect(out).toContain('>T</span>');
-    expect(out).not.toContain('<canvas');
-    expect(out).toContain('<i>1</i><i>2</i>');
+  it('in the goal sequence the bug is never the old score: the drop is the only place the old digit is', () => {
+    const out = renderToStaticMarkup(<GoalDark {...base} />);
+    expect(out).toContain('aria-label="Harbour Town 1, Brabo 2, 71 minutes"');
+    expect(out).not.toContain('0–0');
   });
 
-  it('away: the chip reads home-first and the scorer\'s digit still turns', () => {
-    const us = renderToStaticMarkup(<GoalRecipe {...r} away from={[0, 0]} to={[1, 0]} />);
-    expect(us.indexOf('>HAR<')).toBeLessThan(us.indexOf('>BRA<'));
-    expect(us).toContain('<span class="gr-d "><i>0</i></span><span class="gr-d turns"><i>0</i><i>1</i></span>');
-    const them = renderToStaticMarkup(<GoalRecipe {...r} away theirs from={[0, 0]} to={[0, 1]} />);
-    expect(them).toContain('<span class="gr-d turns"><i>0</i><i>1</i></span><span class="gr-d "><i>0</i></span>');
+  it('a bug with no goal has plain digits and no drop', () => {
+    const out = renderToStaticMarkup(<CornerBug sides={[own(0), opp(0)]} minute={12} />);
+    expect(out).not.toContain('mx-dropn');
+    expect(out).toContain('12′');
   });
 
-  it('a late winner opens with the pink beat and still plays the recipe after it', () => {
-    const out = renderToStaticMarkup(<GoalRecipe {...r} late minute={90} />);
-    expect(out).toContain('LATE WINNER');
-    expect(out).toContain('--t0:1.7s');
-    expect(out).toContain('gr-kin');
-  });
-
-  it('a dimmed backdrop painting is marked so the drawing stays readable', () => {
-    expect(renderToStaticMarkup(<GoalRecipe {...r} art={{ id: 'fb-home-s2-r4', backdrop: true }} />)).toContain('grec us dimmed');
-  });
-
-  it('a moment page carries the painting behind its words, and the scorer scene is still there', () => {
-    const out = renderToStaticMarkup(<GoalScene {...base} kind="tap" scorer="Test Striker" back={<i className="back-x" />}><i className="card-x" /></GoalScene>);
-    expect(out).toMatch(/role="alert"><i class="back-x"/);
-    expect(out).toContain('class="gs-card"');
-  });
-
-  it('the page rules never take the recipe root out of fixed, and the takeover backdrop wins by specificity', () => {
-    const css = readFileSync('src/styles/goal-recipe.css', 'utf8');
-    expect(css).toMatch(/\.lt-goal > :not\(\.mp-back\):not\(\.fb-field\):not\(\.grec\)/);
-    expect(css).toContain('.fb-takeover > .mp-back.mp-back {');
+  it('the digit drops at the beat, heavily, and the page feels it', () => {
+    const css = readFileSync('src/styles/match-art.css', 'utf8');
+    expect(css).toMatch(/\.mx-n\.mx-dropn \.mx-new \{[^}]*mx-drop[^}]*var\(--g-beat/);
+    expect(css).toMatch(/@keyframes mx-drop \{ from \{[^}]*scale\(1\.6\)/);
+    expect(css).toMatch(/\.mx-goal \{[^}]*mx-beat[^}]*var\(--g-beat/);
   });
 });

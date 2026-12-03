@@ -86,8 +86,9 @@
 /* ---------- The match: before kick-off, live, a call, a goal, half-time, the whistle ---------- */
 /* Each match screen fills the space above the tab bar and does not scroll; its one action sits at the foot. */
 .fb-au.lt-fitpage { padding: 0; }
-.lt-fit { --fit: calc(100dvh - var(--tab-h) - var(--safe-bottom, 0px)); min-height: var(--fit); padding: calc(var(--safe-top, 0px) + 10px) 16px 12px !important; gap: 8px !important; font-family: var(--sans); }
-.lt-live .lt-fit, .lt-goal .lt-fit { height: var(--fit); }
+/* The page fills the whole screen and keeps room under its last line for the tab bar, so a one-action screen never sits half behind it (part 6). */
+.lt-fit { --fit: calc(100dvh - var(--tab-h) - var(--safe-bottom, 0px)); min-height: 100dvh; padding: calc(var(--safe-top, 0px) + 10px) 16px calc(12px + var(--tab-h) + var(--safe-bottom, 0px)) !important; gap: 8px !important; font-family: var(--sans); }
+.lt-live .lt-fit { height: var(--fit); }
 .lt-foot { margin-top: auto; display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
 .lt-skip { min-height: 44px; border: 0; background: none; color: var(--k-cream); font: 700 15px var(--sans); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(237, 230, 218, 0.4); cursor: pointer; }
 .lt-cap { font: 700 14px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--k-quiet); }
@@ -135,18 +136,6 @@
 .lt-opt .md-odds { font: italic 600 32px/1 var(--serif) !important; }
 .lt-note { margin: 0; font-size: 15px; }
 
-/* A goal: the word lands, the light pulses, the page in the scorer's colours. */
-.lt-goal .lt-fit { gap: 8px !important; }
-.lt-goal .lt-fit::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1; background: radial-gradient(70% 40% at 30% 12%, color-mix(in srgb, var(--a) 60%, transparent), transparent 70%); animation: lt-flash 1.6s ease-out both; }
-@keyframes lt-flash { 0% { opacity: 0; } 12% { opacity: 1; filter: brightness(1.8); } 100% { opacity: 0.7; } }
-.lt-goal .md-gword { font-size: 76px; animation: lt-goalword 0.7s cubic-bezier(.2, 1.4, .4, 1) both; transform-origin: left center; }
-@keyframes lt-goalword { from { transform: scale(0.4) rotate(-6deg); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } }
-.lt-goal.theirs .md-gword { font-size: 58px; }
-.lt-goal .md-tag { animation: k-rise 0.4s 0.35s ease-out both; }
-.lt-goal .md-scorer { animation: k-rise 0.45s 0.5s ease-out both; }
-.lt-goal .mt-card { width: 96px; }
-.lt-goal .lt-stadium { min-height: 110px; }
-@media (max-height: 720px) { .lt-goal .md-gword { font-size: 62px; } .lt-goal .mt-card { width: 84px; } }
 
 /* Half-time: the two voices with their faces, the map so far, the plan. */
 .lt-voice { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; font-size: 15px; line-height: 1.35; }
@@ -284,16 +273,16 @@
 .ms-sound { appearance: none; border: 1px solid #ff8a3d; background: transparent; color: #ff8a3d; font: inherit; font-size: 12px; padding: 6px 16px; min-height: 44px; border-radius: 999px; cursor: pointer; }
 .ms-sound[aria-pressed="true"] { background: #ff8a3d; color: #14101c; }
 
-/* The half-time studio, painted (Phase 3, task 8). The faceless studio painting is a cover plate behind the voices, the
-   shot map and the plan change: a size container, the plate cropped about its focal row (--fy), and a scrim so the words
-   read at 360 x 745. Expo-out settle. */
+/* The half-time studio, painted (Phase 3, task 8; part 6). The faceless studio painting is a cover plate, scaled up a
+   little and placed so the window and the two voices sit in the top half of the screen, clear. The words sit on their own
+   scrim below (.mx-sheet in match-art.css); only the very top edge is shaded, for the status bar. Expo-out settle. */
 .lt-half-art { position: relative; }
 .lt-half-art > .hs-back.hs-back { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; container-type: size; background: #0b0a18; }
-.hs-plate { --fy: .38; --pw: max(100cqw, 56.25cqh); --ph: calc(var(--pw) * 16 / 9); position: absolute; width: var(--pw); height: var(--ph);
-  left: calc((100cqw - var(--pw)) / 2); top: clamp(calc(100cqh - var(--ph)), calc(32cqh - var(--fy) * var(--ph)), 0px);
+.hs-plate { --fy: .28; --pw: calc(max(100cqw, 56.25cqh) * 1.25); --ph: calc(var(--pw) * 16 / 9); position: absolute; width: var(--pw); height: var(--ph);
+  left: calc((100cqw - var(--pw)) / 2); top: clamp(calc(100cqh - var(--ph)), calc(14cqh - var(--fy) * var(--ph)), 0px);
   animation: hs-settle 1.6s cubic-bezier(.16, 1, .3, 1) both; }
 .hs-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.hs-back:has(.hs-img)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0b0a1859, #0b0a18b3 35%, #0b0a18e6); }
+.hs-back:has(.hs-img)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0b0a1873, transparent 22%); }
 .lt-half-art > .lt-fit { position: relative; z-index: 1; }
 .lt-half-art .lt-voice span { text-shadow: 0 1px 3px #0b0a18d9, 0 0 14px #0b0a18b3; }
 @keyframes hs-settle { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }

@@ -120,7 +120,8 @@ describe('the season-change stairs wait out the lift beat, only with a lift', ()
 describe('the half-time studio scrim is light and the voices have a shadow', () => {
   const t = readFileSync('src/styles/look-tonight.css', 'utf8');
   it('lighter scrim', () => {
-    expect(t).toContain('.hs-back:has(.hs-img)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0b0a1859, #0b0a18b3 35%, #0b0a18e6)');
+    // Part 6: the studio stays clearly visible; only the top edge is shaded, and the words sit on their own sheet (.mx-sheet).
+    expect(t).toContain('.hs-back:has(.hs-img)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0b0a1873, transparent 22%)');
     expect(t).toMatch(/\.lt-half-art \.lt-voice span \{ text-shadow/);
   });
 });

@@ -24,22 +24,21 @@ beforeEach(async () => {
   await foundClub('2026-11-06', { shirt: 'H1', crest: 'a' });
 });
 
-/** The side tag's words say which chance is on: "They attack", "Your attack · long shot" or another attack. */
+/** The play view carries no words about the chance (part 6), so the side is read from the page's own class: ms-live atk|def. */
 async function firstChance() {
   await kickOff('2026-11-06');
   const s = (await db.fbSave.get('save'))!;
   const out = html(<LivePlay p={s.paused!} save={s} onEnd={() => {}} />);
-  const side = /ms-side-tag (atk|def)"/.exec(out)?.[1];
-  const text = out.match(/ms-side-tag[^>]*>(.*?)<\/span>/)?.[1].replace(/<!-- -->/g, '') ?? '';
-  return { out, side, text };
+  const side = / ms-live (atk|def)"/.exec(out)?.[1];
+  return { out, side };
 }
 
 describe('LivePlay watches a chance through watchWay', () => {
   it('stages the chance with its painted way', async () => {
-    const { out, side, text } = await firstChance();
+    const { out, side } = await firstChance();
     expect(side, 'the first thing on is a chance').toBeDefined();
-    const way = side === 'def' ? 'their' : /long shot|from range/.test(text) ? 'pitch' : 'swoop';
-    expect(out).toContain(`class="swoop swoop-${way}"`);
+    // Theirs is watched from behind your net; yours is the swoop, or the pitch plate for a long shot.
+    expect(out).toMatch(side === 'def' ? /class="swoop swoop-their"/ : /class="swoop swoop-(swoop|pitch)"/);
     expect(out).not.toContain('fb-pitch');
   });
 

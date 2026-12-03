@@ -40,7 +40,7 @@ describe('the frozen call (board 11)', () => {
     expect(out).toContain('data-art="fb-live-call-freeze"');
     expect(out).toContain('cf-drain');
     expect(out).toContain('cf-ring');
-    expect(out.match(/class="mt-opt lt-opt"/g)).toHaveLength(3);
+    expect(out.match(/class="mx-slab"/g)).toHaveLength(3);
     expect(out).toContain('Keep the ball');
   });
 
@@ -61,25 +61,29 @@ describe('the frozen call (board 11)', () => {
     const { s, p } = await waiting(6);
     const out = html(<LivePlay p={p} save={s} onEnd={() => {}} />);
     expect(out).not.toMatch(/cf-|fb-live-call-freeze/);
-    expect(out).toContain('md-callpage lt-call ms-call');
-    expect(out.match(/class="mt-opt lt-opt"/g)).toHaveLength(3);
+    expect(out).toContain('mx-call');
+    expect(out.match(/class="mx-slab"/g)).toHaveLength(3);
+    // The O44 shapes on the pitch stand in the frame: a solid shape for the safer run, a dashed one for the long shot.
+    expect(out).toContain('ms-callpitch');
+    expect(out).toMatch(/solid shape \d+%/);
+    expect(out).toMatch(/dashed shape \d+%/);
   });
 });
 
 describe('what follows a pick', () => {
   const ev = (extra: object) => ({ minute: 34, side: 'atk', type: 'Tap-in', mods: [], values: {}, reach: 1, pct: 40, land: [0, 0], ok: true, glDist: null, kept: false, ...extra }) as never;
 
-  it('a pick that comes good plays the goal recipe', async () => {
+  it('a pick that comes good plays the goal from the dark', async () => {
     const { s, p } = await waiting(6);
     const out = html(<GoalView c={ev({})} p={p} save={{ ...s, moved: true } as never} score={[1, 0]} mine={[34]} built={['river-end', 'crane-stand', 'dock-end', 'floodlights', 'roof']} onOn={() => {}} />);
-    expect(out).toContain('class="grec us');
+    expect(out).toContain('class="mx-goal us"');
   });
 
   it('a miss plays on with no recipe', async () => {
     const { s, p } = await waiting(10, ['take']);
     const out = html(<LivePlay p={p} save={s} onEnd={() => {}} />);
     expect(out).toContain('lt-stadium');
-    expect(out).not.toContain('class="grec ');
+    expect(out).not.toContain('class="mx-goal');
     expect(out).not.toContain('cf-drain');
   });
 });

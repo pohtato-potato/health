@@ -1,7 +1,9 @@
 // Matchday depth (spec 2026-11-12 §3): watching the waiting league match. Before kick-off (lg-pre), live on the
 // radar-as-stadium (r3-live), a call (r3-call), a goal (lg-goal), half-time (lg-half), then full time. Every number
 // here comes from the same rebuilt input the store finishes with, so what you watch is what is stored.
-import { bugShort, CAM_LINE, CameraScene, eventCamera, MoveScene, ScoreBug, type BugSide } from './Broadcast';
+import { bugShort, CameraScene, eventCamera, MoveScene, type BugSide } from './Broadcast';
+import { CornerBug } from './Corner';
+import { GoalDark } from './GoalDark';
 import { BRABO_INK } from '../../../ui/inks';
 import { lossInkOf } from '../Chance';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -28,24 +30,22 @@ import { FullTime } from '../FullTime';
 import { Art } from '../Tonight';
 import { PlayerCard } from '../players/Card';
 import { buzz } from '../Match';
-import { Board, clubName, ElevenDots, MomentumStrip, moveChain, oddsChips, pctInk, PlanPanel, ShotMap, type BoardSide } from './MatchBits';
+import { Board, clubName, ElevenDots, MomentumStrip, PlanPanel, ShotMap, type BoardSide } from './MatchBits';
 import { OWN } from '../../../football/store/season';
 import '../../../styles/match-screen.css';
 import { Action, Chip, HelpButton, Panel } from '../../../ui/kit/Kit';
 import { CALL_HOW, MATCH_HOW } from '../howDaily';
 import { Gremlin, Pundit } from '../Studio';
 import '../../../styles/look-tonight.css';
-import { CallPitch, onPitch, Pitch, RollWord, ShapeKey } from './Pitch';
+import '../../../styles/match-art.css';
+import { CallPitch, onPitch, Pitch } from './Pitch';
 import { WonderSave } from './Save';
-import { GoalScene, goalKind } from './Takeover';
-import { GoalRecipe } from './GoalRecipe';
 import { MomentBackdrop, useMomentArt } from './MomentArt';
 import { ErrorBoundary } from '../../../ui/ErrorBoundary';
 import { ChanceStage, PAINTED_MS, SHOT_MS, stageFor } from './Swoop';
 import { paintingUrl } from '../../../ui/Painting';
 import { isGoal, liveArt } from '../../../football/art/matchArt';
 
-const NTH: Record<number, string> = { 2: 'Second', 3: 'Third', 4: 'Fourth', 5: 'Fifth' };
 import { polygon, radii } from '../../../football/radar';
 import type { Credit } from '../../../football/players/types';
 import { firstLandingOk } from './Replay';
@@ -129,13 +129,13 @@ export function PreKickOff({ p, save, onKickOff, onSkip, built, skipWalkout }: {
     );
   }
   return (
-    <Fit className={`lt-pre${lineArt ? ' lt-pre-art' : ''}`} label="Before kick-off" back={<MomentBackdrop art={lineArt} />}>
+    <Fit className={`mx-page lt-pre${lineArt ? ' lt-pre-art' : ''}`} label="Before kick-off" back={<MomentBackdrop art={lineArt} />}>
       <div className="lt-mtop">
         <span className="lt-cap">Last night · {TIER_NAMES[String(p.prep.braboTier)] ?? `Division ${p.prep.braboTier}`}{p.prep.matchday ? ` · matchday ${p.prep.matchday}` : ''} · {p.prep.braboHome ? 'home' : 'away'}</span>
         <HelpButton how={MATCH_HOW} />
       </div>
       <div className="md-opp">
-        <Art svg={clubCrestHtml(opp, 48)} />
+        <Art svg={clubCrestHtml(opp, 48)} className="crest-ground" />
         <span><b className="md-oname">{opp.name}</b><span className="k-q">Rated {Math.round(rating)}{gap ? ` · ${Math.abs(gap)} division${Math.abs(gap) === 1 ? '' : 's'} ${gap > 0 ? 'above' : 'below'} you` : ' · your division'}</span></span>
       </div>
       <div className="k-chips">
@@ -159,14 +159,12 @@ export function PreKickOff({ p, save, onKickOff, onSkip, built, skipWalkout }: {
 type Phase = 'enter' | 'shot' | 'retry' | 'shot2' | 'result';
 const MS = { enter: 1800, retry: 1800, result: 1400, lineResult: 2600, goal: 1000, lineGoal: 1800 };
 
-/** The score with both crests and names, the numbers as flip tiles, and the clock under it: what leads every match screen. */
-/** The score bug (m15-pitch): home club first, with the fixture's words beside the clock. */
+/** The score bug in the corner (spec 6.1): crests on a dark plate, the score, the minute. Home club first. */
 function LiveBug({ p, save, score, minute }: { p: PausedMatch; save: FbSave; score: [number, number]; minute: number }) {
   const opp = clubById(p.prep.oppId);
-  const own: BugSide = { name: 'Brabo', short: 'BRA', crest: crestSvg(save.crest.step, save.crest.opt, 34), n: score[0], ours: true };
-  const them: BugSide = { name: clubName(opp.id), short: bugShort(clubName(opp.id)), crest: clubCrestHtml(opp, 34), n: score[1], ours: false };
-  const where = [TIER_NAMES[String(p.prep.braboTier)], p.prep.matchday ? `Matchday ${p.prep.matchday}` : undefined, p.prep.braboHome ? 'home' : 'away'].filter(Boolean).join(' · ');
-  return <ScoreBug sides={p.prep.braboHome ? [own, them] : [them, own]} minute={minute} where={where} />;
+  const own: BugSide = { name: 'Brabo', short: 'BRA', crest: crestSvg(save.crest.step, save.crest.opt, 30), n: score[0], ours: true };
+  const them: BugSide = { name: clubName(opp.id), short: bugShort(clubName(opp.id)), crest: clubCrestHtml(opp, 30), n: score[1], ours: false };
+  return <CornerBug sides={p.prep.braboHome ? [own, them] : [them, own]} minute={minute} />;
 }
 
 function Scoreboard({ p, save, score, minute, label, from }: { p: PausedMatch; save: FbSave; score: [number, number]; minute?: number; label?: ReactNode; from?: [number, number] }) {
@@ -175,12 +173,6 @@ function Scoreboard({ p, save, score, minute, label, from }: { p: PausedMatch; s
   const sides: [BoardSide, BoardSide] = p.prep.braboHome ? [own, them] : [them, own];
   const clock = label ?? (minute !== undefined ? <><b>{minute}′</b> of 90</> : undefined);
   return <Board sides={sides} clock={clock} label={`${clubName(sides[0].id)} ${sides[0].n}, ${clubName(sides[1].id)} ${sides[1].n}${minute !== undefined ? `, ${minute} minutes` : ''}`} />;
-}
-
-/** Whose chance it is, in words on a coloured tag (match screen round, O44): "Your attack · counter". */
-const TYPE_WORD: Record<string, string> = { 'Counter-attack': 'counter', 'Set piece': 'set piece', 'Through ball': 'through ball', 'Tap-in': 'tap-in', 'Long shot': 'long shot', 'Cross into the box': 'cross', 'Corner': 'corner', 'Break through the middle': 'through the middle', 'Scramble in the box': 'scramble', 'Long-range effort': 'from range' };
-function SideTag({ c }: { c: ChanceEvent }) {
-  return <span className={`ms-side-tag ${c.side}`}>{c.side === 'atk' ? 'Your attack' : 'They attack'} · {TYPE_WORD[c.type] ?? c.type.toLowerCase()}</span>;
 }
 
 /** Live (r3-live), with the calls, the goals and half-time as they come. */
@@ -204,7 +196,6 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
   const stage = c ? stageFor(c, (kind) => { const id = liveArt(kind); return id && !badArt.includes(id) ? id : undefined; }) : undefined;
   const painted = Boolean(stage);
   const credits = useMemo(() => creditsFor({ seed: p.input.seed, chances: st.chances, score: [0, 0], xg: [0, 0], moments: [] }, p.prep.xi, clubById(p.prep.oppId).name, undefined, p.prep.setPiece), [st, p]);
-  const [word, setWord] = useState<boolean | null>(null);
   // The two possible rolls of this chance, the same as its replay will roll them.
   const rolls = useMemo(() => {
     if (!c || c.kept) return null;
@@ -216,7 +207,7 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
   useEffect(() => {
     if (!c || goal !== null) return;
     const next = () => { setK(k + 1); setPhase('enter'); };
-    const toResult = () => { setPhase('result'); if (isGoal(c)) buzz(save.buzz, c.side === 'atk' ? [60, 40, 120] : 80); };
+    const toResult = () => setPhase('result');
     const close = !!shot?.close;
     const T = painted ? PAINTED_MS : MS;
     // The painted ways play their own 8 s staging; the roll's own length only times today's Pitch.
@@ -232,7 +223,7 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
       else next();
     }, wait);
     return () => clearTimeout(t);
-  }, [c, k, phase, goal, save.buzz, rolls, shot, painted]);
+  }, [c, k, phase, goal, rolls, shot, painted]);
   const upTo = st.chances.slice(0, c ? k + (phase === 'result' ? 1 : 0) : k);
   const score: [number, number] = [upTo.filter((x) => x.side === 'atk' && x.ok && !x.kept).length, upTo.filter((x) => x.side === 'def' && !x.ok).length];
   const minute = c ? c.minute : st.stop?.kind === 'half' ? 45 : st.stop?.kind === 'call' ? st.stop.offer.minute : 90;
@@ -271,7 +262,7 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
     // The final whistle (lg-full's first beat): the score, the ninety minutes as a strip and a map, then full time.
     const won = score[0] > score[1], lost = score[0] < score[1];
     return (
-      <Fit className={`lt-whistle ${won ? 'w' : lost ? 'l' : 'd'}`} label="Full time">
+      <Fit className={`mx-page lt-whistle ${won ? 'w' : lost ? 'l' : 'd'}`} label="Full time">
         <Scoreboard p={p} save={save} score={score} label={<b>Full time</b>} />
         <p className="lt-word">{won ? 'A win.' : lost ? 'A defeat.' : 'A draw.'}</p>
         <MomentumStrip chances={st.chances} />
@@ -280,53 +271,39 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
       </Fit>
     );
   }
-  const credit = credits.find((x) => x.i === k);
-  const chain = moveChain(c, k, p.prep.xi, credit?.name);
   const cam = eventCamera(c);
-  const opp = clubById(p.prep.oppId);
-  // What moved the odds, with the other club named in full rather than by its initials.
-  const chips = oddsChips(c.mods, c.type).map((x) => ({ ...x, text: opp.short && x.text.startsWith(`${opp.short} `) ? x.text.replace(opp.short, clubName(opp.id)) : x.text }));
-  const verdict = phase === 'result' ? (isGoal(c) ? (c.side === 'atk' ? 'Goal!' : 'They score.') : c.side === 'atk' ? 'It stays out.' : 'Stopped.') : null;
+  const verdict = phase === 'result' ? (isGoal(c) ? (c.side === 'atk' ? 'Goal.' : 'They score.') : c.side === 'atk' ? 'It stays out.' : 'Stopped.') : null;
   const rolling = phase === 'shot' || phase === 'shot2';
+  // A goal's own digit lands in the goal sequence that follows, so the bug holds the score before it until then.
+  const shown: [number, number] = verdict && isGoal(c) ? [score[0] - (c.side === 'atk' ? 1 : 0), score[1] - (c.side === 'def' ? 1 : 0)] : score;
+  // Today's pictures (no painting): the move with no names on it, then the pitch. The play view shows no move list.
   const plain = phase === 'enter' && !c.kept ? (
             cam
-              ? <CameraScene key={`m${k}`} kind={cam} chain={cam === 'corner' ? [] : chain} inks={{ us: BRABO_INK, them: lossInkOf(p.prep.oppId) }} />
-              : <MoveScene key={`m${k}`} c={c} chain={chain} inks={{ us: BRABO_INK, them: lossInkOf(p.prep.oppId) }} />
+              ? <CameraScene key={`m${k}`} kind={cam} chain={[]} inks={{ us: BRABO_INK, them: lossInkOf(p.prep.oppId) }} />
+              : <MoveScene key={`m${k}`} c={c} chain={[]} inks={{ us: BRABO_INK, them: lossInkOf(p.prep.oppId) }} />
           ) : (
             <>
             <i className="lt-flood" aria-hidden="true" />
             <Pitch
               s={{ chance: c, ball: phase === 'enter' || !shot ? undefined : shot.land, flying: rolling, zoom: !!shot?.close, save: phase === 'result' && c.side === 'def' && c.ok, resultKey: k, roll: shot ? { seed: shot.seed, ok: shot.ok } : undefined }}
               dots={st.chances.slice(0, k)}
-              onWord={setWord}
             />
             </>
           );
+  // The play view is the score bug, the chance and the crowd (spec 6.1). The verdict is for screen readers only; Skip and Sound stay small at the foot.
   return (
-    <Fit className={`md-live lt-live ms-live ${c.side}`} label="The match, live">
-      <LiveBug p={p} save={save} score={score} minute={minute} />
-      <div className="ms-tagrow" key={`t${k}`}><SideTag c={c} /><RollWord inShape={rolling ? word : null} /></div>
-      <div className="md-stadium lt-stadium ms-stadium" style={{ ['--m' as string]: crowdGlow(momentum) } as CSSProperties}>
-        <i className="lt-crowd" aria-hidden="true" />
+    <Fit className={`mx-page mx-live lt-live ms-live ${c.side}`} label="The match, live">
+      <div className="mx-stage lt-stadium" style={{ ['--m' as string]: crowdGlow(momentum) } as CSSProperties}>
+        <i className="lt-crowd mx-crowd" aria-hidden="true" />
         <ErrorBoundary resetKey={`${k}-${phase}`} fallback={() => plain}>
-          <ChanceStage c={c} stage={stage} phase={phase} k={k} shot={shot ? { land: shot.land, ok: shot.ok } : undefined} onWord={setWord}
+          <ChanceStage c={c} stage={stage} phase={phase} k={k} shot={shot ? { land: shot.land, ok: shot.ok } : undefined}
           onFail={(id) => setBadArt((b) => (b.includes(id) ? b : [...b, id]))}
           fallback={plain} />
         </ErrorBoundary>
       </div>
-      <div className="lt-now ms-now" key={k}>
-        <div className={`ms-chance${verdict ? ' done' : ''}`}>
-          <span className="ms-say">
-            <span className="lt-cap">{c.minute}′ · {verdict ? `${c.pct}% ${c.side === 'atk' ? 'to score' : 'to stop it'}` : c.retake && (phase === 'retry' || phase === 'shot2') ? `${c.retake.why}! Chance 2 of 2` : c.side === 'atk' ? 'your chance' : 'their chance'}</span>
-            {verdict ? <b className={`ms-verdict ${isGoal(c) ? (c.side === 'atk' ? 'g' : 'x') : ''}`} role="status">{verdict}</b> : <span className="ms-wait">{rolling ? 'The ball is live…' : cam ? CAM_LINE[cam] : 'The move is on…'}</span>}
-          </span>
-          {!verdict && <span className="lt-pct"><b className="fb-num" style={pctInk(c.pct)}>{c.pct}%</b><span className="k-q">{c.side === 'atk' ? 'to score' : 'to stop it'}</span></span>}
-        </div>
-        {verdict && credit && <p className="ms-line ms-said">{credit.line}</p>}
-        {chain.length > 0 && <p className="ms-line"><b>The move</b> {chain.map((n, i) => <span key={n} className={i === chain.length - 1 ? 'last' : undefined}>{i > 0 && ' → '}{n}</span>)}</p>}
-        {chips.length > 0 && <p className="ms-line"><b>Moved the odds</b> {chips.map((x, i) => <span key={x.text} style={{ color: AXIS_INK[x.axis] }}>{i > 0 && ' · '}{x.text}</span>)}</p>}
-      </div>
-      <div className="lt-foot"><button type="button" className="ms-sound" aria-pressed={soundOn} onClick={toggleSound}>{soundOn ? 'Sound on' : save.matchSound ? 'Tap for sound' : 'Sound off'}</button><button type="button" className="ms-skip" onClick={onEnd}>Skip to the result</button></div>
+      <div className="mx-corner"><LiveBug p={p} save={save} score={shown} minute={minute} /></div>
+      <span className="mx-sr" role="status">{verdict}</span>
+      <div className="mx-foot"><button type="button" className="ms-sound" aria-pressed={soundOn} onClick={toggleSound}>{soundOn ? 'Sound on' : save.matchSound ? 'Tap for sound' : 'Sound off'}</button><button type="button" className="ms-skip" onClick={onEnd}>Skip to the result</button></div>
     </Fit>
   );
 }
@@ -345,50 +322,59 @@ function Failed({ on }: { on: () => void }) {
   return null;
 }
 
-/** The moment freezes (board 11): the painting drains of colour and the player on the ball is ringed in our orange. */
+/** The moment freezes (board 11): the painting drains of colour and the player on the ball is ringed in our orange. It sits in the call's frame. */
 function FrozenBack({ id, onFail }: { id: string; onFail: () => void }) {
   return (
     <div className="cf-back" data-art={id} aria-hidden="true">
-      <div className="cf-plate" style={{ ['--fy' as string]: 0.57 } as CSSProperties}>
+      <div className="cf-plate" style={{ ['--fy' as string]: 0.6 } as CSSProperties}>
         <Painting id={id} className="cf-img cf-drain" eager fallback={<Failed on={onFail} />} />
-        <svg className="cf-ring" viewBox="0 0 90 160"><circle cx="41" cy="96" r="15" className="r1" /><circle cx="41" cy="96" r="20" className="r2" /></svg>
+        <svg className="cf-ring" viewBox="0 0 90 160"><circle cx="40" cy="98" r="13" className="r1" /><circle cx="40" cy="98" r="17.5" className="r2" /></svg>
       </div>
     </div>
   );
 }
 
-/** A call (r3-call): three options stacked, each a full filled choice in its axis ink, saying what it risks. */
+/**
+ * A call (spec 6.2, board 3): the frozen picture framed, the question set into it, and three slabs below in their axis
+ * inks, each leading with its chance in big figures ("7%", "1%", "Safe"), then one line saying what it does.
+ */
 export function CallView({ offer, p, save, onPick }: { offer: CallOffer; p: PausedMatch; save: FbSave; chances: ChanceEvent[]; onPick: (pick: CallPick) => void }) {
   const opp = clubById(p.prep.oppId);
-  // The frozen painting (board 11). One that will not load is left out, and the call is today's.
+  // The frozen painting (board 11). One that will not load is left out, and the frame holds the shapes on the pitch instead.
   const [bad, setBad] = useState(false);
   const frozen = bad ? undefined : liveArt('freeze');
   const take = offer.options[0], shoot = offer.options[1], keep = offer.options[2];
-  const opts: { pick: CallPick; ink: string; name: string; line: string; key: ReactNode; odds: ReactNode; style?: CSSProperties }[] = [
-    { pick: 'take', ink: AXIS_INK[take.axis!], name: TAKE_LABEL[take.type!] ?? 'Take it on', line: `${take.axis} takes it on. ${fair(take.pct)}`, key: <ShapeKey ink={AXIS_INK[take.axis!]} />, odds: `${take.pct}%`, style: pctInk(take.pct) },
-    { pick: 'shoot', ink: AXIS_INK.Power, name: 'Shoot on sight', line: 'From range. A screamer if it lands.', key: <ShapeKey ink={AXIS_INK.Power} dashed />, odds: `${shoot.pct}%`, style: pctInk(shoot.pct) },
-    { pick: 'keep', ink: AXIS_INK.Routine, name: 'Keep the ball', line: keep.pct ? `No shot. Their next attack is ${keep.pct} points easier to stop.` : 'No shot. They have no attack left to stop.', key: <ShapeKey ink={AXIS_INK.Routine} none />, odds: 'Safe', style: { color: '#8fdcb6' } },
+  const slabs: { pick: CallPick; ink: string; name: string; line: string; fig: string }[] = [
+    { pick: 'take', ink: AXIS_INK[take.axis!], name: TAKE_LABEL[take.type!] ?? 'Take it on', line: `${take.axis} takes it on. ${fair(take.pct)}`, fig: `${take.pct}%` },
+    { pick: 'shoot', ink: AXIS_INK.Power, name: 'Shoot on sight', line: 'From range. A screamer if it lands.', fig: `${shoot.pct}%` },
+    { pick: 'keep', ink: AXIS_INK.Routine, name: 'Keep the ball', line: keep.pct ? `No shot. Their next attack is ${keep.pct} points easier to stop.` : 'No shot. They have no attack left to stop.', fig: 'Safe' },
   ];
+  const own: BugSide = { name: 'Brabo', short: 'BRA', crest: crestSvg(save.crest.step, save.crest.opt, 30), n: offer.score[0], ours: true };
+  const them: BugSide = { name: clubName(opp.id), short: bugShort(clubName(opp.id)), crest: clubCrestHtml(opp, 30), n: offer.score[1], ours: false };
   return (
-    <Fit className={`md-callpage lt-call ms-call${frozen ? ' lt-frozen' : ''}`} label={`Call ${offer.n} of ${offer.of}`} back={frozen && <FrozenBack id={frozen} onFail={() => setBad(true)} />}>
-      <Scoreboard p={p} save={save} score={offer.score} />
-      <div className="ms-tagrow"><span className="ms-side-tag call">Your call · {offer.minute}′{offer.of > 1 ? ` · ${offer.n} of ${offer.of}` : ''}</span><span className="k-q">The shapes are your chances</span></div>
-      <div className="lt-ask">
-        <h2 className="md-ask">{(SITUATION[take.type!] ?? 'A chance is on.').replace('{opp}', clubName(opp.id))} What do you shout?</h2>
-        <HelpButton how={CALL_HOW} />
+    <Fit className="mx-page mx-call" label={`Call ${offer.n} of ${offer.of}`}>
+      <div className="mx-calltop">
+        <CornerBug sides={p.prep.braboHome ? [own, them] : [them, own]} minute={offer.minute} />
+        <span className="mx-calltag">Your call{offer.of > 1 ? ` · ${offer.n} of ${offer.of}` : ''}</span>
       </div>
-      <div className="ms-stadium ms-callstage">
-        <CallPitch shapes={[{ pct: take.pct, ink: AXIS_INK[take.axis!], dashed: false }, { pct: shoot.pct, ink: AXIS_INK.Power, dashed: true }]} />
-      </div>
-      <div className="mt-opts lt-opts">
-        {opts.map((o, i) => (
-          <button key={o.pick} type="button" className="mt-opt lt-opt" style={{ ['--ink' as string]: o.ink, ['--i' as string]: i } as CSSProperties} onClick={() => onPick(o.pick)}>
-            <span><b style={{ color: o.ink }}>{o.key}{o.name}</b><small>{o.line}</small></span>
-            <b className="fb-num md-odds" style={o.style}>{o.odds}</b>
+      <figure className={`mx-frame${frozen ? ' lt-frozen' : ''}`}>
+        {frozen ? <FrozenBack id={frozen} onFail={() => setBad(true)} /> : (
+          <div className="mx-callstage"><CallPitch shapes={[{ pct: take.pct, ink: AXIS_INK[take.axis!], dashed: false }, { pct: shoot.pct, ink: AXIS_INK.Power, dashed: true }]} /></div>
+        )}
+        <figcaption className="mx-ask">
+          <h2 className="mx-q">{(SITUATION[take.type!] ?? 'A chance is on.').replace('{opp}', clubName(opp.id))} What do you shout?</h2>
+          <HelpButton how={CALL_HOW} />
+        </figcaption>
+      </figure>
+      <div className="mx-slabs">
+        {slabs.map((o, i) => (
+          <button key={o.pick} type="button" className="mx-slab" style={{ ['--ink' as string]: o.ink, ['--i' as string]: i } as CSSProperties} onClick={() => onPick(o.pick)}>
+            <b className={`mx-pct fig${o.fig === 'Safe' ? ' mx-word' : ''}`}>{o.fig}</b>
+            <span><b>{o.name}</b><small>{o.line}</small></span>
           </button>
         ))}
       </div>
-      <p className="k-q lt-note ms-note">Odds from tonight’s numbers. Not watching? Your assistant takes the best odds.</p>
+      <p className="mx-note">Odds from tonight’s numbers. Not watching? Your assistant takes the best odds.</p>
     </Fit>
   );
 }
@@ -413,54 +399,26 @@ export function WonderSaveView({ c, p, save, score, credit, built, onOn }: { c: 
 export function GoalView({ c, p, save, score, credit, mine, built, onOn }: { c: ChanceEvent; p: PausedMatch; save: FbSave; score: [number, number]; chances?: ChanceEvent[]; credit?: Credit; mine: number[]; built?: readonly string[]; onOn: () => void }) {
   const ours = c.side === 'atk';
   const opp = clubById(p.prep.oppId);
+  const name = clubName(opp.id);
   const from: [number, number] = ours ? [score[0] - 1, score[1]] : [score[0], score[1] - 1];
   // A goal at 88' or later that takes us from level or behind to ahead is the late winner (call 5), judged on this goal's own score.
   const late = ours && c.minute >= 88 && from[0] <= from[1] && score[0] > score[1];
   const art = useMomentArt(!ours ? 'concede' : late ? 'late-winner' : c.tag === 'SCREAMER' ? 'screamer' : 'goal', { save, home: p.prep.braboHome, oppId: p.prep.oppId, matchId: p.id, built });
-  const recipe = art && <GoalRecipe art={art} theirs={!ours} late={late} minute={c.minute} names={['BRA', bugShort(clubName(p.prep.oppId))]} away={!p.prep.braboHome} from={from} to={score} line={ours ? credit?.line : undefined} colours={ours ? ['#ff8a3d', '#c2b2ff', '#ffffff'] : undefined} />;
-  const player = useLiveQuery(async () => (ours && credit ? (await db.fbPlayers.get(credit.player)) ?? null : null), [credit?.player]);
-  if (ours) {
-    const opp = clubName(p.prep.oppId);
-    const [home, away] = p.prep.braboHome ? ['Brabo', opp] : [opp, 'Brabo'];
-    const n: [number, number] = p.prep.braboHome ? score : [score[1], score[0]];
-    const nth = mine.length || 1;
-    const state = score[0] - score[1] === 1 ? 'In front' : score[0] > score[1] ? 'Lead stretched' : score[0] === score[1] ? 'Level' : 'One back';
-    const facts = [c.type, credit && `${credit.unit} unit`, nth > 1 && `${NTH[nth] ?? `${nth}th`} goal tonight`, state].filter((x): x is string => Boolean(x));
-    return (
-      <>
-        <GoalScene kind={goalKind(c, nth)} minute={c.minute} fixture={`${home} v ${away}`} pct={c.pct} scorer={credit?.name} minutes={mine} score={{ home, away, n }} line={credit?.line} facts={facts} back={<MomentBackdrop art={art} />} onOn={onOn}>
-          {player && <PlayerCard card={player.card} art={player.art} seed={player.id} player={player} />}
-        </GoalScene>
-        {recipe}
-      </>
-    );
-  }
-  const screamer = ours && c.type === 'Long shot' && c.pct < 20;
-  const colours = ours ? ['#ff8a3d', '#c2b2ff'] : [opp.colours[0] ?? '#7fb8ff', opp.colours[1] ?? '#141414'];
+  const own: BugSide = { name: 'Brabo', short: 'BRA', crest: crestSvg(save.crest.step, save.crest.opt, 30), n: score[0], ours: true };
+  const them: BugSide = { name, short: bugShort(name), crest: clubCrestHtml(opp, 30), n: score[1], ours: false };
+  const home = p.prep.braboHome;
+  const nth = mine.length || 1;
+  const tag = !ours ? undefined : late ? 'LATE WINNER' : nth === 3 ? 'HAT-TRICK' : c.tag === 'SCREAMER' ? 'SCREAMER' : undefined;
   return (
-    <Aurora className={`mt-page lt-fitpage md-goal lt-goal ${ours ? 'ours' : 'theirs'}`} a={colours[0]} c={colours[1]}>
-      <MomentBackdrop art={art} tone={ours ? 'plain' : 'rose'} />
-      {recipe}
-      <main className="fb-page lt-fit" role="alert">
-        <span className="lt-cap">{c.minute} minutes</span>
-        <b className="md-gword">{ours ? 'GOAL' : 'They score'}</b>
-        <span className="md-tag">{screamer ? `SCREAMER · ${c.pct}% and in` : ours ? `${c.type} · ${c.pct}% and in` : `${c.type} · ${c.pct}% to stop it`}</span>
-        {ours && credit && (
-          <div className="md-scorer">
-            {player && <div className="mt-card"><PlayerCard card={player.card} art={player.art} seed={player.id} player={player} /></div>}
-            <span><b className="md-oname">{credit.name}</b><span className="k-q">{credit.unit}</span></span>
-          </div>
-        )}
-        {!ours && <Art svg={clubCrestHtml(opp, 72)} className="md-gcrest" />}
-        <div className="md-stadium sm lt-stadium"><Pitch s={{ chance: c, ball: c.land, flying: false, zoom: false, save: false, resultKey: 0 }} /></div>
-        <Scoreboard p={p} save={save} score={score} from={ours ? [score[0] - 1, score[1]] : [score[0], score[1] - 1]} />
-        <div className="lt-foot"><Action wide onClick={onOn}>Carry on</Action></div>
-      </main>
-    </Aurora>
+    <GoalDark art={art} theirs={!ours} minute={c.minute} tag={tag}
+      line={ours ? credit?.line ?? 'Brabo score.' : `${name} score. ${c.type}.`}
+      crest={ours ? crestSvg(save.crest.step, save.crest.opt, 112) : clubCrestHtml(opp, 112)}
+      sides={home ? [own, them] : [them, own]} drop={{ side: (ours === home ? 0 : 1), from: ours ? from[0] : from[1] }}
+      onBeat={() => buzz(save.buzz, ours ? [60, 40, 120] : 80)} onOn={onOn} />
   );
 }
 
-/** Half-time (lg-half): the studio, the shot map so far, and a chance to change the plan. */
+/** Half-time (lg-half): the studio painting in view, the score on a dark plate over it, then the shot map and a chance to change the plan on a scrim. */
 export function HalfView({ p, save, chances, score, onGo }: { p: PausedMatch; save: FbSave; chances: ChanceEvent[]; score: [number, number]; onGo: (half2: Tactic | null) => void }) {
   const plan = planFor(save, p.date, p.prep.tactic.pick);
   const [pick, setPick] = useState<Tactic>(p.half2 ?? plan.tactic ?? p.prep.tactic.pick);
@@ -470,20 +428,25 @@ export function HalfView({ p, save, chances, score, onGo }: { p: PausedMatch; sa
   const lines = halfLines(p, chances, score);
   // The faceless studio painting sits behind everything as a plate (like the swoop's); none, or one that will not load, is today's screen.
   const studio = liveArt('studio');
+  const opp = clubById(p.prep.oppId);
+  const own: BugSide = { name: 'Brabo', short: 'BRA', crest: crestSvg(save.crest.step, save.crest.opt, 40), n: score[0], ours: true };
+  const them: BugSide = { name: clubName(opp.id), short: bugShort(clubName(opp.id)), crest: clubCrestHtml(opp, 40), n: score[1], ours: false };
   return (
-    <Fit className={`lt-half${studio ? ' lt-half-art' : ''}`} label="Half-time" back={studio ? <StudioPlate id={studio} /> : undefined}>
-      <Scoreboard p={p} save={save} score={score} label={<><b>Half-time</b> · in the studio</>} />
-      <div className="lt-voice g"><Gremlin /><span><b>The Gremlin</b><span>{lines[0]}</span></span></div>
-      <div className="lt-voice p"><Pundit /><span><b>The pundit</b><span>{lines[1]}</span></span></div>
-      <Panel className="lt-map"><ShotMap chances={chances} label="Shot map so far" />
-        <div className="k-row"><span className="k-q">Chances</span><b className="fb-num">{n[0]} v {n[1]}</b></div>
-        <div className="k-row"><span className="k-q">Expected goals</span><b className="fb-num">{xg[0].toFixed(1)} v {xg[1].toFixed(1)}</b></div>
-      </Panel>
-      <span className="lt-cap">Change the plan?</span>
-      <div className="md-seg3">
-        {TACTICS.map((t) => <button key={t} type="button" className={pick === t ? 'on' : undefined} aria-pressed={pick === t} onClick={() => setPick(t)}>{TACTIC_NAME[t]}</button>)}
+    <Fit className={`mx-page mx-half lt-half${studio ? ' lt-half-art' : ''}`} label="Half-time" back={studio ? <StudioPlate id={studio} /> : undefined}>
+      <div className="mx-halftop"><CornerBug sides={p.prep.braboHome ? [own, them] : [them, own]} minute={45} label="Half-time" big /></div>
+      <div className="mx-sheet">
+        <div className="lt-voice g"><Gremlin /><span><b>The Gremlin</b><span>{lines[0]}</span></span></div>
+        <div className="lt-voice p"><Pundit /><span><b>The pundit</b><span>{lines[1]}</span></span></div>
+        <Panel className="lt-map"><ShotMap chances={chances} label="Shot map so far" />
+          <div className="k-row"><span className="k-q">Chances</span><b className="fb-num fig">{n[0]} v {n[1]}</b></div>
+          <div className="k-row"><span className="k-q">Expected goals</span><b className="fb-num fig">{xg[0].toFixed(1)} v {xg[1].toFixed(1)}</b></div>
+        </Panel>
+        <span className="lt-cap">Change the plan?</span>
+        <div className="md-seg3">
+          {TACTICS.map((t) => <button key={t} type="button" className={pick === t ? 'on' : undefined} aria-pressed={pick === t} onClick={() => setPick(t)}>{TACTIC_NAME[t]}</button>)}
+        </div>
+        <div className="lt-foot"><Action wide onClick={() => onGo(pick === (plan.tactic ?? p.prep.tactic.pick) ? null : pick)}>Second half</Action></div>
       </div>
-      <div className="lt-foot"><Action wide onClick={() => onGo(pick === (plan.tactic ?? p.prep.tactic.pick) ? null : pick)}>Second half</Action></div>
     </Fit>
   );
 }

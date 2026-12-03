@@ -15,7 +15,7 @@ const classesIn = (css: string): Set<string> => {
 };
 
 // Files wholly new on this branch: every class in them is ours, except the parents and modifiers they extend.
-const NEW_FILES = ['swoop.css', 'goal-recipe.css', 'trophy-lift.css', 'cards-paint.css'];
+const NEW_FILES = ['swoop.css', 'goal-recipe.css', 'trophy-lift.css', 'cards-paint.css', 'match-art.css'];
 const SHARED = new Set([
   // existing pages and parts the painted match plugs into
   'fb-field', 'fb-takeover', 'lt-ft', 'lt-goal', 'lt-pre', 'ws-page', 'ms-streamers', 'cup-won', 'cup-lead', 'sc-page', 'sl-23', 'lk',
@@ -23,6 +23,8 @@ const SHARED = new Set([
   'k6', 'k6in', 'r3', 'r4', 'lgD', 'pr19', 'cv-back', 'bd19-c', 'sh6',
   // the packs page button and the painting element the walkout and the button dress
   'kk-pack', 'painting',
+  // part 6's match-art.css dresses these existing parts of the match screens (every class of its own is mx-)
+  'fb-au', 'fb-art', 'fb-duel', 'crest-ground', 'lt-fit', 'md-opp', 'ms-sound', 'ms-skip', 'ms-callpitch', 'fig', 'k-help',
   // modifiers only ever used compounded onto one of our roots
   'dim', 'dimmed', 'them', 'us', 'gk', 'rose', 'mint', 'pearl', 'r2', 'turns', 'test', 'ts',
 ]);
@@ -47,7 +49,7 @@ const before = git('ls-tree', '--name-only', `${BASE}:${DIR}`);
 
 describe('classes added on this branch are not defined before it', () => {
   it('the list of new classes was read', () => {
-    for (const c of ['swoop', 'grec', 'lt-walk', 'tl-lift', 'cf-back', 'hs-back']) expect(mine.has(c), c).toBe(true);
+    for (const c of ['swoop', 'mx-goal', 'lt-walk', 'tl-lift', 'cf-back', 'hs-back']) expect(mine.has(c), c).toBe(true);
     expect(mine.has('sw'), 'the toggle switch owns .sw').toBe(false);
     expect(mine.has('gr'), 'the glow rings own .gr').toBe(false);
   });

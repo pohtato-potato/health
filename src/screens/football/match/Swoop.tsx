@@ -52,7 +52,18 @@ const along = (pts: Pt[], t: number): Pt => {
 
 const MOVE: Pt[] = [[42, 60], [60, 78], [36, 96], [47, 109]];
 const DEF: Pt[] = [[50, 74], [30, 92], [56, 104], [44, 116]];
-const GOAL = { swoop: { cx: 44.5, cy: 73, rx: 24, ry: 13 }, their: { cx: 45, cy: 94, rx: 30, ry: 24 }, pitch: { cx: 45, cy: 121, rx: 15, ry: 7.5 } };
+// The shape sits inside each plate's goal frame (measured on the 90 x 160 overlay, part 6): the swoop's net opening, the pitch
+// plate's near goal, and, for their chance, the opening seen from behind your net. Before this the swoop's shape spilled
+// below the goal line and the pitch's sat above the goal.
+const GOAL = { swoop: { cx: 45, cy: 70.5, rx: 24, ry: 10.5 }, their: { cx: 45, cy: 94, rx: 30, ry: 24 }, pitch: { cx: 45.6, cy: 134.6, rx: 14.2, ry: 5.9 } };
+/** The goal frame of each plate: the posts' inside edges, the bar, and the goal line (the lowest the shape may reach). */
+export const GOAL_FRAME: Record<Way, { x0: number; x1: number; top: number; line: number }> = {
+  swoop: { x0: 18.5, x1: 71.5, top: 58.7, line: 81 },
+  pitch: { x0: 31.3, x1: 60, top: 128.6, line: 140.5 },
+  their: { x0: 4, x1: 84, top: 5, line: 141 },
+};
+/** The extent of a way's shape (the full hexagon) on the overlay, for checks. */
+export const shapeBox = (way: Way) => { const g = GOAL[way]; return { x0: g.cx - g.rx, x1: g.cx + g.rx, top: g.cy - g.ry, line: g.cy + g.ry }; };
 // Board 11's legs are 900 ms; squeezed to 560 so the move, the push and the cut fit the 3 s before the shot.
 const LEG = 560;
 

@@ -97,10 +97,12 @@ describe('matchday screens', () => {
     expect(out).toContain('Keep the ball');
     expect(out).toContain(`${offer!.options[0].pct}%`);
     expect(out).toContain('Your assistant takes the best odds');
-    // Match screen round (O44): the call stays on the pitch, a solid shape for the safer run, a dashed one for the long shot.
-    expect(out).toContain('ms-callpitch');
-    expect(out).toContain(`solid shape ${offer!.options[0].pct}%`);
-    expect(out).toContain(`dashed shape ${offer!.options[1].pct}%`);
+    // Part 6 (spec 6.2): the call is the frozen picture framed, with three slabs below that lead with their chance. The O44 shapes on
+    // the pitch are the frame's fallback when the painting is missing (frozen-call.test.tsx).
+    expect(out).toContain('data-art="fb-live-call-freeze"');
+    expect(out).toContain(`<b class="mx-pct fig">${offer!.options[0].pct}%</b>`);
+    expect(out).toContain(`<b class="mx-pct fig">${offer!.options[1].pct}%</b>`);
+    expect(out).toContain('<b class="mx-pct fig mx-word">Safe</b>');
     expect(out).not.toContain('middle road');
   });
   it('half-time: the studio, the shot map so far, and Change the plan?', async () => {
@@ -134,13 +136,12 @@ describe('matchday screens', () => {
       return { s, p };
     };
 
-    it('home at the finished ground: our goal is painted full, with the recipe beside the scorer scene', async () => {
+    it('home at the finished ground: our goal is painted full, with the sequence from the dark over it', async () => {
       const { s, p } = await setup(true);
       const out = html(<GoalView c={ev({})} p={p} save={s} score={[2, 1]} mine={[34]} built={ROOF} onOn={() => {}} />);
       expect(out).toContain('fb-m-home-goal');
-      expect(out).toContain('gr-kin');
+      expect(out).toContain('mx-gstack');
       expect(out).toContain('class="mp-back full"');
-      expect(out).toContain('to score.');
     });
 
     it('a screamer and a late winner pick their own paintings; an early goal does not', async () => {
@@ -160,11 +161,11 @@ describe('matchday screens', () => {
       expect(html(<GoalView c={ev({ minute: 89 })} p={p} save={s} score={[2, 1]} mine={[89]} built={ROOF} onOn={() => {}} />)).toContain('LATE WINNER');
     });
 
-    it('their goal is the concede painting, in rose, and keeps today’s They score page', async () => {
+    it('their goal is the concede painting, in rose, with the same staging', async () => {
       const { s, p } = await setup(true);
       const out = html(<GoalView c={ev({ side: 'def', ok: false })} p={p} save={s} score={[0, 1]} mine={[]} built={ROOF} onOn={() => {}} />);
       expect(out).toContain('fb-m-home-concede');
-      expect(out).toContain('grec them');
+      expect(out).toContain('mx-goal them');
       expect(out).toContain('They score');
       expect(out).toContain('mp-back full rose');
     });
@@ -174,7 +175,7 @@ describe('matchday screens', () => {
       const out = html(<GoalView c={ev({})} p={p} save={s} score={[1, 0]} mine={[34]} built={['river-end']} onOn={() => {}} />);
       expect(out).toContain('fb-home-s2-r4');
       expect(out).toContain('mp-back dim');
-      expect(out).toContain('grec us dimmed');
+      expect(out).toContain('mx-goal us');
     });
 
     it('away moments use the weather set; before the move there is no painting and today’s screen stands', async () => {
@@ -182,9 +183,8 @@ describe('matchday screens', () => {
       expect(html(<GoalView c={ev({})} p={p} save={s} score={[1, 0]} mine={[34]} built={ROOF} onOn={() => {}} />)).toMatch(/fb-m-away-(wet|dry)-goal/);
       const home = await setup(true);
       const out = html(<GoalView c={ev({})} p={home.p} save={{ ...home.s, moved: false } as never} score={[1, 0]} mine={[34]} built={ROOF} onOn={() => {}} />);
-      expect(out).not.toContain('gr-kin');
       expect(out).not.toContain('mp-back');
-      expect(out).toContain('to score.');
+      expect(out).toContain('mx-goal us');
     });
 
     it('the wonder save sits on its painting', async () => {
