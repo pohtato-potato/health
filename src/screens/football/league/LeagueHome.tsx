@@ -124,7 +124,7 @@ export function LeagueHead({ crest, pos, division, line }: { crest: string; pos:
   const word = pos ? ordinal(pos) : '';
   return (
     <div className="lh19">
-      <span className="cr"><Art svg={crest} /></span>
+      <span className="cr"><Art svg={crest} className="crest-ground" /></span>
       <div>
         <b className="fb-num" aria-label={pos ? word : 'No position yet'}>{pos ? <>{pos}<sup>{word.slice(String(pos).length)}</sup></> : '–'}</b>
         <strong>{division}</strong>
@@ -148,7 +148,7 @@ export function CrestLadder({ rows, own, up, down, division }: { rows: Row[]; ow
         const name = me ? 'Brabo United (you)' : clubById(r.id).name;
         return (
           <li key={r.id} className={me ? 'me' : undefined} aria-label={`${i + 1}, ${name}${z ? `, ${ZONE_WORD[z]}` : ''}`} style={{ '--zc': z ? ZONE_INK[z] : 'rgba(243, 238, 230, .2)', '--d': `${0.2 + i * 0.06}s` } as CSSProperties}>
-            <Art svg={me ? own : clubCrestHtml(clubById(r.id), 24)} /><i aria-hidden="true">{i + 1}</i>
+            <Art svg={me ? own : clubCrestHtml(clubById(r.id), 24)} className="crest-ground sm" /><i aria-hidden="true">{i + 1}</i>
           </li>
         );
       })}

@@ -118,6 +118,9 @@
   align-items: center;
   justify-content: center;
 }
+/* The small plate: a crest in a list row, a table or a scoreline. */
+.crest-ground.sm { padding: 3px; border-radius: 10px; box-sizing: border-box; flex: none; }
+.crest-ground.sm > svg, .crest-ground.sm > .fb-crest-pw { display: block; }
 
 ::selection {
   background: rgba(242, 196, 109, 0.35);

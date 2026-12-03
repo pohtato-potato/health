@@ -8,8 +8,8 @@ import { loreOf } from '../../../football/fog/words';
 import { weakSide } from '../../../football/matchday';
 import '../../../styles/fog.css';
 
-export function Art({ svg }: { svg: string }) {
-  return <span className="fb-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />;
+export function Art({ svg, className }: { svg: string; className?: string }) {
+  return <span className={className ? `fb-art ${className}` : 'fb-art'} aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
 /** An unknown club's crest: hatched, with a "?". */
@@ -18,7 +18,7 @@ export const Unknown = ({ size = 28, label }: { size?: number; label?: string })
 );
 
 /** A club's crest. O41 3 (O42): badges are always shown; the fog hides facts, never a badge. */
-export const ClubBadge = ({ id, size = 28 }: { id: string; size?: number }) => <Art svg={clubCrestHtml(clubById(id), size)} />;
+export const ClubBadge = ({ id, size = 28 }: { id: string; size?: number }) => <Art svg={clubCrestHtml(clubById(id), size)} className="crest-ground sm" />;
 
 /** One fact: its value when known, hatched with "?" when not. */
 export function FactRow({ label, known, num, children }: { label: string; known: boolean; num?: boolean; children?: ReactNode }) {

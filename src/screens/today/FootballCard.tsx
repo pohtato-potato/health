@@ -39,9 +39,9 @@ function Sealed({ m, save, title, line }: { m: StoredMatch; save: FbSave; title:
     <button type="button" className="fb-todaycard" onClick={() => go('/football/match', { id: m.id })}>
       <span className="fb-lb">{title}</span>
       <span className="fb-duel sm">
-        <Art svg={crest(save, m.home, 40)} />
+        <Art svg={crest(save, m.home, 40)} className="crest-ground sm" />
         <b className="fb-v" aria-hidden="true">v</b>
-        <Art svg={crest(save, m.away, 40)} />
+        <Art svg={crest(save, m.away, 40)} className="crest-ground sm" />
       </span>
       <span className="fb-s">{name(m.home)} v {name(m.away)}</span>
       <span className="fb-sealed">Sealed · {line}</span>
@@ -97,9 +97,9 @@ export function KickOffCard({ m, save, onWatch, onLater }: { m: StoredMatch; sav
       <div className="fb-todaycard" role="group" aria-label="Kick-off">
         <span className="fb-lb">Kick-off</span>
         <span className="fb-duel sm">
-          <Art svg={crest(save, m.home, 48)} />
+          <Art svg={crest(save, m.home, 48)} className="crest-ground sm" />
           <b className="fb-v" aria-hidden="true">v</b>
-          <Art svg={crest(save, m.away, 48)} />
+          <Art svg={crest(save, m.away, 48)} className="crest-ground sm" />
         </span>
         <span className="fb-s">{name(m.home)} v {name(m.away)}</span>
         {m.round && <span className="fb-s">{m.round}</span>}

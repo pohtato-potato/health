@@ -30,8 +30,8 @@ import type { ResearchGain } from '../../football/tree/types';
 import { WHY_WORDS } from '../../football/tree/words';
 import '../../styles/look-tonight.css';
 
-function Art({ svg }: { svg: string }) {
-  return <span className="fb-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />;
+function Art({ svg, className }: { svg: string; className?: string }) {
+  return <span className={className ? `fb-art ${className}` : 'fb-art'} aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 // The club's first word reads better than its three-letter code at 360 px, as on Today.
 const shortName = (id: string) => { if (id === OWN) return 'Brabo'; const n = clubById(id).name; const w = n.split(' ')[0]; return w.length >= 4 && w.length <= 12 ? w : clubById(id).short || n; };
@@ -133,9 +133,9 @@ export function ResultTile({ waiting, m, save, onNext, last }: { waiting?: Pause
         <h2 className="md-h">Last night: {shortName(f.home)} v {shortName(f.away)}</h2>
         <div className="md-tile col" style={{ '--ink': TILE.result.ink } as React.CSSProperties}>
           <div className="md-duel">
-            <figure><Art svg={crest(save, f.home, 56)} /><figcaption>{shortName(f.home)}</figcaption></figure>
+            <figure><Art svg={crest(save, f.home, 56)} className="crest-ground sm" /><figcaption>{shortName(f.home)}</figcaption></figure>
             <span className="v" aria-hidden="true">v</span>
-            <figure><Art svg={crest(save, f.away, 56)} /><figcaption>{shortName(f.away)}</figcaption></figure>
+            <figure><Art svg={crest(save, f.away, 56)} className="crest-ground sm" /><figcaption>{shortName(f.away)}</figcaption></figure>
           </div>
           <p className="md-q" style={{ margin: 0, textAlign: 'center' }}>{f.round ?? 'League'}. {waiting ? 'Watch it with your calls, or skip and your assistant makes them.' : 'The line-up was set last night; the score waits for you.'}</p>
         </div>
@@ -153,8 +153,8 @@ export function ResultTile({ waiting, m, save, onNext, last }: { waiting?: Pause
     <>
       <div className="md-beam" role="img" aria-label={`${nameOf(m.home)} ${h[0]}, ${nameOf(m.away)} ${h[1]}`}><span className="md-big">{h[0]}–{h[1]}</span></div>
       <div className="md-score">
-        <span><Art svg={crest(save, m.home, 30)} />{shortName(m.home)} {h[0]}</span>
-        <span>{h[1]} {shortName(m.away)}<Art svg={crest(save, m.away, 30)} /></span>
+        <span><Art svg={crest(save, m.home, 30)} className="crest-ground sm" />{shortName(m.home)} {h[0]}</span>
+        <span>{h[1]} {shortName(m.away)}<Art svg={crest(save, m.away, 30)} className="crest-ground sm" /></span>
       </div>
       <h2 className="md-h">You {WORD[m.result]} against {nameOf(opp)}.</h2>
       <p style={{ margin: 0 }}>{m.round ?? 'League'}{m.pens ? `, ${m.pens[0]}–${m.pens[1]} on penalties` : ''}{scorer ? `. ${scorer.name} scored.` : '.'}</p>
@@ -265,7 +265,7 @@ function ScoutTile({ t, scouts, onNext, last }: { t: Tonight; scouts: Parcel['sc
       {s && (
         <>
           <div className="md-tile col" style={{ '--ink': TILE.scout.ink } as React.CSSProperties}>
-            {opp && <div className="md-row" style={{ justifyContent: 'flex-start', gap: 12 }}><Art svg={clubCrestHtml(clubById(opp), 48)} /><span><b className="md-h" style={{ fontSize: 22 }}>{nameOf(opp)}</b><br /><span className="md-q">Tonight’s opponent</span></span></div>}
+            {opp && <div className="md-row" style={{ justifyContent: 'flex-start', gap: 12 }}><Art svg={clubCrestHtml(clubById(opp), 48)} className="crest-ground sm" /><span><b className="md-h" style={{ fontSize: 22 }}>{nameOf(opp)}</b><br /><span className="md-q">Tonight’s opponent</span></span></div>}
             <div className="md-row"><span>Their strongest</span><b style={{ color: AXIS_INK[s.unit] }}>{s.unit} · {s.key}</b></div>
             {s.weak && <div className="md-row"><span>Weak spot</span><b style={{ color: AXIS_INK[s.weak.unit] }}>{s.weak.unit}</b></div>}
           </div>

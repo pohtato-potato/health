@@ -21,12 +21,12 @@ export function LevelUp({ from, step, onPick, start = 'a' }: { from: { step: Cre
       hero={<Orb colour={GOLD} rays={16}><Art svg={crestSvg(shown.step, shown.opt, 104)} /></Orb>}>
       <p className="mo-lead">{keep ? 'Keep the crest you have. Old crests come back on the anniversary kit.' : `${CREST_LINES[step]}. ${CREST_CHANGES[step]}`}</p>
       <div className="mo-opt" role="radiogroup" aria-label="Your crest">
-        <button type="button" role="radio" aria-checked={keep} className={keep ? 'on' : undefined} onClick={() => setSel('keep')}><Art svg={crestSvg(from.step, from.opt, 56)} />Keep</button>
-        <button type="button" role="radio" aria-checked={!keep} className={keep ? undefined : 'on'} onClick={() => setSel(opt)}><Art svg={crestSvg(step, opt, 56)} />The new step</button>
+        <button type="button" role="radio" aria-checked={keep} className={keep ? 'on' : undefined} onClick={() => setSel('keep')}><Art svg={crestSvg(from.step, from.opt, 56)} className="crest-ground sm" />Keep</button>
+        <button type="button" role="radio" aria-checked={!keep} className={keep ? undefined : 'on'} onClick={() => setSel(opt)}><Art svg={crestSvg(step, opt, 56)} className="crest-ground sm" />The new step</button>
       </div>
       {!keep && (
         <div className="mo-pick" role="radiogroup" aria-label="Options for the new step">
-          {OPTS.map((o) => <button key={o} type="button" role="radio" aria-checked={opt === o} aria-label={`Option ${o.toUpperCase()}`} className={opt === o ? 'on' : undefined} onClick={() => { setOpt(o); setSel(o); }}><Art svg={crestSvg(step, o, 36)} /></button>)}
+          {OPTS.map((o) => <button key={o} type="button" role="radio" aria-checked={opt === o} aria-label={`Option ${o.toUpperCase()}`} className={opt === o ? 'on' : undefined} onClick={() => { setOpt(o); setSel(o); }}><Art svg={crestSvg(step, o, 36)} className="crest-ground sm" /></button>)}
         </div>
       )}
     </MomentPage>

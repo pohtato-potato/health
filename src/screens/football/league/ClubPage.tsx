@@ -51,7 +51,7 @@ export function ClubPageView({ d, wiki = false }: { d: ClubPageData; wiki?: bool
   return (
     <article className="fb-club fg" style={{ '--k': k.has('kit') ? c.colours[0] ?? '#888' : '#d6c4a0' } as React.CSSProperties}>
       <header className="fb-clubhd">
-        <Art svg={clubCrestHtml(c, 64, own)} />
+        <Art svg={clubCrestHtml(c, 64, own)} className="crest-ground" />
         <div className="fb-col">
           <h2 className="fb-t">{c.name}</h2>
           <span className="fb-s">{[tierName(tier), pos ? nth(pos) : undefined, fog.met ? 'met' : 'never met'].filter(Boolean).join(' · ')}</span>

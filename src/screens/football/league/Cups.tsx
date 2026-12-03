@@ -114,9 +114,9 @@ export function Cup({ b, tierOf, own }: { b: Bracket; tierOf: Record<string, Tie
       {tie && live && (
         <>
           <div className="tie-23">
-            <span><Art svg={tie.home === OWN && own ? own : crestOf(tie.home, 56)} />{nm(tie.home)}</span>
+            <span><Art svg={tie.home === OWN && own ? own : crestOf(tie.home, 56)} className="crest-ground sm" />{nm(tie.home)}</span>
             <span className="v" aria-hidden="true">v</span>
-            <span><Art svg={tie.away === OWN && own ? own : crestOf(tie.away!, 56)} />{nm(tie.away!)}</span>
+            <span><Art svg={tie.away === OWN && own ? own : crestOf(tie.away!, 56)} className="crest-ground sm" />{nm(tie.away!)}</span>
           </div>
           <p className="lead23">{live.name}, {tie.home === OWN ? 'at home' : 'away'} · day {live.day}.</p>
         </>

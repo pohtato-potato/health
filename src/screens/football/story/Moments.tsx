@@ -58,12 +58,12 @@ export function GiantBeaten({ c, own, onBack }: { c: ScrapPage; own?: Own; onBac
   return (
     <section className="gb19" aria-label="Giant beaten">
       <div className="gt19" role="img" aria-label={`Their crest cracking as yours hits it, ${tiers} above you`}>
-        <span className="big"><Crest id={m.opp} size={180} /></span>
+        <span className="big crest-ground"><Crest id={m.opp} size={180} bare /></span>
         <svg className="crk" viewBox="0 0 190 190" aria-hidden="true">
           {CRACKS.map(([a, l], k) => <path key={k} style={{ '--d': `${1.1 + k * 0.06}s` } as React.CSSProperties}
             d={`M95 95 L${(95 + l * 0.55 * Math.cos(a)).toFixed(0)} ${(95 + l * 0.55 * Math.sin(a)).toFixed(0)} L${(95 + l * Math.cos(a + 0.2)).toFixed(0)} ${(95 + l * Math.sin(a + 0.2)).toFixed(0)}`} />)}
         </svg>
-        <span className="sm"><Crest id="bra" size={80} own={own ?? { step: 1, opt: 'a' }} /></span>
+        <span className="sm crest-ground"><Crest id="bra" size={80} own={own ?? { step: 1, opt: 'a' }} bare /></span>
         <span className="tier"><b>{tiers}</b> above you</span>
       </div>
       <b className="word">Giant beaten</b>

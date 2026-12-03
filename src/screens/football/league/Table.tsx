@@ -79,7 +79,7 @@ export function Table({ tier, rows, day, form, waiting = false, world = 1, limit
       <li key={r.id} className={`fb-trow${me ? ' me' : ''}`} data-id={r.id} style={{ '--k': clubColour(r.id) } as React.CSSProperties}>
         <Row href={limit ? undefined : `#/football/club-page?id=${encodeURIComponent(r.id)}`} label={`${pos}, ${club}, ${r.pts} points, goal difference ${gd(r)}${r.form.length ? `, form ${r.form.map((x) => WORD[x]).join(' ')}` : ''}`}>
           <span className="fb-tpos">{pos}</span>
-          {me && !own ? <span className="fb-tring" aria-hidden="true" /> : <span className="fb-tcrest"><Art svg={me ? own! : clubCrestHtml(clubById(r.id), 30)} /></span>}
+          {me && !own ? <span className="fb-tring" aria-hidden="true" /> : <span className="fb-tcrest"><Art svg={me ? own! : clubCrestHtml(clubById(r.id), 30)} className="crest-ground sm" /></span>}
           <span className="fb-tname">
             <b><span className="fb-tnm">{club}</span>{me && <em>You</em>}</b>
             {me && waiting && <span className="fb-s md-tbp">Last night: to be played</span>}
@@ -138,7 +138,7 @@ export function FinalTable({ tier, rows, division, own, ended }: { tier: Tier; r
     <section className="ft23" aria-label={`${division}, the final table`} style={{ '--t': `var(--fb-t${tier})` } as React.CSSProperties}>
       {champ && (
         <div className="ft23-ch">
-          <Art svg={crest(champ.id, 72)} />
+          <Art svg={crest(champ.id, 72)} className="crest-ground" />
           <span>
             <b>{champ.id === OWN ? 'Champions' : `${nm(champ.id)} champions`}</b>
             <small>{champ.id === OWN ? `${division} · ${champ.p} played, ${champ.w} won · ended ${ended}` : `${division} · ended ${ended}${me ? ` · You finished ${ordinal(mine + 1)}` : ''}`}</small>
@@ -150,7 +150,7 @@ export function FinalTable({ tier, rows, division, own, ended }: { tier: Tier; r
         {shown.map((r, i) => (
           <div key={r.id} role="row" className={`ft23-r${i === 0 ? ' ch' : ''}${r.id === OWN ? ' me' : ''}`} style={{ '--d': `${Math.min(i, 10) * 0.05}s` } as React.CSSProperties}>
             <span role="cell">{i + 1}</span>
-            <span className="cr" aria-hidden="true"><Art svg={crest(r.id, 26)} /></span>
+            <span className="cr" aria-hidden="true"><Art svg={crest(r.id, 26)} className="crest-ground sm" /></span>
             <span role="cell" className="nm">{nm(r.id)}{r.id === OWN && <i> · You</i>}</span>
             <em role="cell" className="p">{r.p}</em>
             <em role="cell">{gd(r)}</em>

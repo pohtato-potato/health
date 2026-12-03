@@ -18,7 +18,7 @@ export function WaitingMatch({ save }: { save: FbSave }) {
   const p = save.paused;
   if (!p) return null;
   const opp = clubById(p.prep.oppId);
-  const own = <Art svg={crestSvg(save.crest.step, save.crest.opt, 40)} />, them = <Art svg={clubCrestHtml(opp, 40)} />;
+  const own = <Art svg={crestSvg(save.crest.step, save.crest.opt, 40)} className="crest-ground sm" />, them = <Art svg={clubCrestHtml(opp, 40)} className="crest-ground sm" />;
   const [l, r] = p.prep.braboHome ? [['Brabo', own], [clubName(opp.id), them]] as const : [[clubName(opp.id), them], ['Brabo', own]] as const;
   const skip = async () => {
     setBusy(true);
