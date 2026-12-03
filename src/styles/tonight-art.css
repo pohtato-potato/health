@@ -105,11 +105,11 @@ html.contrast .lth-hero { --lth-quiet: #f3eee6; }
 .tn-ab .tn-ab-cr.lt-unknown { border: 2px dashed #6e6a80; }
 
 /* ---- academy trials: framed with an existing painting ---- */
-.tn-framebtn { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; color: inherit; font: inherit; }
+.tn-framebtn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; color: inherit; font: inherit; }
 .tn-framebtn:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; border-radius: 22px; }
 .frame.tn-acad { height: 170px; }
 .tn-acad figcaption { flex-direction: row; align-items: baseline; gap: 12px; font-size: 15px; }
-.tn-acad-n { font-size: 56px; line-height: 1; color: var(--text); }
+.tn-acad-n { font-size: 56px; line-height: 1; flex: none; color: var(--text); }
 
 /* ---- around tonight: tiles, the cup tile wearing its trophy painting ---- */
 .tn-around { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
