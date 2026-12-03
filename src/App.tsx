@@ -12,6 +12,7 @@ import { go, useRoute, type Route } from './router';
 import { visitsFor } from './domain/visits';
 import { logUsage } from './db/usage';
 import { TabBar } from './ui/TabBar';
+import { RouteBoundary } from './ui/ErrorBoundary';
 import { ShelfPage } from './screens/walk/ShelfPage';
 import { RouteScreen } from './screens/walk/RouteScreen';
 import { JoinPage } from './screens/walk/JoinPage';
@@ -266,7 +267,7 @@ export function App() {
   useThemeClass(settings, today);
 
   // Design prototypes use sample data only, so they open without setup (handy on a fresh phone).
-  if (route.path.startsWith('/proto/') && PAGES[route.path]) return PAGES[route.path].el();
+  if (route.path.startsWith('/proto/') && PAGES[route.path]) return <RouteBoundary path={route.path}>{PAGES[route.path].el()}</RouteBoundary>;
   if (!settings) return null;
   if (!settings.setupDone) return <Setup />;
 
@@ -276,7 +277,7 @@ export function App() {
     <div className="app">
       <RegionRoot />
       {/* O42 slip 20: while a page's code loads, its name shows rather than a blank page. */}
-      <Suspense fallback={<div className="page"><p className="k-q page-loading" role="status">Opening {(route.path.split('/').filter(Boolean).pop() ?? 'today').replace(/-/g, ' ')}…</p></div>}>{page.el()}</Suspense>
+      <Suspense fallback={<div className="page"><p className="k-q page-loading" role="status">Opening {(route.path.split('/').filter(Boolean).pop() ?? 'today').replace(/-/g, ' ')}…</p></div>}><RouteBoundary path={route.path}>{page.el()}</RouteBoundary></Suspense>
       {page.tab && <TabBar active={page.tab} />}
       {/* Train shows its own "Back to the session" panel, so the floating pill would only cover it. */}
       {page.tab && route.path !== '/train' && <ResumePill />}

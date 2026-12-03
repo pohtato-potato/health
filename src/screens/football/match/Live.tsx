@@ -40,6 +40,7 @@ import { WonderSave } from './Save';
 import { GoalScene, goalKind } from './Takeover';
 import { GoalRecipe } from './GoalRecipe';
 import { MomentBackdrop, useMomentArt } from './MomentArt';
+import { ErrorBoundary } from '../../../ui/ErrorBoundary';
 import { ChanceStage, PAINTED_MS, SHOT_MS, stageFor } from './Swoop';
 import { paintingUrl } from '../../../ui/Painting';
 import { isGoal, liveArt } from '../../../football/art/matchArt';
@@ -287,15 +288,7 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
   const chips = oddsChips(c.mods, c.type).map((x) => ({ ...x, text: opp.short && x.text.startsWith(`${opp.short} `) ? x.text.replace(opp.short, clubName(opp.id)) : x.text }));
   const verdict = phase === 'result' ? (isGoal(c) ? (c.side === 'atk' ? 'Goal!' : 'They score.') : c.side === 'atk' ? 'It stays out.' : 'Stopped.') : null;
   const rolling = phase === 'shot' || phase === 'shot2';
-  return (
-    <Fit className={`md-live lt-live ms-live ${c.side}`} label="The match, live">
-      <LiveBug p={p} save={save} score={score} minute={minute} />
-      <div className="ms-tagrow" key={`t${k}`}><SideTag c={c} /><RollWord inShape={rolling ? word : null} /></div>
-      <div className="md-stadium lt-stadium ms-stadium" style={{ ['--m' as string]: crowdGlow(momentum) } as CSSProperties}>
-        <i className="lt-crowd" aria-hidden="true" />
-        <ChanceStage c={c} stage={stage} phase={phase} k={k} shot={shot ? { land: shot.land, ok: shot.ok } : undefined} onWord={setWord}
-          onFail={(id) => setBadArt((b) => (b.includes(id) ? b : [...b, id]))}
-          fallback={phase === 'enter' && !c.kept ? (
+  const plain = phase === 'enter' && !c.kept ? (
             cam
               ? <CameraScene key={`m${k}`} kind={cam} chain={cam === 'corner' ? [] : chain} inks={{ us: BRABO_INK, them: lossInkOf(p.prep.oppId) }} />
               : <MoveScene key={`m${k}`} c={c} chain={chain} inks={{ us: BRABO_INK, them: lossInkOf(p.prep.oppId) }} />
@@ -308,7 +301,18 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
               onWord={setWord}
             />
             </>
-          )} />
+          );
+  return (
+    <Fit className={`md-live lt-live ms-live ${c.side}`} label="The match, live">
+      <LiveBug p={p} save={save} score={score} minute={minute} />
+      <div className="ms-tagrow" key={`t${k}`}><SideTag c={c} /><RollWord inShape={rolling ? word : null} /></div>
+      <div className="md-stadium lt-stadium ms-stadium" style={{ ['--m' as string]: crowdGlow(momentum) } as CSSProperties}>
+        <i className="lt-crowd" aria-hidden="true" />
+        <ErrorBoundary resetKey={`${k}-${phase}`} fallback={() => plain}>
+          <ChanceStage c={c} stage={stage} phase={phase} k={k} shot={shot ? { land: shot.land, ok: shot.ok } : undefined} onWord={setWord}
+          onFail={(id) => setBadArt((b) => (b.includes(id) ? b : [...b, id]))}
+          fallback={plain} />
+        </ErrorBoundary>
       </div>
       <div className="lt-now ms-now" key={k}>
         <div className={`ms-chance${verdict ? ' done' : ''}`}>
