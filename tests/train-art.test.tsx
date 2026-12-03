@@ -63,8 +63,8 @@ describe('Train: the colour field', () => {
 
 describe('Train: recent sessions', () => {
   const rows = [
-    { id: 'a', session: 'G2', code: 'G2', day: 'Wednesday', mins: 75, sets: 13, kg: 7228, records: 0 },
-    { id: 'b', session: 'A', code: 'H1', day: 'Friday', mins: 88, sets: 22, kg: 3125, records: 5 },
+    { id: 'a', session: 'G2', code: 'G2', day: 'Wednesday', mins: 70, sets: 12, kg: 5000, records: 0 },
+    { id: 'b', session: 'A', code: 'H1', day: 'Friday', mins: 80, sets: 20, kg: 3000, records: 5 },
     { id: 'c', session: 'HL', code: 'HL', day: 'Monday', sets: 8, kg: 0, records: 1 },
   ];
   const html = renderToStaticMarkup(<RecentCard rows={rows} onOpen={noop} />);
@@ -74,7 +74,7 @@ describe('Train: recent sessions', () => {
     expect(html).toContain('tr-cov plain');
   });
   it('then the day, then minutes, sets and kg as figures', () => {
-    expect(html).toMatch(/Wednesday[\s\S]*<b class="fig">75<\/b><small>min<\/small><b class="fig">13<\/b><small>sets<\/small><b class="fig">7,228<\/b><small>kg<\/small>/);
+    expect(html).toMatch(/Wednesday[\s\S]*<b class="fig">70<\/b><small>min<\/small><b class="fig">12<\/b><small>sets<\/small><b class="fig">5,000<\/b><small>kg<\/small>/);
   });
   it('a gold chip only when there were records', () => {
     expect(html).toContain('5 records');

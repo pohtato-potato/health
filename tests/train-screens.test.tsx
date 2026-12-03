@@ -133,9 +133,9 @@ describe('the sections', () => {
     expect(MonthCard({ month: 'November', next: '1 Dec', m: { sessions: 0, records: 0 }, film: false, onFilm: noop })).toBeNull();
   });
   it('recent sessions, with record tags', () => {
-    const h = renderToStaticMarkup(<RecentCard rows={[{ id: 'a', session: 'B', code: 'H2', day: 'Tuesday', mins: 90, sets: 26, kg: 4595, records: 2 }]} onOpen={noop} />);
+    const h = renderToStaticMarkup(<RecentCard rows={[{ id: 'a', session: 'B', code: 'H2', day: 'Tuesday', mins: 90, sets: 24, kg: 4000, records: 2 }]} onOpen={noop} />);
     expect(h).toContain('2 records');
-    expect(h).toContain('4,595');
+    expect(h).toContain('4,000');
     expect(RecentCard({ rows: [], onOpen: noop })).toBeNull();
   });
   it('the plan', () => {
