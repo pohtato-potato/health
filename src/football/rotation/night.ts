@@ -143,12 +143,13 @@ export function nudgesFor(n: NightCtx): Nudge[] {
   for (const [u, name] of Object.entries(n.agents ?? {}) as [Unit, string][]) out.push({ axis: u, d: -1, why: `${name} plays for them` });
   return out;
 }
-/** The nudges added together and capped at ±3 an axis, then the value rounded and kept in 1–20. */
-export function applyNudges(base: AxisValues, nudges: Nudge[]): { values: AxisValues; total: AxisValues } {
+/** The nudges added together and capped at ±3 an axis, then the value kept in 1–20. */
+export function applyNudges(base: AxisValues, nudges: Nudge[], wholeAxes = false): { values: AxisValues; total: AxisValues } {
   const values = { ...base }, total = {} as AxisValues;
   for (const a of AXES) {
     total[a] = clamp(nudges.filter((x) => x.axis === a).reduce((t, x) => t + x.d, 0), -NUDGE_CAP, NUDGE_CAP);
-    values[a] = clamp(Math.round(base[a] + total[a]), 1, 20);
+    const value = base[a] + total[a];
+    values[a] = clamp(wholeAxes ? Math.round(value) : value, 1, 20);
   }
   return { values, total };
 }

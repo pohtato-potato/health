@@ -11,7 +11,7 @@ import { MomentPage, MomentRow, Orb } from './Orb';
 
 /** The page itself, without the layer it sits in. The card (the unit's best player) comes in as children. */
 export function Awakening({ axis, at, values, children, onDone }: { axis: Axis; at: number; values: AxisValues; children?: ReactNode; onDone: () => void }) {
-  const was = values[axis];
+  const was = Math.round(values[axis]);
   const now = Math.max(was, at);
   const ink = AXIS_INK[axis];
   return (

@@ -55,7 +55,7 @@ export function movedBy(from: Seen, to: Seen): string | undefined {
   if (from.usual && !to.usual) return 'your first log in';
   if (!from.v || !to.v) return undefined;
   const a = [...AXES].sort((x, y) => Math.abs(to.v![y] - from.v![y]) - Math.abs(to.v![x] - from.v![x]))[0];
-  const dv = to.v[a] - from.v[a];
+  const dv = Math.round(to.v[a]) - Math.round(from.v[a]);
   return dv ? `${a} ${dv > 0 ? 'up' : 'down'} ${Math.abs(dv)}` : undefined;
 }
 

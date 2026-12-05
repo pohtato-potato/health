@@ -927,7 +927,13 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
   const flags = rotation ? {} : { ...night.flags };
   const values = { ...blended };
   for (const a of AXES) if (flags[a]) values[a] = raw[a];
-  for (const c of w.save.contracts ?? []) { const a = habitById(c.habit).axis; if (!flags[a]) values[a] = Math.min(20, Math.round(values[a] * c.weight)); }
+  for (const c of w.save.contracts ?? []) {
+    const a = habitById(c.habit).axis;
+    if (!flags[a]) {
+      const weighted = values[a] * c.weight;
+      values[a] = Math.min(20, tonight.opts.wholeAxes ? Math.round(weighted) : weighted);
+    }
+  }
   for (const hb of w.save.sold ?? []) { const a = habitById(hb).axis; values[a] = 10; flags[a] = 'no-data'; }
   // Release 1 (R3 b-lowlog): on a low-log week, with the chosen habit logged, the rest plays at your typical level.
   if (!rotation && lowLogOn(w.save.lowLog, date)) {
@@ -978,6 +984,7 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
   for (const x of recent) if (!nights.has(x.date)) nights.set(x.date, x.values);
   const input: MatchInput = {
     seed, values, opp, home: braboHome, neutral,
+    ...(tonight.opts.wholeAxes ? {} : { fractionalAxes: true }),
     typical: typicalFor([...nights.values()]),
     // The rating rules this match is set up under: stamped so a paused match finishes by the rules it began with.
     parity: 2,

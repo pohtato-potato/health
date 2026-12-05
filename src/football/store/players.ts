@@ -144,6 +144,8 @@ export interface NightOpts {
   rested?: string[];
   /** Axes that count in full tonight, with no squad share (Pace past 20,000 steps, O42). */
   full?: Axis[];
+  /** Match days before the Part 2a switch use the original whole-axis rules. */
+  wholeAxes?: boolean;
 }
 export interface Night { xi: XiPlace[]; values: AxisValues; squad: Partial<AxisValues>; base: AxisValues; nudges: Nudge[]; total: AxisValues; /** Loans that played (stay keys) and the starters who sat out for them. */ loansPlayed?: string[]; loanRested?: string[] }
 
@@ -175,8 +177,9 @@ export function squadNight(roster: Roster, today: AxisValues, sick: boolean, o: 
   const xi = sick ? benchOf(members, starters, formation) : loaned?.xi ?? starters;
   const squad = squadValues(xi, FORMATIONS[formation]);
   const base = blend(today, squad, sick ? 0 : undefined, sick ? [] : o.full);
+  if (o.wholeAxes) for (const a of AXES) base[a] = Math.round(base[a]);
   const nudges = nudgesFor({ ...o.night, formation, chemistry: sick ? undefined : o.night?.chemistry, rules: o.rules ?? BASE_RULES });
-  const { values, total } = applyNudges(base, nudges);
+  const { values, total } = applyNudges(base, nudges, o.wholeAxes);
   return { xi, squad, base, values, nudges, total, ...(loaned?.played.length ? { loansPlayed: loaned.played, loanRested: loaned.rested } : {}) };
 }
 
@@ -199,7 +202,7 @@ export function nightOptsFor(save: FbSave, roster: Roster, h: Health, date: DayK
   const chemistry = Object.fromEntries(AXES.map((u) => [u, Math.min(CHEM_MAX, (save.chem?.[u]?.level ?? 0) + (bonus[u] ?? 0))])) as Partial<Record<Unit, number>>;
   return {
     tactic, captains, setPiece: setPieceOf(pre.xi, sheet, inSquad),
-    opts: { sheet, latest, rules: rot.rules, ...(paceInFull(h.days.get(date)?.steps) ? { full: ['Pace'] as Axis[] } : {}), night: { tactic: tactic.pick, chemistry, morale: save.morale, captain: save.slots.includes('armband') ? save.captain : undefined, agents: oppId ? agentsAt(roster.values(), oppId) : {} } } as NightOpts,
+    opts: { sheet, latest, rules: rot.rules, wholeAxes: !save.switch2a || date < save.switch2a.on, ...(paceInFull(h.days.get(date)?.steps) ? { full: ['Pace'] as Axis[] } : {}), night: { tactic: tactic.pick, chemistry, morale: save.morale, captain: save.slots.includes('armband') ? save.captain : undefined, agents: oppId ? agentsAt(roster.values(), oppId) : {} } } as NightOpts,
   };
 }
 

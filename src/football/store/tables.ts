@@ -32,6 +32,7 @@ export type CrestOpt = 'a' | 'b' | 'c' | 'd' | 'e';
 export interface FbSave {
   id: 'save';
   founded: DayKey;
+  switch2a?: { on: DayKey };
   season: number;
   phase: 'season' | 'event';
   /** Next season day to play (1–42), or next event day (1–n). */

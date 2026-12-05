@@ -36,9 +36,9 @@ export async function habitLineFor(axis: Axis, date: DayKey): Promise<LineData |
   if (night.flags[axis] === 'no-data') return null;
   // The same blended, nudged figure Tonight shows (finding 7, O42): today with the squad's share, the plan and morale.
   const t = await loadTonight(date);
-  const to = t?.fixture ? t.liveValues[axis] : night.values[axis];
+  const to = Math.round(t?.fixture ? t.liveValues[axis] : night.values[axis]);
   const last = (await db.fbMatches.where('date').below(date).toArray()).filter((m) => !m.rotation).pop();
-  const text = last ? `${axis} ${last.values[axis]} to ${to} for tonight` : `${axis} ${to} for tonight`;
+  const text = last ? `${axis} ${Math.round(last.values[axis])} to ${to} for tonight` : `${axis} ${to} for tonight`;
   // The head of data (Data team, ledger O40): tonight's expected points, from the same played-out chance as Tonight.
   const e = await loadExpected(date);
   const xp = e ? xpWords(e.xp, e.usual) : undefined;

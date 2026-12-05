@@ -87,7 +87,7 @@ export function FootballCardView({ state, t, last, waiting, now = Date.now() }: 
           <Radar values={t.liveValues} flags={t.flags} size={96} bare label="Tonight’s shape so far" />
           <span className="fb-col">
             <b>{t.opp ? `v ${t.opp.name}` : t.fixture?.round ?? 'Tonight'}</b>
-            <span className="fb-s">{weakest ? `Weakest so far: ${weakest} ${t.liveValues[weakest]}` : 'Nothing logged yet today'}</span>
+            <span className="fb-s">{weakest ? `Weakest so far: ${weakest} ${Math.round(t.liveValues[weakest])}` : 'Nothing logged yet today'}</span>
             {presses.length > 0 && <span className="fb-s">They press on {presses.join(' and ')}</span>}
           </span>
         </span>

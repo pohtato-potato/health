@@ -175,7 +175,7 @@ describe('sick days (spec §16)', () => {
     // c is the only Pace player on the bench; the best starter fills the second place, and nobody plays twice
     expect(night.xi.filter((x) => x.unit === 'Pace').map((x) => x.player)).toEqual(['c', 'a']);
     expect(night.values.Pace).toBe(14); // (50 + 90) / 2 / 5
-    expect(squadNight(roster, all(2), false).values.Pace).toBe(7); // 0.7 × 2 + 0.3 × 17 = 6.5, rounded
+    expect(squadNight(roster, all(2), false).values.Pace).toBeCloseTo(6.5, 10); // 0.7 × 2 + 0.3 × 17
   });
 });
 
@@ -203,6 +203,9 @@ describe('the eleven and tonight’s value', () => {
     const v = blend(all(10), sq);
     expect(v.Pace).toBe(13);
     expect(v.Rest).toBe(10);
+  });
+  it('blend keeps fractions', () => {
+    expect(blend(all(10), { Power: 16.5 }).Power).toBeCloseTo(11.95, 10);
   });
 });
 
