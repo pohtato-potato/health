@@ -164,17 +164,6 @@ export const BOARD_HOW: HowThisWorks = {
   chips: [{ text: '2 goals', ink: BLUE }, { text: '+10 each', ink: GOLD }],
 };
 
-export const DESK_HOW: HowThisWorks = {
-  title: 'How the desk works',
-  steps: [
-    { icon: 'calendar', ink: BLUE, head: 'Dice from yesterday', line: 'Each axis you logged yesterday gives a die. The better the day, the higher it rolls.' },
-    { icon: 'desk', ink: GOLD, head: 'Pick up a die, then a job', line: 'A 5 or 6 does a job well. A 1 or 2 does it badly, or with a risk you see first.' },
-    { icon: 'clock', ink: GREEN, head: 'Some jobs take days', line: 'A ring around a job is its clock. Each die fills part of it.' },
-    { icon: 'moon', ink: LAV, head: 'Shut at night', line: 'After Close the day the desk shuts. Two dice left over make one research.' },
-  ],
-  chips: [{ text: 'a die an axis', ink: BLUE }, { text: '5–6 does it well', ink: GOLD }, { text: '2 left = 1 research', ink: LAV }],
-};
-
 export const MARKET_HOW = (slots: number, days: number, rounds: number): HowThisWorks => ({
   title: 'How the loan market works',
   steps: [

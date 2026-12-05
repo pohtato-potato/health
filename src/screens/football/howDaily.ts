@@ -25,7 +25,7 @@ export const TONIGHT_HOW: HowThisWorks = {
 export const PARCEL_HOW: HowThisWorks = {
   title: 'How the parcel works',
   steps: [
-    { icon: 'pack', ink: GOLD, head: 'Sealed overnight', line: 'At 4 am last night’s match, the scouts, the academy, the dice and any pack are sealed in.' },
+    { icon: 'pack', ink: GOLD, head: 'Sealed overnight', line: 'At 4 am last night’s match, the scouts, the academy, the video room and any pack are sealed in.' },
     { icon: 'play', ink: OR, head: 'Last night first', line: 'The match leads. Watch it with your calls, or skip it, before any score shows.' },
     { icon: 'list', ink: BLUE, head: 'One at a time', line: 'Each thing opens in turn, in its own colour. “Tap to go on” moves to the next.' },
     { icon: 'moon', ink: LAV, head: 'Shut at night', line: 'After Close the day only packs and results are held. The table, squad and cup runs stay open.' },

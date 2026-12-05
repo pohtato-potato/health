@@ -105,7 +105,6 @@ export function GroundView({ c, onMove }: { c: Club; onMove?: (on: boolean) => v
           {sealed && <Panel ink="#a9a7b8"><PanelTop name={`Next · ${sealed.name}`} c="#c4c1cf" right="sealed" /><span className="k-q">“{sealed.tease}”</span></Panel>}
         </>
       )}
-      {!builds && <Note>A die on the desk’s project job adds to one of these. Day totals only, never when you logged.</Note>}
       {built.length > 0 && (
         <>
           <Sect>{built.length} built</Sect>
