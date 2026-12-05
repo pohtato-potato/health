@@ -20,7 +20,7 @@ export const STAFF: StaffDef[] = [
     effects: [{ kind: 'rule', rule: 'freshness-return', value: 30 }] },
   { id: 'analyst', name: 'Analyst', tech: 'r-videoroom', wageUnits: 1, text: 'The morning also names the rival’s weakest unit.',
     effects: [{ kind: 'rule', rule: 'scout-weak', value: 1 }] },
-  { id: 'youth-director', name: 'Youth director', tech: 'r-academy', wageUnits: 1.25, text: 'Youngsters promote after 10 sessions, not 12.',
+  { id: 'youth-director', name: 'Youth director', tech: 'r-academy', wageUnits: 1.25, text: 'Youngsters gain about 1 growth a night, doubled after a kept bedtime. Promotion takes 12 linked sessions and 12 growth.',
     effects: [{ kind: 'rule', rule: 'academy-promote-sessions', value: 10 }] },
   { id: 'set-piece-coach', name: 'Set-piece coach', tech: 'r-setpieces', wageUnits: 1, text: 'Your set-piece taker adds 2 on set pieces.',
     effects: [{ kind: 'axis', axis: 'Power', d: 2, side: 'atk', when: 'set-piece' }] },

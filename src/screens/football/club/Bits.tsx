@@ -109,16 +109,18 @@ export const MEMBER_HOW: HowThisWorks = {
   chips: [{ text: 'out of 20', ink: GOLD }, { text: '5 days in 7', ink: BLUE }],
 };
 
-export const SQUAD_HOW: HowThisWorks = {
+export const squadHow = (capped: boolean): HowThisWorks => ({
   title: 'How the squad works',
   steps: [
     { icon: 'people', ink: GREEN, head: 'Six units', line: 'Every habit you log plays in one of six units, each in its own colour.' },
     { icon: 'shield', ink: GOLD, head: 'The armband', line: 'Four different captains in four weeks earns Harmony: +1 on every axis for one match.' },
     { icon: 'bolt', ink: LAV, head: 'Ability slots', line: 'Wear up to three abilities. Moments earn more; swap one out to wear a new one.' },
-    { icon: 'book', ink: BLUE, head: 'The bench', line: 'Youngsters who log 12 days in a season join it.' },
+    capped
+      ? { icon: 'book', ink: BLUE, head: 'Four places per habit', line: 'Pick starters from the four. A youngster can fill a vacant place, and the other players stay in reserve.' }
+      : { icon: 'book', ink: BLUE, head: 'The bench', line: 'Youngsters who log 12 days in a season join it.' },
   ],
   chips: [{ text: '6 units', ink: GREEN }, { text: '3 slots', ink: LAV }, { text: '4 captains', ink: GOLD }],
-};
+});
 
 export const TREE_HOW: HowThisWorks = {
   title: 'How the tree works',
@@ -274,16 +276,18 @@ export const TRIALS_HOW: HowThisWorks = {
   chips: [{ text: 'Sundays', ink: GREEN }, { text: 'no penalty', ink: CORAL }],
 };
 
-export const ACADEMY_HOW: HowThisWorks = {
+export const ACADEMY_NIGHTLY = 'Youngsters gain about 1 growth a night, doubled after a kept bedtime.';
+export const ACADEMY_PROMOTION = 'Promotion takes 12 linked sessions and 12 growth.';
+export const academyHow = (nightly: boolean): HowThisWorks => ({
   title: 'How the academy works',
   steps: [
-    { icon: 'link', ink: GOLD, head: 'Tied to a habit', line: 'Only youngsters tied to a real habit take a place. A day of that habit is a session.' },
-    { icon: 'moon', ink: BLUE, head: 'They grow overnight', line: 'On nights you keep your bedtime. Rest days double it. Growth pauses, never goes back.' },
+    { icon: 'link', ink: GOLD, head: 'Tied to a habit', line: nightly ? 'Log a youngster’s linked habit to count a session.' : 'Only youngsters tied to a real habit take a place. A day of that habit is a session.' },
+    { icon: 'moon', ink: BLUE, head: 'They grow overnight', line: nightly ? ACADEMY_NIGHTLY : 'On nights you keep your bedtime. Rest days double it. Growth pauses, never goes back.' },
     { icon: 'deal', ink: LAV, head: 'A loan mentors them', line: 'A loan in the same unit makes them grow half as fast again.' },
-    { icon: 'people', ink: GREEN, head: 'Then the squad', line: 'Both bars full, sessions and growth, and they join the squad.' },
+    { icon: 'people', ink: GREEN, head: 'Then the squad', line: nightly ? ACADEMY_PROMOTION : 'Both bars full, sessions and growth, and they join the squad.' },
   ],
-  chips: [{ text: 'rest days ×2', ink: BLUE }, { text: 'never goes back', ink: GREEN }],
-};
+  chips: [{ text: nightly ? 'kept bedtime ×2' : 'rest days ×2', ink: BLUE }, { text: 'never goes back', ink: GREEN }],
+});
 
 export const DUTY_HOW = (days: number, needs: number, attr: number): HowThisWorks => ({
   title: 'How international duty works',

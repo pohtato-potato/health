@@ -13,7 +13,7 @@ import { DealsView } from './Deals';
 import { MoneyView } from './Money';
 import { go, useRoute } from '../../../router';
 import { PlayerView } from './Player';
-import { AbilitySlots, Binder, SquadView } from './Squad';
+import { AbilitySlots, Binder, CappedSquad, SquadView } from './Squad';
 import { Pitch } from '../players/Screens';
 import { TreeHome } from '../tree/TreeScreens';
 import { useWorldDoors } from '../world/WorldScreens';
@@ -66,16 +66,16 @@ export function ClubView({ c, view }: { c: Club; view: ClubViewId; extra?: Parti
 function SquadPage({ c }: { c: Club }) {
   const players = usePlayers();
   const sheet = useSheet();
+  const capped = c.save.switch2a && c.today && c.today >= c.save.switch2a.on;
   const squad = players?.filter((p) => p.status === 'squad') ?? [];
-  const cards = players?.filter((p) => p.status === 'squad' || p.status === 'reserve') ?? [];
   const xi = players ? sheet?.xi ?? elevenOf(membersOf(new Map(players.map((p) => [p.id, p])))) : [];
   return (
     <div className="k-page bd19-page">
       <AbilitySlots slots={c.save.slots} />
-      {players && (
+      {capped ? sheet && <CappedSquad sheet={sheet} /> : players && (
         <>
           <p className="bd19-n"><b className="tn">{squad.length}</b> {squad.length === 1 ? 'player in the squad' : 'players in the squad'}</p>
-          <Binder players={cards} starters={new Set(xi.map((x) => x.player))} />
+          <Binder players={squad} starters={new Set(xi.map((x) => x.player))} />
         </>
       )}
       <SquadView c={c} onCaptain={(a) => void setCaptain(a)} onEquip={(id, i) => void equipAbility(id, i)} />
@@ -116,7 +116,7 @@ function ClubFront({ c }: { c: Club }) {
   const card = players.find((p) => p.moments.some((m) => !m.seen));
   const lb = players.find((p) => p.limitBreaks.some((l) => !l.seen && l.why !== 'awakening'));
   const building = tree ? tree.projectsOpen.filter((p) => !tree.states.get(p.id)?.done).length : 0;
-  const squad = players.filter((p) => p.status === 'squad').length;
+  const squad = sheet?.members.length ?? players.filter((p) => p.status === 'squad').length;
   const hired = tree?.staff.filter((s) => s.hired).length ?? 0;
   const board = tree?.eng.board.find((b) => b.season === c.save.season);
   const offers = c.save.offers?.length ?? 0;

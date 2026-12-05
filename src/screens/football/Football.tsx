@@ -2,6 +2,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
+import { dayOfLogging } from '../../domain/dates';
 import { useSave, useTonight } from '../../football/store/hooks';
 import { markWatched } from '../../football/store/save';
 import { LiveRoute } from './match/Live';
@@ -40,7 +41,7 @@ import type { StoredMatch } from '../../football/store/tables';
 import { techDoor } from '../../football/tree/research';
 import { Moved } from '../reports/Moved';
 import type { HowThisWorks } from '../../ui/kit/Kit';
-import { ACADEMY_HOW, ALBUM_HOW, BOARD_HOW, BOON_HOW, DEALS_HOW, DUTY_HOW, GROUND_HOW, KITS_HOW, LOANS_HOW, MEMBER_HOW, MONEY_HOW, PLAYER_HOW, PROJECTS_HOW, SHEET_HOW, SQUAD_HOW, STAFF_HOW, TECH_HOW, TREE_HOW, TRIALS_HOW, UNIT_HOW } from './club/Bits';
+import { academyHow, ALBUM_HOW, BOARD_HOW, BOON_HOW, DEALS_HOW, DUTY_HOW, GROUND_HOW, KITS_HOW, LOANS_HOW, MEMBER_HOW, MONEY_HOW, PLAYER_HOW, PROJECTS_HOW, SHEET_HOW, squadHow, STAFF_HOW, TECH_HOW, TREE_HOW, TRIALS_HOW, UNIT_HOW } from './club/Bits';
 import { ALBUM, ALBUM_CARDS } from '../../football/content/album';
 import { CHEM_MAX } from '../../football/rotation/night';
 import { BREAK_DAYS, DUTY_ATTR, DUTY_NEEDS } from '../../football/globe/duty';
@@ -118,20 +119,20 @@ const INNER: Record<string, FbInner> = {
   '/football/loans': { title: 'Loans', ...CLUB_BACK, help: LOANS_HOW },
   '/football/trials': { title: 'Trials', ...CLUB_BACK, help: TRIALS_HOW },
   '/football/tie': { title: 'Tie to a habit', back: 'Trials', to: '/football/trials' },
-  '/football/academy': { title: 'Academy', ...CLUB_BACK, help: ACADEMY_HOW },
   '/football/duty': { title: 'International duty', ...CLUB_BACK, help: DUTY_HOW(BREAK_DAYS, DUTY_NEEDS, DUTY_ATTR) },
 };
 
 /** A section's other views (?view=) are pages inside it now, reached by doors on the section's page. */
-function viewInner(section: FbSection, view: string | null, storyHelp?: HowThisWorks): FbInner | undefined {
+function viewInner(section: FbSection, view: string | null, capped: boolean, storyHelp?: HowThisWorks): FbInner | undefined {
   if (!view) return undefined;
   const label = (section === 'club' ? CLUB_VIEWS : section === 'league' ? LEAGUE_VIEWS : section === 'story' ? STORY_VIEWS : []).find((v) => v.id === view)?.label;
   if (!label || (section === 'story' && view === 'home') || (section === 'league' && view === 'table')) return undefined;
   const sec = SECTIONS.find((x) => x.id === section)!;
-  return { title: PAGE_NAME[label] ?? label, back: sec.label, to: sec.path, help: section === 'club' ? CLUB_PAGE_HOW[view] : section === 'story' && view !== 'settings' ? storyHelp : undefined };
+  const help = section === 'club' ? view === 'squad' ? squadHow(capped) : CLUB_PAGE_HOW[view] : section === 'story' && view !== 'settings' ? storyHelp : undefined;
+  return { title: PAGE_NAME[label] ?? label, back: sec.label, to: sec.path, help };
 }
 /** The "?" on each of Club's own pages (look pass L1). */
-const CLUB_PAGE_HOW: Record<string, HowThisWorks | undefined> = { squad: SQUAD_HOW, tree: TREE_HOW, deals: DEALS_HOW, money: MONEY_HOW, kits: KITS_HOW, ground: GROUND_HOW };
+const CLUB_PAGE_HOW: Record<string, HowThisWorks | undefined> = { tree: TREE_HOW, deals: DEALS_HOW, money: MONEY_HOW, kits: KITS_HOW, ground: GROUND_HOW };
 const PAGE_NAME: Record<string, string> = { Squad: 'The squad', Tree: 'The tree', Ground: 'The ground', Deals: 'Deals', Money: 'Money', Kits: 'Kits', Pyramid: 'The pyramid', Calendar: 'Calendar', Cups: 'The cups', Seasons: 'Seasons', Moments: 'Moments', 'Old Selves': 'Old Selves', Rivals: 'Rivals', Settings: 'Settings' };
 
 /** A player's page goes back to their unit. */
@@ -146,6 +147,7 @@ export function Football() {
   const save = useSave();
   if (save === undefined) return null;
   if (save === null) return <Aurora><main className="fb-page"><FirstRun /></main></Aurora>;
+  const capped = !!save.switch2a && dayOfLogging(Date.now()) >= save.switch2a.on;
   if (path === '/football/match') {
     const view = matchViewOf(params);
     if (view === 'tonight') return <TonightRoute />;
@@ -169,6 +171,9 @@ export function Football() {
   if (path === '/football/player') return <FootballHome section="club" inner={{ title: 'Squad member', back: 'Squad', to: '/football/club', params: { view: 'squad' }, help: MEMBER_HOW }}><PlayerRoute axis={params.get('axis') ?? ''} /></FootballHome>;
   if (path === '/football/unit') return <FootballHome section="club" inner={{ title: params.get('u') ?? 'A unit', back: 'Squad', to: '/football/club', params: { view: 'squad' }, help: UNIT_HOW }}><UnitRoute unit={params.get('u') ?? ''} /></FootballHome>;
   if (path === '/football/card') return <FootballHome section="club" inner={{ title: 'A new card', back: 'Club', to: '/football/club' }}><CardMomentRoute id={params.get('id') ?? ''} /></FootballHome>;
+  if (path === '/football/academy') {
+    return <FootballHome section="club" inner={{ title: 'Academy', ...CLUB_BACK, help: academyHow(capped) }}><AcademyPage /></FootballHome>;
+  }
   // Engine 2, layer 3: the tree.
   const tree: Record<string, () => ReactNode> = {
     // A link to a tech that is missing or unknown lands on the tree, never on an empty page.
@@ -187,7 +192,6 @@ export function Football() {
     '/football/loans': () => <LoansPage />,
     '/football/trials': () => <TrialsPage />,
     '/football/tie': () => <TiePage id={params.get('id') ?? ''} />,
-    '/football/academy': () => <AcademyPage />,
     '/football/duty': () => <DutyPage />,
   };
   if (tree[path]) return <FootballHome section="club" inner={INNER[path]}>{tree[path]()}</FootballHome>;
@@ -199,6 +203,6 @@ export function Football() {
   const section = SECTION[path] ?? 'tonight';
   if (section === 'tonight') return <TonightRoute />;
   const story = storyHow(legendName(save.rivals), trackOf(worldOf(save)));
-  const inner = viewInner(section, params.get('view'), story);
+  const inner = viewInner(section, params.get('view'), capped, story);
   return <FootballHome section={section} inner={inner} help={inner ? undefined : section === 'club' ? CLUB_HELP : section === 'story' ? story : undefined}>{section === 'league' ? <LeagueHome /> : section === 'story' ? <StoryHome /> : <ClubHome />}</FootballHome>;
 }

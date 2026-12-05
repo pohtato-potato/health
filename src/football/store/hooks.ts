@@ -200,6 +200,7 @@ export const usePlayerRating = (id: string | null) => useLiveQuery(async () => (
 /** The team sheet (spec §16): every squad player by unit with tonight's match rating, who starts, captains and set pieces. */
 export interface SheetData {
   save: FbSave;
+  capped: boolean;
   players: FbPlayer[];
   members: SquadMember[];
   xi: XiPlace[];
@@ -222,7 +223,7 @@ export async function loadSheet(date: DayKey): Promise<SheetData | null> {
   const youth = save.switch2a && date >= save.switch2a.on ? await db.fbSquad.toArray() : [];
   const o = nightOptsFor(save, roster, h, date, undefined, nightFor(h, date, await powerOptsNow(save)).values, rot, undefined, youth);
   const members = membersOf(roster, o.opts.places);
-  return { save, players, members, xi: sheetEleven(members, o.opts.sheet, o.opts.latest), captains: o.captains, setPiece: o.setPiece, latest: o.opts.latest, rot, formation: formationFor(save.sheet, rot) };
+  return { save, capped: o.opts.places !== undefined, players, members, xi: sheetEleven(members, o.opts.sheet, o.opts.latest), captains: o.captains, setPiece: o.setPiece, latest: o.opts.latest, rot, formation: formationFor(save.sheet, rot) };
 }
 export function useSheet(now = Date.now()) {
   const date = dayOfLogging(now);

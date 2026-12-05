@@ -39,8 +39,10 @@ export function modelOf(t: TreeView) {
   const extra = eng.boonExtra?.[season] ?? 0;
   const pick = t.save.phase === 'season' ? boonPickOpen(user, season, t.save.day, extra, worldOf(t.save)) : undefined;
   const leave = new Set(eng.leave);
+  const nightly = t.save.switch2a && t.today >= t.save.switch2a.on;
   const staff = STAFF.map((s) => ({
-    s, tech: techById(s.tech)!, hired: researched.includes(s.tech), leave: leave.has(s.id), researching: user.target === s.tech,
+    s: s.id === 'youth-director' && !nightly ? { ...s, text: 'Youngsters promote after 10 sessions, not 12.' } : s,
+    tech: techById(s.tech)!, hired: researched.includes(s.tech), leave: leave.has(s.id), researching: user.target === s.tech,
   }));
   return {
     t, eng, user, researched, eurekas, active: a,

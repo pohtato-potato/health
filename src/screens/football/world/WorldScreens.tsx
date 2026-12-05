@@ -27,7 +27,7 @@ import { Back, TreePage } from '../tree/TreeScreens';
 import type { IconName } from '../../../ui/Icon';
 import type { Family } from '../../../ui/kit/families';
 import { Action, Empty, Hero, Panel, Sect } from '../../../ui/kit/Kit';
-import { Bar, Note, PanelTop } from '../club/Bits';
+import { ACADEMY_NIGHTLY, ACADEMY_PROMOTION, Bar, Note, PanelTop } from '../club/Bits';
 import '../../../styles/club.css';
 
 const col = (c: string) => ({ ['--c' as string]: c }) as CSSProperties;
@@ -352,11 +352,11 @@ function Ring({ frac, c, mid }: { frac: number; c: string; mid: string }) {
   );
 }
 /** A youngster at the academy: their card, then sessions and growth as rings, the numbers also as words. */
-export function AcademyCard({ y, need, tonight, lead }: { y: FbSquadRow; need: number; tonight: number; lead?: boolean }) {
+export function AcademyCard({ y, need, tonight, lead, nightly }: { y: FbSquadRow; need: number; tonight: number; lead?: boolean; nightly?: boolean }) {
   const n = y.sessions?.length ?? 0, g = y.growth ?? 0;
   return (
     <YouthCard y={y}>
-      <span className="ln">{y.axis}{y.link ? '' : ' · not tied to a habit: nothing counts'}{tonight ? ` · +${tonight} last night` : ''}</span>
+      <span className="ln">{y.axis}{y.link ? '' : nightly ? ' · tie to a habit to count sessions' : ' · not tied to a habit: nothing counts'}{tonight ? ` · +${tonight} last night` : ''}</span>
       <div className="rg">
         <div><Ring frac={n / need} c={UNIT_COLOUR[y.axis as Unit]} mid={`${n}/${need}`} /><span>{n} of {need} sessions</span></div>
         <div><Ring frac={g / PROMOTE_GROWTH} c="#ffe27a" mid={String(g)} /><span>{g} of {PROMOTE_GROWTH} growth</span></div>
@@ -374,6 +374,7 @@ export function AcademyPage() {
   const w = useWorld();
   if (!w) return null;
   const need = w.rules.promoteSessions;
+  const nightly = !!w.save.switch2a && w.today >= w.save.switch2a.on;
   return (
     <div className="k-page">
       <div className="kb-lead kw-night">
@@ -387,11 +388,11 @@ export function AcademyPage() {
       )}
       <div className="t23-list">
         {w.academy.map((y) => (
-          <AcademyCard key={y.id} y={y} need={need} tonight={y.lastGrow && y.lastGrow.on === w.save.lastPlayed ? y.lastGrow.n : 0} lead={y.id === w.academy.find((x) => !x.link)?.id} />
+          <AcademyCard key={y.id} y={y} need={need} tonight={y.lastGrow && y.lastGrow.on === w.save.lastPlayed ? y.lastGrow.n : 0} lead={y.id === w.academy.find((x) => !x.link)?.id} nightly={nightly} />
         ))}
         {w.academy.length > 0 && <FreePlaces n={w.rules.academy - w.academyUsed} />}
       </div>
-      <Note>They grow overnight on nights you keep your bedtime. Rest days double it. Growth pauses, never goes back. A loan in the same unit makes them grow half as fast again. Only youngsters tied to a habit take a place.</Note>
+      <Note>{nightly ? `${ACADEMY_NIGHTLY} ${ACADEMY_PROMOTION}` : 'They grow overnight on nights you keep your bedtime. Rest days double it. Growth pauses, never goes back. A loan in the same unit makes them grow half as fast again. Only youngsters tied to a habit take a place.'}</Note>
       {w.academy.length > 0 && <Action quiet onClick={() => go('/football/trials')}>Trials</Action>}
     </div>
   );

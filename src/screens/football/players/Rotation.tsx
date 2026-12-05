@@ -96,7 +96,7 @@ export function PlayerRotation({ p }: { p: FbPlayer }) {
           <section className="k-panel" style={{ ['--ink' as string]: '#ff9a76' }} aria-label="Free agent">
             <PanelTop name="Transfer news" c="#ff9a76" right={`since ${fmtDate(p.freeAgent.on)}`} />
             <b className="kd-q" style={{ margin: 0 }}>{p.name} plays for {clubById(p.freeAgent.club).name}</b>
-            <span className="k-q">Their {p.unit} is +1 against us while the player is there. {p.freeAgent.readded ? 'It’s back in your logs.' : p.kind === 'exercise' ? 'To bring the player home, re-add the exercise to the plan, then pay the clause.' : 'To bring the player home, turn the habit back on, then pay the clause.'}</span>
+            <span className="k-q">Their {p.unit} is +1 against us while the player is there.{p.freeAgent.readded ? ' It’s back in your logs.' : ''}</span>
             <div className="k-row"><span className="k-q">Buy-back clause · never expires</span><b className="k-num">{euros(can.fee)}</b></div>
             <Action sm disabled={!can.ok} onClick={async () => setMsg(await buyBackPlayer(p.id))}>Pay {euros(can.fee)} and bring {p.name} home</Action>
             {!can.ok && <span className="k-q">{can.why}</span>}
@@ -264,9 +264,10 @@ export function TeamSheetRoute() {
               <div className="ks-toks">
                 {unit.map((m) => {
                   const on = starting.has(m.id);
+                  const name = m.youth ? `${m.name} · Academy` : m.name;
                   return (
-                    <button key={m.id} type="button" className={`ks-tok${on ? '' : ' off'}`} aria-pressed={on} aria-label={`${m.name}, match rating ${m.rating}, ${on ? 'starts' : 'on the bench'}`} onClick={() => void setStarters(u, toggleStarter(unit, starters, m.id, places))}>
-                      <i>{m.rating}</i><span>{m.name}</span>
+                    <button key={m.id} type="button" className={`ks-tok${on ? '' : ' off'}`} aria-pressed={on} aria-label={`${name}, match rating ${m.rating}, ${on ? 'starts' : 'on the bench'}`} onClick={() => void setStarters(u, toggleStarter(unit, starters, m.id, places))}>
+                      <i>{m.rating}</i><span>{name}</span>
                     </button>
                   );
                 })}

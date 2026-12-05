@@ -6,7 +6,9 @@ import { UNIT_COLOUR, UNIT_WHERE } from '../../../football/players/eleven';
 import type { FbPlayer } from '../../../football/players/types';
 import { AXES } from '../../../football/types';
 import { PlayerCard } from '../players/Card';
+import { FormerPlayers, SquadPlaces } from '../players/Screens';
 import type { Club, Member } from '../../../football/store/club';
+import type { SheetData } from '../../../football/store/hooks';
 import type { FbSquadRow } from '../../../football/store/tables';
 import { MAX_SLOTS } from '../../../football/squad';
 import type { Axis } from '../../../football/types';
@@ -63,6 +65,28 @@ export function Binder({ players, starters }: { players: FbPlayer[]; starters: S
           );
         })}
       </div>
+    </>
+  );
+}
+
+export function CappedSquad({ sheet }: { sheet: SheetData }) {
+  const starters = new Set(sheet.xi.map((x) => x.player));
+  const count = sheet.members.length;
+  return (
+    <>
+      <p className="bd19-n"><b className="tn">{count}</b> {count === 1 ? 'player in the squad' : 'players in the squad'}</p>
+      <div className="bd19">
+        {AXES.map((u) => {
+          const members = sheet.members.filter((m) => m.unit === u);
+          return (
+            <section key={u} style={{ '--c': UNIT_COLOUR[u], '--uc': UNIT_COLOUR[u] } as CSSProperties} aria-labelledby={`bd-${u}`}>
+              <h3 id={`bd-${u}`}>{u}<small>{members.length} · {UNIT_WHERE[u]}</small></h3>
+              <SquadPlaces u={u} members={members} players={sheet.players.filter((p) => p.unit === u)} starters={starters} />
+            </section>
+          );
+        })}
+      </div>
+      <FormerPlayers players={sheet.players} />
     </>
   );
 }
