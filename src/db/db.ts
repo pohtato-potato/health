@@ -8,6 +8,7 @@ import Dexie, { type EntityTable } from 'dexie';
 import type { Snapshot } from './snapshots';
 import type { FbBundle, FbClub, FbNews, FbSave, FbSeason, FbSquadRow, StoredMatch } from '../football/store/tables';
 import type { FbPlayer } from '../football/players/types';
+import type { ChatLine } from '../football/story4/types';
 import type { Person, Story, WorldMatch } from '../football/world/types';
 import type { CupDone, CupRun } from '../football/cup/store';
 import type { CardioEntry } from '../domain/cardio';
@@ -92,6 +93,7 @@ export class HealthDB extends Dexie {
   fbPeople!: EntityTable<Person, 'id'>;
   fbWorldMatches!: EntityTable<WorldMatch, 'id'>;
   fbStories!: EntityTable<Story, 'id'>;
+  fbChat!: EntityTable<ChatLine, 'id'>;
   body!: EntityTable<BodyEntry, 'id'>;
   cupRuns!: EntityTable<CupRun, 'id'>;
   cupBook!: EntityTable<CupBook, 'id'>;
@@ -198,6 +200,9 @@ export class HealthDB extends Dexie {
       fbWorldMatches: 'id, season, day, comp',
       fbStories: 'id, date, kind',
     });
+    this.version(20).stores({
+      fbChat: 'id, date, season',
+    });
   }
 }
 
@@ -248,6 +253,7 @@ export const TABLES = [
   'fbPeople',
   'fbWorldMatches',
   'fbStories',
+  'fbChat',
   'body',
   'cupRuns',
   'cupBook',

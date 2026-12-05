@@ -1,4 +1,5 @@
 import type { DayKey } from '../../domain/dates';
+import type { Storyline } from '../story4/types';
 
 export type Position = 'GK' | 'DF' | 'MF' | 'FW';
 
@@ -64,7 +65,12 @@ export type StoryFacts =
   | { kind: 'signed'; personId: string; habitId: string; fee: number }
   | { kind: 're-tied'; personId: string; habitId: string; from?: string }
   | { kind: 'facing'; personId: string; habitId: string; clubId: string; matchDate: DayKey }
-  | { kind: 'mentor'; mentorId: string; habitId: string; day: number; done: boolean };
+  | { kind: 'mentor'; mentorId: string; habitId: string; day: number; done: boolean }
+  | { kind: 'storyline'; habitId: string; line: Storyline['kind']; beat: string; n?: number }
+  | { kind: 'captain'; habitId: string; unit: string; from?: string }
+  | { kind: 'legend'; subject: string; real: boolean; why: string }
+  | { kind: 'era'; era: 'habit' | 'club'; name: string; from: DayKey; to: DayKey }
+  | { kind: 'old-self'; month: string };
 
 export type StoryKind = StoryFacts['kind'];
 

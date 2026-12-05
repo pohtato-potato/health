@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { World } from '../../src/football/store/play';
 import { pushStory, story, visibleStories } from '../../src/football/world/stories';
-import type { Story } from '../../src/football/world/types';
 
 const date = '2026-12-06';
 const subjects = { clubs: ['home', 'away'], people: [], habits: [] };
@@ -22,7 +21,7 @@ describe('world stories', () => {
   });
 
   it('keeps the 40 highest-weight stories per day', () => {
-    const w = { stories: [] as Story[] } as World;
+    const w: Pick<World, 'stories'> = { stories: [] };
     const yesterday = result('yesterday', 0, null, '2026-12-05');
     pushStory(w, yesterday);
     const daily = Array.from({ length: 41 }, (_, i) => result(`match-${i}`, i + 1));

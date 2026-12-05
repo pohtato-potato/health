@@ -23,7 +23,7 @@ import type { YouthLink } from '../players/youth';
 
 export const FB_TABLES = [
   'fbSave', 'fbClubs', 'fbMatches', 'fbSeasons', 'fbSquad', 'fbNews', 'fbBundles', 'fbPlayers',
-  'fbPeople', 'fbWorldMatches', 'fbStories',
+  'fbPeople', 'fbWorldMatches', 'fbStories', 'fbChat',
 ] as const;
 export const getSave = () => db.fbSave.get('save');
 
