@@ -10,7 +10,7 @@ import { NATIONS } from '../../src/football/events';
 import { kickOff } from '../../src/football/store/play';
 import { foundClub } from '../../src/football/store/save';
 import { AXES, type AxisValues } from '../../src/football/types';
-import { buzz } from '../../src/screens/football/Match';
+import { buzz } from '../../src/screens/football/match/MatchBits';
 import { SettingsView } from '../../src/screens/football/story/Settings';
 
 const START = '2026-10-10';

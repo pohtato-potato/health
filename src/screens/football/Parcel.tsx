@@ -10,7 +10,8 @@ import { clubById } from '../../football/data/load';
 import { cameIn, forTheMorning, TILE, type TileKind } from '../../football/parcel';
 import { holdTalk, openParcel, type Parcel, type TalkOffer } from '../../football/store/around';
 import type { Tonight } from '../../football/store/hooks';
-import { matchGate, storedGate } from '../../football/store/matchGate';
+import { matchGate } from '../../football/store/matchGate';
+import { markNightWatched, markWatched } from '../../football/store/save';
 import { OWN } from '../../football/store/season';
 import type { FbNews, FbSave, PausedMatch, StoredMatch } from '../../football/store/tables';
 import { cupLabel } from '../../football/store/waiting';
@@ -125,10 +126,10 @@ const WORD = { W: 'won', D: 'drew', L: 'lost' } as const;
 export function ResultTile({ waiting, m, save, onNext, last }: { waiting?: PausedMatch; m?: StoredMatch; save: FbSave; onNext: () => void; last: boolean }) {
   const [busy, setBusy] = useState(false);
   // Waiting on the save (Fork A's paused match), or finished by the assistant at 4 am and not seen yet.
-  if (waiting || !m || storedGate.waiting(m)) {
+  if (waiting || !m || !m.watched) {
     const f = waiting ? { home: waiting.prep.home, away: waiting.prep.away, round: waiting.prep.round } : m!;
-    const watch = () => (waiting ? matchGate.watch() : storedGate.watch(m!));
-    const skip = async () => { setBusy(true); try { if (waiting) await matchGate.skip(); else await storedGate.skipNight(m!); } finally { setBusy(false); } };
+    const watch = () => (waiting ? matchGate.watch() : go('/football/match', { id: m!.id }));
+    const skip = async () => { setBusy(true); try { if (waiting) await matchGate.skip(); else await markNightWatched(m!.date); } finally { setBusy(false); } };
     return (
       <>
         <h2 className="md-h">Last night: {shortName(f.home)} v {shortName(f.away)}</h2>
@@ -183,10 +184,10 @@ export function NightResults({ ms }: { ms: StoredMatch[] }) {
           return (
             <li key={m.id}>
               <span className="md-night-what">{m.round ?? 'League'}: {shortName(m.home)} v {shortName(m.away)}</span>
-              {storedGate.waiting(m) ? (
+              {!m.watched ? (
                 <span className="md-night-btns">
-                  <button type="button" className="md-btn sm" onClick={() => storedGate.watch(m)}>Watch</button>
-                  <button type="button" className="md-btn ghost sm" onClick={() => void storedGate.skip(m)}>Skip</button>
+                  <button type="button" className="md-btn sm" onClick={() => go('/football/match', { id: m.id })}>Watch</button>
+                  <button type="button" className="md-btn ghost sm" onClick={() => void markWatched(m.id)}>Skip</button>
                 </span>
               ) : (
                 <span className="md-night-score"><span><b>{h[0]}–{h[1]}</b> {RESULT_WORD[m.result]}{m.pens ? `, ${m.pens[0]}–${m.pens[1]} on penalties` : ''}</span> <button type="button" className="md-btn ghost sm" onClick={() => go('/football/match', { id: m.id })}>Watch it</button></span>

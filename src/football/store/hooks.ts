@@ -69,8 +69,6 @@ export interface Tonight {
   knocks: Mod[];
   /** Tonight's stored matches once the day is closed. */
   played: StoredMatch[];
-  /** Matches played automatically and not yet watched. */
-  unwatchedAuto: StoredMatch[];
   /** Every match of tonight, the first one included (a double-header night has two or more; finding 1, O42). */
   fixtures: Fixture[];
   /** A finished season whose end screens are still to be seen. */
@@ -123,7 +121,6 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
   for (const a of AXES) if (night.flags[a]) liveValues[a] = night.values[a];
   const opp = fixture?.opp ? clubById(fixture.opp) : undefined;
   const oppSaved = fixture?.opp ? await db.fbClubs.get(fixture.opp) : undefined;
-  const unwatchedAuto = (await db.fbMatches.where('date').between(addDays(date, -60), date, true, false).toArray()).filter((m) => m.auto && !m.watched);
   return {
     save, date, fixture, fixtures, next, opp,
     liveValues, flags: night.flags, xi: team.xi,
@@ -132,7 +129,7 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
     hiddenNote: Boolean(opp?.hidden) && !save.met.includes(opp!.id),
     stack: save.earned.filter((e) => e.date > addDays(date, -7)).length,
     knocks: tonightKnocks(h, date, save.physioRoom),
-    played, unwatchedAuto,
+    played,
     change: await pendingChange(save),
     morning: morningFor(save, await db.fbSquad.toArray(), [...roster.values()], bundles, h, date, fixture),
     loansPlaying: team.loansPlayed ?? [], loanRested: team.loanRested ?? [],

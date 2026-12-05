@@ -22,7 +22,8 @@ import { tonightArt } from '../../football/art/tonightArt';
 import { isDerby } from '../../football/rivals';
 import { loadTonight, useBuiltIds, type Tonight } from '../../football/store/hooks';
 import { OWN } from '../../football/store/season';
-import { matchGate, storedGate } from '../../football/store/matchGate';
+import { matchGate } from '../../football/store/matchGate';
+import { markNightWatched } from '../../football/store/save';
 import { cupLabel, headOf, waitingOf } from '../../football/store/waiting';
 import type { FbSave, PausedMatch, StoredMatch } from '../../football/store/tables';
 import { AXES, type Axis, type AxisValues } from '../../football/types';
@@ -74,9 +75,9 @@ export function MorningMatch({ m, save, today, more }: { m: StoredMatch; save: F
         <figure><span className="crest-ground"><Art svg={crest(save, m.away, 56)} /></span><figcaption style={{ color: inkOf(m.away) }}>{name(m.away)}</figcaption></figure>
       </div>
       <p className="tm-c">Last night’s shape is in. Watch it to see the score.</p>
-      <button type="button" className="tm-watch" onClick={() => storedGate.watch(m)}>Watch the match</button>
-      {/* Matchday §4 (choice D a): Skip shows the score of a match the assistant finished, without the replay. */}
-      <button type="button" className="tm-more" onClick={() => void storedGate.skipNight(m)}>Skip to the result</button>
+      <button type="button" className="tm-watch" onClick={() => go('/football/match', { id: m.id })}>Watch the match</button>
+      {/* Matchday §4 (choice D a): Skip shows the score of a match the assistant finished. */}
+      <button type="button" className="tm-more" onClick={() => void markNightWatched(m.date)}>Skip to the result</button>
       {more > 0 && <button type="button" className="tm-more" onClick={() => go('/football')}>{more === 1 ? 'One more match waits on Football' : `${more} more matches wait on Football`}</button>}
     </section>
   );

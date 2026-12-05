@@ -75,7 +75,6 @@ describe('Tonight', () => {
     expect(t.played).toHaveLength(1);
     const out = html(<TonightView t={calm(t)} />);
     expect(out).toContain('Full time');
-    expect(out).toContain('Watch the match');
     expect(out).toMatch(/\d–\d/);
   });
 

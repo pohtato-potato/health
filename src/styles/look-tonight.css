@@ -38,7 +38,7 @@
 .lt-sheet .k-q { margin: 0; }
 .lt-moment { display: flex; flex-direction: column; gap: 12px; }
 .md-wait .md-wduel { display: flex; align-items: center; justify-content: center; gap: 10px; font: 400 22px var(--serif); flex-wrap: wrap; margin: 4px 0; }
-.lt-away .k-act, .md-wait .k-act { min-height: 44px; }
+.md-wait .k-act { min-height: 44px; }
 
 /* The plan, wherever it shows (Tonight's sheet, before kick-off): filled choices, not outlined boxes. */
 .md-seg3 button { border: 0; background: linear-gradient(180deg, rgba(237, 230, 218, 0.16), rgba(237, 230, 218, 0.06)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); border-radius: 16px; }

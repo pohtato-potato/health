@@ -13,7 +13,6 @@ import { headOf } from '../../football/store/waiting';
 import type { Tonight as TonightData } from '../../football/store/hooks';
 import type { StoredMatch } from '../../football/store/tables';
 import { go } from '../../router';
-import { CatchUp } from './CatchUp';
 import { SeasonChangeView } from './moments/SeasonChange';
 import { levelUpCrest, markAwakeSeen, markOpened, markRivalSeen, markSeasonSeen } from '../../football/store/save';
 import { RivalBornView } from './moments/RivalBorn';
@@ -143,7 +142,7 @@ function useRanks(t: TonightData, oppId: string | undefined) {
   return { us, them, big: Boolean(us && them && us.pos <= 4 && them.pos <= 4), top: Boolean(us && them && us.pos + them.pos === 3) };
 }
 
-export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: string) => void }) {
+export function TonightView({ t }: { t: TonightData }) {
   const [plan, setPlan] = useState(false);
   const chances = useChances(t.date);
   const chance = chances === undefined ? undefined : chances[0] ?? null;
@@ -161,20 +160,17 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
   useEffect(() => { if (warm) void warmArt(warm.split(',')); }, [warm]);
   const pendingOpen = t.save.openings?.[0];
   useEffect(() => { const a = pendingOpen ? openingArt(pendingOpen) : undefined; if (a) void warmArt([a]); }, [pendingOpen]);
-  const watch = onWatch ?? ((id: string) => go('/football/match', { id }));
   const moment = momentOf(t);
   if (moment) return <div className="lt-moment">{moment}</div>;
-  const away = t.unwatchedAuto.filter((m) => m.date !== t.date);
   const waiting = (
     <>
       <AssistantNotes lines={t.notices} />
       {headOf(t.save) && <WaitingMatch save={t.save} />}
-      {away.length > 0 && <CatchUp ms={away} />}
       <MorningCards m={t.morning} />
     </>
   );
   // Tonight is played: the result leads, as it always has.
-  if (t.played.length) return <div className="k-page lt-page">{waiting}{t.played.map((m) => <FullTime key={m.id} m={m} save={t.save} onWatch={() => watch(m.id)} />)}</div>;
+  if (t.played.length) return <div className="k-page lt-page">{waiting}{t.played.map((m) => <FullTime key={m.id} m={m} save={t.save} />)}</div>;
 
   const f = t.fixture;
   const own = crestSvg(t.save.crest.step, t.save.crest.opt, 96);
@@ -216,7 +212,6 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
       {headOf(t.save) && <Action wide onClick={watchWaiting}>Watch last night’s match</Action>}
       <AssistantNotes lines={t.notices} />
       {headOf(t.save) && <WaitingMatch save={t.save} />}
-      {away.length > 0 && <CatchUp ms={away} />}
       <MorningCards m={t.morning} only="rest" />
       {f && atKaai({ home: f.braboHome, moved: Boolean(t.save.moved), comp: f.comp, opp: f.opp }) && <AdBoards names={adBoardNames(t.save)} />}
       {many && <NightList t={t} chances={chances ?? []} />}
