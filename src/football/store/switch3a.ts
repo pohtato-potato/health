@@ -18,7 +18,7 @@ export function on3a(save: Pick<FbSave, 'switch3a'>, date: DayKey): boolean {
 export function switchTo3a(w: World, date: DayKey, snap: Snapshot = peopleSnapshot): void {
   if (w.save.switch3a || !w.save.switch2b) return;
 
-  for (const person of seedPeople(snap, date)) w.people.set(person.id, person);
+  for (const person of seedPeople(snap, date, snap.taken)) w.people.set(person.id, person);
 
   const globe = w.save.globe;
   function linkPlayer(p: FbPlayer, clubId: string, from: DayKey) {
@@ -26,7 +26,7 @@ export function switchTo3a(w: World, date: DayKey, snap: Snapshot = peopleSnapsh
     const person = personFromSnapshot({
       name: p.name, nation: globe?.nations[p.id] ?? nationFor(p.id, p.name).code,
       position: POSITION[p.unit], rating: p.overall, potential: Math.max(p.overall, p.best),
-    }, id, 'player', clubId, date);
+    }, id, 'player', clubId, date, snap.taken);
     person.clubs[0].from = from;
     w.people.set(id, { ...person, habitId: p.id });
   }
@@ -39,6 +39,6 @@ export function switchTo3a(w: World, date: DayKey, snap: Snapshot = peopleSnapsh
     const p = w.roster.get(stay.habitId);
     if (p && p.status !== 'left') linkPlayer(p, stay.clubId, stay.from);
   }
-  w.save.switch3a = { on: date };
+  w.save.switch3a = { on: date, season: w.season.id, seedDate: snap.taken };
   w.news.push({ id: `${date}:switch3a`, date, kind: 'club', text: `The world has its people: real squads as of ${snap.taken}.` });
 }

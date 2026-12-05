@@ -154,7 +154,7 @@ export interface FbSave {
   /** The manager's desk (desk spec, step 4): dice handed over, dice spent, clocks, courses. A user key in play.ts. */
   desk?: DeskState;
   switch2b?: { on: DayKey };
-  switch3a?: { on: DayKey };
+  switch3a?: { on: DayKey; season?: number; seedDate?: DayKey };
   builds?: BuildState;
   videoLog?: { day: DayKey; club: string }[];
   /** Reports from nights that still have fixtures waiting to be settled. */
@@ -244,6 +244,8 @@ export interface FbSeason {
     pool?: { out: string[]; in: string[] };
   };
   dates: Record<number, DayKey>;
+  /** Division places at the opening of the current world transfer window. */
+  worldWindow?: { start: number; places: Record<string, number> };
   /** League pace (O36): the league stopped here for every division once the title was safe (matchdays played, the day). */
   leagueEnded?: { matchday: number; date: DayKey };
   /** Points deductions decided at this season's end, applied to the next. */

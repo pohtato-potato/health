@@ -5,10 +5,12 @@ import { fuelScore } from '../axes';
 import { bedOrder, fromBedOrder } from '../../domain/rings';
 import { db } from '../../db/db';
 import { addDays, dayOfLogging, daysBetween, weekday, type DayKey } from '../../domain/dates';
-import { daysOf, leagueMatchdays, seasonLength, type DayPlan } from '../calendar';
+import { daysOf, leagueMatchdays, seasonLength, WINDOW_1, WINDOW_2, type DayPlan } from '../calendar';
 import { matchIdFor, slotKey } from '../pace';
 import { advance, penalties, redrawUp, type Bracket } from '../pyramid/cups';
 import { clubById, LANDLORDS_2, rememberClubs } from '../data/load';
+import { inventedName } from '../data/names';
+import { WORLD, worldClub } from '../data/world';
 import { cards, physio, redCardMod, rotationShape, usesRotation } from '../discipline';
 import { playMatch, typicalFor, type MatchCtx, type MatchInput, type MatchPlan } from '../engine';
 import { deskFold, type ClubWorld } from '../desk/fold';
@@ -21,6 +23,9 @@ import { strongDay } from '../habitDay';
 import { deskDayScore, diceFrozen } from './desk';
 import { on2b, switchTo2b } from './switch2b';
 import { on3a, switchTo3a } from './switch3a';
+import { byClubRating, managerCheck, windowDay } from '../world/market';
+import { pushStory } from '../world/stories';
+import { seasonTurn } from '../world/time';
 import { isScouted, pausedInput, readFor, readScouted, scoutLevel } from './paused';
 import { pickOffer } from '../matchday';
 import { CONT_NAME, CWC_DAYS, CWC_NAME, contPrize, koFromTable, newClubWorld, phaseTable, reachOf } from '../continental';
@@ -262,11 +267,19 @@ export async function loadWorld(save: FbSave, start: DayKey): Promise<World> {
   const h = await loadHealth();
   const squad = await db.fbSquad.toArray();
   const roster: Roster = new Map((await db.fbPlayers.toArray()).map((p) => [p.id, p]));
+  const season = (await db.fbSeasons.get(save.season))!;
+  let switch3a = save.switch3a;
+  if (switch3a && switch3a.season === undefined) {
+    const on = switch3a.on;
+    const origin = season.start <= on ? season
+      : await db.fbSeasons.orderBy('id').reverse().filter((s) => s.start <= on).first();
+    switch3a = { ...switch3a, season: origin?.id ?? season.id, seedDate: switch3a.seedDate ?? on };
+  }
   return {
     slot: 0, squad, roster, ctx: playerCtx(h, save, squad),
     bundles: new Map((await db.fbBundles.toArray()).map((b) => [b.id, b])),
     // The desk is copied: the fold writes `deal-fell` into its spends, and the snapshot the save compares against must stay as read.
-    save: { ...save, rivals: migrateRivals(save.rivals), ...(save.desk ? { desk: structuredClone(save.desk) } : {}) }, season: (await db.fbSeasons.get(save.season))!, oldSeasons: [], clubs: new Map(stored.map((c) => [c.id, c])),
+    save: { ...save, ...(switch3a ? { switch3a } : {}), rivals: migrateRivals(save.rivals), ...(save.desk ? { desk: structuredClone(save.desk) } : {}) }, season, oldSeasons: [], clubs: new Map(stored.map((c) => [c.id, c])),
     matches: [], news: [], h, past: await db.fbMatches.orderBy('date').toArray(),
     people: new Map((await db.fbPeople.toArray()).map((p) => [p.id, p])),
     worldMatches: [], stories: [],
@@ -581,6 +594,11 @@ function playDay(w: World, date: DayKey, auto: boolean) {
   w.season.dates[save.day] = date;
   // A waiting result tonight cannot go on without is finished by the assistant first, and Tonight says so.
   assist(w, needsFinished(w, date, plan));
+  const worldActive = on3a(save, date);
+  if (worldActive) {
+    const window = [WINDOW_1, WINDOW_2].find((days) => days.includes(save.day));
+    if (window) worldWindowDay(w, date, window);
+  }
   const braboTier = w.season.tierOf[OWN];
   const mine: { comp: Comp; round?: string; home: string; away: string; neutral?: boolean; onWin?: (s: [number, number], p?: [number, number]) => void }[] = [];
   if (plan.kind === 'league') {
@@ -593,6 +611,7 @@ function playDay(w: World, date: DayKey, auto: boolean) {
       const s = braboMaybe(w, date, plan, m.comp, m.home, m.away, auto, m.round, undefined, false, true);
       if (s) w.season.results[braboTier].push({ home: m.home, away: m.away, score: s.score });
     }
+    if (worldActive) checkWorldManagers(w, date, plan.matchday!);
     if (plan.cont) continentalNight(w, date, plan, auto, mine.length);
     // World 2: a Big Cup round on a league night is the double-header's second match.
     if (plan.cup) cupRounds(w, date, plan, auto, [[w.season.bigcup, (b) => (w.season.bigcup = b), 'bigcup']], mine.length);
@@ -657,10 +676,58 @@ function cupRounds(w: World, date: DayKey, plan: DayPlan, auto: boolean, bracket
   return played - before;
 }
 
-function tablesNow(w: World): Record<Tier, Row[]> {
+function tablesNow(w: World, chronological = false): Record<Tier, Row[]> {
   const out = {} as Record<Tier, Row[]>;
-  for (const t of shapeOf(w.season).divisions) out[t] = standings(w.season.results[t], Object.keys(w.season.tierOf).filter((id) => w.season.tierOf[id] === t), w.season.deductions, rulesOf(w).awayWin);
+  for (const t of shapeOf(w.season).divisions) {
+    let results = w.season.results[t];
+    if (chronological) {
+      // Brabo's results enter the table when finished, which can differ from fixture order.
+      const played = new Map(results.map((m) => [`${m.home}:${m.away}`, m]));
+      results = w.season.fixtures[t].flatMap((round) => round.flatMap(([home, away]) => {
+        const result = played.get(`${home}:${away}`);
+        return result ? [result] : [];
+      }));
+    }
+    out[t] = standings(results, Object.keys(w.season.tierOf).filter((id) => w.season.tierOf[id] === t), w.season.deductions, rulesOf(w).awayWin);
+  }
   return out;
+}
+
+function ratingRanks(w: World, rows: Row[]): Map<string, number> {
+  return new Map(rows.map(({ id }) => ({ id, rating: rating(w, id) })).sort(byClubRating).map(({ id }, i) => [id, i + 1]));
+}
+
+function worldWindowDay(w: World, date: DayKey, window: number[]) {
+  const season = w.season;
+  if (season.worldWindow?.start !== window[0]) {
+    const places: Record<string, number> = {};
+    for (const rows of Object.values(tablesNow(w))) {
+      if (rows.some((row) => row.p > 0)) rows.forEach(({ id }, i) => { places[id] = i + 1; });
+      else for (const [id, expected] of ratingRanks(w, rows)) places[id] = expected;
+    }
+    season.worldWindow = { start: window[0], places };
+  }
+  const clubs = [...w.clubs.values()].filter((c) => !c.folded).map(({ id, tier, rating }) => ({
+    id, tier: season.tierOf[id] ?? tier, rating, place: season.worldWindow!.places[id] ?? 0,
+  }));
+  const activation = w.save.switch3a!;
+  for (const s of windowDay(w.people, clubs, {
+    season: season.id, day: w.save.day, deadline: w.save.day === window.at(-1),
+    seed: hashSeed('world-market', String(season.id)), date,
+    seedDate: activation.seedDate ?? activation.on, seasonsSinceSeed: season.id - (activation.season ?? season.id),
+  })) pushStory(w, s);
+}
+
+function checkWorldManagers(w: World, date: DayKey, matchday: number) {
+  const table = Object.values(tablesNow(w, true)).flatMap((rows) => {
+    const expected = ratingRanks(w, rows);
+    return rows.map(({ id, p, form }, i) => {
+      const lastNonLoss = form.findLastIndex((result) => result !== 'L');
+      return { id, place: i + 1, expected: expected.get(id)!, played: p, lostRun: form.length - lastNonLoss - 1 };
+    });
+  });
+  const season = w.season.id;
+  for (const s of managerCheck(w.people, table, { season, matchday, seed: hashSeed('world-managers', String(season)), date })) pushStory(w, s);
 }
 function playoffSemis(w: World, date: DayKey, plan: DayPlan, auto: boolean, before: number): number {
   const tables = tablesNow(w);
@@ -855,6 +922,19 @@ function playEventDay(w: World, date: DayKey, auto: boolean) {
     w.oldSeasons.push(w.season);
     const top4 = w.season.final?.tables[1].slice(0, 4).map((r) => r.id);
     w.season = newSeason2(next, addDays(date, 1), [...w.clubs.values()], ded, top4, w.save);
+    if (on3a(w.save, date)) {
+      const activation = w.save.switch3a!;
+      const clubs = [...w.clubs.values()].flatMap((c) => {
+        const def = worldClub(c.id);
+        const floor = (WORLD.bands[w.season.tierOf[c.id]] ?? WORLD.bands[8])[0];
+        return def ? [{ id: c.id, nation: def.country, floor }] : [];
+      });
+      for (const s of seasonTurn(w.people, {
+        season: next, seasonsSinceSeed: next - (activation.season ?? next - 1),
+        seedDate: activation.seedDate ?? activation.on, date, seed: hashSeed('season-turn', String(next)),
+        names: inventedName, clubs,
+      })) pushStory(w, s);
+    }
     congressSits(w, next, addDays(date, 1));
     w.save.season = next;
     w.save.phase = 'season';

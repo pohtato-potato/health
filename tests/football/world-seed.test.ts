@@ -103,7 +103,7 @@ describe('the 3a switch', () => {
     expect(w.news).toEqual([{
       id: `${first}:switch3a`, date: first, kind: 'club', text: `The world has its people: real squads as of ${snap.taken}.`,
     }]);
-    expect(w.save.switch3a).toEqual({ on: first });
+    expect(w.save.switch3a).toEqual({ on: first, season: w.season.id, seedDate: snap.taken });
     expect(threeA.on3a(w.save, addDays(first, -1))).toBe(false);
     expect(threeA.on3a(w.save, first)).toBe(true);
   });
@@ -168,7 +168,11 @@ describe('the 3a switch', () => {
     expect(Object.values(season.results).flat().length).toBeGreaterThan(0);
     const people = await db.fbPeople.toArray();
     const news = await db.fbNews.toArray();
-    expect(people).toHaveLength(seedPeople(peopleSnapshot, first).length);
+    const seededIds = seedPeople(peopleSnapshot, first).map((p) => p.id).sort();
+    const stories = await db.fbStories.toArray();
+    const arrivals = stories.flatMap(({ facts }) =>
+      (facts.kind === 'transfer' || facts.kind === 'deadline') && facts.from === null ? [facts.personId] : []);
+    expect(people.map((p) => p.id).sort()).toEqual([...seededIds, ...arrivals].sort());
     expect(news.filter((n) => n.id.endsWith(':switch3a')).map((n) => n.date)).toEqual([first]);
     expect(await playDue(morning)).toEqual([]);
     expect(switch3a).toHaveBeenCalledTimes(1);
@@ -176,6 +180,7 @@ describe('the 3a switch', () => {
     expect(await db.fbSave.get('save')).toEqual(save);
     expect(await db.fbSeasons.get(save.season)).toEqual(season);
     expect(await db.fbNews.toArray()).toEqual(news);
+    expect(await db.fbStories.toArray()).toEqual(stories);
 
     await resetFootball();
     expect(await db.fbPeople.count()).toBe(0);

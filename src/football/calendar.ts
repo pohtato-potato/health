@@ -37,6 +37,8 @@ export const BIGCUP_DAYS_2: Record<number, string[]> = { 3: ['Last 128'], 7: ['L
 /** The pair cup (Brabo's division and the one above, 24 clubs): days 12 and 23, the final on day 28. */
 export const PAIRCUP_DAYS: Record<number, string[]> = { 12: ['First round', 'Last 16'], 23: ['Quarter-final', 'Semi-final'], 28: ['Final'] };
 export const SEASON_DAYS_2 = 28;
+/** The world market's opening window. */
+export const WINDOW_1 = [1, 2, 3];
 /** The transfer window, rescaled from days 21–23 of 42 to the same place in 28. */
 export const WINDOW_2 = [14, 15, 16];
 

@@ -22,6 +22,8 @@ export interface Person {
   invented?: boolean;
   banned?: number; // Matches left.
   onLoanAt?: string; // Brabo, while loaned in.
+  managerRisk?: { season: number; matchday: number; days: number };
+  sackedSeason?: number;
 }
 
 export interface WorldMatch {
@@ -42,6 +44,7 @@ interface TransferFacts {
   to: string;
   deadline: boolean;
   size: 'big' | 'small';
+  fee?: number;
 }
 
 export type StoryFacts =
