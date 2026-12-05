@@ -66,6 +66,8 @@ export type Effect =
   | TalkRound
   /** Fork 3: a loan deal, folded at 4 am: the fee leaves the budget and the loan arrives the next day. */
   | { kind: 'deal'; talk: string; n: number; club: string; loan: string; days: number; fee: number; promise: boolean }
+  /** Task 3: a deal the 4 am fold could not pay for (the budget fell short). The target is free again. Written by the fold. */
+  | { kind: 'deal-fell'; talk: string; n: number }
   /** Fork 3: a sponsor deal from talks, folded at 4 am: signed on the terms reached, bonus paid. */
   | { kind: 'sponsor'; slot: string; brand: string; perSeason: number; seasons: number; bonus: number }
   /** Fork 3: a club's opinion of Brabo moves (market/relations.ts). Read from the log. Fork 4's lobbying can use it too. */
@@ -207,6 +209,8 @@ export interface MarketView {
   leads: { key: string; club: string; clubName: string; loan: string; day: DayKey; opinion: number; poach: boolean }[];
   /** Every round of talks so far (the desk's `talk` effects, with their day). */
   talks: TalkRow[];
+  /** Deals that fell through at the fold (`deal-fell`): their talks no longer take the target. */
+  fell?: { talk: string; n: number }[];
   /** The market slot, when a market loan is here or on its way. */
   slot?: SlotBusy;
   /** Sponsor offers waiting (between seasons): a sponsor talk uses the same screen. */

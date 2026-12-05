@@ -7,7 +7,7 @@ import { clubById } from '../data/load';
 import type { DeskState, MarketView } from '../desk/types';
 import type { TalkRow } from '../market/market';
 import { loanLeads } from '../fog/fog';
-import { leadsFrom, marketSlot } from '../market/market';
+import { leadsFrom, marketSlot, type Lead } from '../market/market';
 import { CUP_COMPS, opinionOf, type RelationSource } from '../market/relations';
 import type { FbSave, StoredMatch } from './tables';
 import { globeOf } from './globe';
@@ -47,17 +47,26 @@ export function pendingDeals(save: FbSave): { loan: string; days: number; day: D
     e.kind === 'deal' && (save.lastPlayed === undefined || s.day > save.lastPlayed) && !stays.some((x) => x.key === `market:${e.talk}:${e.n}`) ? [{ loan: e.loan, days: e.days, day: s.day }] : []));
 }
 
+/** Deals that fell through at the fold: the desk's `deal-fell` effects. */
+export const fellDeals = (desk: DeskState | undefined): { talk: string; n: number }[] =>
+  (desk?.spends ?? []).flatMap((s) => s.effects.flatMap((e) => (e.kind === 'deal-fell' ? [{ talk: e.talk, n: e.n }] : [])));
+
+/** The targets on the market for a day: the scouts' leads since the world redraw, from the morning after they were found. One rule for the market, the Deals door and MarketDoor. */
+export function marketLeads(save: Pick<FbSave, 'desk' | 'redrawn'>, date: DayKey): Lead[] {
+  return leadsFrom(loanLeads(save.desk, save.redrawn?.on).filter((l) => l.day < date));
+}
+
 /**
  * The market as the desk's jobs see it. Targets show from the morning after the scout found them (the report comes
  * with the parcel), as Fork 2 tells them.
  */
 export function marketViewOf(save: FbSave, date: DayKey, tierOf: Record<string, number> | undefined, rel: RelationSource): MarketView {
   const ownTier = tierOf?.[OWN] ?? 6;
-  const leads = leadsFrom(loanLeads(save.desk, save.redrawn?.on).filter((l) => l.day < date)).map((l) => ({
+  const leads = marketLeads(save, date).map((l) => ({
     ...l, clubName: nameOf(l.club), opinion: opinionOf(rel, l.club), poach: (tierOf?.[l.club] ?? -1) === ownTier,
   }));
   return {
-    ownTier, ownStage: stageIn(save, ownTier), budget: save.budget, leads, talks: talkRows(save.desk), feeShare: seasonRules(save.congress, save.season).loanFee,
+    ownTier, ownStage: stageIn(save, ownTier), budget: save.budget, leads, talks: talkRows(save.desk), fell: fellDeals(save.desk), feeShare: seasonRules(save.congress, save.season).loanFee,
     slot: marketSlot(globeOf(save).loans, pendingDeals(save), date),
     offers: (save.offers ?? []).map((o) => ({ slot: o.slot, brand: o.brand, what: o.what, risk: o.risk, perSeason: o.perSeason, seasons: o.seasons })),
   };

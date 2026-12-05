@@ -18,9 +18,8 @@ import { liveTalk, optionsFor, takeBackable, talkBlocked, talkCtx, talkList, unt
 import type { Die, Effect } from '../../../football/desk/types';
 import { speakers, voiceLine } from '../../../football/desk/words';
 import { loanById, LOAN_TIER_NAME } from '../../../football/globe/loans';
-import { leadsFrom, coolingUntil, MOOD_MAX, MOOD_NAME, OPEN_DAYS, ratingShown, ROUNDS, STUDY_CLOCK, targetKnown, type Push, type Reply, type ReplyOption, type TalkRound } from '../../../football/market/market';
+import { coolingUntil, MOOD_MAX, MOOD_NAME, OPEN_DAYS, ratingShown, ROUNDS, STUDY_CLOCK, targetKnown, type Push, type Reply, type ReplyOption, type TalkRound } from '../../../football/market/market';
 import { euros } from '../../../football/money';
-import { loanLeads } from '../../../football/fog/fog';
 import { hashSeed } from '../../../football/rng';
 import { loadDesk, spendAt, takeBack, type DeskModel } from '../../../football/store/desk';
 import { globeOf } from '../../../football/store/globe';
@@ -349,15 +348,4 @@ function lineAfter(r: TalkRound, c: TalkCtx, words: Record<string, string | numb
   const pool = (r.hit ? PUSH_HIT : PUSH_MISS)[r.reply as keyof typeof PUSH_HIT];
   const said = fill(pickOf(pool, c.talk, r.n, r.round), { ...words, days });
   return r.end === 'deal' ? `${said} ${fill(pickOf(TALK_DEAL, c.talk, r.n), words)}` : r.end === 'short' ? `${said} ${TALK_SHORT}` : said;
-}
-
-/** The market's door, beside packs (w-loan A): it never takes from a pack. */
-export function MarketDoor() {
-  const n = useLiveQuery(async () => { const s = await db.fbSave.get('save'); return leadsFrom(loanLeads(s?.desk, s?.redrawn?.on)).length; }, []);
-  if (n === undefined) return null;
-  return (
-    <button type="button" className="fbt-btn wide" onClick={() => go('/football/market')}>
-      The loan market · {n ? `${n} scouted ${n === 1 ? 'player' : 'players'}` : 'scouts find players here'}
-    </button>
-  );
 }

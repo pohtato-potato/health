@@ -100,3 +100,19 @@ describe('Money', () => {
     for (const t of TIERS) expect(real(t)).toBe(t <= 3);
   });
 });
+
+describe('the Deals door counts what the market shows (football revamp, task 3)', () => {
+  it('a lead dated before the world redraw is not counted', async () => {
+    const c = (await loadClub(noon('2026-11-20')))!;
+    const lead = { id: '2026-11-13:Rest', day: '2026-11-13', axis: 'Rest', value: 6, job: 'scout', effects: [{ kind: 'lead', club: 'c1', loan: 'doku' }] };
+    const desk = { dice: {}, clocks: [], courses: [], spends: [lead] } as never;
+    const old = html(<DealsView c={{ ...c, today: '2026-11-20', save: { ...c.save, desk, redrawn: { on: '2026-11-15' } as never } }} />);
+    expect(old).toContain('scouts find players');
+    expect(old).not.toContain('1 scouted');
+    const fresh = html(<DealsView c={{ ...c, today: '2026-11-20', save: { ...c.save, desk, redrawn: { on: '2026-11-10' } as never } }} />);
+    expect(fresh).toContain('1 scouted');
+    // A lead from today is not yet on the market (the report comes with the parcel).
+    const same = html(<DealsView c={{ ...c, today: '2026-11-13', save: { ...c.save, desk } }} />);
+    expect(same).toContain('scouts find players');
+  });
+});
