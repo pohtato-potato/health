@@ -109,7 +109,7 @@ export async function markWatched(id: string) {
 
 /** Skip on the morning's lead match (finding 2, O42): every Brabo match of that night is marked seen, cup ties too. */
 export async function markNightWatched(date: DayKey) {
-  await db.fbMatches.where('date').equals(date).modify((m) => { if (m.home === OWN || m.away === OWN) m.watched = true; });
+  await db.fbMatches.where('date').equals(date).modify((m) => { if (m.home === OWN || m.away === OWN) { m.watched = true; if (m.ended !== 'watched') m.ended = 'skipped'; } });
 }
 
 /** The answer picked at the press conference becomes tomorrow's back page (one answer per match). */

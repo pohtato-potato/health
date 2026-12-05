@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { clubCrestHtml, crestSvg } from '../../../football/art/crest';
 import { clubById } from '../../../football/data/load';
-import { finishWithAssistant } from '../../../football/store/play';
+import { finishPaused } from '../../../football/store/play';
 import type { FbSave } from '../../../football/store/tables';
 import { go } from '../../../router';
 import { Art } from '../Tonight';
@@ -22,7 +22,7 @@ export function WaitingMatch({ save }: { save: FbSave }) {
   const [l, r] = p.prep.braboHome ? [['Brabo', own], [clubName(opp.id), them]] as const : [[clubName(opp.id), them], ['Brabo', own]] as const;
   const skip = async () => {
     setBusy(true);
-    const m = await finishWithAssistant();
+    const m = await finishPaused({ how: 'skipped' });
     if (m) go('/football/match', { id: m.id, ft: '1' });
     else setBusy(false);
   };

@@ -8,7 +8,7 @@ import { setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { nextChance, startMatch } from '../../src/football/engine';
 import { pausedInput } from '../../src/football/store/paused';
-import { finishWithAssistant, kickOff } from '../../src/football/store/play';
+import { finishPaused, kickOff } from '../../src/football/store/play';
 import { foundClub } from '../../src/football/store/save';
 import { HalfView } from '../../src/screens/football/match/Live';
 import { MatchPlayer } from '../../src/screens/football/Match';
@@ -40,7 +40,7 @@ describe('the half-time studio', () => {
 
   it('the replay half-time bookend uses the home or away half-time painting; none is today’s bookend', async () => {
     await kickOff('2026-11-06');
-    const m0 = (await finishWithAssistant())!;
+    const m0 = (await finishPaused({ how: 'skipped' }))!;
     const s = { ...(await save()), moved: true } as never as Awaited<ReturnType<typeof save>>;
     const away: StoredMatch = { ...m0, braboHome: false, home: m0.away, away: m0.home };
     const at = timeline(away.events, !!away.big).find((x) => x.data.bookend === 'halftime')!.at;

@@ -3,7 +3,7 @@
 // live with its calls; Skip lets the assistant finish it on the best odds and marks it seen. A match the assistant
 // finished at the next 4 am is stored unwatched; for that one Watch replays it and Skip just shows the score.
 import { go } from '../../router';
-import { finishWithAssistant } from './play';
+import { finishPaused } from './play';
 import { markNightWatched, markWatched } from './save';
 import type { FbSave, PausedMatch, StoredMatch } from './tables';
 
@@ -14,7 +14,7 @@ export const matchGate = {
   watch: () => go('/football/match', { live: '1' }),
   /** The assistant finishes it; resolves with the stored match once the score can be shown. Every match of that night is marked seen. */
   skip: async (): Promise<StoredMatch | undefined> => {
-    const m = await finishWithAssistant();
+    const m = await finishPaused({ how: 'skipped' });
     if (m) await markNightWatched(m.date);
     return m;
   },

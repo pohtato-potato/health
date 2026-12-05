@@ -8,7 +8,7 @@ import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { nextChance, startMatch } from '../../src/football/engine';
 import { loadTonight } from '../../src/football/store/hooks';
 import { pausedInput } from '../../src/football/store/paused';
-import { finishWithAssistant, kickOff } from '../../src/football/store/play';
+import { finishPaused, kickOff } from '../../src/football/store/play';
 import { foundClub } from '../../src/football/store/save';
 import { FullTimeView, fullTimeMoment } from '../../src/screens/football/FullTime';
 import { CallView, GoalView, HalfView, PreKickOff, WonderSaveView } from '../../src/screens/football/match/Live';
@@ -115,7 +115,7 @@ describe('matchday screens', () => {
   });
   it('full time: the strip, the shot map, the calls, and after a win the pick of three', async () => {
     await kickOff('2026-11-06');
-    const m = (await finishWithAssistant())!;
+    const m = (await finishPaused({ how: 'skipped' }))!;
     const s = await save();
     const out = html(<FullTimeView m={m} save={s} />);
     expect(out).toContain('mt-strip');
@@ -196,7 +196,7 @@ describe('matchday screens', () => {
 
     it('full time takes the won, drawn or lost painting, and the penalties one after a shootout', async () => {
       await kickOff('2026-11-06');
-      const m = (await finishWithAssistant())!;
+      const m = (await finishPaused({ how: 'skipped' }))!;
       const s = { ...(await save()), moved: true } as never as Awaited<ReturnType<typeof save>>;
       const at = (r: 'W' | 'D' | 'L', pens?: [number, number]) => html(<FullTimeView m={{ ...m, braboHome: true, home: m.braboHome ? m.home : m.away, result: r, pens }} save={s} built={ROOF} />);
       expect(at('W')).toContain('fb-m-home-ft-win');

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { closeDay, patchDay, setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { addDays, atOn } from '../../src/domain/dates';
-import { CATCH_UP_CAP, finishPaused, finishWithAssistant, kickOff, pausedMatch, playDue, recordLive } from '../../src/football/store/play';
+import { CATCH_UP_CAP, finishPaused, kickOff, pausedMatch, playDue, recordLive } from '../../src/football/store/play';
 import { choosePick, setPlan } from '../../src/football/store/matchday';
 import { pausedInput } from '../../src/football/store/paused';
 import { finishMatch, nextChance, playMatch, startMatch } from '../../src/football/engine';
@@ -29,7 +29,7 @@ describe('kick-off and the 4 am rule', () => {
     // the league match waits to be watched; Skip stores it
     expect(await db.fbMatches.count()).toBe(0);
     expect((await pausedMatch())?.date).toBe('2026-10-10');
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     expect(await db.fbMatches.count()).toBe(1);
     await closeDay('2026-10-10', false, noon('2026-10-11'));
     await closeDay('2026-10-10', true, noon('2026-10-11'));
@@ -76,7 +76,7 @@ describe('kick-off and the 4 am rule', () => {
   it('a sick day plays the Rotation XI', async () => {
     await patchDay('2026-10-10', { status: 'sick' });
     await kickOff('2026-10-10');
-    const m = (await finishWithAssistant())!;
+    const m = (await finishPaused({ how: 'skipped' }))!;
     expect(m.rotation).toBe(true);
   });
   it('every league club plays each matchday', async () => {
@@ -84,7 +84,7 @@ describe('kick-off and the 4 am rule', () => {
     // Brabo's row reads "to be played" until the match is watched or skipped
     const before = (await db.fbSeasons.get(1))!;
     expect(Object.values(before.results).reduce((a, r) => a + r.length, 0)).toBe(53);
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     const s = (await db.fbSeasons.get(1))!;
     const day1 = Object.values(s.results).reduce((a, r) => a + r.length, 0);
     expect(day1).toBe(54);
@@ -122,7 +122,7 @@ describe('the league match that waits for you (matchday spec §2.1)', () => {
     expect(JSON.parse(JSON.stringify(p))).toEqual(p);
     const save = (await db.fbSave.get('save'))!;
     const expected = playMatch(pausedInput(p, save, { watch: false }));
-    const m = (await finishWithAssistant())!;
+    const m = (await finishPaused({ how: 'skipped' }))!;
     expect(m.events).toEqual(expected);
     expect(m.events.calls!.length).toBeGreaterThanOrEqual(1);
     expect(m.events.calls!.every((c) => c.by === 'assistant')).toBe(true);
@@ -150,7 +150,7 @@ describe('the league match that waits for you (matchday spec §2.1)', () => {
       p = (await pausedMatch())!;
     }
     const shown = finishMatch((() => { const st = startMatch(pausedInput(p, save, { watch: true })); while (nextChance(st)) { /* */ } return st; })());
-    const m = (await finishPaused({ watched: true }))!;
+    const m = (await finishPaused({ how: 'watched' }))!;
     expect(m.events).toEqual(shown);
     expect(m.watched).toBe(true);
     expect(m.events.calls!.every((c) => c.by === 'you' && c.pick === 'shoot')).toBe(true);
@@ -162,12 +162,12 @@ describe('the league match that waits for you (matchday spec §2.1)', () => {
     await patchDay('2026-10-10', { steps: 30000 });
     expect((await pausedMatch())!.input).toEqual(p.input);
     await setPlan('2026-10-10', { tempo: 'quick' });
-    const m = (await finishWithAssistant())!;
+    const m = (await finishPaused({ how: 'skipped' }))!;
     expect(m.plan?.tempo).toBe('quick');
   });
   it('after a league win, the pick of three: one tile, once, never league points', async () => {
     let d = '2026-10-10', won;
-    for (let i = 0; i < 20 && !won; i++, d = addDays(d, 1)) { await kickOff(d); const m = await finishWithAssistant(); if (m?.result === 'W') won = m; }
+    for (let i = 0; i < 20 && !won; i++, d = addDays(d, 1)) { await kickOff(d); const m = await finishPaused({ how: 'skipped' }); if (m?.result === 'W') won = m; }
     expect(won).toBeTruthy();
     expect(won!.pick!.tiles).toHaveLength(3);
     const before = (await db.fbSave.get('save'))!;

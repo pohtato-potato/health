@@ -6,11 +6,11 @@ import type { StoredMatch } from '../../../src/football/store/tables';
 
 export async function kickOffDone(date: DayKey): Promise<StoredMatch[]> {
   const ms = await kickOff(date);
-  const m = await finishPaused({ watched: false });
+  const m = await finishPaused({ how: 'assistant' });
   return m ? [...ms, m] : ms;
 }
 export async function playDueDone(now?: number): Promise<StoredMatch[]> {
   const ms = await playDue(now);
-  const m = await finishPaused({ watched: false });
+  const m = await finishPaused({ how: 'assistant' });
   return m ? [...ms, m] : ms;
 }

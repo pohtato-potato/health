@@ -66,7 +66,7 @@ export function LiveRoute() {
   if (done) return <FootballHome section="tonight"><FullTime m={done} save={save!} /></FootballHome>;
   const p = save?.paused;
   if (!save || !p) return <FootballHome section="tonight"><p className="fb-s">No match is waiting to be watched.</p><button type="button" className="fb-btn" onClick={() => go('/football')}>Back to Football</button></FootballHome>;
-  const end = async () => { const m = await finishPaused({ watched: true }); if (m) { setDone(m); window.scrollTo(0, 0); } };
+  const end = async () => { const m = await finishPaused({ how: 'watched' }); if (m) { setDone(m); window.scrollTo(0, 0); } };
   if (stage === 'pre' && !p.picks.length && !p.halfSeen) return <PreKickOff p={p} save={save} built={built} onKickOff={() => setStage('play')} onSkip={end} />;
   return <LivePlay p={p} save={save} onEnd={end} />;
 }

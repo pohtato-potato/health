@@ -136,6 +136,8 @@ export interface FbSave {
   desk?: DeskState;
   /** The world in fog (desk spec §4, Fork 2): stamped once with the clubs met before the fog came (12.8 a). */
   fog?: FogState;
+  /** Set once the `ended` of every match stored before it existed has been written (migrateSave). */
+  endedMigrated?: boolean;
   /** League pace (O36): three league matchdays a day for one season, set by the settings switch. A user key in play.ts. */
   pace?: LeaguePace;
   /**
@@ -211,6 +213,10 @@ export interface FbSeason {
   /** Points deductions decided at this season's end, applied to the next. */
   nextDeductions?: Record<string, number>;
 }
+/** How a match ended; old rows (no `ended`) read as watched only when played live (not auto) and seen. */
+export const endedOf = (m: Pick<StoredMatch, 'ended' | 'auto' | 'watched'>): 'watched' | 'skipped' | 'assistant' =>
+  m.ended ?? (!m.auto && m.watched ? 'watched' : 'assistant');
+
 export interface StoredMatch {
   id: string;
   date: DayKey;
@@ -229,7 +235,10 @@ export interface StoredMatch {
   score: [number, number];
   result: Result;
   pens?: [number, number];
+  /** Seen in any way (watched, skipped, or replayed). Kept for old readers; `ended` says how. */
   watched: boolean;
+  /** How it ended: played live, skipped to the score, or finished by the assistant at the next 4 am. Read it with `endedOf`. */
+  ended?: 'watched' | 'skipped' | 'assistant';
   rotation: boolean;
   auto: boolean;
   /** 1 or 2 on a double-header night. */

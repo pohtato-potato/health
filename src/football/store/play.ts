@@ -47,7 +47,7 @@ import { backLine, cleanBill, dressingRoom, lowLogNight, lowLogOn, meetingDue, o
 import { comebackLift } from '../comeback';
 import { factsFor, matchLines, situationOf } from './lines';
 import { newSeason, newSeason2, OWN } from './season';
-import type { FbBundle, FbClub, FbNews, FbSave, FbSeason, FbSquadRow, PausedMatch, PausedPrep, StoredMatch } from './tables';
+import { endedOf, type FbBundle, type FbClub, type FbNews, type FbSave, type FbSeason, type FbSquadRow, type PausedMatch, type PausedPrep, type StoredMatch } from './tables';
 import { creditsFor } from '../players/credit';
 import { linkedLogged } from '../players/youth';
 import type { Ctx } from '../players/attributes';
@@ -114,14 +114,16 @@ export async function upgradeSave(): Promise<boolean> {
 
 /** Old saves brought up to date on load, whether or not a match plays: the retired 4 am rival (decision C3). */
 export async function migrateSave(): Promise<boolean> {
-  return db.transaction('rw', db.fbSave, async () => {
+  return db.transaction('rw', [db.fbSave, db.fbMatches], async () => {
     const cur = await db.fbSave.get('save');
     if (!cur) return false;
     const rivals = migrateRivals(cur.rivals);
     // The world in fog (desk spec §4, 12.8 a): stamped once; the clubs met so far keep what they had.
     const fog = cur.fog ?? { since: cur.lastPlayed ?? cur.founded ?? '', old: [...(cur.met ?? [])] };
-    if (rivals === cur.rivals && fog === cur.fog) return false;
-    await db.fbSave.put({ ...cur, rivals, fog });
+    // How each match ended: written once on the rows stored before `ended` existed (rows that have it are never touched).
+    if (!cur.endedMigrated) await db.fbMatches.toCollection().modify((m) => { if (!m.ended) m.ended = endedOf(m); });
+    if (rivals === cur.rivals && fog === cur.fog && cur.endedMigrated) return false;
+    await db.fbSave.put({ ...cur, rivals, fog, endedMigrated: true });
     return true;
   });
 }
@@ -149,7 +151,7 @@ export async function tonightInput(date: DayKey): Promise<{ input: MatchInput; u
     return { input: one.input, all: [one], ...(usual ? { usual } : {}) };
   }
   w.probe = [];
-  if (w.save.paused) finishPausedIn(w, false);
+  if (w.save.paused) finishPausedIn(w, 'assistant');
   // As "Close the day" plays it: the days before tonight as the 4 am rule would, tonight as a closed day.
   for (let d = start; d <= date; d = addDays(d, 1)) { clubDay(w, d); playDate(w, d, d !== date, d === date); }
   const all = w.probe.filter((x) => x.date === date).map(({ input, comp, oppId, round }) => ({ input, comp, oppId, round }));
@@ -202,7 +204,7 @@ async function playThrough(until: DayKey, closed: DayKey | null): Promise<Stored
   if (daysBetween(from, until) + 1 > CATCH_UP_CAP) start = addDays(until, -(CATCH_UP_CAP - 1));
   const w = await loadWorld(save, start);
   // Matchday (decision 9.1 a): a match still waiting at the next 4 am is finished by the assistant first.
-  if (w.save.paused) finishPausedIn(w, false);
+  if (w.save.paused) finishPausedIn(w, 'assistant');
   creditArrivalIn(w);
   for (let d = start; d <= until; d = addDays(d, 1)) { clubDay(w, d); playDate(w, d, d !== closed, d === until); }
   w.save.lastPlayed = until;
@@ -257,21 +259,18 @@ export async function pausedMatch(): Promise<PausedMatch | undefined> {
 /**
  * Finishes the waiting match and stores it like any other: with the owner's calls made so far (a watched match ends
  * with all of them made) and the assistant taking the best odds on any call left. Skip in the live screen and
- * the morning parcel's Skip both mark it seen (`finishWithAssistant`).
+ * the morning parcel's Skip both mark it seen (`how: 'skipped'`); `how` is also stored on the match as `ended`.
  */
-export async function finishPaused(o: { watched: boolean }): Promise<StoredMatch | undefined> {
+export async function finishPaused(o: { how: 'watched' | 'skipped' | 'assistant' }): Promise<StoredMatch | undefined> {
   await upgradeSave();
   const save = await db.fbSave.get('save');
   const p = save?.paused;
   if (!save || !p) return undefined;
   const w = await loadWorld(save, p.date);
-  const m = finishPausedIn(w, o.watched);
+  const m = finishPausedIn(w, o.how);
   const ok = await saveWorld(w, save, (cur) => cur?.paused?.id === p.id);
   return ok ? m : (await db.fbMatches.get(p.id));
 }
-/** Skip: the assistant makes every call left and the match is stored, marked seen (it never returns in the catch-up reel). */
-export const finishWithAssistant = () => finishPaused({ watched: true });
-
 /** Stores a call or the half-time plan as the owner makes it, so leaving mid-match resumes at the same point. */
 export async function recordLive(change: { pick?: CallPick; half2?: Tactic | null; halfSeen?: boolean }): Promise<void> {
   await db.transaction('rw', db.fbSave, async () => {
@@ -285,14 +284,16 @@ export async function recordLive(change: { pick?: CallPick; half2?: Tactic | nul
   });
 }
 
-function finishPausedIn(w: World, watched: boolean): StoredMatch | undefined {
+function finishPausedIn(w: World, how: 'watched' | 'skipped' | 'assistant'): StoredMatch | undefined {
   const p = w.save.paused;
   if (!p) return undefined;
   delete w.save.paused;
   const input = pausedInput(p, w.save, { watch: false });
   const events = playMatch(input);
   const m = braboTail(w, p.date, p.prep, events, input.plan, p.half2, readFor(p, w.save).line);
-  if (watched) w.matches[w.matches.length - 1].watched = true;
+  const last = w.matches[w.matches.length - 1];
+  last.ended = how;
+  if (how !== 'assistant') last.watched = true; // seen, so it never returns in the catch-up reel
   // The table counts the match only now ("to be played" until then).
   const tier = w.season.id === p.season ? w.season : w.oldSeasons.find((x) => x.id === p.season);
   tier?.results[p.prep.braboTier].push({ home: p.prep.home, away: p.prep.away, score: m.score }); // braboTail returns the score home first
@@ -838,7 +839,7 @@ function braboTail(w: World, date: DayKey, prep: PausedPrep, events: MatchEvents
     values, flags, events, score: mineScore, pens, result: resultOf(mineScore, pens),
     xi: team.xi, credits: creditsFor(events, team.xi, def.name, undefined, tonight.setPiece),
     tactic: tonight.tactic, nudges: team.nudges.length ? team.nudges : undefined,
-    watched: false, rotation, auto, leg, derby, big: derby || comp !== 'league' || plan.matchday === leagueMatchdays(worldOf(w.season)),
+    watched: false, ended: 'assistant', rotation, auto, leg, derby, big: derby || comp !== 'league' || plan.matchday === leagueMatchdays(worldOf(w.season)),
   };
   if (comp === 'league' && played) {
     // Matchday (spec §2.4–2.6): the plan it played, a card used up, and after a win the pick of three.
