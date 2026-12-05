@@ -169,6 +169,8 @@ export interface FbSave {
 export interface PausedPrep {
   day: number; matchday?: number; comp: Comp; round?: string; home: string; away: string; oppId: string; braboHome: boolean;
   values: AxisValues; flags: AxisFlags; xi: XiPlace[]; setPiece?: string; tactic: { pick: Tactic; by: 'you' | 'assistant' };
+  /** The unit captains and the session the starters came from at 4 am: a refresh keeps them (a late log never changes a set-up match). */
+  captains?: Partial<Record<Axis, string>>; latest?: string[];
   nudges?: { axis: Axis; d: number; why: string }[]; loansPlayed?: string[]; rotation: boolean; sick: boolean; auto: boolean;
   derby: boolean; vsHigher: boolean; rival: boolean; oldSelf: boolean; braboTier: Tier; pens?: boolean;
   /** League pace (O36): the match's place in its day when more than one league matchday is played (1 or more). */

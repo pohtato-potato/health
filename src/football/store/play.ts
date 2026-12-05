@@ -997,7 +997,7 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
   };
   const prep: PausedPrep = {
     day: plan.day, matchday: plan.matchday, comp, round, home, away, oppId, braboHome, values, flags, xi: team.xi,
-    setPiece: tonight.setPiece, tactic: tonight.tactic, nudges: team.nudges.length ? team.nudges : undefined, loansPlayed: team.loansPlayed,
+    setPiece: tonight.setPiece, tactic: tonight.tactic, captains: tonight.captains, ...(tonight.opts.latest ? { latest: tonight.opts.latest } : {}), nudges: team.nudges.length ? team.nudges : undefined, loansPlayed: team.loansPlayed,
     rotation, sick, auto, derby, vsHigher: Boolean(ctx.vsHigher), rival: Boolean(rival) || oppId === legendId(), oldSelf: Boolean(club?.old), braboTier,
     ...(w.slot ? { slot: w.slot } : {}), ...(leg ? { leg } : {}),
   };

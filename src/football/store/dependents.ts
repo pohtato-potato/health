@@ -42,13 +42,13 @@ const DR = 'Dressing room responds';
 /**
  * The input a waiting match plays with when it is finished (or when Tonight shows its chance): the habit part (`values`,
  * `flags`, the whole night as set at 4 am) stays frozen, and what a result moves is worked out again from the world as it
- * is now: chemistry and morale (as a mod for the difference since 4 am), the dressing room's response to the match
+ * is now: chemistry and morale (as a mod for the difference since 4 am; the captains and starters stay the 4 am ones), the dressing room's response to the match
  * before, and (in `pausedInput`) the rivals. Without a change it returns the same input.
  */
 export function refreshInput(w: World, p: PausedMatch): PausedMatch['input'] {
   const { prep } = p;
   const rot = rotationOf(w.save, w.bundles.values());
-  const night = nightOptsFor(w.save, w.roster, w.h, p.date, prep.oppId, prep.values, rot).opts.night!;
+  const night = nightOptsFor(w.save, w.roster, w.h, p.date, prep.oppId, prep.values, rot, prep.captains ? { captains: prep.captains, latest: prep.latest } : undefined).opts.night!;
   const fresh = feel(nudgesFor({ chemistry: prep.sick ? undefined : night.chemistry, morale: night.morale, captain: night.captain, rules: rot.rules }));
   const frozen = feel(prep.nudges ?? []);
   const sum = (ns: readonly Nudge[], a: string) => ns.filter((x) => x.axis === a).reduce((t, x) => t + x.d, 0);

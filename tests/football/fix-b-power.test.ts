@@ -73,3 +73,16 @@ describe('I2: a Hevy record carries a record mark and lifts Power', () => {
     expect(power(on) - power(off)).toBe(1);
   });
 });
+
+describe('Minor 3: a refresh keeps the 4 am captains and starters', () => {
+  it('the prep stores them, and a late session does not change the refreshed input', async () => {
+    const { waitingInput } = await import('../../src/football/store/play');
+    vi.setSystemTime(at('2026-10-11', 7));
+    await playDue();
+    const [p] = waitingOf((await db.fbSave.get('save'))!);
+    expect(p.prep.captains).toBeDefined();
+    const before = await waitingInput(p.id);
+    await db.sessions.put({ id: 'late', date: '2026-10-10', session: 'A', planName: 'x', startedAt: 1, endedAt: 2, status: 'done', short: false, exercises: ['e1', 'e2'] } as never);
+    expect(await waitingInput(p.id)).toEqual(before);
+  });
+});

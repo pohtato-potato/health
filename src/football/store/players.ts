@@ -181,16 +181,20 @@ export function squadNight(roster: Roster, today: AxisValues, sick: boolean, o: 
 }
 
 /** Tonight's team sheet, tactic, captains, chemistry, morale and the rival's free agents (spec §8, §9.1). */
-export function nightOptsFor(save: FbSave, roster: Roster, h: Health, date: DayKey, oppId: string | undefined, today: AxisValues, rot: TreeRotation = NO_TREE) {
+/**
+ * With `frozen` (a waiting match's 4 am captains and starters' source), the captains and the session the starters come from are
+ * the ones set at 4 am, so a later log never moves a match that is already set up.
+ */
+export function nightOptsFor(save: FbSave, roster: Roster, h: Health, date: DayKey, oppId: string | undefined, today: AxisValues, rot: TreeRotation = NO_TREE, frozen?: { captains: Partial<Record<Unit, string>>; latest?: string[] }) {
   const own = save.tactics?.[date];
   const tactic: { pick: Tactic; by: 'you' | 'assistant' } = own ? { pick: own, by: 'you' } : { pick: assistantTactic(today), by: 'assistant' };
   // The tree decides which formations are open and whether units have captains (layer 3).
   const sheet = sheetFor(save.sheet, rot);
-  const latest = latestSession(h, date);
+  const latest = frozen ? frozen.latest : latestSession(h, date);
   // Captains need tonight's starters; a captain's own trait can lift its unit's chemistry.
   const pre = squadNight(roster, today, false, { sheet, latest });
   const inSquad = (id: string) => roster.get(id)?.status === 'squad';
-  const captains = rot.captains ? captainsOf(pre.xi, sheet, (id) => roster.get(id)?.apps ?? 0, inSquad) : {};
+  const captains = frozen ? frozen.captains : rot.captains ? captainsOf(pre.xi, sheet, (id) => roster.get(id)?.apps ?? 0, inSquad) : {};
   const bonus = captainChemistry(captains, roster);
   const chemistry = Object.fromEntries(AXES.map((u) => [u, Math.min(CHEM_MAX, (save.chem?.[u]?.level ?? 0) + (bonus[u] ?? 0))])) as Partial<Record<Unit, number>>;
   return {
