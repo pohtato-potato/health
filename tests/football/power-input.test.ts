@@ -45,9 +45,9 @@ describe('a late import', () => {
 });
 
 describe('the previous Brabo match', () => {
-  it('uses setupAt, or the match date at 04:00 for a stored match', () => {
+  it('uses setupAt, or 04:00 the morning after the match date for an old stored row', () => {
     expect(setupMsOf({ date: '2030-03-04', setupAt: 123 })).toBe(123);
-    expect(setupMsOf({ date: '2030-03-04' })).toBe(ms(2030, 3, 4, 4));
+    expect(setupMsOf({ date: '2030-03-04' })).toBe(ms(2030, 3, 5, 4));
   });
   it('takes the latest one set up before now', () => {
     const list = [{ date: '2030-03-01' }, { date: '2030-03-03', setupAt: ms(2030, 3, 4, 4) }, { date: '2030-03-05' }];

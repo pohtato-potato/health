@@ -102,11 +102,11 @@ function lastBefore(h: Health, date: DayKey): number | undefined {
 }
 /** What a match needs to read Power under rule 2: the rule, and the window of log times that count as new records. */
 export interface PowerOpts { rule: 1 | 2; /** The previous Brabo match's setup time (epoch ms); records logged after it count. */ sinceMs?: number; /** This match's setup time; records logged after it wait for the next match. */ untilMs?: number }
-/** When a match was set up: its `setupAt`, or its date at 04:00 local for a stored match from before that was kept. */
+/** When a match was set up: its `setupAt`, or for a row from before that was kept, the morning after its date at 04:00 local (a night sets up the day before). */
 export function setupMsOf(m: { date: DayKey; setupAt?: number }): number {
   if (m.setupAt != null) return m.setupAt;
   const [y, mo, d] = m.date.split('-').map(Number);
-  return new Date(y, mo - 1, d, 4, 0, 0, 0).getTime();
+  return new Date(y, mo - 1, d + 1, 4, 0, 0, 0).getTime();
 }
 /** The latest setup time among `matches` that is before `beforeMs` (0 when there is none). */
 export function previousSetupMs(matches: { date: DayKey; setupAt?: number }[], beforeMs: number): number {

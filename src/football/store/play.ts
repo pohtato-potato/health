@@ -386,6 +386,7 @@ function finishPausedIn(w: World, how: 'watched' | 'skipped' | 'assistant', id?:
   if (events.score[0] === events.score[1] && penaltyComps.has(comp) && !(comp === 'worldcup' && leg) && !(comp === 'continental' && round?.includes('league phase'))) pens = penalties(p.prep.values.Routine * 5, input.opp.rating, rng(hashSeed(String(input.seed), 'pens')));
   const m = braboTail(w, p.date, p.prep, events, league ? input.plan : undefined, p.half2, league ? readFor(p, w.save).line : undefined, leg, pens);
   const last = w.matches[w.matches.length - 1];
+  if (p.setupAt != null) last.setupAt = p.setupAt;
   last.ended = how;
   if (how !== 'assistant') last.watched = true; // seen, so it never returns in the catch-up reel
   settle(w, p, m);
@@ -993,18 +994,19 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
     w.probe?.push({ date, input: pausedInput(p, w.save, { watch: false }), comp, oppId, round });
     if (wait) {
       // Set up and stopped: it waits on the save until the owner watches or skips it.
-      setWaiting(w, withAdded(waitingOf(w.save), { ...p, setupAt: Date.now() }));
+      setWaiting(w, withAdded(waitingOf(w.save), { ...p, setupAt: setNow }));
       return null;
     }
     const full = pausedInput(p, w.save, { watch: false });
-    return braboTail(w, date, prep, playMatch(full), full.plan, undefined, readFor(p, w.save).line, leg);
+    return stamped(braboTail(w, date, prep, playMatch(full), full.plan, undefined, readFor(p, w.save).line, leg), setNow);
   }
   w.probe?.push({ date, input, comp, oppId, round });
   const events = playMatch(input);
   let pens: [number, number] | undefined;
   if (events.score[0] === events.score[1] && penaltyComps.has(comp) && !(comp === 'worldcup' && leg) && !(comp === 'continental' && round?.includes('league phase'))) pens = penalties(values.Routine * 5, opp.rating, rng(hashSeed(String(seed), 'pens')));
-  return braboTail(w, date, prep, events, undefined, undefined, undefined, leg, pens);
+  return stamped(braboTail(w, date, prep, events, undefined, undefined, undefined, leg, pens), setNow);
 }
+const stamped = (m: StoredMatch, at: number): StoredMatch => { m.setupAt = at; return m; };
 
 /** After the whistle: store the match and everything it moves (morale, rivals, players, the tree, the news). */
 function braboTail(w: World, date: DayKey, prep: PausedPrep, events: MatchEvents, played?: MatchPlan, half2?: Tactic, read?: string, leg?: 1 | 2, pens?: [number, number]): StoredMatch {

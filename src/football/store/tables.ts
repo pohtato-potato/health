@@ -231,6 +231,8 @@ export const endedOf = (m: Pick<StoredMatch, 'ended' | 'auto' | 'watched'>): 'wa
 
 export interface StoredMatch {
   id: string;
+  /** When the night set the match up (epoch ms), so the Power record window of the next match starts there. */
+  setupAt?: number;
   date: DayKey;
   season: number;
   day: number;
