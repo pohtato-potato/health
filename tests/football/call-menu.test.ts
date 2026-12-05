@@ -26,6 +26,7 @@ describe('the tactic call menu', () => {
     await db.open();
     await setTargets({ kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 }, '2026-01-01');
     await foundClub('2026-11-06', { shirt: 'H1', crest: 'a' });
+    await db.fbSave.update('save', { switch3a: { on: '2026-11-07' } });
     await kickOff('2026-11-06');
     const save = (await db.fbSave.get('save'))!;
     const waiting = headOf(save)!;

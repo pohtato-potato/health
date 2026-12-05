@@ -2,6 +2,8 @@
 import { lastDivision, stageIn, worldOf } from '../pyramid/shape';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { OWN } from './season';
+import { facingNote } from '../world/former';
+import { on3a } from './switch3a';
 import { db } from '../../db/db';
 import { addDays, dayOfLogging, type DayKey } from '../../domain/dates';
 import { clubById, rememberClubs, type AbilityDef, type ClubDef } from '../data/load';
@@ -109,11 +111,17 @@ export function noticeLines(ms: Pick<StoredMatch, 'comp' | 'opp' | 'round'>[]): 
 
 const TIE_WORD: Record<string, string> = { bigcup: 'Big Cup', tiercup: 'tier cup', continental: 'Continental Cup', playoff: 'play-off' };
 /** The line for a night whose fixture cannot be drawn until a waiting tie is finished (a later cup round, a play-off). */
-function tieNoteOf(save: FbSave, season: Parameters<typeof needsFinished>[0]['season'] | undefined, date: DayKey): string | undefined {
+async function tieNoteOf(save: FbSave, season: Parameters<typeof needsFinished>[0]['season'] | undefined, date: DayKey,
+  fixture: Fixture | undefined, next: Fixture | undefined, roster: ReadonlyMap<string, FbPlayer>): Promise<string | undefined> {
   if (!season || save.phase !== 'season' || save.day > seasonLength(worldOf(season))) return undefined;
   const ids = needsFinished({ save, season }, date, daysOf(worldOf(season))[save.day - 1]);
   const tie = waitingOf(save).find((p) => ids.includes(p.id) && TIE_WORD[p.prep.comp]);
-  return tie ? `Watch the ${TIE_WORD[tie.prep.comp]} tie before 4 am, or your assistant plays it so the draw can go ahead.` : undefined;
+  const waiting = tie && `Watch the ${TIE_WORD[tie.prep.comp]} tie before 4 am, or your assistant plays it so the draw can go ahead.`;
+  const opp = fixture?.opp || next?.opp;
+  const facing = opp && on3a(save, date)
+    ? facingNote(await db.fbPeople.where('clubId').equals(opp).toArray(), opp, roster)
+    : undefined;
+  return [waiting, next && facing ? facing.replace(' tonight ', ' tomorrow ') : facing].filter(Boolean).join(' ') || undefined;
 }
 
 /** The Power rule and record window a match set up now would use (the same as the night's own, so what is shown is what plays). */
@@ -167,7 +175,7 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
     condition: squadCondition(h, date),
     respond: dressingRoom(past.at(-1))?.axis,
     lowLog: lowLogOn(save.lowLog, date) ? save.lowLog.axis : undefined,
-    tieNote: tieNoteOf(save, season, date),
+    tieNote: await tieNoteOf(save, season, date, fixture, next, roster),
     notices: save.notices?.length ? noticeLines((await db.fbMatches.bulkGet(save.notices.flatMap((x) => x.ids))).filter((m): m is StoredMatch => Boolean(m))) : undefined,
   };
 }

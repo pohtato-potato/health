@@ -12,6 +12,7 @@ import type { ScoutWorld } from '../scouts/scouts';
 import type { Tier } from '../types';
 import { OWN } from './season';
 import type { FbSave } from './tables';
+import { on3a } from './switch3a';
 
 /** Today's logging day: scout reports count from the morning after their trip. */
 export const fogToday = (now = Date.now()) => dayOfLogging(now);
@@ -29,6 +30,7 @@ export function fogClubs(tierOf: Record<string, Tier> | undefined): { id: string
 export function scoutWorld(save: FbSave, tierOf: Record<string, Tier>, today?: DayKey): ScoutWorld {
   return {
     ownTier: tierOf[OWN] ?? 6,
+    ...(on3a(save, today ?? save.lastPlayed ?? save.founded) ? { people: true } : {}),
     clubs: fogClubs(tierOf).map((c) => ({ ...c, name: clubById(c.id).name, facts: factsOf(save, c.id, today) })),
   };
 }
@@ -53,6 +55,7 @@ export function morningReports(save: FbSave, today: DayKey, tierOf?: Record<stri
   const player = (loan: string) => LOANS.find((x) => x.id === loan)?.name ?? 'A player';
   const addReport = (e: ScoutEffect, lead?: { club: string; loan: string }) => {
     const r = reportOf(e, y, { name: targetWords, known: (id) => factsOf(save, id, today), player, lead });
+    if (e.people) r.people = e.people;
     reports.push(r.club && tierOf ? { ...r, tier: tierOf[r.club] ?? 0 } : r);
   };
   const used = new Set<string>();

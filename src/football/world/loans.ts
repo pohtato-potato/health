@@ -9,8 +9,10 @@ import type { FbPlayer, Unit } from '../players/types';
 import { hashSeed } from '../rng';
 import type { Roster } from '../store/players';
 import type { World } from '../store/play';
+import { scoutedIds } from '../store/scouts';
 import { OWN } from '../store/season';
 import { AXES, clamp } from '../types';
+import { loanOutIds } from './former';
 import { changeClub } from './people';
 import { pushStory, story } from './stories';
 import { ageAt } from './time';
@@ -35,10 +37,17 @@ export function canLoan(p: Person): p is Person & { clubId: string; position: Po
     && (p.kind === 'player' || p.kind === 'youth') && !p.habitId && p.position && p.retired === null && !p.onLoanAt);
 }
 
+export const UNATTACHED = 'unattached';
+export function loanSource(p: Person): string | undefined {
+  if (canLoan(p)) return p.clubId;
+  if (p.clubId === null && p.known && (p.kind === 'youth' || p.kind === 'free')
+    && p.position && !p.habitId && p.retired === null && !p.onLoanAt) return UNATTACHED;
+}
+
 export function weeklyLoanList(people: Iterable<Person>, roster: Roster, o: { date: DayKey; seed: number; scouted: string[] }): string[] {
   const need = unitNeed(roster);
   const weakest = AXES.reduce((a, b) => need(b) > need(a) ? b : a);
-  const fits = [...people].filter(canLoan).filter((p) => UNITS[p.position].includes(weakest));
+  const fits = [...people].filter((p) => p.position && loanSource(p) && UNITS[p.position].includes(weakest));
   const byId = new Map(fits.map((p) => [p.id, p]));
   const scouted = [...new Set(o.scouted)].filter((id) => byId.has(id));
   const ranked = fits.filter((p) => !scouted.includes(p.id)).map((p) => ({
@@ -62,19 +71,20 @@ export function menteeOf(roster: Roster, unit: Unit): string {
 
 export function startWorldLoan(w: World, stay: LoanStay, date: DayKey): boolean {
   const p = w.people.get(stay.loan);
-  if (!stay.world || stay.world.started || date < stay.from || date > stay.until || !p || !canLoan(p)) return false;
+  const source = p && loanSource(p);
+  if (!stay.world || stay.world.started || date < stay.from || date > stay.until || !p?.position || !source) return false;
   const unit = unitFor(p.position, unitNeed(w.roster));
   const mentee = menteeOf(w.roster, unit);
   stay.unit = unit;
-  stay.club = p.clubId;
+  stay.club = source;
   stay.world = { ...stay.world, name: p.name, rating: p.rating, mentee, menteeName: w.roster.get(mentee)?.name, started: true };
   w.people.set(p.id, { ...p, onLoanAt: 'brabo' });
   pushStory(w, story(date, {
-    kind: 'loan-in', personId: p.id, from: p.clubId, unit, menteeHabit: mentee, days: daysBetween(stay.from, stay.until) + 1,
+    kind: 'loan-in', personId: p.id, from: source, unit, menteeHabit: mentee, days: daysBetween(stay.from, stay.until) + 1,
   }, {
-    weight: 5, subjects: { clubs: ['brabo', p.clubId], people: [p.id], habits: mentee ? [mentee] : [] },
+    weight: 5, subjects: { clubs: p.clubId ? ['brabo', p.clubId] : ['brabo'], people: [p.id], habits: mentee ? [mentee] : [] },
   }));
-  w.news.push({ id: `${date}:loan-in:${stay.key}`, date, kind: 'club', parcel: 'squad', clubId: p.clubId,
+  w.news.push({ id: `${date}:loan-in:${stay.key}`, date, kind: 'club', parcel: 'squad', clubId: p.clubId ?? undefined,
     text: `${p.name} joins on loan for ${daysBetween(stay.from, stay.until) + 1} days.` });
   return true;
 }
@@ -136,7 +146,7 @@ export function refreshWeeklyLoans(w: Pick<World, 'save' | 'people' | 'roster'>,
   if (w.save.weeklyLoans?.date === week) return;
   w.save.weeklyLoans = {
     date: week,
-    ids: weeklyLoanList(w.people.values(), w.roster, { date: week, seed: hashSeed('weekly-loans', w.save.founded), scouted: [] }),
+    ids: weeklyLoanList(w.people.values(), w.roster, { date: week, seed: hashSeed('weekly-loans', w.save.founded), scouted: scoutedIds(w.save, date) }),
   };
 }
 
@@ -172,7 +182,7 @@ export function signForGood(w: SigningWorld, personId: string, date: DayKey, fee
   changeClub(signed, 'brabo', date);
   w.people.set(personId, signed);
   const next = new Map(w.roster).set(player.id, player);
-  const places = placesOf(next, w.squad, date);
+  const places = placesOf(next, w.squad, date, loanOutIds(w.save, date));
   w.roster = places.roster;
   pushStory(w, story(date, { kind: 'signed', personId, habitId: tiedHabit, fee: fee ?? signingFee(person, 0) }, {
     weight: 7, subjects: { clubs: ['brabo', person.clubId], people: [personId], habits: tiedHabit ? [tiedHabit] : [] },
@@ -204,7 +214,7 @@ export function retieRealPlayers(w: Pick<World, 'roster' | 'stories'>, date: Day
 }
 
 /** Season turns update the world person, then the club's copy of his rating and retirement. */
-export function refreshRealPlayers(w: Pick<World, 'people' | 'roster' | 'squad' | 'news'>, date: DayKey): void {
+export function refreshRealPlayers(w: Pick<World, 'save' | 'people' | 'roster' | 'squad' | 'news'>, date: DayKey): void {
   for (const p of w.roster.values()) {
     if (!p.realId || p.status === 'left') continue;
     const person = w.people.get(p.realId);
@@ -214,7 +224,7 @@ export function refreshRealPlayers(w: Pick<World, 'people' | 'roster' | 'squad' 
       ? { ...p, overall, on: date, ...cardAfter(p, overall, date, true, { signed: p.signed }) }
       : { ...p, status: 'left', leftOn: date, on: date });
   }
-  const places = placesOf(w.roster, w.squad, date);
+  const places = placesOf(w.roster, w.squad, date, loanOutIds(w.save, date));
   w.roster = places.roster;
   w.news.push(...places.news);
 }

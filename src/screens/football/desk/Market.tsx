@@ -142,7 +142,7 @@ export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?
               return (
                 <Panel key={l.key} ink={u ? AXIS_INK[u] : GOLD}>
                   <PanelTop name={c.name} c={u ? AXIS_INK[u] : GOLD} right={euros(c.state.terms.fee)} />
-                  <span className="k-q">{l.clubName} · {u}</span>
+                  <span className="k-q">{l.key.startsWith('academy:') ? 'Academy prospect' : l.clubName} · {u}</span>
                   <div className="kb-btns">
                     {block ? <span className="k-q">{block}</span> : <a className="k-act quiet" href={talksHref(l.key)}>{c.state.live ? 'Back to talks' : 'Open signing talks'}</a>}
                   </div>

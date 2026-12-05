@@ -1,6 +1,7 @@
 // Football engine 2, layer 4: the world (spec §9.3–9.5, §10, §16; rounds seven to nine as pinned).
 // Loans from packs, sleep-style trials and the academy, international duty, and the morning on Tonight.
 // The aurora look with glowing outlines; words in Atkinson Hyperlegible Next, numbers and titles in Fraunces.
+import { LoanOutControls } from '../players/LoanOutControls';
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { go } from '../../../router';
@@ -380,6 +381,7 @@ export function AcademyCard({ y, need, tonight, lead, nightly }: { y: FbSquadRow
         <div><Ring frac={n / need} c={UNIT_COLOUR[y.axis as Unit]} mid={`${n}/${need}`} /><span>{n} of {need} sessions</span></div>
         <div><Ring frac={g / PROMOTE_GROWTH} c="#ffe27a" mid={String(g)} /><span>{g} of {PROMOTE_GROWTH} growth</span></div>
       </div>
+      <LoanOutControls player={y} />
       {!y.link && <Action quiet={!lead} onClick={() => go('/football/club', { view: 'deals' })}>Tie to a habit</Action>}
     </YouthCard>
   );

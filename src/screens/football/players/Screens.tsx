@@ -19,6 +19,7 @@ import { Icon } from '../../../ui/Icon';
 import { openCard } from '../../../ui/CardViewer';
 import { VALUE_INK, valueTier } from '../../../ui/inks';
 import { CARD_TIERS, type CardTier } from '../../../football/players/types';
+import { LoanOutControls } from './LoanOutControls';
 import { PlayerRotation, RotationLinks, rowWords } from './Rotation';
 import { matchRating } from '../../../football/rotation/condition';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -314,6 +315,7 @@ export function PlayerPage({ id }: { id: string }) {
         <PanelTop name={p.unit} c={UNIT_COLOUR[p.unit]} right={`${realRatingShown(p.overall)} / 20`} />
         <span className="k-q">{p.status === 'left' ? 'Retired' : rowWords(p, false)} · {p.apps} {p.apps === 1 ? 'appearance' : 'appearances'}</span>
       </Panel>
+      {p.status !== 'left' && <LoanOutControls player={p} />}
     </div>
   );
   const c = UNIT_COLOUR[p.unit];
@@ -358,6 +360,7 @@ export function PlayerPage({ id }: { id: string }) {
         <span className="k-q">{legendProgress(p)}{p.status === 'academy' ? ' Waiting in the academy for its youngster.' : p.status === 'left' ? ' No longer logged.' : ''}</span>
       </Panel>
       <PlayerRotation p={p} />
+      {p.status !== 'left' && <LoanOutControls player={p} />}
       <CardHistory p={p} />
       <Action quiet wide onClick={() => openCard(playerCardView(cardProps))}>See the card full screen</Action>
     </div>

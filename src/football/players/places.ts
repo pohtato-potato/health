@@ -14,7 +14,7 @@ export function academyList(youth: FbSquadRow[], filled?: Record<Unit, YouthPlac
   return youth.filter((y) => y.status === 'growing' && !filled?.[y.axis].some((p) => p.youth === y.id));
 }
 
-export function placesOf(roster: Roster, youth: FbSquadRow[], date: DayKey): { roster: Roster; filled: Record<Unit, YouthPlace[]>; news: FbNews[] } {
+export function placesOf(roster: Roster, youth: FbSquadRow[], date: DayKey, away: ReadonlySet<string> = new Set()): { roster: Roster; filled: Record<Unit, YouthPlace[]>; news: FbNews[] } {
   const next: Roster = new Map(roster);
   const active = [...roster.values()].filter((p) => p.status === 'squad' || p.status === 'reserve');
   const filled = {} as Record<Unit, YouthPlace[]>;
@@ -25,7 +25,7 @@ export function placesOf(roster: Roster, youth: FbSquadRow[], date: DayKey): { r
     const reserves = [];
     let real = 0;
     for (const p of ranked) {
-      if (four.length === PLACES || (p.realId && real === REAL_PLACES)) {
+      if (away.has(p.id) || four.length === PLACES || (p.realId && real === REAL_PLACES)) {
         reserves.push(p);
         continue;
       }
@@ -42,9 +42,10 @@ export function placesOf(roster: Roster, youth: FbSquadRow[], date: DayKey): { r
     for (const p of four) if (p.status !== 'squad') next.set(p.id, { ...p, status: 'squad' });
     for (const p of reserves) if (p.status !== 'reserve') next.set(p.id, { ...p, status: 'reserve' });
 
-    const best = four.length < PLACES ? youth.filter((y) => y.axis === unit && y.status === 'growing' && (!y.realId || real < REAL_PLACES))
+    const best = four.length < PLACES ? youth.filter((y) => y.axis === unit && y.status === 'growing' && !away.has(y.id) && (!y.realId || real < REAL_PLACES))
       .sort((a, b) => b.potential - a.potential || (b.growth ?? 0) - (a.growth ?? 0) || a.name.localeCompare(b.name))[0] : undefined;
-    filled[unit] = best ? [{ youth: best.id, name: best.name, rating: Math.round(PROMOTED_START[best.potential] + (best.growth ?? 0)) }] : [];
+    filled[unit] = best ? [{ youth: best.id, name: best.name, rating: Math.round(PROMOTED_START[best.potential] + (best.growth ?? 0)
+        + (best.loanFormUntil && best.loanFormUntil >= date ? 1 : 0)) }] : [];
   }
   return { roster: next, filled, news };
 }

@@ -93,7 +93,7 @@ export interface Parcel {
   /** Research the tour or the museum paid on the day just played (ledger O40). */
   research: ResearchGain[];
   /** Scouts back this morning (Fork 2, p3-scout): trips that ended yesterday, and loan targets a 6 turned up. */
-  scouts: ReturnType<typeof morningReports>;
+  scouts: ReturnType<typeof morningReports> & { people: Record<string, { name: string; rating: number; potential: number }> };
   /** Fork 4: the cast's note, and a rank scene waiting. */
   cast?: CastNote;
   today: Pick<Day, 'date' | 'status' | 'physio'>;
@@ -122,7 +122,10 @@ export async function loadParcel(t: Tonight): Promise<Parcel> {
   const talks = talkOffers(h, t.save, date);
   const packs = packsWaiting(t.save);
   const waiting = headOf(t.save);
-  const scouts = morningReports(t.save, date, (await db.fbSeasons.get(t.save.season))?.tierOf);
+  const reports = morningReports(t.save, date, (await db.fbSeasons.get(t.save.season))?.tierOf);
+  const ids = [...new Set(reports.reports.flatMap((r) => r.people ?? []))];
+  const people = ids.length ? await db.fbPeople.bulkGet(ids) : [];
+  const scouts = { ...reports, people: Object.fromEntries(people.flatMap((p) => p ? [[p.id, p]] : [])) };
   const cast = castNote(t.save, date);
   const research = parcelResearch(t.save.tree?.gains ?? [], addDays(date, -1));
   const news = await db.fbNews.where('date').equals(addDays(date, -1)).toArray();

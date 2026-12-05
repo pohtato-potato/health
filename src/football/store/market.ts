@@ -13,6 +13,10 @@ import { loanById } from '../globe/loans';
 import { leadsFrom, marketSlot, ROUNDS, talkState, openingWorldLoan, startMood, type Lead } from '../market/market';
 import { CUP_COMPS, opinionOf, type RelationSource } from '../market/relations';
 import type { FbNews, FbSave, StoredMatch } from './tables';
+import { isProspect, prospectAge, scoutedIds } from './scouts';
+import { academyProspect } from '../players/youth';
+import { changeClub } from '../world/people';
+import { pushStory, story } from '../world/stories';
 import { globeOf, globeRules } from './globe';
 import { OWN } from './season';
 import { seasonRules, voteMoves } from '../congress/congress';
@@ -22,7 +26,7 @@ import { tablesFor } from './league';
 import { on2b } from './switch2b';
 import { on3a } from './switch3a';
 import { LOAN_DAYS } from '../globe/loans';
-import { canLoan, endedLoans, menteeOf, signForGood, signingFee, unitFor, unitNeed } from '../world/loans';
+import { canLoan, endedLoans, loanSource, UNATTACHED, menteeOf, signForGood, signingFee, unitFor, unitNeed } from '../world/loans';
 import type { Person } from '../world/types';
 import type { Roster } from './players';
 import { ageAt } from '../world/time';
@@ -30,7 +34,7 @@ import { scoutLevel } from './paused';
 
 export { talkRows };
 
-const nameOf = (id: string) => { try { return clubById(id).name; } catch { return 'A club'; } };
+const nameOf = (id: string) => { if (id === UNATTACHED) return 'Free agents'; try { return clubById(id).name; } catch { return 'A club'; } };
 const deskOf = (s: Pick<FbSave, 'desk'>): DeskState | undefined => s.desk;
 
 /** Brabo's cup ties, for relations. */
@@ -125,12 +129,13 @@ export function marketViewOf(save: FbSave, date: DayKey, tierOf: Record<string, 
     };
     const leadFor = (id: string, on: DayKey, club?: string) => {
       const p = people.get(id);
-      if (!p || !canLoan(p) || (club && p.clubId !== club)) return;
-      const key = `world:${on}:${p.clubId}:${p.id}`;
+      const source = p && loanSource(p);
+      if (!p?.position || !source || (club && source !== club)) return;
+      const key = `world:${on}:${source}:${p.id}`;
       if (leads.some((l) => l.key === key)) return;
       const unit = unitFor(p.position, need);
-      leads.push({ ...describe({ key, club: p.clubId, loan: p.id, day: on }),
-        world: { name: p.name, rating: p.rating, unit, mentee: menteeOf(roster, unit), days, scouting: scouting(p.clubId) } });
+      leads.push({ ...describe({ key, club: source, loan: p.id, day: on }),
+        world: { name: p.name, rating: p.rating, unit, mentee: menteeOf(roster, unit), days, scouting: scouting(source) } });
     };
     const week = save.weeklyLoans;
     if (week && week.date <= date) for (const id of week.ids) leadFor(id, week.date);
@@ -143,6 +148,16 @@ export function marketViewOf(save: FbSave, date: DayKey, tierOf: Record<string, 
     }
     const stays = globeOf(save).loans;
     const pending = new Set(stays.filter((s) => s.world && s.until >= date).map((s) => s.loan));
+    for (const id of scoutedIds(save, date)) {
+      const p = people.get(id);
+      if (!p?.position || !isProspect(p, save, date) || pending.has(id)) continue;
+      const unit = unitFor(p.position, need);
+      const lead = describe({ key: `academy:${id}`, club: UNATTACHED, loan: id, day: date });
+      leads.push({ ...lead, clubName: p.name,
+        world: { name: p.name, rating: p.rating, unit, days, mentee: '', scouting: 2 },
+        sign: { fee: signingFee(p, 0, prospectAge(p, save, date)) },
+      });
+    }
     const origin = save.switch3a!;
     for (const stay of endedLoans(stays, date)) {
       const p = people.get(stay.loan);
@@ -262,14 +277,29 @@ export async function tapLoanReply(shown: LoanRound, reply: LoanRound['options']
       if (!person) throw new Error('This player is unavailable to sign.');
       const roster: Roster = new Map(players.map((p) => [p.id, p]));
       const w = { save, people: new Map([[personId, person]]), roster, squad, stories: [...stories], news: [] as FbNews[] };
-      const signed = signForGood(w, personId, date, fee);
+      if (talk.startsWith('academy:')) {
+        if (!isProspect(person, save, date) || !scoutedIds(save, date).includes(personId) || !person.position) {
+          throw new Error('This prospect is unavailable to sign.');
+        }
+        const youth = academyProspect(person, unitFor(person.position, unitNeed(roster)), save.season, date);
+        await db.fbSquad.add(youth);
+        person.kind = 'youth';
+        changeClub(person, 'brabo', date);
+        pushStory(w, story(date, { kind: 'signed', personId, habitId: '', fee }, {
+          weight: 7, subjects: { clubs: ['brabo'], people: [personId], habits: [] },
+        }));
+        w.news.push({ id: `${date}:signed:${personId}`, date, kind: 'club', parcel: 'squad',
+          text: `${person.name} joins Brabo's academy.` });
+      } else {
+        signForGood(w, personId, date, fee);
+      }
       await db.fbPeople.put(w.people.get(personId)!);
       await db.fbPlayers.bulkPut([...w.roster.values()].filter((p) => roster.get(p.id) !== p));
       const kept = new Set(w.stories.map((s) => s.id));
       await db.fbStories.bulkDelete(stories.filter((s) => !kept.has(s.id)).map((s) => s.id));
       await db.fbStories.bulkPut(w.stories);
       await db.fbNews.bulkPut(w.news);
-      result.news = w.news.find((n) => n.id === `${date}:signed:${signed.realId}`);
+      result.news = w.news.find((n) => n.id === `${date}:signed:${personId}`);
     }
     await db.fbSave.put(save);
     if (result.news) await db.fbNews.put(result.news);

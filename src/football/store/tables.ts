@@ -35,6 +35,7 @@ import type { Move } from '../market/relations';
 
 export type CrestOpt = 'a' | 'b' | 'c' | 'd' | 'e';
 export interface FbSave {
+  loanOutRevision?: number;
   id: 'save';
   founded: DayKey;
   switch2a?: { on: DayKey };
@@ -244,6 +245,7 @@ export interface FbSeason {
     /** World 2: Division Eight's bottom three out to the pool, and the pool clubs in. */
     pool?: { out: string[]; in: string[] };
   };
+  summary?: { tables: Record<Tier, Row[]>; topScorers: { personId: string; goals: number }[] };
   dates: Record<number, DayKey>;
   /** Division places at the opening of the current world transfer window. */
   worldWindow?: { start: number; places: Record<string, number> };
@@ -315,6 +317,9 @@ export interface FbSquadRow {
   sessions?: DayKey[];
   growth?: number;
   realId?: string;
+  arrivedOn?: DayKey;
+  noLoan?: boolean;
+  loanFormUntil?: DayKey;
   /** Nights that added growth. */
   grown?: DayKey[];
 }

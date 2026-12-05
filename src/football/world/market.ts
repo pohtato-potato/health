@@ -17,7 +17,7 @@ interface ManagerOptions { season: number; matchday: number; seed: number; date?
 type Mood = 'buying' | 'selling' | 'standing' | 'rebuilding';
 
 const isWorldClub = (id: string) => id !== OWN && id !== 'brabo';
-const canMove = (p: Person) => !p.habitId && (p.clubId === null || isWorldClub(p.clubId));
+const canMove = (p: Person) => (!p.habitId || Boolean(p.former && p.clubId)) && (p.clubId === null || isWorldClub(p.clubId));
 export const byClubRating = (a: { id: string; rating: number }, b: { id: string; rating: number }) =>
   b.rating - a.rating || a.id.localeCompare(b.id);
 const positionOf = (p: Person) => p.position ?? 'MF';

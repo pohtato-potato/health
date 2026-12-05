@@ -1,10 +1,21 @@
 // Youngsters, growing while you sleep (spec §9.2, steps 2–4). Replaces the old check: the "axis value 13 or more"
 // fallback counted days nothing was done. Now a youngster counts only through the real habit it is linked to.
 import { addDays, type DayKey } from '../../domain/dates';
+import type { Unit } from './types';
+import type { Person } from '../world/types';
 import type { Health } from '../store/gather';
 import type { FbSquadRow } from '../store/tables';
 import { bedtimeKept } from './attributes';
 import { keptPledgeNight } from '../../domain/pledge';
+
+export function academyProspect(p: Person, axis: Unit, season: number, date: DayKey): FbSquadRow {
+  const potential = p.potential >= 75 ? 5 : p.potential >= 65 ? 4 : 3;
+  return {
+    id: `real:${p.id}`, realId: p.id, kind: 'youth', name: p.name, axis, nation: p.nation, potential,
+    what: 'Tie him to a habit to start training', exercise: false, season, status: 'growing',
+    logged: [], sessions: [], growth: 0, grown: [], arrivedOn: date,
+  };
+}
 
 export const PROMOTE_SESSIONS = 12;
 export const PROMOTE_GROWTH = 12;

@@ -274,7 +274,7 @@ function TalksTile({ offers, date, onNext, last }: { offers: TalkOffer[]; date: 
 function ScoutTile({ t, scouts, onNext, last }: { t: Tonight; scouts: Parcel['scouts']; onNext: () => void; last: boolean }) {
   return (
     <>
-      {scouts.reports.map((r, i) => <ScoutReportCard key={`${r.target}:${i}`} r={r} t={t} day={t.date} />)}
+      {scouts.reports.map((r, i) => <ScoutReportCard key={`${r.target}:${i}`} r={r} t={t} day={t.date} people={scouts.people} />)}
       {scouts.leads.map((l) => <p key={`${l.club}:${l.player}`} style={{ margin: 0 }}>Your scout also spotted {l.player} at {l.clubName}: a loan target, kept for the loan market.</p>)}
       <Next onNext={onNext} last={last} />
     </>
@@ -290,14 +290,19 @@ function VideoTile({ lines, onNext, last }: { lines: string[]; onNext: () => voi
   );
 }
 
-function ScoutReportCard({ r, t, day }: { r: ScoutReport; t: Tonight; day: string }) {
+function ScoutReportCard({ r, t, day, people }: { r: ScoutReport; t: Tonight; day: string; people: Parcel['scouts']['people'] }) {
+  const names = r.people?.flatMap((id) => people[id] ? [{ id, ...people[id] }] : []) ?? [];
+  const players = names.length > 0 && (
+    <ul>{names.map((p) => <li key={p.id}>{p.name} · Rating {p.rating} · Potential {p.potential}</li>)}</ul>
+  );
   if (!r.club) {
     return (
       <>
         <div className="md-tile col fg" style={{ '--ink': TILE.scout.ink } as React.CSSProperties}>
           <div className="md-row"><b className="md-h" style={{ fontSize: 22 }}>{r.name}</b></div>
           <Known pct={r.after} from={r.before} label="Seen" />
-          <p className="md-q" style={{ margin: 0 }}>{r.clubs ? `${r.clubs} ${r.clubs === 1 ? 'club' : 'clubs'} gave up ${r.thin ? 'their crest and rating' : 'their crest, rating and style'}.` : 'Nothing new turned up.'}</p>
+          <p className="md-q" style={{ margin: 0 }}>{names.length ? null : r.clubs ? `${r.clubs} ${r.clubs === 1 ? 'club' : 'clubs'} gave up ${r.thin ? 'their crest and rating' : 'their crest, rating and style'}.` : 'Nothing new turned up.'}</p>
+          {players}
           <button type="button" className="md-btn ghost" onClick={() => go('/football/atlas', { layer: r.target === 'abroad' ? 'abroad' : r.target.slice(4) })}>See the atlas</button>
         </div>
         <p style={{ margin: 0 }}>“{r.line}” <span className="md-q">Your scout</span></p>
@@ -318,6 +323,7 @@ function ScoutReportCard({ r, t, day }: { r: ScoutReport; t: Tonight; day: strin
         </div>
         <Known pct={r.after} from={r.before} />
         {r.found.filter((f) => f !== 'kit').map((f) => <FactRow key={f} label={factLabel(f)} known num={f === 'rating'}>{factText(id, f)}</FactRow>)}
+        {players}
         {hiddenNow.map((f) => <FactRow key={f} label={factLabel(f)} known={false} />)}
       </div>
       <p style={{ margin: 0 }}>“{r.line}” <span className="md-q">Your scout</span></p>

@@ -11,10 +11,10 @@ import type { FbNews } from '../store/tables';
 export interface ClubSeat { id: string; name: string; rating: number }
 
 /** Signs every departed player without a club yet. Old departures found at once share one news line. */
-export function signFreeAgents(roster: Map<string, FbPlayer>, date: DayKey, clubs: ClubSeat[]): { roster: Map<string, FbPlayer>; news: FbNews[] } {
+export function signFreeAgents(roster: Map<string, FbPlayer>, date: DayKey, clubs: ClubSeat[], away?: ReadonlySet<string>): { roster: Map<string, FbPlayer>; news: FbNews[] } {
   const next = new Map(roster);
   const news: FbNews[] = [];
-  const leaving = [...next.values()].filter((p) => p.status === 'left' && !p.freeAgent && !p.realId).sort((a, b) => (a.leftOn ?? '').localeCompare(b.leftOn ?? '') || a.id.localeCompare(b.id));
+  const leaving = [...next.values()].filter((p) => p.status === 'left' && !p.freeAgent && !p.realId && !away?.has(p.id)).sort((a, b) => (a.leftOn ?? '').localeCompare(b.leftOn ?? '') || a.id.localeCompare(b.id));
   if (!leaving.length || !clubs.length) return { roster: next, news };
   const held = (club: string, unit: Unit) => [...next.values()].filter((p) => p.freeAgent?.club === club && p.unit === unit).length;
   const signed: { p: FbPlayer; club: ClubSeat }[] = [];

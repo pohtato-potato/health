@@ -34,6 +34,10 @@ export interface LoanStay {
 /** A linked habit player spending these days at a world club. */
 export interface LoanOutStay {
   habitId: string;
+  personId?: string;
+  recallOn?: DayKey;
+  appsAtStart?: number;
+  goalsAtStart?: number;
   clubId: string;
   from: DayKey;
   until: DayKey;

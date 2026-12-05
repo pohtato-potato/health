@@ -19,7 +19,9 @@ export interface Person {
   clubs: { clubId: string; from: string; to?: string }[];
   retired: number | null; // Season id.
   habitId?: string;
+  former?: true;
   invented?: boolean;
+  known?: boolean;
   banned?: number; // Matches left.
   onLoanAt?: string; // Brabo, while loaned in.
   managerRisk?: { season: number; matchday: number; days: number };

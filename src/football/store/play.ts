@@ -28,6 +28,7 @@ import { loggedOn } from '../globe/duty';
 import { mentorDay, refreshRealPlayers, refreshWeeklyLoans, retieRealPlayers, rollWorldLoans } from '../world/loans';
 import { byClubRating, managerCheck, windowDay } from '../world/market';
 import { pushStory } from '../world/stories';
+import { prune } from '../world/retention';
 import { seasonTurn } from '../world/time';
 import { isScouted, pausedInput, readFor, readScouted, scoutLevel } from './paused';
 import { pickOffer } from '../matchday';
@@ -77,16 +78,18 @@ import { opinionOf } from '../market/relations';
 import { lapseLoanLeads, relationSourceOf } from './market';
 import { academyIds, creditMatch, linkId, nightOptsFor, playerCtx, playersDay, rebuildPlayers, squadNight, type Roster } from './players';
 import { signFreeAgents } from '../rotation/freeAgents';
+import { habitPerson, loanOutIds } from '../world/former';
 import { departureNews } from '../players/departures';
 import { cleanSquadPicks, dropDepartedYouthLinks, switchTo2a } from './switch2a';
 import type { XiPlace } from '../players/types';
+import { recordScoutPeople } from './scouts';
 import { scoutNight, seedScouts } from '../scouts/scouts';
 import { lapseTalks, tappedTalksOn } from '../market/talks';
 import { scoutWorld } from './fog';
 import { nextLeagueTier } from './tonight';
 import { chemistryAfter, moraleAfter, type Tactic } from '../rotation/night';
 import { traitAbilities } from '../rotation/traits';
-import { breakStarts, dutyStory, globeAfterPlayers, globeDay, globeOf, globeMatch, globeNight, globeRules, globeSeasonEnd, isBreakDay, loanAbilities, restedForLeague, trialsOn } from './globe';
+import { breakStarts, dutyStory, globeAfterPlayers, globeDay, outboundLoans, globeOf, globeMatch, globeNight, globeRules, globeSeasonEnd, isBreakDay, loanAbilities, restedForLeague, trialsOn } from './globe';
 import { arrivalMoneyNews, arrivalOffers, startingBudget } from '../pyramid/redraw';
 import { isWorld2Save, toWorld2 } from './toWorld2';
 import { applyMatch, serveBans, worldMatch } from '../world/match';
@@ -332,7 +335,7 @@ export async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undef
   ];
   return db.transaction('rw', tables, async () => {
     const cur = await db.fbSave.get('save');
-    if (!ok(cur)) return false;
+    if (!ok(cur) || cur?.loanOutRevision !== save.loanOutRevision) return false;
     // Re-fold with any reply or opened lead recorded while the night played.
     if (JSON.stringify(cur?.talks) !== JSON.stringify(save.talks)
       || JSON.stringify(cur?.loanTalks) !== JSON.stringify(save.loanTalks)
@@ -384,6 +387,7 @@ export async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undef
       await db.fbSquad.bulkPut(w.squad.map((y) => { const c = now.get(y.id); return y.status === 'trial' && c && c.status !== 'trial' ? c : y; }));
     }
     if (w.bundles.size) await db.fbBundles.bulkPut([...w.bundles.values()]);
+    if (w.oldSeasons.length && on3a(w.save, w.season.start)) await prune({ season: w.season.id });
     return true;
   });
 }
@@ -1309,6 +1313,7 @@ function nightAfter(w: World, date: DayKey) {
   if (on3a(w.save, date)) {
     const tomorrow = addDays(date, 1);
     rollWorldLoans(w, tomorrow);
+    outboundLoans(w, date, true);
     refreshWeeklyLoans(w, tomorrow);
   }
   if (w.staffEvents?.[date] && !waitingOf(w.save).some((p) => p.date === date)) {
@@ -1329,7 +1334,7 @@ function clubDay(w: World, date: DayKey) {
     const score = deskDayScore(w.save, w.h, date);
     const result = scoutNight(scouts, scoutWorld(w.save, w.season.tierOf, addDays(date, 1)), score, date);
     w.save.scouts = result.scouts;
-    if (result.log.length) w.save.scoutLog = [...(w.save.scoutLog ?? []), ...result.log];
+    if (result.log.length) w.save.scoutLog = [...(w.save.scoutLog ?? []), ...(on3a(w.save, date) ? recordScoutPeople(w, result.log) : result.log)];
   }
   const input = axisInputFor(w.h, date);
   // A save from before contracts existed starts them now, for every habit still at the club.
@@ -1361,12 +1366,13 @@ function clubDay(w: World, date: DayKey) {
   }
   globeDay(w, date, w.save.season);
   const before = w.roster;
+  const away = part3a ? loanOutIds(w.save, date) : undefined;
   const rules = rotationOf(w.save, w.bundles.values()).rules;
   const playerNews: FbNews[] = [];
   do {
     w.ctx = playerCtx(w.h, w.save, w.squad);
     playerNews.length = 0;
-    w.roster = playersDay(before, w.h, w.ctx, date, academyIds(w.squad), false, rules, w.save.switch2a?.on, w.squad, playerNews, part3a ? globeOf(w.save).loans : []);
+    w.roster = playersDay(before, w.h, w.ctx, date, academyIds(w.squad), false, rules, w.save.switch2a?.on, w.squad, playerNews, part3a ? globeOf(w.save).loans : [], away);
     // Removing a link can free a senior from the academy or change a promoted player's rating.
   } while (switching && dropDepartedYouthLinks(w));
   w.news.push(...playerNews);
@@ -1378,13 +1384,29 @@ function clubDay(w: World, date: DayKey) {
   // Departed players sign for a club in our division (spec §6).
   const tier = w.season.tierOf[OWN];
   const seats = Object.entries(w.season.tierOf).filter(([id, t]) => t === tier && id !== OWN && !w.clubs.get(id)?.folded).map(([id]) => ({ id, name: clubById(id).name, rating: rating(w, id) }));
-  const fa = signFreeAgents(w.roster, date, seats);
+  const fa = signFreeAgents(w.roster, date, seats, away);
   w.roster = fa.roster;
   w.news.push(...fa.news);
-  if (w.save.switch2a && date >= w.save.switch2a.on) w.news.push(...departureNews(before, w.roster, date));
-  if (part3a) refreshWeeklyLoans(w, date);
+  if (w.save.switch2a && date >= w.save.switch2a.on) {
+    w.news.push(...departureNews(before, w.roster, date, part3a ? w.people.values() : undefined));
+  }
+  if (part3a) {
+    for (const p of w.roster.values()) {
+      if (p.status !== 'left' || !p.freeAgent || before.get(p.id)?.freeAgent) continue;
+      const person = habitPerson(p, p.freeAgent.club, p.freeAgent.on, w.save.globe?.nations[p.id]);
+      const previous = w.people.get(person.id);
+      if (previous && !previous.clubId) {
+        person.clubs = [...previous.clubs, ...person.clubs];
+        person.total = previous.total;
+        person.season = previous.season;
+      }
+      w.people.set(person.id, { ...person, former: true });
+    }
+    refreshWeeklyLoans(w, date);
+  }
   // Layer 4: nations for new players, duty on break days.
   globeAfterPlayers(w, date);
+  if (part3a) outboundLoans(w, date);
 }
 
 function matchStaffEvents(w: World, m: StoredMatch, tier: Tier) {

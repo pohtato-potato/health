@@ -115,6 +115,8 @@ export interface FbPlayer {
   clubLegend?: { on: DayKey; why: 'apps' | 'record' | 'seasons' };
   limitBreaks: LimitBreak[];
   mentorGain?: number;
+  noLoan?: boolean;
+  loanFormUntil?: DayKey;
   realId?: string;
   /** Roster id of the habit player whose day scales this player's match rating. */
   tiedHabit?: string;

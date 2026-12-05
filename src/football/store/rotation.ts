@@ -5,11 +5,12 @@ import { db } from '../../db/db';
 import { addDays, dayOfLogging, type DayKey } from '../../domain/dates';
 import { euros } from '../money';
 import { bringHome, canBuyBack } from '../rotation/freeAgents';
-import { returnNews } from '../players/departures';
+import { leaveWorldClub, returnNews } from '../players/departures';
 import type { Tactic, TeamSheet } from '../rotation/night';
 import type { Unit } from '../players/types';
 import type { Formation } from '../players/eleven';
 import { clubById } from '../data/load';
+import { on3a } from './switch3a';
 import { OWN } from './season';
 import type { FbSave } from './tables';
 
@@ -59,7 +60,7 @@ export async function braboTier() {
 /** Pays a free agent's clause from the budget and brings it home (spec §6). Returns why not, when it can't. */
 export async function buyBackPlayer(id: string, now = Date.now()): Promise<string | null> {
   const tier = await braboTier();
-  return db.transaction('rw', [db.fbSave, db.fbPlayers, db.fbNews], async () => {
+  return db.transaction('rw', [db.fbSave, db.fbPlayers, db.fbNews, db.fbPeople], async () => {
     const [s, p] = [await db.fbSave.get('save'), await db.fbPlayers.get(id)];
     if (!s || !p) return 'Not found.';
     const can = canBuyBack(p, s.budget, tier);
@@ -70,6 +71,11 @@ export async function buyBackPlayer(id: string, now = Date.now()): Promise<strin
     await db.fbSave.put({ ...s, budget: Math.round((s.budget - can.fee) * 1000) / 1000 });
     await db.fbPlayers.put(home);
     if (switched) {
+      if (on3a(s, date)) {
+        const people = (await db.fbPeople.toArray()).filter((person) => person.habitId === id && person.clubId);
+        leaveWorldClub(id, people, date);
+        await db.fbPeople.bulkPut(people);
+      }
       await db.fbNews.put(returnNews(home, date));
     } else {
       const from = p.freeAgent ? clubById(p.freeAgent.club).name : 'their club';

@@ -59,7 +59,7 @@ export type Effect =
   /** Segments added to a clock. */
   | { kind: 'clock'; clock: string; n: number }
   /** Fork 2: a scout is back (the trip's clock is full). What each club gave up; known % before and after. Read from the log. */
-  | { kind: 'scout'; target: string; reveal: Record<string, Fact[]>; before: number; after: number; thin?: boolean }
+  | { kind: 'scout'; target: string; reveal: Record<string, Fact[]>; before: number; after: number; thin?: boolean; people?: string[] }
   /** Fork 2: a scout's 6 turned up a loan target, kept for the loan market (Fork 3). Read from the log. */
   | { kind: 'lead'; club: string; loan: string; expiresOn?: DayKey }
   /** Fork 3: one round of loan or sponsor talks (market/market.ts). Talks are worked out from these. Read from the log. */
