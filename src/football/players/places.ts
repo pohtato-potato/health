@@ -24,9 +24,10 @@ export function placesOf(roster: Roster, youth: FbSquadRow[], date: DayKey): { r
     const reserves = ranked.slice(PLACES);
     const incoming = four.filter((p) => p.status === 'reserve');
     const outgoing = reserves.filter((p) => p.status === 'squad');
-    for (let i = 0; i < Math.min(incoming.length, outgoing.length); i++) {
+    for (let i = 0; i < incoming.length; i++) {
       const id = `${date}:four:${unit}${i ? `:${i}` : ''}`;
-      news.push({ id, date, kind: 'club', text: `${incoming[i].name} moves into the four ahead of ${outgoing[i].name}.`, parcel: 'squad' });
+      const ahead = outgoing[i] ? ` ahead of ${outgoing[i].name}` : '';
+      news.push({ id, date, kind: 'club', text: `${incoming[i].name} moves into the four${ahead}.`, parcel: 'squad' });
     }
     for (const p of four) if (p.status !== 'squad') next.set(p.id, { ...p, status: 'squad' });
     for (const p of reserves) if (p.status !== 'reserve') next.set(p.id, { ...p, status: 'reserve' });

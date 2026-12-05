@@ -63,13 +63,18 @@ function gain(eng: TreeEngine, on: DayKey, n: number, why: ResearchWhy, note?: s
   eng.earned += n;
   eng.gains = [...eng.gains, { on, n, why, ...(note ? { note } : {}) }].slice(-GAINS_KEPT);
 }
-type PackContext = Pick<TreeCtx, 'save'> & Partial<Pick<TreeCtx, 'season' | 'news'>>;
+type PackContext = Pick<TreeCtx, 'save'> & Partial<Pick<TreeCtx, 'season' | 'news' | 'bundles'>> & { recordingDay?: DayKey };
 
 export function earnPack(c: PackContext, eng: TreeEngine, on: DayKey, source: PackSource, note: string,
   size: PackEarned['size'] = 'normal', id = `${source}:${on}:${eng.packs.length}`) {
   const { save, season } = c;
   if (!save.switch2a || on < save.switch2a.on) {
-    eng.packs = [...eng.packs, { id, on, source, size, season: save.season }];
+    const pack = { id, on, source, size, season: save.season };
+    eng.packs = [...eng.packs, pack];
+    const openedOn = c.recordingDay ?? save.lastPlayed ?? on;
+    if (save.switch2a && openedOn >= save.switch2a.on) {
+      openStoredPack(pack, c, eng, openedOn, c.bundles?.values() ?? []);
+    }
     return undefined;
   }
   const stage = stageIn(season ?? save, season?.tierOf[OWN] ?? lastDivision(season ?? save));
@@ -106,11 +111,16 @@ export function openStoredPacks(save: FbSave, date: DayKey, bundles: Iterable<Fb
   const opened = new Set(userOf(save).opened.map((p) => p.id));
   for (const pack of eng.packs) {
     if (opened.has(pack.id)) continue;
-    const user = openEarnedPack(pack, save, activeFor(save, built), date);
-    save.treeUser = settleTree(c, eng, user, date).user;
+    openStoredPack(pack, c, eng, date, built);
     opened.add(pack.id);
   }
   if (save.tree) save.tree = eng;
+}
+
+function openStoredPack(pack: PackEarned, c: PackContext, eng: TreeEngine, date: DayKey, bundles: Iterable<FbBundle>) {
+  const save = { ...c.save, tree: eng };
+  const user = openEarnedPack(pack, save, activeFor(save, bundles), date);
+  c.save.treeUser = settleTree(c, eng, user, date).user;
 }
 /** Pays a reward from the track or a bounty. */
 function pay(c: TreeCtx, eng: TreeEngine, r: Reward, on: DayKey, source: PackSource, note: string) {

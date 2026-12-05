@@ -1,5 +1,5 @@
 import type { DayKey } from '../../domain/dates';
-import { carryTalks } from '../market/talks';
+import { carrySponsorWalkouts, carryTalks } from '../market/talks';
 import { placesOf } from '../players/places';
 import { seedScouts } from '../scouts/scouts';
 import { AXES } from '../types';
@@ -13,14 +13,15 @@ export function switchTo2a(w: World, date: DayKey): void {
   w.save.switch2a = { on: date };
   openStoredPacks(w.save, date, w.bundles.values(), w);
   carryTalks(w.save);
+  carrySponsorWalkouts(w.save);
   w.save.scouts ??= seedScouts(w.save, nextLeagueTier(w.save, w.season));
 }
 
 /** A link names a habit or exercise, whose player id is derived from that source. */
-export function dropYouthLinksOutsideFour(w: World): boolean {
+export function dropDepartedYouthLinks(w: World): boolean {
   const ids = new Set<string>();
   for (const p of w.roster.values()) {
-    if (p.status !== 'squad') continue;
+    if (p.status === 'left') continue;
     ids.add(p.id);
     for (const ref of p.refs ?? []) ids.add(linkId({ kind: 'exercise', id: ref }));
   }
@@ -35,15 +36,15 @@ export function dropYouthLinksOutsideFour(w: World): boolean {
   return dropped;
 }
 
-/** The day's ratings and departures decide which stored references survive the switch. */
-export function cleanSwitchPicks(w: World, date: DayKey): void {
+/** The day's ratings and departures decide which team-sheet references still belong to the four. */
+export function cleanSquadPicks(w: World, date: DayKey, switching: boolean): void {
   const members = membersOf(w.roster, placesOf(w.roster, w.squad, date).filled);
   const ids = new Set(members.map((p) => p.id));
   const { save } = w;
   // The legacy armband names a unit. The team sheet's captains name players.
-  if (save.captain && !members.some((p) => p.unit === save.captain)) delete save.captain;
+  if (switching && save.captain && !members.some((p) => p.unit === save.captain)) delete save.captain;
   const chem = save.chem;
-  if (chem) {
+  if (switching && chem) {
     save.chem = { ...chem };
     for (const unit of AXES) {
       const old = chem[unit];
@@ -55,18 +56,23 @@ export function cleanSwitchPicks(w: World, date: DayKey): void {
   const sheet = { ...old };
   if (old.picks) sheet.picks = { ...old.picks };
   if (old.captains) sheet.captains = { ...old.captains };
-  let lost = 0;
+  const lost = new Set<string>();
   for (const unit of AXES) {
     const picks = sheet.picks?.[unit];
     if (picks && sheet.picks) {
-      const kept = picks.filter((id) => ids.has(id));
-      lost += picks.length - kept.length;
-      sheet.picks[unit] = kept;
+      for (const id of picks) if (!ids.has(id)) lost.add(id);
+      sheet.picks[unit] = picks.filter((id) => ids.has(id));
     }
     const captain = sheet.captains?.[unit];
-    if (captain && !ids.has(captain)) delete sheet.captains?.[unit];
+    if (captain && !ids.has(captain)) {
+      lost.add(captain);
+      delete sheet.captains?.[unit];
+    }
   }
-  if (sheet.setPiece && !ids.has(sheet.setPiece)) delete sheet.setPiece;
+  if (sheet.setPiece && !ids.has(sheet.setPiece)) {
+    lost.add(sheet.setPiece);
+    delete sheet.setPiece;
+  }
   save.sheet = sheet;
-  if (lost > 0) w.news.push({ id: `${date}:switch2a-sheet`, date, kind: 'club', text: `The team sheet lost ${lost} picks to the new squad of 24; the highest ratings fill in.` });
+  if (lost.size) w.news.push({ id: `${date}:switch2a-sheet`, date, kind: 'club', text: `The team sheet lost ${lost.size} picks to the new squad of 24; the highest ratings fill in.` });
 }

@@ -3,7 +3,8 @@ import './helpers/windowStub';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { db, HealthDB, setDatabase } from '../../src/db/db';
-import { addDays } from '../../src/domain/dates';
+import { addDays, atOn } from '../../src/domain/dates';
+import { LEAGUE } from '../../src/football/data/load';
 import { JOBS } from '../../src/football/desk/jobs';
 import { spendDie, spendSeed } from '../../src/football/desk/spend';
 import { emptyDesk, type DeskView, type Die } from '../../src/football/desk/types';
@@ -11,8 +12,8 @@ import { openingLoan, openingSponsor, pushOdds, type TalkRound } from '../../src
 import { GOOD_WEEK, hasGoodWeek, lapseTalks, openSponsorOffers, optionsFor, sponsorRound, sponsorTalk, talkCtx, tapRound } from '../../src/football/market/talks';
 import type { Offer } from '../../src/football/money';
 import { hashSeed, rng } from '../../src/football/rng';
-import { loadSponsorRound, marketViewOf, relationSourceOf, tapSponsorReply } from '../../src/football/store/market';
-import type { World } from '../../src/football/store/play';
+import { loadSponsorRound, marketViewOf, noteSponsorOffersSeen, relationSourceOf, tapSponsorReply } from '../../src/football/store/market';
+import { playDue, type World } from '../../src/football/store/play';
 import { foundClub } from '../../src/football/store/save';
 import { switchTo2a } from '../../src/football/store/switch2a';
 import type { FbSave } from '../../src/football/store/tables';
@@ -55,13 +56,78 @@ describe('tapped sponsor talks', () => {
 
   it('counts five of the last seven days with at least four points for a +10 edge', () => {
     expect(GOOD_WEEK).toEqual({ days: 7, need: 5, score: 4 });
-    const scores = new Map([[-8, 20], [-7, 4], [-6, 4], [-5, 4], [-3, 4], [-1, 4], [0, 20]].map(([i, score]) => [addDays(ON, i), score]));
+    const scores = new Map([[-8, 20], [-7, 10], [-6, 10], [-5, 10], [-3, 10], [-1, 10], [0, 20]].map(([i, score]) => [addDays(ON, i), score]));
     expect(hasGoodWeek(ON, (date) => scores.get(date))).toBe(true);
-    scores.set(addDays(ON, -7), 3);
+    scores.set(addDays(ON, -7), 9);
     expect(hasGoodWeek(ON, (date) => scores.get(date))).toBe(false);
     const odds = { opinion: 0, mood: 2, fails: 0, studied: 0 };
     const plain = pushOdds('more', { ...odds, goodWeek: false });
     expect(pushOdds('more', { ...odds, goodWeek: true })).toEqual({ pct: plain.pct + 10, edges: [{ why: 'A good week', d: 10 }] });
+  });
+
+  it('I2 skips the edge for raw score fives and uses the day as a whole', async () => {
+    setDatabase(new HealthDB('fb-sponsor-light-week'));
+    await foundClub(addDays(ON, -8), { shirt: 'H1', crest: 'a' });
+    const dice: Record<string, Die[]> = Object.fromEntries(Array.from({ length: 7 }, (_, i): [string, Die[]] => [addDays(ON, -i), [
+      { axis: 'Pace', value: 6, score: 17, reason: 'Test steps' },
+      { axis: 'Fuel', value: 1, score: 2, reason: 'Test meals' },
+      { axis: 'Rest', value: 2, score: 5, reason: 'Test sleep' },
+    ]]));
+    await db.fbSave.update('save', { offers: [offer], switch2a: { on: ON }, desk: { ...emptyDesk(), dice } });
+    const shown = await loadSponsorRound(key, ON);
+    expect(shown?.options.find((o) => o.reply === 'bonus')?.edges).not.toContainEqual({ why: 'A good week', d: 10 });
+    expect(hasGoodWeek(ON, () => 5)).toBe(false);
+  });
+
+  it('I3 stamps an unstamped offer first seen well after the switch and gives it seven days', async () => {
+    const day = addDays(ON, 12);
+    setDatabase(new HealthDB('fb-sponsor-late-arrival'));
+    await foundClub(ON, { shirt: 'H1', crest: 'a' });
+    await db.fbSave.update('save', { offers: [offer], switch2a: { on: ON }, lastPlayed: addDays(day, -1) });
+    expect(await loadSponsorRound(key, day)).toBeDefined();
+    expect(lapseTalks((await db.fbSave.get('save'))!, day)).toEqual([]);
+    await noteSponsorOffersSeen(day);
+    expect((await loadSponsorRound(key, day))?.offer.openedOn).toBe(day);
+    const save = (await db.fbSave.get('save'))!;
+    expect(lapseTalks(save, addDays(day, 6))).toEqual([]);
+    expect(lapseTalks(save, addDays(day, 7))).toHaveLength(1);
+  });
+
+  it('M6 keeps a Desk walk-out ended and starts new talks from opinion', () => {
+    const s = saveWith();
+    delete s.switch2a;
+    s.desk = { ...emptyDesk(), spends: [{ id: 'old-walk', day: addDays(ON, -1), axis: 'Pace', value: 3,
+      job: 'negotiate', effects: [row(2, { end: 'walked', mood: 0 }).e] }] };
+    switchTo2a({ save: s, season: { tierOf: {} }, bundles: new Map() } as World, ON);
+    expect(sponsorRound(s, key, ON)).toBeUndefined();
+    expect(s.walkedOut?.[s.season]).toContain(offer.brand);
+    const fresh = sponsorRound(saveWith(), key, ON, { opinion: 100, goodWeek: false });
+    expect(fresh?.state.mood).toBeGreaterThan(sponsorRound(saveWith(), key, ON)?.state.mood ?? Infinity);
+  });
+
+  it('M7 pays the signing advance and records the signing moment with the negotiated terms', () => {
+    const s = saveWith();
+    s.phase = 'event';
+    s.offers!.push({ ...offer, slot: 'partner' });
+    s.talks = [row(1, { hit: true, terms: { ...openingSponsor(offer), perSeason: 0.4, bonus: 0.1 } })];
+    tapRound(s, key, 'agree', ON);
+    expect(s.budget).toBe(1.2);
+    expect(s.sponsors).toMatchObject([{ brand: offer.brand, perSeason: 0.4, since: 4, advance: { season: 4, amount: 0.1 } }]);
+    expect(s.signed).toMatchObject({ brand: offer.brand, perSeason: 0.4, since: 4, advance: 0.1 });
+    expect(s.offers).toEqual([]);
+  });
+
+  it('M12 generates offers for next season even from brands blocked in the ending season', async () => {
+    setDatabase(new HealthDB('fb-sponsor-next-season'));
+    await foundClub(addDays(ON, -1), { shirt: 'H1', crest: 'a' });
+    const brands = (LEAGUE.sponsors as { name: string }[]).map((s) => s.name);
+    await db.fbSave.update('save', { switch2a: { on: ON }, lastPlayed: addDays(ON, -1),
+      seasonOver: addDays(ON, -1), walkedOut: { 1: brands } });
+    await playDue(atOn(addDays(ON, 1), 240));
+    const s = (await db.fbSave.get('save'))!;
+    expect(s.phase).toBe('event');
+    expect(s.offers?.some((o) => brands.includes(o.brand))).toBe(true);
+    expect(openSponsorOffers(s, addDays(ON, 1)).some((o) => brands.includes(o.brand))).toBe(true);
   });
 
   it('reaches round three after two misses and allows only accept or walk', () => {
@@ -92,7 +158,7 @@ describe('tapped sponsor talks', () => {
   });
 
   it('opens on the switch date and lapses once after seven days', () => {
-    const s = saveWith();
+    const s = saveWith({ ...offer, openedOn: ON });
     expect(sponsorRound(s, key, addDays(ON, -1))).toBeUndefined();
     expect(lapseTalks(s, addDays(ON, 6))).toEqual([]);
     expect(lapseTalks(s, addDays(ON, 7))).toMatchObject([{ text: 'The Lantern Bikes offer lapsed.' }]);

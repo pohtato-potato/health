@@ -11,6 +11,7 @@ import { comebackOn, loadHealth, nightFor, powerRuleFor, previousSetupMs, squadC
 import { waitingOf } from './waiting';
 import { daysOf, seasonLength } from '../calendar';
 import { needsFinished } from './dependents';
+import { tonightInput } from './play';
 import { dressingRoom, lowLogOn } from '../squadCare';
 import { opponentFor, type Opponent } from '../opponent';
 import type { FbSave, StoredMatch } from './tables';
@@ -140,8 +141,9 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
   const youth = save.switch2a && date >= save.switch2a.on ? await db.fbSquad.toArray() : [];
   const o = nightOptsFor(save, roster, h, date, fixture?.opp, night.values, rotationOf(save, bundles), undefined, youth);
   const team = squadNight(roster, night.values, sick, { ...o.opts, ...globeNight(save, bundles, date, night.flags, sick) });
-  const liveValues = { ...team.values };
-  for (const a of AXES) if (night.flags[a]) liveValues[a] = night.values[a];
+  const preview = fixture ? await tonightInput(date, save) : undefined;
+  const liveValues = preview?.date === date ? preview.input.values : { ...team.values };
+  if (preview?.date !== date) for (const a of AXES) if (night.flags[a]) liveValues[a] = night.values[a];
   const opp = fixture?.opp ? clubById(fixture.opp) : undefined;
   const oppSaved = fixture?.opp ? await db.fbClubs.get(fixture.opp) : undefined;
   return {

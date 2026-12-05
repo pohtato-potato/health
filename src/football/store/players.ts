@@ -73,7 +73,7 @@ export function playersDay(roster: Roster, h: Health, c: Ctx, date: DayKey, acad
     const inAcademy = academy.has(d.id) || (capped && d.refs?.some((ref) => academy.has(`ex:${ref}`)));
     // Keep the previous reserve status until the post-pass can compare the old and new four.
     const activeStatus = capped && (old?.status === 'reserve' || old?.status === 'left') ? 'reserve' : 'squad';
-    const status: FbPlayer['status'] = inAcademy ? 'academy' : d.active ? activeStatus : 'left';
+    const status: FbPlayer['status'] = inAcademy && (!capped || d.active) ? 'academy' : d.active ? activeStatus : 'left';
     let row: FbPlayer = {
       ...base, name: d.name, art: d.art, overall: computed, on: date, status,
       leftOn: status === 'left' ? base.leftOn ?? date : undefined,

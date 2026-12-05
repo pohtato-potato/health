@@ -75,6 +75,15 @@ describe('four places per habit', () => {
     expect(setPieceOf([xi[0]], undefined, () => true)).toBeUndefined();
   });
 
+  it('M3 announces a reserve filling the place of a player who left', () => {
+    const { date, roster } = fixture2a();
+    const first = placesOf(roster, [], date).roster;
+    first.set('ex:lift-4', { ...first.get('ex:lift-4')!, status: 'left' });
+    const next = placesOf(first, [], addDays(date, 1));
+    expect(next.roster.get('ex:lift-5')?.status).toBe('squad');
+    expect(next.news).toMatchObject([{ text: 'Lift 05 moves into the four.', parcel: 'squad' }]);
+  });
+
   it('credits a youngster for open play and skips him when crediting the set-piece taker', () => {
     const [power] = elevenOf([{ id: 'youth:one', unit: 'Power', name: 'Youngster', rating: 63.25, youth: true }]);
     const chance = { minute: 20, ok: true, mods: [], values: today, reach: 1, pct: 50, land: [0, 0] as [number, number], glDist: null, side: 'atk' as const };

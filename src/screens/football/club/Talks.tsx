@@ -5,9 +5,11 @@ import { SPONSOR_HIT, SPONSOR_LABEL, SPONSOR_MISS, SPONSOR_OPEN } from '../../..
 import { ROUNDS, type SponsorPush } from '../../../football/market/market';
 import type { SponsorRound } from '../../../football/market/talks';
 import { euros } from '../../../football/money';
-import { loadSponsorRound, tapSponsorReply } from '../../../football/store/market';
+import { loadSponsorRound, tapSponsorReply, useSponsorOffersSeen } from '../../../football/store/market';
+import { useSave } from '../../../football/store/hooks';
 import { Panel } from '../../../ui/kit/Kit';
 import { FootballHome } from '../FootballHome';
+import { SigningView } from '../moments/Signing';
 import { GOLD, Note } from './Bits';
 
 type Reply = SponsorRound['options'][number]['reply'];
@@ -49,6 +51,8 @@ export function TalksView({ model, onReply, busy, last }: { model: SponsorRound;
 
 export function TalksRoute({ talk }: { talk: string }) {
   const date = dayOfLogging(Date.now());
+  const save = useSave();
+  useSponsorOffersSeen(save, date, talk);
   const loaded = useLiveQuery(async () => ({ model: await loadSponsorRound(talk, date) }), [talk, date]);
   const model = loaded?.model;
   const [busy, setBusy] = useState(false);
@@ -72,6 +76,7 @@ export function TalksRoute({ talk }: { talk: string }) {
   return (
     <FootballHome section="club" inner={{ title: 'Sponsor talks', back: 'Deals', to: '/football/club', params: { view: 'deals' } }}>
       <div className="k-page">
+        {result?.end === 'deal' && save?.signed && <SigningView save={save} />}
         {result?.end ? <Note>{last?.news?.text ?? 'You walked away.'}</Note>
           : model ? <TalksView model={model} last={last} busy={busy} onReply={(reply) => void replyTo(reply)} />
           : loaded && <Note>This offer is closed.</Note>}

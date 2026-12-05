@@ -89,3 +89,12 @@ it('counts both old Desk effects and new reports after their nights', () => {
   expect(factsOf(source, 'c1', date)).toEqual(new Set(['history']));
   expect(factsOf(source, 'c1', addDays(date, 1))).toEqual(new Set(['history', ...FACTS.slice(0, 4)]));
 });
+
+it('M5 seeds the open Desk clock and skips completed clocks', () => {
+  const spend: Spend = { id: 'old', day: date, job: 'scout', target: 'c1', axis: 'Pace', value: 3, effects: [
+    { kind: 'clock', clock: 'finished', n: 2 }, { kind: 'clock', clock: 'open', n: 1 },
+  ] };
+  const clock = { job: 'scout' as const, target: 'c1', name: 'Athletic', size: 2, opened: date };
+  const desk = { ...emptyDesk(), spends: [spend], clocks: [{ ...clock, id: 'finished' }, { ...clock, id: 'open' }] };
+  expect(seedScouts({ desk }, 4)[0]).toEqual({ ...scout, filled: 1 });
+});

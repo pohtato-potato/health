@@ -7,11 +7,11 @@ import { factsOf } from '../../src/football/fog/fog';
 import { TILE } from '../../src/football/parcel';
 import { placesOf } from '../../src/football/players/places';
 import { returnNews } from '../../src/football/players/departures';
-import { loadParcel } from '../../src/football/store/around';
+import { loadParcel, openParcel } from '../../src/football/store/around';
 import { loadHealth } from '../../src/football/store/gather';
 import { morningReports } from '../../src/football/store/fog';
 import { loadTonight } from '../../src/football/store/hooks';
-import { finishPaused, playDue } from '../../src/football/store/play';
+import { finishPaused, playDue, tonightInput } from '../../src/football/store/play';
 import { membersOf, rebuildPlayers } from '../../src/football/store/players';
 import { foundClub } from '../../src/football/store/save';
 import { setAssignment } from '../../src/football/store/scouts';
@@ -148,6 +148,7 @@ it('groups returns and four-place swaps in the same morning item and skips the n
   const returned = returnNews(ranked.get('ex:lift-33')!, date);
   await playDue(atOn(date, 240));
   expect((await db.fbNews.toArray()).some((n) => n.text.startsWith('The team sheet lost'))).toBe(false);
+  await openParcel(date);
   await db.fbNews.bulkPut([swap, returned, { ...returned, id: 'older-return', date: addDays(date, -1) }]);
 
   const parcel = await loadParcel((await loadTonight(addDays(date, 1)))!);
@@ -157,4 +158,89 @@ it('groups returns and four-place swaps in the same morning item and skips the n
     returned,
   ]));
   expect(parcel).toHaveProperty('squad.length', 2);
+});
+
+it('C1 keeps a growing youngster tied to a habit across the switch and through promotion', async () => {
+  const { date, youth } = await restoreFixture('fb-switch-linked-youth');
+  const tomorrow = addDays(date, 1);
+  const link = { kind: 'habit', id: 'stretch' } as const;
+  const sessions = Array.from({ length: 10 }, (_, i) => addDays(date, i - 11));
+  await db.fbSquad.put({ ...youth[2], link, sessions, growth: 10 });
+  await db.days.update(date, { ticks: { 'stretch:0': 1 } });
+  await db.days.put({ date: tomorrow, ticks: { 'stretch:0': 1 } });
+  await playDue(atOn(tomorrow, 240));
+  expect(await db.fbPlayers.get('habit:stretch')).toMatchObject({ status: 'academy' });
+  expect(await db.fbSquad.get(youth[2].id)).toMatchObject({ status: 'growing', link, sessions: [...sessions, date] });
+  await playDue(atOn(addDays(tomorrow, 1), 240));
+  const promoted = await db.fbSquad.get(youth[2].id);
+  expect(promoted).toMatchObject({ status: 'promoted', link, sessions: [...sessions, date, tomorrow] });
+  expect(promoted!.growth).toBeGreaterThanOrEqual(12);
+});
+
+it('I1 delivers all squad news from a catch-up in one parcel', async () => {
+  const { date } = await restoreFixture('fb-switch-catch-up-news');
+  const opening = addDays(date, 3);
+  await db.fbSave.update('save', { switch2a: { on: date } });
+  await playDue(atOn(date, 240));
+  await db.fbSave.update('save', { switch2a: undefined });
+  await openParcel(date);
+  await playDue(atOn(opening, 240));
+  const later = { ...returnNews(fixture2a(date).roster.get('ex:lift-33')!, addDays(date, 2)), id: 'later-return' };
+  await db.fbNews.put(later);
+  const parcel = await loadParcel((await loadTonight(opening))!);
+  const names = Array.from({ length: 11 }, (_, i) => `Lift ${i + 23}`).join(', ');
+  expect(parcel.tiles.filter((kind) => kind === 'squad')).toEqual(['squad']);
+  expect(parcel.squad).toEqual(expect.arrayContaining([expect.objectContaining({ text: `11 players left the club: ${names}.` }), later]));
+  await openParcel(opening);
+  expect((await loadParcel((await loadTonight(addDays(opening, 1)))!)).squad).toEqual([]);
+});
+
+it.each([false, true])('M2 shows the values the match draws with an academy starter (switch stored: %s)', async (switched) => {
+  const { date, youth } = await restoreFixture(`fb-switch-axis-values-${switched}`);
+  await db.fbSave.update('save', {
+    ...(switched ? { switch2a: { on: addDays(date, -1) } } : {}),
+    sheet: { picks: { Rest: [`youth:${youth[0].id}`] } },
+  });
+  const day = addDays(date, -1);
+  await db.days.put({ date: day, seal: { at: atOn(day, 1200), values: { Rest: 15 }, flags: {} } });
+  const preview = (await tonightInput(day))!;
+  expect(preview.input.fractionalAxes).toBe(true);
+  expect((await loadTonight(day))?.liveValues).toEqual(preview.input.values);
+});
+
+it("M8 brings on a promoted youngster from the four's bench at 60 minutes", async () => {
+  const { date, youth } = await restoreFixture('fb-switch-promoted-bench');
+  const day = addDays(date, -1);
+  await db.fbSquad.put({ ...youth[2], status: 'promoted', link: { kind: 'habit', id: 'stretch' } });
+  await db.days.put({ date: day, ticks: { 'stretch:0': 1 } });
+  await db.fbSave.update('save', { sheet: { picks: { Routine: ['habit:journal', 'habit:read'] } } });
+  expect((await tonightInput(day))?.input.bench).toContainEqual({ axis: 'Routine', plus: 2 });
+});
+
+it('M9 drops stale picks, captains and set-piece takers on later nights', async () => {
+  const { date } = await restoreFixture('fb-switch-later-picks');
+  await playDue(atOn(date, 240));
+  const left = 'ex:lift-23';
+  await db.fbSave.update('save', { sheet: { picks: { Power: [left] }, captains: { Power: left }, setPiece: left } });
+  await playDue(atOn(addDays(date, 1), 240));
+  expect((await db.fbSave.get('save'))?.sheet).toEqual({ picks: { Power: [] }, captains: {} });
+  await playDue(atOn(addDays(date, 2), 240));
+  expect((await db.fbNews.toArray()).filter((n) => n.text.startsWith('The team sheet lost 1 picks'))).toHaveLength(1);
+});
+
+it.each([[4, 1], [18, 2]])('M11 fills the scout clock by the whole day score with a second axis at %s', async (second, segments) => {
+  const { date } = await restoreFixture(`fb-switch-strong-day-${second}`);
+  const day = addDays(date, -1);
+  const save = (await db.fbSave.get('save'))!;
+  const season = (await db.fbSeasons.get(save.season))!;
+  const target = `div:${season.tierOf.bra}`;
+  await db.fbSave.update('save', {
+    switch2a: { on: day }, scouts: [{ id: 's1', name: 'Mira Osei', target, filled: 0 }],
+    desk: { ...emptyDesk(), dice: { [date]: [
+      { axis: 'Pace', score: 18, value: 6, reason: 'Test steps' },
+      { axis: 'Fuel', score: second, value: second === 4 ? 2 : 6, reason: 'Test food' },
+    ] } },
+  });
+  await playDue(atOn(date, 240));
+  expect((await db.fbSave.get('save'))?.scouts?.[0].filled).toBe(segments);
 });

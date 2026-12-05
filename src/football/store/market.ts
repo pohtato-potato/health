@@ -1,10 +1,11 @@
 // The loan market, relations and tapped sponsor talks. Loan market deals still fold at 4 am.
 import { stageIn } from '../pyramid/shape';
+import { useEffect } from 'react';
 import { db } from '../../db/db';
-import { addDays, type DayKey } from '../../domain/dates';
+import type { DayKey } from '../../domain/dates';
 import { clubById } from '../data/load';
 import type { DeskState, MarketView } from '../desk/types';
-import { hasGoodWeek, sponsorRound, tapRound, tappedTalksOn, talkRows, type SponsorRound } from '../market/talks';
+import { hasGoodWeek, sponsorRound, stampSeenOffers, tapRound, tappedTalksOn, talkRows, type SponsorRound } from '../market/talks';
 import { loanLeads } from '../fog/fog';
 import { leadsFrom, marketSlot, type Lead } from '../market/market';
 import { CUP_COMPS, opinionOf, type RelationSource } from '../market/relations';
@@ -12,7 +13,7 @@ import type { FbSave, StoredMatch } from './tables';
 import { globeOf } from './globe';
 import { OWN } from './season';
 import { seasonRules, voteMoves } from '../congress/congress';
-import { diceFrozen } from './desk';
+import { deskDayScore } from './desk';
 import { loadHealth } from './gather';
 import { tablesFor } from './league';
 
@@ -76,7 +77,7 @@ async function sponsorOdds(save: FbSave, date: DayKey) {
   const [health, season, matches] = await Promise.all([
     loadHealth(), db.fbSeasons.get(save.season), db.fbMatches.where('date').below(date).reverse().limit(5).toArray(),
   ]);
-  const goodWeek = hasGoodWeek(date, (day) => Math.max(0, ...diceFrozen(save, health, addDays(day, 1)).filter((d) => !d.form).map((d) => d.score)));
+  const goodWeek = hasGoodWeek(date, (day) => deskDayScore(save, health, day));
   // League position and recent results each supply half of the sponsor's opinion.
   const table = season && tablesFor(season)[season.tierOf[OWN]];
   const place = table?.findIndex((r) => r.id === OWN) ?? -1;
@@ -88,8 +89,25 @@ async function sponsorOdds(save: FbSave, date: DayKey) {
 
 export async function loadSponsorRound(talk: string, date: DayKey): Promise<SponsorRound | undefined> {
   const save = await db.fbSave.get('save');
-  if (!save || !sponsorRound(save, talk, date)) return undefined;
+  if (!save) return undefined;
+  save.offers = stampSeenOffers(save, date, talk) ?? save.offers;
+  if (!sponsorRound(save, talk, date)) return undefined;
   return sponsorRound(save, talk, date, await sponsorOdds(save, date));
+}
+
+export async function noteSponsorOffersSeen(date: DayKey, talk?: string): Promise<void> {
+  await db.transaction('rw', db.fbSave, async () => {
+    const save = await db.fbSave.get('save');
+    const offers = save && stampSeenOffers(save, date, talk);
+    if (save && offers) await db.fbSave.put({ ...save, offers });
+  });
+}
+
+export function useSponsorOffersSeen(save: FbSave | null | undefined, date: DayKey, talk?: string) {
+  const unseen = Boolean(save && tappedTalksOn(save, date) && save.offers?.some((offer) => !offer.openedOn));
+  useEffect(() => {
+    if (unseen) void noteSponsorOffersSeen(date, talk);
+  }, [unseen, date, save?.offers, talk]);
 }
 
 /** A reply must still match the round and odds the owner saw. */
@@ -99,7 +117,9 @@ export async function tapSponsorReply(shown: SponsorRound, reply: SponsorRound['
     db.sets, db.walk, db.routes, db.checkins,
   ], async () => {
     const save = await db.fbSave.get('save');
-    if (!save || !sponsorRound(save, shown.state.talk, date)) return undefined;
+    if (!save) return undefined;
+    save.offers = stampSeenOffers(save, date, shown.state.talk) ?? save.offers;
+    if (!sponsorRound(save, shown.state.talk, date)) return undefined;
     const odds = await sponsorOdds(save, date);
     const current = sponsorRound(save, shown.state.talk, date, odds);
     if (JSON.stringify(current) !== JSON.stringify(shown)) return undefined;

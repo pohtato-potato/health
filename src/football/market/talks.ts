@@ -9,7 +9,9 @@ import type { Tier } from '../types';
 import type { DeskState, DeskView, Die, Effect, JobDef, Target } from '../desk/types';
 import { perkValue, type HeldPerk } from '../cast/bonds';
 import { leadTaken, studiedIn } from '../desk/jobs/leads';
-import { euros, oneBrandEach, type Offer } from '../money';
+import { dieFromScore } from '../desk/dice';
+import { euros, oneBrandEach, SIGNING_SHARE, type Offer } from '../money';
+import { seasonMoneyScale } from '../pyramid/shape';
 import { hashSeed, rng } from '../rng';
 import type { FbNews, FbSave } from '../store/tables';
 
@@ -26,7 +28,7 @@ const OFFER_DAYS = 7;
 export function hasGoodWeek(date: DayKey, scoreOn: (day: DayKey) => number | undefined): boolean {
   let kept = 0;
   for (let i = 1; i <= GOOD_WEEK.days; i++) {
-    if ((scoreOn(addDays(date, -i)) ?? 0) >= GOOD_WEEK.score) kept++;
+    if (dieFromScore(scoreOn(addDays(date, -i)) ?? 0) >= GOOD_WEEK.score) kept++;
   }
   return kept >= GOOD_WEEK.need;
 }
@@ -44,26 +46,70 @@ export function carryTalks(save: FbSave): void {
   save.talks ??= talkRows(save.desk);
 }
 
-// Offers already waiting at the switch get seven days under the new rules.
+const sponsorSeason = (save: FbSave) => save.phase === 'event' ? save.season + 1 : save.season;
 const opensOn = (save: FbSave, offer: Offer): DayKey => offer.openedOn ?? save.switch2a!.on;
-const lapsesOn = (save: FbSave, offer: Offer): DayKey => addDays(opensOn(save, offer) < save.switch2a!.on ? save.switch2a!.on : opensOn(save, offer), OFFER_DAYS);
+const expiredOn = (save: FbSave, offer: Offer, date: DayKey) =>
+  offer.openedOn !== undefined && date >= addDays(offer.openedOn < save.switch2a!.on ? save.switch2a!.on : offer.openedOn, OFFER_DAYS);
 
-function sponsorState(save: FbSave, offer: Offer) {
+function sponsorRows(save: FbSave, offer: Offer) {
   const talk = sponsorTalk(offer.slot, offer.brand);
-  const rows = (save.talks ?? talkRows(save.desk)).filter((r) => r.e.talk === talk);
-  const { openedOn } = offer;
-  const current = openedOn ? rows.filter((r) => r.day >= openedOn) : rows;
-  const state = talkState(current, talk, openingSponsor(offer), startMood(0));
+  return (save.talks ?? talkRows(save.desk)).filter((r) => r.e.talk === talk);
+}
+
+function sponsorState(save: FbSave, offer: Offer, opinion = 0) {
+  const talk = sponsorTalk(offer.slot, offer.brand);
+  const rows = sponsorRows(save, offer);
+  const from = offer.deskTalkFrom ?? offer.openedOn;
+  const current = from ? rows.filter((r) => r.day >= from) : rows;
+  const state = talkState(current, talk, openingSponsor(offer), startMood(opinion));
   if (current.length) return state;
   return { ...state, n: rows.reduce((last, r) => Math.max(last, r.e.n), 0) + 1 };
 }
 
+/** The Desk's last walk-out still closes the brand in the season this offer belongs to. */
+export function carrySponsorWalkouts(save: FbSave): void {
+  const season = sponsorSeason(save);
+  const walked = (save.offers ?? []).filter((offer) => sponsorState(save, offer).ended?.how === 'walked');
+  if (walked.length) {
+    const brands = new Set([...(save.walkedOut?.[season] ?? []), ...walked.map((offer) => offer.brand)]);
+    save.walkedOut = { ...save.walkedOut, [season]: [...brands] };
+    save.offers = save.offers?.filter((offer) => !brands.has(offer.brand));
+  }
+}
+
 export function openSponsorOffers(save: FbSave, date: DayKey): Offer[] {
   if (!tappedTalksOn(save, date)) return [];
-  const walked = new Set(save.walkedOut?.[save.season]);
+  const walked = new Set(save.walkedOut?.[sponsorSeason(save)]);
   return oneBrandEach((save.offers ?? []).filter((o) =>
-    !walked.has(o.brand) && date >= opensOn(save, o) && date < lapsesOn(save, o) && sponsorState(save, o).ended?.how !== 'deal'),
+    !walked.has(o.brand) && date >= opensOn(save, o) && !expiredOn(save, o, date) && !sponsorState(save, o).ended),
   save.sponsors ?? []);
+}
+
+/** Older unstamped offers get their full window when first shown. Any ongoing Desk round keeps its history. */
+export function stampSeenOffers(save: FbSave, date: DayKey, talk?: string): Offer[] | undefined {
+  const unseen = new Set(openSponsorOffers(save, date).filter((offer) =>
+    !offer.openedOn && (talk === undefined || sponsorTalk(offer.slot, offer.brand) === talk)));
+  if (!unseen.size) return undefined;
+  return save.offers?.map((offer) => {
+    if (!unseen.has(offer)) return offer;
+    const state = sponsorState(save, offer);
+    const deskTalkFrom = state.live ? sponsorRows(save, offer).find((r) => r.e.n === state.n)?.day : undefined;
+    return { ...offer, openedOn: date, ...(deskTalkFrom ? { deskTalkFrom } : {}) };
+  });
+}
+
+/** A quarter of the first season comes on signing, with any separately negotiated bonus. */
+export function signSponsor(save: FbSave, offer: Offer, bonus = 0): Pick<FbSave, 'sponsors' | 'offers' | 'budget' | 'signed'> {
+  const { brand, slot, perSeason, seasons, risk, line } = offer;
+  const since = sponsorSeason(save);
+  const advance = Math.round(perSeason * seasonMoneyScale(save) * SIGNING_SHARE * 1000) / 1000;
+  const sponsors = [...(save.sponsors ?? []).filter((s) => s.slot !== slot || slot === 'partner'),
+    { ...offer, since, advance: { season: since, amount: advance } }];
+  const roomForPartners = sponsors.filter((s) => s.slot === 'partner').length < 3;
+  const offers = oneBrandEach((save.offers ?? []).filter((o) =>
+    o.brand !== brand && (o.slot !== slot || (slot === 'partner' && roomForPartners))), sponsors);
+  return { sponsors, offers, budget: Math.round((save.budget + advance + bonus) * 1000) / 1000,
+    signed: { brand, slot, perSeason, seasons, advance, since, risk, line } };
 }
 
 type SponsorOdds = Pick<OddsCtx, 'goodWeek' | 'opinion'>;
@@ -78,10 +124,10 @@ export interface SponsorRound {
 export function sponsorRound(save: FbSave, talk: string, date: DayKey, odds: SponsorOdds = NEUTRAL): SponsorRound | undefined {
   const offer = openSponsorOffers(save, date).find((o) => sponsorTalk(o.slot, o.brand) === talk);
   if (!offer) return undefined;
-  const state = sponsorState(save, offer);
+  const state = sponsorState(save, offer, odds.opinion);
   if (state.terms.kind !== 'sponsor') return undefined;
   const options = replies(state, { ...odds, studied: 0 }, save.budget).map(({ reply, pct, edges, terms }) => ({ reply, pct, edges, terms }));
-  return { offer, season: save.season, state: { ...state, terms: state.terms }, options: [...options, { reply: 'walk', pct: 100, edges: [], terms: state.terms }] };
+  return { offer, season: sponsorSeason(save), state: { ...state, terms: state.terms }, options: [...options, { reply: 'walk', pct: 100, edges: [], terms: state.terms }] };
 }
 
 export function tapRound(save: FbSave, talk: string, reply: Reply | 'walk', date: DayKey, odds: SponsorOdds = NEUTRAL): { row: TalkRow; news?: FbNews } {
@@ -94,26 +140,22 @@ export function tapRound(save: FbSave, talk: string, reply: Reply | 'walk', date
   const hit = reply === 'agree' || (reply !== 'walk' && rng(hashSeed('talk', talk, String(n), String(round)))() * 100 < pct);
   const e = playRound(state, reply, pct, hit, save.budget, true);
   const row = { day: date, e };
+  save.offers = stampSeenOffers(save, date, talk) ?? save.offers;
   carryTalks(save);
   save.talks = [...save.talks!, row];
   if (reply === 'walk') {
-    save.walkedOut = { ...save.walkedOut, [save.season]: [...(save.walkedOut?.[save.season] ?? []), offer.brand] };
+    save.walkedOut = { ...save.walkedOut, [model.season]: [...(save.walkedOut?.[model.season] ?? []), offer.brand] };
     save.offers = save.offers?.filter((o) => o.brand !== offer.brand);
   }
   if (e.end !== 'deal' || e.terms.kind !== 'sponsor') return { row };
   const { perSeason, seasons, bonus } = e.terms;
-  const since = save.phase === 'event' ? save.season + 1 : save.season;
-  const signed = [...(save.sponsors ?? []), { ...offer, perSeason, seasons: seasons as Offer['seasons'], since }];
-  save.sponsors = signed;
-  const roomForPartners = signed.filter((o) => o.slot === 'partner').length < 3;
-  save.offers = oneBrandEach((save.offers ?? []).filter((o) => o.slot !== offer.slot || (o.slot === 'partner' && roomForPartners)), signed);
-  save.budget = Math.round((save.budget + bonus) * 1000) / 1000;
+  Object.assign(save, signSponsor(save, { ...offer, perSeason, seasons: seasons as Offer['seasons'] }, bonus));
   return { row, news: { id: `${date}:sponsor-talks:${offer.slot}:${offer.brand}`, date, kind: 'club', text: `${offer.brand} signs: ${euros(perSeason)} a season for ${seasons} ${seasons === 1 ? 'season' : 'seasons'}${bonus ? `, and ${euros(bonus)} on signing` : ''}.` } };
 }
 
 export function lapseTalks(save: FbSave, date: DayKey): FbNews[] {
   if (!tappedTalksOn(save, date)) return [];
-  const expired = (save.offers ?? []).filter((o) => date >= lapsesOn(save, o));
+  const expired = (save.offers ?? []).filter((o) => expiredOn(save, o, date));
   if (!expired.length) return [];
   save.offers = save.offers?.filter((o) => !expired.includes(o));
   return expired.map((o) => ({ id: `${date}:sponsor-lapsed:${o.slot}:${o.brand}`, date, kind: 'club', text: `The ${o.brand} offer lapsed.` }));

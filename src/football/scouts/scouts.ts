@@ -1,6 +1,7 @@
 import type { DayKey } from '../../domain/dates';
 import { tierName } from '../data/load';
 import { dieFromScore } from '../desk/dice';
+import { clockFilled, openClocks } from '../desk/rules';
 import { segmentsFor } from '../desk/types';
 import { beforeAfter, clockSize, FACTS, pctOf, revealFor, scopeOf, type Fact, type ScoutEffect } from '../fog/fog';
 import type { FbSave } from '../store/tables';
@@ -79,7 +80,14 @@ const STAFF: Pick<Scout, 'id' | 'name'>[] = [
 ];
 
 export function seedScouts(save: Pick<FbSave, 'desk'>, nextOpponentTier: number): Scout[] {
-  const spends = [...(save.desk?.spends ?? [])].reverse();
+  const { desk } = save;
+  const spends = [...(desk?.spends ?? [])].reverse();
   const targets = [...new Set(spends.flatMap((s) => s.job === 'scout' && s.target ? [s.target] : []))];
-  return STAFF.map((scout, i) => ({ ...scout, target: targets[i] ?? `div:${nextOpponentTier}`, filled: 0 }));
+  const clocks = desk ? openClocks(desk).filter((clock) => clock.job === 'scout') : [];
+  return STAFF.map((scout, i) => {
+    const target = targets[i] ?? `div:${nextOpponentTier}`;
+    const clock = clocks.findLast((clock) => clock.target === target);
+    const filled = desk && clock ? Math.min(clockFilled(desk, clock), clockSize(target) - 1) : 0;
+    return { ...scout, target, filled };
+  });
 }

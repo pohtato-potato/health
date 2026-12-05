@@ -10,13 +10,16 @@ import { PACK_SOURCES } from '../../src/football/content/packs';
 import { PAY } from '../../src/football/cup/book';
 import { saveRun, startCupRun } from '../../src/football/cup/store';
 import { emptyGlobe, type LoanStay } from '../../src/football/globe/types';
+import { playMatch } from '../../src/football/engine';
 import { loadClub } from '../../src/football/store/club';
 import { foundClub } from '../../src/football/store/save';
-import { playDue } from '../../src/football/store/play';
+import { pausedInput } from '../../src/football/store/paused';
+import { finishPaused, playDue } from '../../src/football/store/play';
 import { loadParcel } from '../../src/football/store/around';
 import { loadTonight } from '../../src/football/store/hooks';
 import type { FbSave, StoredMatch } from '../../src/football/store/tables';
 import { engineOf, treeDay, treeLegends, treeMatch, treeSeasonEnd, type TreeCtx } from '../../src/football/store/tree';
+import { headOf, waitingOf, withWaiting } from '../../src/football/store/waiting';
 import { researchTech } from '../../src/football/store/treeActions';
 import { collected } from '../../src/football/tree/packs';
 import { LESSON } from '../../src/football/tree/research';
@@ -184,6 +187,31 @@ it('omits a pack tile on new parcel days even when a historical pack is still wa
   ] } };
   await db.fbSave.put(save);
   expect((await loadParcel((await loadTonight(date))!)).tiles).not.toContain('pack');
+});
+
+it('I4 opens a legacy final-win pack earned after the switch by finishing an older match', async () => {
+  await db.fbSave.update('save', { switch2a: { on: date } });
+  await playDue(atOn(date, 240));
+  const save = (await db.fbSave.get('save'))!;
+  const pending = headOf(save)!;
+  const final = { ...pending, kicked: true, prep: { ...pending.prep, round: 'Final' }, input: { ...pending.input } };
+  const winningSeed = Array.from({ length: 100 }, (_, seed) => seed).find((seed) => {
+    final.input.seed = seed;
+    const [ours, theirs] = playMatch(pausedInput(final, save, { watch: false })).score;
+    return ours > theirs;
+  });
+  expect(winningSeed).toBeDefined();
+  await db.fbSave.put(withWaiting({ ...save, switch2a: undefined }, waitingOf(save).map((match) => match.id === final.id ? final : match)));
+  await playDue(atOn(morning, 240));
+  expect((await db.fbSave.get('save'))?.switch2a?.on).toBe(date);
+  expect(await finishPaused({ id: final.id, how: 'skipped' })).toMatchObject({ result: 'W', date: before });
+  await finishPaused({ id: final.id, how: 'skipped' });
+  const finished = (await db.fbSave.get('save'))!;
+  const packs = engineOf(finished).packs.filter((pack) => pack.source === 'final-won');
+  expect(packs).toHaveLength(1);
+  expect(finished.treeUser?.opened.filter((pack) => pack.id === packs[0].id)).toEqual([
+    expect.objectContaining({ on: date, items: expect.arrayContaining([expect.anything()]) }),
+  ]);
 });
 
 it('renders the Club with an album door and without a Packs door', async () => {

@@ -69,7 +69,7 @@ describe('the assistant played a match for you', () => {
     await kickOff('2026-10-12');
     const [a, b] = waitingOf(await save());
     // The assistant played two matches: a cup tie and the league match the season needed.
-    const mk = (id: string, comp: 'league' | 'bigcup', opp: string, round?: string) => ({ id, date: '2026-10-11', season: 1, day: 1, comp, round, home: OWN, away: opp, opp, score: [1, 0], result: 'W', watched: false, ended: 'assistant' }) as never;
+    const mk = (id: string, comp: 'league' | 'bigcup', opp: string, round?: string) => ({ id, date: '2026-10-11', season: 1, day: 1, comp, round, home: OWN, away: opp, opp, score: [1, 0], result: 'W', watched: false, ended: 'assistant', values: a.prep.values }) as never;
     await db.fbMatches.bulkPut([mk('n1', 'bigcup', a.prep.oppId, 'The Big Cup, Last 16'), mk('n2', 'league', b.prep.oppId)]);
     await db.fbSave.put({ ...(await save()), notices: [{ kind: 'assistant-finished', ids: ['n1', 'n2'] }] });
     const t = (await loadTonight('2026-10-13'))!;

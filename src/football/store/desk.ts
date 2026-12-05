@@ -53,6 +53,12 @@ export function diceOn(h: Health, date: DayKey): Die[] {
 
 /** The dice a day hands over: frozen in the save once seen, so a later edit to yesterday never reshuffles them. */
 export const diceFrozen = (save: FbSave, h: Health, date: DayKey): Die[] => save.desk?.dice[date] ?? withPerks(diceOn(h, date), save, h, date);
+
+/** The mean of the day's logged axis scores, on the same raw scale as the Desk dice. */
+export function deskDayScore(save: FbSave, h: Health, day: DayKey): number | undefined {
+  const dice = diceFrozen(save, h, addDays(day, 1)).filter((die) => !die.form);
+  if (dice.length) return dice.reduce((total, die) => total + die.score, 0) / dice.length;
+}
 /**
  * The cast's `rest-day-dice` perk: on a planned rest day kept as rest (yesterday), the Rest die counts one higher for
  * each holder whose condition held, up to 6. A die, never a rating.

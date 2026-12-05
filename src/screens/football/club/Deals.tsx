@@ -11,7 +11,7 @@ import { dayOfLogging, parseDay } from '../../../domain/dates';
 
 const formatDay = (d: string) => parseDay(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 import type { HabitId } from '../../../football/squad';
-import { marketLeads } from '../../../football/store/market';
+import { marketLeads, useSponsorOffersSeen } from '../../../football/store/market';
 import { openSponsorOffers, sponsorTalk } from '../../../football/market/talks';
 import { go } from '../../../router';
 import { AXIS_INK } from '../../../ui/inks';
@@ -32,6 +32,7 @@ export function DealsView({ c, act = {} }: { c: Club; act?: DealsActions }) {
   const today = c.today ?? dayOfLogging(Date.now());
   const leads = marketLeads(c.save, today).length;
   const offers = openSponsorOffers(c.save, today);
+  useSponsorOffersSeen(c.save, today);
   return (
     <div className="k-page">
       <div className="kb-lead">

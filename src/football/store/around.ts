@@ -132,7 +132,10 @@ export async function loadParcel(t: Tonight): Promise<Parcel> {
   const research = parcelResearch(t.save.tree?.gains ?? [], addDays(date, -1));
   const news = await db.fbNews.where('date').equals(addDays(date, -1)).toArray();
   const club = news.filter((n) => ARRIVAL_NEWS.test(n.id));
-  const squad = news.filter((n) => n.parcel === 'squad');
+  const since = aroundOf(t.save).parcel ?? t.save.switch2a?.on ?? t.save.founded;
+  const squad = since < date
+    ? await db.fbNews.where('date').between(since, date, true, false).filter((n) => n.parcel === 'squad').toArray()
+    : [];
   const tiles = parcelTiles({
     result: Boolean(waiting || result),
     club: club.length > 0,
