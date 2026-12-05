@@ -14,7 +14,7 @@ import type { HabitId } from '../squad';
 import type { Played, Row } from '../table';
 import type { Axis, AxisFlags, AxisValues, Comp, MatchEvents, Result, Tier } from '../types';
 import type { Continental } from '../continental';
-import type { Credit, XiPlace } from '../players/types';
+import type { Credit, OppXiPlayer, XiPlace } from '../players/types';
 import type { YouthLink } from '../players/youth';
 import type { TreeEngine, TreeUser } from '../tree/types';
 import type { StaffEvent } from '../tree/staffLines';
@@ -185,6 +185,8 @@ export interface FbSave {
 export interface PausedPrep {
   day: number; matchday?: number; comp: Comp; round?: string; home: string; away: string; oppId: string; braboHome: boolean;
   values: AxisValues; flags: AxisFlags; xi: XiPlace[]; setPiece?: string; tactic: { pick: Tactic; by: 'you' | 'assistant' };
+  /** Opponent starters and their ratings when the fixture was set up. */
+  oppXi?: OppXiPlayer[];
   /** The unit captains and the session the starters came from at 4 am: a refresh keeps them (a late log never changes a set-up match). */
   captains?: Partial<Record<Axis, string>>; latest?: string[];
   nudges?: { axis: Axis; d: number; why: string }[]; loansPlayed?: string[]; rotation: boolean; sick: boolean; auto: boolean;

@@ -229,6 +229,7 @@ export function creditMatch(roster: Roster, m: Pick<StoredMatch, 'xi' | 'credits
     if (p) next.set(x, { ...p, apps: p.apps + 1, seasons: p.seasons.includes(m.season) ? p.seasons : [...p.seasons, m.season] });
   }
   for (const c of m.credits ?? []) {
+    if (c.kind !== 'goal' && c.kind !== 'save') continue;
     const p = next.get(c.player);
     if (p) next.set(c.player, c.kind === 'goal' ? { ...p, goals: p.goals + 1 } : { ...p, saves: p.saves + 1 });
   }

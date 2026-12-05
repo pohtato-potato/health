@@ -20,7 +20,7 @@ import { videoNight } from '../globe/video';
 import { strongDay } from '../habitDay';
 import { deskDayScore, diceFrozen } from './desk';
 import { on2b, switchTo2b } from './switch2b';
-import { switchTo3a } from './switch3a';
+import { on3a, switchTo3a } from './switch3a';
 import { isScouted, pausedInput, readFor, readScouted, scoutLevel } from './paused';
 import { pickOffer } from '../matchday';
 import { CONT_NAME, CWC_DAYS, CWC_NAME, contPrize, koFromTable, newClubWorld, phaseTable, reachOf } from '../continental';
@@ -81,6 +81,9 @@ import { traitAbilities } from '../rotation/traits';
 import { breakStarts, dutyStory, globeAfterPlayers, globeDay, globeOf, globeMatch, globeNight, globeRules, globeSeasonEnd, isBreakDay, loanAbilities, restedForLeague, trialsOn } from './globe';
 import { arrivalMoneyNews, arrivalOffers, startingBudget } from '../pyramid/redraw';
 import { isWorld2Save, toWorld2 } from './toWorld2';
+import { applyMatch, serveBans, worldMatch } from '../world/match';
+import { xiOf } from '../world/people';
+import { bandExpected, xiStrength } from '../world/strength';
 import type { Person, Story, WorldMatch } from '../world/types';
 
 export const CATCH_UP_CAP = 42;
@@ -169,7 +172,7 @@ export async function tonightInput(date: DayKey, snapshot?: FbSave): Promise<{ d
     return { date, input: all[0].input, all, ...(usual ? { usual } : {}) };
   }
   w.probe = [];
-  // As "Close the day" plays it: the days before tonight as the 4 am rule would, tonight as a closed day.
+  // Fold through the same match setup as "Close the day", including the opponent XI selected for each fixture.
   for (let d = start; d <= date; d = addDays(d, 1)) { clubDay(w, d); playDay(w, d, d !== date); nightAfter(w, d); }
   const all = w.probe.filter((x) => x.date === date).map(({ input, comp, oppId, round }) => ({ input, comp, oppId, round }));
   return all.length ? { date, input: all[0].input, all, ...(usual ? { usual } : {}) } : undefined;
@@ -535,8 +538,29 @@ const assistAll = (w: World) => assist(w, waitingOf(w.save).filter((p) => p.seas
 const WAITS: ReadonlySet<Comp> = new Set<Comp>(['league', 'bigcup', 'tiercup', 'continental', 'playoff', 'friendly']);
 
 const rating = (w: World, id: string) => w.clubs.get(id)?.rating ?? clubById(id).rating ?? 50;
-function otherResult(w: World, home: string, away: string, seed: string, neutral = false): [number, number] {
-  return simResult({ rating: rating(w, home) }, { rating: rating(w, away) }, rng(hashSeed(seed, home, away, ...slotKey(w.slot))), neutral ? 0 : 3);
+function expectedRating(w: World, clubId: string, base: number): number {
+  const tier = w.season.tierOf[clubId];
+  return tier && tier < POOL ? bandExpected(tier) : base;
+}
+
+function otherResult(w: World, date: DayKey, comp: Comp, home: string, away: string, detail = '', neutral = false): [number, number] {
+  const homeRating = rating(w, home), awayRating = rating(w, away);
+  const homeAdv = neutral ? 0 : 3;
+  if (!on3a(w.save, date)) {
+    const seed = detail ? `${date}:${detail}` : date;
+    return simResult({ rating: homeRating }, { rating: awayRating }, rng(hashSeed(seed, home, away, ...slotKey(w.slot))), homeAdv);
+  }
+
+  const season = w.season.id;
+  const id = `${season}:${date}:${comp}:${home}:${away}:${w.slot}${detail ? `:${detail}` : ''}`;
+  const xiH = xiOf(w.people.values(), home), xiA = xiOf(w.people.values(), away);
+  const h = xiStrength(homeRating, expectedRating(w, home, homeRating), xiH);
+  const a = xiStrength(awayRating, expectedRating(w, away, awayRating), xiA);
+  const score = simResult({ rating: h }, { rating: a }, rng(hashSeed('world', id, 'score')), homeAdv);
+  const match = worldMatch({ id, season, day: w.save.day, comp, home, away, score, xiH, xiA, seed: hashSeed('world', id) });
+  applyMatch(w.people, match, xiH, xiA);
+  w.worldMatches.push(match);
+  return score;
 }
 /** A seed's day part: the date itself for the one-a-day match, the date and its slot for the extra matchdays. */
 const sd = (w: World, date: DayKey) => (w.slot ? `${date}#${w.slot}` : date);
@@ -562,7 +586,7 @@ function playDay(w: World, date: DayKey, auto: boolean) {
   if (plan.kind === 'league') {
     for (const t of shapeOf(w.season).divisions) for (const [h, a] of w.season.fixtures[t][plan.matchday! - 1]) {
       if (h === OWN || a === OWN) mine.push({ comp: 'league', round: `Matchday ${plan.matchday}`, home: h, away: a });
-      else w.season.results[t].push({ home: h, away: a, score: otherResult(w, h, a, date) }); // the slot is in otherResult's seed
+      else w.season.results[t].push({ home: h, away: a, score: otherResult(w, date, 'league', h, a) });
     }
     // Every Brabo match waits to be watched; only a later fixture that needs its result finishes it (dependents.ts).
     for (const m of mine) {
@@ -613,7 +637,7 @@ function cupRounds(w: World, date: DayKey, plan: DayPlan, auto: boolean, bracket
             if (!m) continue; // waiting: the tie is decided when the match is finished (settle)
             score = m.score; pens = m.pens;
           } else {
-            score = otherResult(w, t.home, t.away, `${date}:${b.id}:${ri}`, neutral);
+            score = otherResult(w, date, comp, t.home, t.away, `${b.id}:${ri}`, neutral);
             if (score[0] === score[1]) pens = penalties(rating(w, t.home), rating(w, t.away), rng(hashSeed(sd(w, date), 'pens', t.home, t.away)));
           }
           res[`${t.home}-${t.away}`] = { score, pens };
@@ -650,7 +674,7 @@ function playoffSemis(w: World, date: DayKey, plan: DayPlan, auto: boolean, befo
         const m = braboW(w, date, plan, 'playoff', h, a, auto, 'Playoff semi-final', (before + ++n) as 1 | 2);
         if (!m) { winners.push(''); continue; } // waiting: its winner is filled in when the match is finished (settle)
         score = m.score; pens = m.pens;
-      } else { score = otherResult(w, h, a, `${date}:po`); if (score[0] === score[1]) pens = penalties(rating(w, h), rating(w, a), rng(hashSeed(sd(w, date), 'popens', h))); }
+      } else { score = otherResult(w, date, 'playoff', h, a, 'po'); if (score[0] === score[1]) pens = penalties(rating(w, h), rating(w, a), rng(hashSeed(sd(w, date), 'popens', h))); }
       winners.push(resultOf(score, pens) === 'L' ? a : h);
     }
     w.season.playoffs[t] = { semis, semiWinners: winners, ...(winners.every(Boolean) ? { final: [winners[0], winners[1]] as [string, string] } : {}) };
@@ -668,7 +692,7 @@ function playoffFinals(w: World, date: DayKey, plan: DayPlan, auto: boolean, bef
       const m = braboW(w, date, plan, 'playoff', h, a, auto, 'Playoff final', (before + ++n) as 1 | 2, true);
       if (!m) continue; // waiting: the winner is set when the match is finished (settle)
       score = m.score; pens = m.pens;
-    } else { score = otherResult(w, h, a, `${date}:pof`, true); if (score[0] === score[1]) pens = penalties(rating(w, h), rating(w, a), rng(hashSeed(sd(w, date), 'pofpens', h))); }
+    } else { score = otherResult(w, date, 'playoff', h, a, 'pof', true); if (score[0] === score[1]) pens = penalties(rating(w, h), rating(w, a), rng(hashSeed(sd(w, date), 'pofpens', h))); }
     po.winner = resultOf(score, pens) === 'L' ? a : h;
   }
   return n;
@@ -940,7 +964,10 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
   const def = clubById(oppId);
   const rival = w.save.rivals.find((r) => r.clubId === oppId);
   const derby = isDerby(w.save.rivals, oppId);
-  const opp = opponentFor(def, { rating: club?.rating, derby });
+  const xi = on3a(w.save, date) ? xiOf(w.people.values(), oppId) : undefined;
+  const opp = opponentFor(def, { rating: club?.rating, derby, xi, expected: xi && expectedRating(w, oppId, rating(w, oppId)) });
+  const oppXi: PausedPrep['oppXi'] = xi?.map(({ id, name, position, rating }) => ({ id, name, position: position ?? 'MF', rating }));
+  if (xi) serveBans(w.people.values(), [oppId]);
   const firstMeeting = !w.save.met.includes(oppId);
   const lastMine = [...w.past, ...w.matches].filter((m) => m.date < date).pop();
   const braboTier = w.season.tierOf[OWN];
@@ -979,6 +1006,7 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
   };
   const prep: PausedPrep = {
     day: plan.day, matchday: plan.matchday, comp, round, home, away, oppId, braboHome, values, flags, xi: team.xi,
+    ...(oppXi?.length ? { oppXi } : {}),
     setPiece: tonight.setPiece, tactic: tonight.tactic, captains: tonight.captains, ...(tonight.opts.latest ? { latest: tonight.opts.latest } : {}), nudges: team.nudges.length ? team.nudges : undefined, loansPlayed: team.loansPlayed,
     rotation, sick, auto, derby, vsHigher: Boolean(ctx.vsHigher), rival: Boolean(rival) || oppId === legendId(), oldSelf: Boolean(club?.old), braboTier,
     ...(w.slot ? { slot: w.slot } : {}), ...(leg ? { leg } : {}),
@@ -1023,7 +1051,7 @@ function braboTail(w: World, date: DayKey, prep: PausedPrep, events: MatchEvents
   const m: StoredMatch = {
     id: matchIdFor(date, leg, prep.slot ?? 0), date, season: w.save.season, day: plan.day, comp, round, home, away, opp: oppId, braboHome,
     values, flags, events, score: mineScore, pens, result: resultOf(mineScore, pens),
-    xi: team.xi, credits: creditsFor(events, team.xi, def.name, undefined, tonight.setPiece),
+    xi: team.xi, credits: creditsFor(events, team.xi, def.name, undefined, tonight.setPiece, prep.oppXi),
     tactic: tonight.tactic, nudges: team.nudges.length ? team.nudges : undefined,
     watched: false, ended: 'assistant', rotation, auto, leg, derby, big: derby || comp !== 'league' || plan.matchday === leagueMatchdays(worldOf(w.season)),
   };
@@ -1523,7 +1551,7 @@ function continentalNight(w: World, date: DayKey, plan: DayPlan, auto: boolean, 
       const braboIn = h === OWN || a === OWN;
       const mine = braboIn ? braboW(w, date, plan, 'continental', h, a, auto, round, leg) : null;
       if (braboIn && !mine) { held = true; continue; } // waiting: it joins the table when the match is finished (settle)
-      results.push({ home: h, away: a, score: mine ? mine.score : otherResult(w, h, a, `${date}:ct`) });
+      results.push({ home: h, away: a, score: mine ? mine.score : otherResult(w, date, 'continental', h, a, 'ct') });
     }
     c.results[night.round - 1] = results;
     if (night.round === 8 && !held) contPhaseEnd(w, date);
@@ -1564,7 +1592,7 @@ function koRound(w: World, date: DayKey, plan: DayPlan, auto: boolean, b: Bracke
       if (!m) continue; // waiting: the tie is decided when the match is finished (settle)
       score = m.score; pens = m.pens;
     } else {
-      score = otherResult(w, t.home, t.away, `${date}:${b.id}:${ri}`, neutral);
+      score = otherResult(w, date, comp, t.home, t.away, `${b.id}:${ri}`, neutral);
       if (score[0] === score[1]) pens = penalties(rating(w, t.home), rating(w, t.away), rng(hashSeed(date, 'pens', t.home, t.away)));
     }
     res[`${t.home}-${t.away}`] = { score, pens };

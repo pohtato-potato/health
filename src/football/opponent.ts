@@ -1,6 +1,8 @@
 // An opponent's reach and modifiers from its rating (spec §7.4).
 import { STYLES, type AbilityDef, type ClubDef } from './data/load';
 import { clamp, type Axis, type AxisValues } from './types';
+import { axisAdjust, xiStrength } from './world/strength';
+import type { Person } from './world/types';
 
 /**
  * Calibration (Task 1.7; see the ledger rulings). A match is sized by the gap between the club's rating and
@@ -44,15 +46,28 @@ const scale = (m: Partial<AxisValues>, k: number, extra = 0) => {
   return o;
 };
 
-export function opponentFor(club: ClubDef, opts: { rating?: number; derby?: boolean } = {}): Opponent {
-  const rating = opts.rating ?? club.rating ?? 50;
+export function opponentFor(club: ClubDef, opts: { rating?: number; derby?: boolean; xi?: Person[]; expected?: number } = {}): Opponent {
+  const base = opts.rating ?? club.rating ?? 50;
   const hasData = club.rating != null && Object.keys(club.shrinks).length + Object.keys(club.presses).length > 0;
-  const src = hasData ? { shrinks: club.shrinks, presses: club.presses } : modsFromStyle(rating, club.style);
-  const k = hasData && club.rating ? (club.rating > 30 ? budget(rating) / ((club.rating - 30) * DATA_PER) : 1) : 1;
+  const src = hasData ? { shrinks: club.shrinks, presses: club.presses } : modsFromStyle(base, club.style);
+  const k = hasData && club.rating ? (club.rating > 30 ? budget(base) / ((club.rating - 30) * DATA_PER) : 1) : 1;
   const extra = opts.derby ? 1 : 0;
+  const shrinks = scale(src.shrinks, k, extra), presses = scale(src.presses, k, extra);
+  let rating = base;
+  if (opts.xi?.length) {
+    const expected = opts.expected ?? base;
+    rating = xiStrength(base, expected, opts.xi);
+    const adjustments = axisAdjust(opts.xi, expected);
+    // The engine stores modifier penalties as negative numbers and reads their magnitude.
+    for (const [mods, deltas] of [[shrinks, adjustments.shrinks], [presses, adjustments.presses]]) {
+      for (const [axis, delta] of Object.entries(deltas) as [Axis, number][]) {
+        if (delta) mods[axis] = Math.min(0, (mods[axis] ?? 0) - delta);
+      }
+    }
+  }
   return {
     id: club.id, rating, reach: reachFor(rating), extra,
-    shrinks: scale(src.shrinks, k, extra), presses: scale(src.presses, k, extra),
+    shrinks, presses,
     abilities: [...club.known, ...(club.hidden ? [club.hidden] : [])],
     hidden: club.hidden?.name,
   };

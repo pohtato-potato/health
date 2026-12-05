@@ -1,6 +1,7 @@
 // Football engine 2, layer 1: players (spec §2–4, §7, §8, §16). Pure shapes, no React, no Dexie.
 import type { DayKey } from '../../domain/dates';
 import type { Unit } from '../content/types';
+import type { Position } from '../world/types';
 
 export type { Unit };
 
@@ -138,15 +139,14 @@ export interface FbPlayer {
   duty?: { on: DayKey; nation: string; trait?: string; attr?: string; d?: number }[];
 }
 
-/** A named goal or save in a stored match (spec §8). */
-export interface Credit {
+/** A named match event (spec §8). */
+export type Credit = {
   /** Index into the match's chances. */
   i: number;
-  kind: 'goal' | 'save';
   player: string;
   name: string;
-  unit: Unit;
   line: string;
-}
+} & ({ kind: 'goal' | 'save'; unit: Unit } | { kind: 'opp-goal' | 'opp-miss'; unit?: never });
+export interface OppXiPlayer { id: string; name: string; position: Position; rating: number }
 /** One place in the eleven on a match night. */
 export interface XiPlace { player: string; unit: Unit; place: string; name: string; rating: number }

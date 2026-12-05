@@ -147,7 +147,7 @@ export function FullTimeView({ m, save, studio, press, tier = 6, papers, tape, b
       {(m.credits?.length ?? 0) > 0 && (
         <Panel ink="#f2c46d">
           <b className="k-lb">Goals and saves</b>
-          <ul className="lt-list">{m.credits!.map((c) => <li key={c.i}><b>{c.kind === 'goal' ? 'Goal' : 'Save'} · {m.events.chances[c.i]?.minute ?? ''}′</b> <span className="k-q">{c.line}</span></li>)}</ul>
+          <ul className="lt-list">{m.credits!.map((c) => <li key={`${c.i}:${c.kind}`}><b>{{ goal: 'Goal', save: 'Save', 'opp-goal': 'Opponent goal', 'opp-miss': 'Big chance missed' }[c.kind]} · {m.events.chances[c.i]?.minute ?? ''}′</b> <span className="k-q">{c.line}</span></li>)}</ul>
         </Panel>
       )}
       {m.events.moments.length > 0 && (
