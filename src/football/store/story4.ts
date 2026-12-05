@@ -1,5 +1,6 @@
 import { db } from '../../db/db';
-import { addDays, type DayKey } from '../../domain/dates';
+import { addDays, dayRange, weekStart, type DayKey } from '../../domain/dates';
+import { fmtDayMonthFrom } from '../../domain/format';
 import { STAFF, staffById } from '../content/staff';
 import { clubById } from '../data/load';
 import { playersOn } from '../players/catalogue';
@@ -7,13 +8,14 @@ import { PLACES } from '../players/places';
 import { monthName, type MonthData } from '../pyramid/oldSelves';
 import { hashSeed } from '../rng';
 import { chatDay } from '../story4/chat';
+import { habitEras, type HabitWeek } from '../story4/eras';
 import { foundingOn } from '../story4/founding';
 import { bestsOn, habitIndex } from '../story4/habits';
 import { pickLeaders } from '../story4/leaders';
 import { legendMark, legendStart, sessionsFor } from '../story4/legends';
 import { braboScore, callbackLine, isMemoryRival, meetingOrder, rivalMemory } from '../story4/memory';
 import { storylinesDay } from '../story4/storylines';
-import { emptyPart4, type ChatLine, type Speaker } from '../story4/types';
+import { emptyPart4, type ChatLine, type Part4State, type Speaker } from '../story4/types';
 import { staffLineFor, type StaffEvent } from '../tree/staffLines';
 import { AXES, type AxisValues } from '../types';
 import { pushStory, story } from '../world/stories';
@@ -28,6 +30,52 @@ function indexForFold(w: World, date: DayKey) {
   // Include habits whose first log falls later in the fold, before their roster row exists.
   const projected = playersOn(w.h, through).map((p) => ({ ...p, on: through }));
   return w.habitIndex = habitIndex(w.h, [...w.roster.values(), ...projected]);
+}
+
+const ERA_HISTORY_WEEKS = 104;
+
+function reviewHabitEras(w: World, date: DayKey, part4: Part4State): void {
+  const squad = [...w.roster.values()].filter((p) => p.status === 'squad');
+  const means: Partial<AxisValues> = {};
+  for (const unit of AXES) {
+    const players = squad.filter((p) => p.unit === unit);
+    if (players.length) means[unit] = players.reduce((sum, p) => sum + p.overall, 0) / players.length;
+  }
+  const snapshots = new Map(part4.unitWeeks.map((snapshot) => [snapshot.week, snapshot.means]));
+  snapshots.set(date, means);
+  part4.unitWeeks = [...snapshots].slice(-ERA_HISTORY_WEEKS).map(([week, means]) => ({ week, means }));
+
+  const logged = indexForFold(w, date);
+  const roster = [...w.roster.keys()];
+  const weeks: HabitWeek[] = [];
+  // Monday starts a new week. Its partial activity cannot confirm a habit change.
+  for (let i = ERA_HISTORY_WEEKS; i > 0; i--) {
+    const week = addDays(date, -i * 7);
+    const days = dayRange(week, addDays(week, 6));
+    const active = new Set<string>();
+    for (const id of roster) {
+      const dates = logged.get(id);
+      if (dates && days.filter((day) => dates.has(day)).length >= 2) active.add(id);
+    }
+    weeks.push({ week, active, means: snapshots.get(week) });
+  }
+
+  const recorded = new Set(part4.eras.map(({ id }) => id));
+  for (const era of habitEras(weeks, (id) => w.roster.get(id)?.name ?? id)) {
+    const { id, name, from, to, best } = era;
+    if (recorded.has(id)) continue;
+    part4.eras.push(era);
+    // An era that ended before part 4 switched on goes into the book quietly: no flood of old news on the first Monday.
+    if (w.save.switch4 && to < w.save.switch4.on) continue;
+    pushStory(w, story(date, { kind: 'era', era: 'habit', name, from, to }, {
+      weight: 65, subjects: { clubs: [], people: [], habits: best },
+    }));
+    w.news.push({
+      id: `${date}:habit-era:${id}`, date, kind: 'club',
+      text: `${name} (${fmtDayMonthFrom(from, date)} to ${fmtDayMonthFrom(to, date)}) is in the history book.`,
+    });
+    (w.chatEvents ??= []).push({ kind: 'era', name, weight: 55, spoils: null });
+  }
 }
 
 export function reviewLeaders(w: World, date: DayKey, quiet = false): void {
@@ -107,6 +155,7 @@ export function markLegends4(w: World, date: DayKey): void {
 
 export function story4Night(w: World, date: DayKey, staff: StaffEvent[], months: MonthData[] = []): void {
   const part4 = w.save.part4 ?? emptyPart4();
+  if (date === weekStart(date)) reviewHabitEras(w, date, part4);
   const oldSelf = foundingOn(date, months, part4.founded);
   if (oldSelf?.month) {
     const { month, name, rating } = oldSelf;
