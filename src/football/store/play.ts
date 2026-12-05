@@ -68,6 +68,12 @@ import { breakStarts, globeAfterPlayers, globeDay, globeOf, globeMatch, globeNig
 import { arrivalMoneyNews, arrivalOffers, startingBudget } from '../pyramid/redraw';
 
 export const CATCH_UP_CAP = 42;
+/**
+ * Competitions whose level matches go to penalties: the knockouts. The league (a level match is a draw, one point each),
+ * friendlies and event nights never do; the group and league-phase nights of the world and continental cups are told
+ * apart where it is used (a leg / a "league phase" round).
+ */
+export const penaltyComps: ReadonlySet<Comp> = new Set<Comp>(['bigcup', 'tiercup', 'playoff', 'worldcup', 'continental', 'clubworld']);
 const resultOf = (s: [number, number], pens?: [number, number]): Result => (s[0] > s[1] || (pens && pens[0] > pens[1]) ? 'W' : s[0] < s[1] || (pens && pens[0] < pens[1]) ? 'L' : 'D');
 
 interface World { /** League pace (O36): the match's place in its day; 0 is the one-a-day match. */ slot: number; /** The chance (O40): a dry run collects each Brabo match's engine input here, by date. */ probe?: { date: DayKey; input: MatchInput; comp?: Comp; oppId?: string; round?: string }[]; bundles: Map<string, FbBundle>; squad: FbSquadRow[]; save: FbSave; season: FbSeason; oldSeasons: FbSeason[]; clubs: Map<string, FbClub>; matches: StoredMatch[]; news: FbNews[]; h: Health; past: StoredMatch[]; used: { id: string; date: DayKey }[]; roster: Roster; ctx: Ctx }
@@ -810,7 +816,7 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
   w.probe?.push({ date, input, comp, oppId, round });
   const events = playMatch(input);
   let pens: [number, number] | undefined;
-  if (events.score[0] === events.score[1] && comp !== 'friendly' && comp !== 'event' && !(comp === 'worldcup' && leg) && !(comp === 'continental' && round?.includes('league phase'))) pens = penalties(values.Routine * 5, opp.rating, rng(hashSeed(String(seed), 'pens')));
+  if (events.score[0] === events.score[1] && penaltyComps.has(comp) && !(comp === 'worldcup' && leg) && !(comp === 'continental' && round?.includes('league phase'))) pens = penalties(values.Routine * 5, opp.rating, rng(hashSeed(String(seed), 'pens')));
   return braboTail(w, date, prep, events, undefined, undefined, undefined, leg, pens);
 }
 
