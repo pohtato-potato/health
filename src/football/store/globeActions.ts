@@ -12,12 +12,14 @@ import { sleepWeek, academyFull, type SleepWeek } from '../globe/trials';
 import { emptyGlobeUser, type DutyRow, type GlobeEngine, type GlobeUser, type LoanStay } from '../globe/types';
 import { opponentFor } from '../opponent';
 import type { ScoutLine } from '../globe/scout';
+import type { VideoReport } from '../globe/video';
 import type { YouthLink } from '../players/youth';
 import type { FbPlayer } from '../players/types';
 import { loadHealth, type Health } from './gather';
-import { globeOf, globeRules, globeUserOf, loansOn, scoutFor, type GlobeRules } from './globe';
+import { globeOf, globeRules, globeUserOf, loansOn, scoutFor, videoFor, type GlobeRules } from './globe';
+import { on2b } from './switch2b';
 import { userOf } from './tree';
-import type { FbBundle, FbSave, FbSquadRow } from './tables';
+import type { FbBundle, FbSave, FbSquadRow, StoredMatch } from './tables';
 import type { Fixture } from './tonight';
 
 async function editUser(f: (u: GlobeUser, s: FbSave) => GlobeUser | undefined) {
@@ -98,6 +100,7 @@ export interface Morning {
   /** A trial day whose reveal hasn't been seen. */
   newTrials?: DayKey;
   scout?: ScoutLine;
+  video?: VideoReport;
   /** Loans at the club today whose arrival hasn't been seen. */
   arrivals: LoanStay[];
   /** Icon loans that have gone home and whose farewell hasn't been seen. */
@@ -105,20 +108,24 @@ export interface Morning {
   intl?: BreakView;
 }
 /** The morning (spec §13): who grew overnight, who came to the trials, the scout line, loans arriving, the break. */
-export function morningFor(save: FbSave, squad: FbSquadRow[], players: FbPlayer[], bundles: FbBundle[], h: Health, date: DayKey, fixture?: Fixture): Morning {
+export function morningFor(save: FbSave, squad: FbSquadRow[], players: FbPlayer[], bundles: FbBundle[], h: Health, date: DayKey, fixture?: Fixture, past: StoredMatch[] = []): Morning {
   const g = globeOf(save), u = globeUserOf(save);
   const last = save.lastPlayed;
   const grew = squad.filter((y) => y.status === 'growing' && y.lastGrow && y.lastGrow.on === last).map((y) => ({ name: y.name, n: y.lastGrow!.n }));
   const trials = squad.filter((y) => y.status === 'trial');
   const lastTrial = g.trials[g.trials.length - 1];
   const rules = globeRules(save, bundles);
-  const opp = fixture?.opp ? clubById(fixture.opp) : undefined;
-  let scout = opp ? scoutFor(save, bundles, opponentFor(opp), opp.name, date) : undefined;
+  const club = fixture?.opp ? clubById(fixture.opp) : undefined;
+  const opp = club && opponentFor(club);
+  const videoOn = on2b(save, date);
+  const video = videoOn && opp ? videoFor(save, bundles, opp, club.name, date, fixture?.comp === 'continental', past) : undefined;
+  const scout = !videoOn && opp ? scoutFor(save, bundles, opp, club.name, date) : undefined;
   // The lines were written for the night before; on the day itself they say today.
-  if (scout) scout = { ...scout, line: scout.line.replace(/Tomorrow(’|')s/g, 'Today$1s').replace(/tomorrow(’|')s/g, 'today$1s').replace(/\btomorrow\b/g, 'today') };
-  if (scout?.weak) scout = { ...scout, weak: { ...scout.weak, line: scout.weak.line.replace('tomorrow', 'today') } };
+  const today = (line: string) => line.replace(/\bTomorrow\b/g, 'Today').replace(/\btomorrow\b/g, 'today');
   return {
-    grew, trials, scout,
+    grew, trials,
+    ...(scout ? { scout: { ...scout, line: today(scout.line), weak: scout.weak && { ...scout.weak, line: today(scout.weak.line) } } } : {}),
+    ...(video ? { video: { ...video, lines: video.lines.map(today) } } : {}),
     ...(lastTrial && lastTrial.came.length && (!u.seenTrials || u.seenTrials < lastTrial.on) && trials.length ? { newTrials: lastTrial.on } : {}),
     arrivals: loansOn(save, date, rules.loan).filter((s) => !u.seenLoans.includes(s.key)),
     farewells: farewellsFor(g.loans, u, date),

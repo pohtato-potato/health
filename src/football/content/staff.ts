@@ -18,7 +18,7 @@ export const STAFF: StaffDef[] = [
     effects: [{ kind: 'rule', rule: 'fuel-break-days', value: 22 }] },
   { id: 'strength-coach', name: 'Strength coach', tech: 'r-sportsscience', wageUnits: 1.25, text: 'Freshness comes back 30% a day off, not 20%.',
     effects: [{ kind: 'rule', rule: 'freshness-return', value: 30 }] },
-  { id: 'analyst', name: 'Analyst', tech: 'r-videoroom', wageUnits: 1, text: 'The morning also names the rival’s weakest unit.',
+  { id: 'analyst', name: 'Analyst', tech: 'r-videoroom', wageUnits: 1, text: "The video report also names the rival's weakest unit.",
     effects: [{ kind: 'rule', rule: 'scout-weak', value: 1 }] },
   { id: 'youth-director', name: 'Youth director', tech: 'r-academy', wageUnits: 1.25, text: 'Youngsters promote after 10 sessions, not 12.',
     effects: [{ kind: 'rule', rule: 'academy-promote-sessions', value: 10 }] },

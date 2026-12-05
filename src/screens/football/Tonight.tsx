@@ -181,7 +181,7 @@ export function TonightView({ t }: { t: TonightData }) {
   const noData = AXES.filter((a) => t.flags[a] === 'no-data');
   const league = Boolean(t.tactic && f?.comp === 'league' && t.opp);
   const p = t.tactic ? planFor(t.save, t.date, t.tactic.pick) : undefined;
-  const read = league && p && t.opp ? readOf(p, { id: t.opp.id, style: t.opp.style }, readScouted(scoutLevel(t.save, t.opp.id))) : undefined;
+  const read = league && p && t.opp ? readOf(p, { id: t.opp.id, style: t.opp.style }, readScouted(scoutLevel(t.save, t.opp.id, t.date))) : undefined;
   const paced = paceOn(t.save, t.date) && !t.morning.intl;
   const night = paceNight(t.save.day, breakBeforeFor(t.save));
   // On a night with no match, the header shows the next one, marked tomorrow.
@@ -242,6 +242,13 @@ export function TonightView({ t }: { t: TonightData }) {
             <p key={a} className="tn-line"><b style={{ color: AXIS_INK[a] }}>{a} isn’t logged yet.</b> It plays low and wild until {LOG_FOR[a]}.</p>
           ))}
           {noData.length > 0 && <p className="tn-line"><b style={{ color: AXIS_INK[noData[0]] }}>{noData.join(' and ')} {noData.length === 1 ? 'has' : 'have'} no data yet.</b> No data plays as an even 10.</p>}
+        </>
+      )}
+
+      {t.morning.video && (
+        <>
+          <TnSect>The video room</TnSect>
+          {t.morning.video.lines.map((line) => <p key={line} className="tn-scout">{line}</p>)}
         </>
       )}
 

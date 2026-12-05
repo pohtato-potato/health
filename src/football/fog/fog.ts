@@ -8,6 +8,7 @@
 // - the clubs Brabo has met (`save.met`): the basics, or, for clubs met before the fog came (12.8 a), all they had;
 // - scouting leads from the pick of three (`save.scouted`): enough to read them on the tactics board;
 // - watching tonight's opponent at the desk: style, and the weak side on a 3 or more;
+// - video reports: style and weak side from the morning the report arrives;
 // - scout reports (the desk's `scout` effects), from the morning after the trip ends.
 import type { DayKey } from '../../domain/dates';
 import type { DeskState, Effect } from '../desk/types';
@@ -46,7 +47,14 @@ export const THIN_PCT = 33;
 export interface FogState { since: DayKey; old: string[] }
 /** What the fog is worked out from: pieces of the save. */
 /** `redrawn`: in world 2 the desk's log counts from the move on (LG-4: fog and scouting reset at the move). */
-export interface FogSource { met: string[]; scouted?: string[]; fog?: FogState; desk?: DeskState; redrawn?: { on: DayKey } }
+export interface FogSource {
+  met: string[];
+  scouted?: string[];
+  fog?: FogState;
+  desk?: DeskState;
+  redrawn?: { on: DayKey };
+  videoLog?: { day: DayKey; club: string }[];
+}
 
 /** Brabo and the World Cup's nations are never in fog. */
 export const fogged = (id: string) => id !== 'bra' && !id.startsWith('nat:');
@@ -58,8 +66,8 @@ export function scoutReports(desk: DeskState | undefined): { day: DayKey; e: Sco
 }
 
 /**
- * What is known of one club. `today`: scout reports count from the morning after the trip ended (they arrive in the
- * parcel); leave it out to count every report, even one still on its way (the desk plans with that).
+ * What is known of one club. `today`: reports count from the morning after the night they were logged.
+ * Leave it out to count every report, even one still on its way.
  */
 export function factsOf(src: FogSource, id: string, today?: DayKey): Set<Fact> {
   if (!fogged(id)) return new Set(FACTS);
@@ -67,6 +75,7 @@ export function factsOf(src: FogSource, id: string, today?: DayKey): Set<Fact> {
   const add = (fs: readonly Fact[]) => { for (const f of fs) out.add(f); };
   if (src.met.includes(id)) add(!src.fog || src.fog.old.includes(id) ? MET_BEFORE : BASICS);
   if (src.scouted?.includes(id)) add(LEAD_FACTS);
+  if (src.videoLog?.some((entry) => entry.club === id && (today === undefined || entry.day < today))) add(['style', 'weak']);
   for (const s of src.desk?.spends ?? []) {
     if (src.redrawn && s.day < src.redrawn.on) continue;
     for (const e of s.effects) {

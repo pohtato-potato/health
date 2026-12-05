@@ -105,6 +105,7 @@ export function ParcelView({ t, p: live }: { t: Tonight; p: Parcel }) {
         {k === 'scout' && <ScoutTile t={t} scouts={p.scouts} onNext={next} last={last} />}
         {k === 'academy' && <AcademyTile t={t} onNext={next} last={last} />}
         {k === 'cast' && p.cast && <CastTile note={p.cast} onNext={next} last={last} />}
+        {k === 'video' && t.morning.video && <VideoTile lines={t.morning.video.lines} onNext={next} last={last} />}
         {k === 'research' && <ResearchTile gains={p.research} date={t.date} onNext={next} last={last} />}
         {k === 'pack' && <PackTile n={p.packs} date={t.date} onNext={next} last={last} />}
         </div>
@@ -256,26 +257,21 @@ function TalksTile({ offers, date, onNext, last }: { offers: TalkOffer[]; date: 
   );
 }
 
-/** p3-scout: scouts back from trips that ended yesterday (desk spec §4), then tonight's opponent's scout line. */
+/** Scouts back from trips that ended yesterday (desk spec §4). */
 function ScoutTile({ t, scouts, onNext, last }: { t: Tonight; scouts: Parcel['scouts']; onNext: () => void; last: boolean }) {
-  const s = t.morning.scout;
-  const opp = t.fixture?.opp;
-  const y = t.date;
   return (
     <>
-      {scouts.reports.map((r) => <ScoutReportCard key={r.target} r={r} t={t} day={y} />)}
+      {scouts.reports.map((r) => <ScoutReportCard key={r.target} r={r} t={t} day={t.date} />)}
       {scouts.leads.map((l) => <p key={`${l.club}:${l.player}`} style={{ margin: 0 }}>Your scout also spotted {l.player} at {l.clubName}: a loan target, kept for the loan market.</p>)}
-      {s && (
-        <>
-          <div className="md-tile col" style={{ '--ink': TILE.scout.ink } as React.CSSProperties}>
-            {opp && <div className="md-row" style={{ justifyContent: 'flex-start', gap: 12 }}><Art svg={clubCrestHtml(clubById(opp), 48)} className="crest-ground sm" /><span><b className="md-h" style={{ fontSize: 22 }}>{nameOf(opp)}</b><br /><span className="md-q">Tonight’s opponent</span></span></div>}
-            <div className="md-row"><span>Their strongest</span><b style={{ color: AXIS_INK[s.unit] }}>{s.unit} · {s.key}</b></div>
-            {s.weak && <div className="md-row"><span>Weak spot</span><b style={{ color: AXIS_INK[s.weak.unit] }}>{s.weak.unit}</b></div>}
-          </div>
-          <p style={{ margin: 0 }}>“{s.line}” <span className="md-q">Your scout</span></p>
-          {s.weak && <p className="md-q" style={{ margin: 0 }}>{s.weak.line}</p>}
-        </>
-      )}
+      <Next onNext={onNext} last={last} />
+    </>
+  );
+}
+
+function VideoTile({ lines, onNext, last }: { lines: string[]; onNext: () => void; last: boolean }) {
+  return (
+    <>
+      {lines.map((line) => <p key={line} style={{ margin: 0 }}>{line}</p>)}
       <Next onNext={onNext} last={last} />
     </>
   );

@@ -129,6 +129,7 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
   const night = nightFor(h, date, await powerOptsNow(save));
   const roster = new Map((await db.fbPlayers.toArray()).map((p) => [p.id, p]));
   const played = await db.fbMatches.where('date').equals(date).toArray();
+  const past = await db.fbMatches.where('date').below(date).sortBy('date');
   const ahead = season ? fixturesFor(save, season) : [];
   // A fixture is only drawn as tonight's when it can still play tonight.
   const used = !played.length && Boolean(save.lastPlayed && save.lastPlayed >= date);
@@ -154,14 +155,14 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
     knocks: tonightKnocks(h, date, save.physioRoom),
     played,
     change: await pendingChange(save),
-    morning: morningFor(save, await db.fbSquad.toArray(), [...roster.values()], bundles, h, date, fixture),
+    morning: morningFor(save, await db.fbSquad.toArray(), [...roster.values()], bundles, h, date, fixture, past),
     loansPlaying: team.loansPlayed ?? [], loanRested: team.loanRested ?? [],
     oppTonight: opp ? opponentFor(opp, { rating: oppSaved?.rating ?? undefined }) : undefined,
     oppTier: opp ? (oppSaved?.tier ?? opp.tier) as Tier : undefined,
     braboTier: season?.tierOf[OWN] as Tier | undefined,
     comeback: comebackOn(h, date),
     condition: squadCondition(h, date),
-    respond: dressingRoom((await db.fbMatches.where('date').below(date).sortBy('date')).pop())?.axis,
+    respond: dressingRoom(past.at(-1))?.axis,
     lowLog: lowLogOn(save.lowLog, date) ? save.lowLog.axis : undefined,
     tieNote: tieNoteOf(save, season, date),
     notices: save.notices?.length ? noticeLines((await db.fbMatches.bulkGet(save.notices.flatMap((x) => x.ids))).filter((m): m is StoredMatch => Boolean(m))) : undefined,

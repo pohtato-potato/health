@@ -18,6 +18,7 @@ import { BREAK_DAYS, breakDue, callUps, dutyReward, loggedOn } from '../globe/du
 import { atClub, LOAN_DAYS, LOAN_SLOTS, leavingOn, loanById, loanPlayerId, mentorFor, startLoans, type LoanRules } from '../globe/loans';
 import { assignNations } from '../globe/nations';
 import { scoutLine, type ScoutLine } from '../globe/scout';
+import { videoDepthFor, videoReport, type VideoReport } from '../globe/video';
 import { ACADEMY_SLOTS, sleepWeek, TRIAL_HOLD, TRIAL_SIZE, trialDay, trialists, type TrialRules } from '../globe/trials';
 import { emptyGlobe, emptyGlobeUser, type GlobeEngine, type GlobeUser, type LoanStay } from '../globe/types';
 import type { Opponent } from '../opponent';
@@ -35,6 +36,7 @@ import { FORM_STATUSES } from '../desk/dice';
 import type { NightOpts, Roster } from './players';
 import { activeFor, engineOf, userOf } from './tree';
 import type { FbBundle, FbNews, FbSave, FbSquadRow, StoredMatch } from './tables';
+import { OWN } from './season';
 
 export const globeOf = (s: FbSave): GlobeEngine => s.globe ?? emptyGlobe();
 export const globeUserOf = (s: FbSave): GlobeUser => s.globeUser ?? emptyGlobeUser();
@@ -284,4 +286,16 @@ export function scoutFor(save: FbSave, bundles: Iterable<FbBundle>, opp: Pick<Op
   const r = globeRules(save, bundles);
   if (!opp || !r.scout) return undefined;
   return scoutLine(opp, oppName, date, r.scoutWeak);
+}
+
+export function videoFor(
+  save: FbSave, bundles: FbBundle[], opp: Pick<Opponent, 'id' | 'shrinks' | 'presses'>,
+  oppName: string, date: DayKey, continental: boolean, past: StoredMatch[],
+): VideoReport | undefined {
+  const depth = videoDepthFor(save, bundles, date, continental);
+  if (!depth) return undefined;
+  const goals = depth === 4 ? past
+    .filter((m) => m.date < date && m.opp === opp.id && (m.home === OWN || m.away === OWN))
+    .flatMap((m) => m.events.chances.filter((c) => c.side === 'def' && !c.ok && !c.kept).map((c) => c.minute)) : [];
+  return videoReport(opp, oppName, date, depth, goals);
 }

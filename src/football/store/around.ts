@@ -130,9 +130,10 @@ export async function loadParcel(t: Tonight): Promise<Parcel> {
     club: club.length > 0,
     table: physioDue(day),
     talks: talks.length > 0,
-    scout: Boolean(t.morning.scout) || scouts.reports.length > 0 || scouts.leads.length > 0,
+    scout: scouts.reports.length > 0 || scouts.leads.length > 0,
     academy: t.morning.grew.length > 0,
     cast: Boolean(cast),
+    video: Boolean(t.morning.video),
     research: research.length > 0,
     pack: packs > 0,
   });

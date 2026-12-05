@@ -15,6 +15,7 @@ import { deskFold, type ClubWorld } from '../desk/fold';
 import type { Effect } from '../desk/types';
 import { PROJECTS, projectById } from '../content/projects';
 import { buildNight, buildPrice, buildShortfall } from '../build/build';
+import { videoNight } from '../globe/video';
 import { strongDay } from '../habitDay';
 import { diceFrozen } from './desk';
 import { on2b, switchTo2b } from './switch2b';
@@ -159,7 +160,7 @@ export async function tonightInput(date: DayKey): Promise<{ input: MatchInput; u
   }
   w.probe = [];
   // As "Close the day" plays it: the days before tonight as the 4 am rule would, tonight as a closed day.
-  for (let d = start; d <= date; d = addDays(d, 1)) { clubDay(w, d); playDate(w, d, d !== date, d === date); }
+  for (let d = start; d <= date; d = addDays(d, 1)) { clubDay(w, d); playDate(w, d, d !== date, d === date); nightAfter(w, d); }
   const all = w.probe.filter((x) => x.date === date).map(({ input, comp, oppId, round }) => ({ input, comp, oppId, round }));
   return all.length ? { input: all[0].input, all, ...(usual ? { usual } : {}) } : undefined;
 }
@@ -224,7 +225,7 @@ async function playThrough(until: DayKey, closed: DayKey | null, attempt = 0): P
   const w = await loadWorld(save, start);
   // Matches still waiting stay waiting; the night finishes one only when a later fixture needs its result (dependents.ts).
   creditArrivalIn(w);
-  for (let d = start; d <= until; d = addDays(d, 1)) { clubDay(w, d); playDate(w, d, d !== closed, d === until); }
+  for (let d = start; d <= until; d = addDays(d, 1)) { clubDay(w, d); playDate(w, d, d !== closed, d === until); nightAfter(w, d); }
   w.save.lastPlayed = until;
   const started = waitingOf(save).map((p) => p.id);
   // Another tab played first, or the owner finished one of the waiting matches while the night played (its table row, morale
@@ -294,6 +295,8 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
       if (w.save.lastPlayed !== save.lastPlayed) return false;
       w.save.builds = cur.builds;
     }
+    // A match can finish while another tab folds the night. Keep its newer reports.
+    if (cur?.videoLog && w.save.videoLog === save.videoLog) w.save.videoLog = cur.videoLog;
     // What the fold wrote into the desk's log (a fallen deal) is kept even when the owner's desk wins below.
     const fell = fallenDeals(w.save.desk, save.desk);
     // Settings the player changed while the days were playing win over the copy read at the start.
@@ -1113,6 +1116,10 @@ const youthDone = (w: World, y: FbSquadRow, date: DayKey) => linkedLogged(w.h, y
 /** Promoted youngsters whose habit was done that day come off the bench at 60'. */
 function benchFor(w: World, date: DayKey) {
   return w.squad.filter((y) => y.status === 'promoted' && youthDone(w, y, date)).slice(0, 2).map((y) => ({ axis: y.axis, plus: 2 }));
+}
+/** Part 2b: after the night's matches, the video room prepares the next morning's opponent report. */
+function nightAfter(w: World, date: DayKey) {
+  if (on2b(w.save, date)) videoNight(w, date);
 }
 /** Every day: contracts count kept days; youngsters count logged days and may reach the bench. */
 function clubDay(w: World, date: DayKey) {

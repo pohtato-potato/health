@@ -3,9 +3,9 @@
 // time. After Close the day only packs and results are held for the morning; the table, squad and cup runs stay open.
 import type { DayKey } from '../domain/dates';
 
-export type TileKind = 'result' | 'club' | 'table' | 'talks' | 'scout' | 'academy' | 'cast' | 'research' | 'pack';
+export type TileKind = 'result' | 'club' | 'table' | 'talks' | 'scout' | 'academy' | 'cast' | 'video' | 'research' | 'pack';
 /** The order tiles open in. The result always leads. */
-export const TILE_ORDER: TileKind[] = ['result', 'club', 'table', 'talks', 'scout', 'academy', 'cast', 'research', 'pack'];
+export const TILE_ORDER: TileKind[] = ['result', 'club', 'table', 'talks', 'scout', 'academy', 'cast', 'video', 'research', 'pack'];
 export const PARCEL_MAX = 6;
 
 /** Each tile's own edge colour (p3-shut) and its title. */
@@ -17,6 +17,7 @@ export const TILE: Record<TileKind, { ink: string; title: string }> = {
   scout: { ink: '#8fdcb6', title: 'A scout is back' },
   academy: { ink: '#c2b2ff', title: 'The academy' },
   cast: { ink: '#f4aedb', title: 'A note for you' },
+  video: { ink: '#93c3dc', title: 'The video room' },
   research: { ink: '#8fdcb6', title: 'Research came in' },
   pack: { ink: '#f2c46d', title: 'A pack is due' },
 };

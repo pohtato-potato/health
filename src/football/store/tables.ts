@@ -144,6 +144,7 @@ export interface FbSave {
   desk?: DeskState;
   switch2b?: { on: DayKey };
   builds?: BuildState;
+  videoLog?: { day: DayKey; club: string }[];
   /** The world in fog (desk spec §4, Fork 2): stamped once with the clubs met before the fog came (12.8 a). */
   fog?: FogState;
   /** Set once the `ended` of every match stored before it existed has been written (migrateSave). */
