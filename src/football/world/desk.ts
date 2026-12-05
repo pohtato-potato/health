@@ -1,17 +1,18 @@
 import { db } from '../../db/db';
 import { addDays, dayOfLogging, daysBetween, type DayKey } from '../../domain/dates';
+import { seasonLength } from '../calendar';
 import { loanById } from '../content/loans';
 import { clubById, rememberClubs } from '../data/load';
 import { peopleSnapshot } from '../data/people';
-import { shapeOf } from '../pyramid/shape';
+import { shapeOf, worldOf } from '../pyramid/shape';
 import type { World } from '../store/play';
 import { OWN } from '../store/season';
 import { on3a } from '../store/switch3a';
-import type { WorldDesk, WorldIssue } from '../store/tables';
+import type { FbSave, FbSeason, WorldDesk, WorldIssue } from '../store/tables';
 import { fixtureFor } from '../store/tonight';
 import { braboMatchVisibility } from './spoilers';
 import { visibleStories } from './stories';
-import { lineFor, rank, subjectsOf, type NearnessContext } from './storyteller';
+import { lineFor, nearnessOf, rank, storyFact, subjectsOf, type NearnessContext } from './storyteller';
 import type { Person, Story } from './types';
 
 export const ROUNDUP_GROUPS = [
@@ -57,16 +58,25 @@ function candidates(w: World, from: DayKey, until: DayKey): Story[] {
   return visibleStories([...rows.values()], (id) => watched.has(id));
 }
 
-function ranked(w: World, rows: Story[], desk: WorldDesk): Story[] {
-  const formerPeople = new Set<string>();
-  for (const id of new Set(rows.flatMap((s) => s.subjects.people))) {
-    if (isFormer(w.people.get(id))) formerPeople.add(id);
+function nearnessContext(save: FbSave, season: FbSeason | undefined, people: Iterable<Person>, habitPeople: Set<string>): NearnessContext {
+  let nextOpp: string | undefined;
+  if (season && save.phase === 'season') {
+    for (let day = save.day; day <= seasonLength(worldOf(season)) && !nextOpp; day++) {
+      nextOpp = fixtureFor({ ...save, day }, season)?.opp || undefined;
+    }
   }
-  const ctx: NearnessContext = {
-    braboTier: w.season.tierOf[OWN], nextOpp: fixtureFor(w.save, w.season)?.opp,
-    rivals: w.save.rivals.map((r) => r.clubId), tierOf: w.season.tierOf,
-    habitPeople: new Set([...w.roster.keys(), ...w.squad.map((p) => p.id)]), formerPeople,
+  return {
+    braboTier: season?.tierOf[OWN] ?? 0, nextOpp, rivals: save.rivals.map((r) => r.clubId), tierOf: season?.tierOf ?? {},
+    habitPeople, formerPeople: new Set([...people].filter(isFormer).map((p) => p.id)),
   };
+}
+
+function ranked(w: World, rows: Story[], desk: WorldDesk): Story[] {
+  const people = [...new Set(rows.flatMap((s) => s.subjects.people))].flatMap((id) => {
+    const person = w.people.get(id);
+    return person ? [person] : [];
+  });
+  const ctx = nearnessContext(w.save, w.season, people, new Set([...w.roster.keys(), ...w.squad.map((p) => p.id)]));
   return rank(rows, ctx, desk.headlines ?? []);
 }
 
@@ -128,41 +138,72 @@ export interface PrintedIssue {
   headline?: boolean;
 }
 
-export async function loadWorldDesk(today = dayOfLogging(Date.now())) {
-  return db.transaction('r', [db.fbSave, db.fbStories, db.fbMatches, db.fbPeople, db.fbPlayers, db.fbSquad, db.fbClubs], async () => {
+export interface WorldParcelNews { headline?: string; related?: string }
+
+export async function worldStoryVisibility(rows: Story[], save: FbSave) {
+  const matches = await db.fbMatches.bulkGet([...new Set(rows.flatMap((s) => s.spoils ? [s.spoils] : []))]);
+  const known = matches.filter((m) => m !== undefined);
+  const watched = braboMatchVisibility(known, save);
+  const knownIds = new Set(known.map((m) => m.id));
+  return (id: string) => knownIds.has(id) && watched(id);
+}
+
+export async function readStorySubjects(rows: Story[]) {
+  const peopleIds = [...new Set(rows.flatMap((s) => s.subjects.people))];
+  const habitIds = [...new Set([...peopleIds, ...rows.flatMap((s) => s.subjects.habits)])];
+  const people = new Map<string, Person>();
+  const habits = new Map<string, { name: string }>();
+  for (const p of await db.fbPeople.bulkGet(peopleIds)) if (p) people.set(p.id, p);
+  for (const p of await db.fbPlayers.bulkGet(habitIds)) if (p) habits.set(p.id, p);
+  for (const p of await db.fbSquad.bulkGet(habitIds)) if (p) habits.set(p.id, p);
+  return { people, habits };
+}
+
+export async function readWorldNearness(save: FbSave, { people, habits }: Awaited<ReturnType<typeof readStorySubjects>>) {
+  return nearnessContext(save, await db.fbSeasons.get(save.season), people.values(), new Set(habits.keys()));
+}
+
+export async function loadWorldDesk(today = dayOfLogging(Date.now()), forParcel = false) {
+  return db.transaction('r', [db.fbSave, db.fbStories, db.fbMatches, db.fbPeople, db.fbPlayers, db.fbSquad, db.fbClubs, db.fbSeasons], async () => {
     const save = await db.fbSave.get('save');
     const desk = save?.worldDesk;
     const taken = save && on3a(save, today) ? save.switch3a?.seedDate ?? peopleSnapshot.taken : undefined;
-    if (!desk || !taken) return { front: null, roundups: [], taken };
+    if (!save || !desk || !taken) return { front: null, roundups: [], taken, parcel: undefined };
 
     const front = desk.front.date >= addDays(today, -1) && desk.front.date <= today ? desk.front : null;
-    const roundups = desk.roundups.filter((r) => r.date <= today);
+    const roundups = forParcel ? [] : desk.roundups.filter((r) => r.date <= today);
     const issues = front ? [front, ...roundups] : roundups;
     const ids = [...new Set(issues.flatMap((issue) => issue.ids))];
-    const rows = (await db.fbStories.bulkGet(ids)).filter((s): s is Story => s !== undefined);
-    const ownMatches = await db.fbMatches.bulkGet([...new Set(rows.flatMap((s) => s.spoils ? [s.spoils] : []))]);
-    const known = ownMatches.filter((m) => m !== undefined);
-    const watched = braboMatchVisibility(known, save);
-    const knownIds = new Set(known.map((m) => m.id));
-    const visible = visibleStories(rows, (id) => knownIds.has(id) && watched(id));
+    const rows = forParcel && front
+      ? await db.fbStories.where('date').equals(front.date).toArray()
+      : (await db.fbStories.bulkGet(ids)).filter((s): s is Story => s !== undefined);
+    const visible = visibleStories(rows, await worldStoryVisibility(rows, save));
     const byId = new Map(visible.map((s) => [s.id, s]));
-    const people = (await db.fbPeople.bulkGet([...new Set(visible.flatMap((s) => s.subjects.people))])).filter((p) => p !== undefined);
-    const peopleById = new Map(people.map((p) => [p.id, p]));
+    const subjects = await readStorySubjects(visible);
     rememberClubs(await db.fbClubs.toArray());
-    const habits = new Map<string, { name: string }>();
-    const habitIds = [...new Set(visible.flatMap((s) => s.subjects.habits))];
-    for (const p of await db.fbPlayers.bulkGet(habitIds)) if (p) habits.set(p.id, p);
-    for (const p of await db.fbSquad.bulkGet(habitIds)) if (p) habits.set(p.id, p);
-    const names = namesFor(peopleById, habits);
+    const names = namesFor(subjects.people, subjects.habits);
     const print = (issue: WorldIssue): PrintedIssue => ({
       date: issue.date,
       headline: issue.headline !== false && byId.has(issue.ids[0]),
       items: issue.ids.flatMap((id) => {
         const s = byId.get(id);
-        return s ? [{ id, text: issue.lines?.[id] ?? lineFor(s, desk.used, names).text, group: roundupGroup(s, (person) => isFormer(peopleById.get(person))) }] : [];
+        return s ? [{ id, text: issue.lines?.[id] ?? lineFor(s, desk.used, names).text, group: roundupGroup(s, (person) => isFormer(subjects.people.get(person))) }] : [];
       }),
     });
-    return { front: front && print(front), roundups: roundups.map(print).reverse(), taken };
+    const printed = front && print(front);
+    let parcel: WorldParcelNews | undefined;
+    if (forParcel && printed && visible.length > 0) {
+      const ctx = await readWorldNearness(save, subjects);
+      const headline = printed.headline ? printed.items[0] : undefined;
+      const closest = rank(visible, ctx, desk.headlines ?? []).find((s) => {
+        const near = nearnessOf(s, ctx);
+        return near === 'brabo' || near === 'former';
+      });
+      const related = closest && closest.id !== headline?.id
+        ? printed.items.find((item) => item.id === closest.id)?.text ?? storyFact(closest.facts, names) : undefined;
+      if (headline || related) parcel = { headline: headline?.text, related };
+    }
+    return { front: printed, roundups: roundups.map(print).reverse(), taken, parcel };
   });
 }
 

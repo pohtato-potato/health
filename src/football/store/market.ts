@@ -286,7 +286,7 @@ export async function tapLoanReply(shown: LoanRound, reply: LoanRound['options']
         person.kind = 'youth';
         changeClub(person, 'brabo', date);
         pushStory(w, story(date, { kind: 'signed', personId, habitId: '', fee }, {
-          weight: 7, subjects: { clubs: ['brabo'], people: [personId], habits: [] },
+          weight: 70, subjects: { clubs: ['brabo'], people: [personId], habits: [] },
         }));
         w.news.push({ id: `${date}:signed:${personId}`, date, kind: 'club', parcel: 'squad',
           text: `${person.name} joins Brabo's academy.` });

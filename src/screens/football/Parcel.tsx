@@ -70,7 +70,7 @@ export function ParcelView({ t, p: live }: { t: Tonight; p: Parcel }) {
   const [clubAt, setClubAt] = useState<number>();
   const staff = live.club.filter((line) => line.id.includes(':staff:') && !fixed.club.some((n) => n.id === line.id));
   if (staff.length && clubAt === undefined && at < PARCEL_MAX - 1 && !fixed.tiles.includes('club')) {
-    setClubAt(Math.max(at + 1, fixed.tiles[0] === 'result' ? 1 : 0));
+    setClubAt(Math.max(at + 1, fixed.tiles.indexOf('world') + 1, fixed.tiles[0] === 'result' ? 1 : 0));
   }
   const tiles = [...fixed.tiles];
   if (clubAt !== undefined) tiles.splice(clubAt, 0, 'club');
@@ -106,6 +106,14 @@ export function ParcelView({ t, p: live }: { t: Tonight; p: Parcel }) {
         <div key={at} className="lt-unseal" style={{ '--ink': TILE[k].ink } as React.CSSProperties}>
         {k === 'result' && (p.waiting || p.result) && <ResultTile waiting={p.waiting} m={p.result} save={t.save} today={t.date} onNext={next} last={last} />}
         {k === 'result' && live.others.length > 0 && <NightResults ms={live.others} />}
+        {k === 'world' && p.world && <>
+          <h2 className="md-h">{TILE.world.title}</h2>
+          <div className="md-tile col">
+            {p.world.headline && <b>{p.world.headline}</b>}
+            {p.world.related && <span>{p.world.related}</span>}
+          </div>
+          <Next onNext={next} last={last} />
+        </>}
         {k === 'club' && <ClubTile news={p.club} onNext={next} last={last} />}
         {k === 'squad' && <>
           <div className="md-tile col" style={{ '--ink': TILE.squad.ink } as React.CSSProperties}>

@@ -8,6 +8,7 @@ import { loanRound, tapLoanRound } from '../../src/football/market/talks';
 import { firstCard } from '../../src/football/players/cards';
 import { placesOf } from '../../src/football/players/places';
 import type { FbPlayer } from '../../src/football/players/types';
+import { loadWorldDot } from '../../src/football/store/around';
 import { loadLoanRound, loadMarketTalkView, marketViewOf, relationSourceOf, tapLoanReply } from '../../src/football/store/market';
 import { nightOptsFor, squadNight } from '../../src/football/store/players';
 import { playDue } from '../../src/football/store/play';
@@ -68,6 +69,7 @@ describe('signing a loan player for good', () => {
     expect(await db.fbStories.toArray()).toContainEqual(expect.objectContaining({
       kind: 'signed', facts: { kind: 'signed', personId: p.id, habitId: mentee.id, fee },
     }));
+    expect(await loadWorldDot(end)).toBe(true);
     expect(w.news).toContainEqual(expect.objectContaining({ date: start, parcel: 'squad' }));
     expect(await db.fbNews.toArray()).toContainEqual(expect.objectContaining({ date: end, parcel: 'squad' }));
     expect(await loadLoanRound(lead.key, end)).toBeUndefined();

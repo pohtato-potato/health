@@ -89,7 +89,7 @@ export function windowDay(people: Map<string, Person>, clubs: MarketClub[], o: W
     people.set(p.id, p);
     moved.add(p.id);
     stories.push(story(date, o.deadline ? { ...facts, kind: 'deadline', deadline: true } : { ...facts, kind: 'transfer', deadline: false }, {
-      weight: big ? 8 : o.deadline ? 5 : 3,
+      weight: big ? 80 : o.deadline ? 50 : 30,
       subjects: { people: [p.id], clubs: [seller?.id, buyer?.id].filter((id): id is string => id !== undefined), habits: [] },
     }));
   }
@@ -182,7 +182,7 @@ export function managerCheck(people: Map<string, Person>, table: ManagerRow[], o
     employed.delete(row.id);
     formerClubs.add(row.id);
     stories.push(story(date, { kind: 'sacking', clubId: row.id, managerId: boss.id, reason }, {
-      weight: 7, subjects: { clubs: [row.id], people: [boss.id], habits: [] },
+      weight: 70, subjects: { clubs: [row.id], people: [boss.id], habits: [] },
     }));
   }
   for (const row of table) {
@@ -194,7 +194,7 @@ export function managerCheck(people: Map<string, Person>, table: ManagerRow[], o
     people.set(boss.id, boss);
     employed.set(row.id, boss);
     stories.push(story(date, { kind: 'hiring', clubId: row.id, managerId: boss.id }, {
-      weight: 6, subjects: { clubs: [row.id], people: [boss.id], habits: [] },
+      weight: 60, subjects: { clubs: [row.id], people: [boss.id], habits: [] },
     }));
   }
   return stories;

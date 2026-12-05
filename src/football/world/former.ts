@@ -61,7 +61,7 @@ export function loanOutNight(w: LoanWorld, date: DayKey, o: { manager: boolean; 
       const brought = days && (player?.status === 'reserve' || player?.status === 'squad' || youth?.status === 'growing')
         ? `+1 form for ${days} days` : undefined;
       pushStory(w, story(date, { kind: 'loan-out', habitId: stay.habitId, clubId: stay.clubId, apps, goals, ...(brought ? { brought } : {}) }, {
-        weight: 7, subjects: { clubs: ['brabo', stay.clubId], people: person ? [person.id] : [], habits: [stay.habitId] },
+        weight: 70, subjects: { clubs: ['brabo', stay.clubId], people: person ? [person.id] : [], habits: [stay.habitId] },
       }));
       return false;
     });

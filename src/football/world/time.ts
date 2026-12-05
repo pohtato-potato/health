@@ -51,7 +51,7 @@ export function seasonTurn(people: Map<string, Person>, o: TurnOptions): Story[]
       changeClub(p, null, date);
       people.set(p.id, p);
       stories.push(story(date, { kind: 'retirement', personId: p.id, age, ...p.total, star }, {
-        weight: star ? 8 : 3, subjects: { clubs: clubId ? [clubId] : [], people: [p.id], habits: [] },
+        weight: star ? 80 : 30, subjects: { clubs: clubId ? [clubId] : [], people: [p.id], habits: [] },
       }));
       continue;
     }
@@ -77,7 +77,7 @@ export function seasonTurn(people: Map<string, Person>, o: TurnOptions): Story[]
     p.kind = 'player';
     people.set(p.id, p);
     stories.push(story(date, { kind: 'debut', personId: p.id, clubId, age: ageAt(p, o.seasonsSinceSeed, o.seedDate) }, {
-      weight: 4, subjects: { clubs: [clubId], people: [p.id], habits: [] },
+      weight: 40, subjects: { clubs: [clubId], people: [p.id], habits: [] },
     }));
   }
 

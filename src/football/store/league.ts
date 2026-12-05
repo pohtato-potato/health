@@ -9,7 +9,11 @@ import { standings, type Played, type Row } from '../table';
 import type { Tier } from '../types';
 import { shapeOf } from '../pyramid/shape';
 import { braboMatchVisibility, hideUnwatched } from '../world/spoilers';
+import { xiOf } from '../world/people';
+import { visibleStories } from '../world/stories';
+import type { Person, Story, WorldMatch } from '../world/types';
 import { OWN } from './season';
+import { waitingOf } from './waiting';
 import type { DayKey } from '../../domain/dates';
 import type { FbClub, FbNews, FbSave, FbSeason, StoredMatch } from './tables';
 
@@ -92,7 +96,102 @@ export function headToHead(matches: StoredMatch[], id: string): H2H {
   return { w: meetings.filter((m) => m.result === 'W').length, d: meetings.filter((m) => m.result === 'D').length, l: meetings.filter((m) => m.result === 'L').length, meetings };
 }
 
-export interface ClubPageData { league: League; id: string; all: StoredMatch[]; news: FbNews[]; seasons: FbSeason[] }
+// A waiting fixture has the same identity and teams, but its result never leaves the read layer.
+export interface ClubFixture extends Omit<WorldMatch, 'score'> {
+  score?: WorldMatch['score'];
+  round?: string;
+  date?: DayKey;
+}
+
+export interface ClubWorld {
+  fixtures: ClubFixture[];
+  xi: Person[];
+  manager?: Person;
+  pastManagers: { id: string; name: string; from: string; to?: string }[];
+  news: Story[];
+  names: Map<string, string>;
+}
+
+export function hiddenPlayerGoals(matches: StoredMatch[], save?: FbSave): Map<number, Map<string, number>> {
+  const watched = braboMatchVisibility(matches, save);
+  const counts = new Map<number, Map<string, number>>();
+  for (const match of matches) {
+    if (watched(match.id)) continue;
+    for (const credit of match.credits ?? []) {
+      if (credit.kind !== 'goal') continue;
+      const person = credit.player.match(/^(?:youth:)?real:(.+)$/)?.[1];
+      if (!person) continue;
+      const season = counts.get(match.season) ?? new Map<string, number>();
+      season.set(person, (season.get(person) ?? 0) + 1);
+      counts.set(match.season, season);
+    }
+  }
+  return counts;
+}
+
+export async function clubWorld(clubId: string): Promise<ClubWorld> {
+  return db.transaction('r', [db.fbSave, db.fbWorldMatches, db.fbMatches, db.fbPeople, db.fbStories, db.fbPlayers, db.fbSquad], async () => {
+    const save = await db.fbSave.get('save');
+    const personClubId = clubId === OWN ? 'brabo' : clubId;
+    const isClub = (id: string) => id === clubId || id === personClubId;
+    const atClub = (m: { home: string; away: string }) => isClub(m.home) || isClub(m.away);
+    const own = await db.fbMatches.toArray();
+    const watched = braboMatchVisibility(own, save);
+    const publicOwn = new Set(hideUnwatched(own, (m) => m.id, watched).map((m) => m.id));
+    const fixtures = new Map<string, ClubFixture>();
+    for (const m of await db.fbWorldMatches.filter(atClub).toArray()) {
+      // World match IDs carry the logging date, including event days when the season day resets.
+      const date = m.id.match(/^\d+:(\d{4}-\d{2}-\d{2}):/)?.[1];
+      fixtures.set(m.id, { ...m, date });
+    }
+    const names = new Map<string, string>();
+    for (const m of own.filter(atClub)) {
+      const fixture = { id: m.id, date: m.date, season: m.season, day: m.day, comp: m.comp, round: m.round, home: m.home, away: m.away };
+      const scorers: WorldMatch['scorers'] = [];
+      const visible = publicOwn.has(m.id);
+      if (visible) for (const c of m.credits ?? []) {
+        if (c.kind !== 'goal' && c.kind !== 'opp-goal') continue;
+        const chance = m.events.chances[c.i];
+        if (!chance) continue;
+        names.set(c.player, c.name);
+        scorers.push({ personId: c.player, minute: chance.minute });
+      }
+      const braboHome = m.home === OWN || m.home === 'brabo';
+      const score: WorldMatch['score'] | undefined = visible ? (braboHome ? m.score : [m.score[1], m.score[0]]) : undefined;
+      fixtures.set(m.id, { ...fixture, scorers, cards: [], score });
+    }
+    for (const { id, date, season, prep } of waitingOf(save)) {
+      if (!atClub(prep)) continue;
+      const { home, away, day, comp, round } = prep;
+      fixtures.set(id, { id, date, season, home, away, day, comp, round, scorers: [], cards: [] });
+    }
+    const ordered = [...fixtures.values()].sort((a, b) => b.season - a.season
+      || (b.date ?? '').localeCompare(a.date ?? '') || b.day - a.day || b.id.localeCompare(a.id));
+
+    const people = await db.fbPeople.where('clubId').equals(personClubId).toArray();
+    const manager = people.find((p) => p.kind === 'manager' && p.retired === null && p.clubs.at(-1)?.to === undefined);
+    const managers = await db.fbPeople.where('kind').anyOf('manager', 'free').toArray();
+    const pastManagers = managers.filter((p) => p.kind === 'manager' || p.sackedSeason !== undefined)
+      .flatMap((p) => p.clubs.filter((s) => isClub(s.clubId) && s.to !== undefined).map(({ from, to }) => ({ id: p.id, name: p.name, from, to })))
+      .sort((a, b) => b.from.localeCompare(a.from));
+    const knownOwn = new Set(own.map((m) => m.id));
+    const stories = await db.fbStories.orderBy('date').reverse().filter((s) => s.subjects.clubs.some(isClub)).toArray();
+    const news = visibleStories(stories, (id) => knownOwn.has(id) && watched(id));
+    const ids = [...new Set([...ordered.flatMap((m) => m.scorers.map((s) => s.personId)), ...news.flatMap((s) => s.subjects.people)])];
+    for (const p of await db.fbPeople.bulkGet(ids)) if (p) names.set(p.id, p.name);
+    const habits = [...new Set(news.flatMap((s) => s.subjects.habits))];
+    for (const p of await db.fbPlayers.bulkGet(habits)) if (p) names.set(p.id, p.name);
+    for (const p of await db.fbSquad.bulkGet(habits)) if (p) names.set(p.id, p.name);
+    const hidden = save && hiddenPlayerGoals(own, save).get(save.season);
+    const xi = xiOf(people, personClubId).map((p) => {
+      const goals = hidden?.get(p.id) ?? 0;
+      return goals ? { ...p, season: { ...p.season, goals: Math.max(0, p.season.goals - goals) } } : p;
+    });
+    return { fixtures: ordered, xi, manager, pastManagers, news, names };
+  });
+}
+
+export interface ClubPageData { league: League; id: string; all: StoredMatch[]; news: FbNews[]; seasons: FbSeason[]; world: ClubWorld }
 
 export function visibleNews(news: FbNews[], matches: StoredMatch[], save?: FbSave | null): FbNews[] {
   const watched = braboMatchVisibility(matches, save);
@@ -122,8 +221,8 @@ export async function loadClubPage(id: string): Promise<ClubPageData | null> {
   const all = hideUnwatched(matches, (m) => m.id, braboMatchVisibility(matches, league.save));
   const meetings = new Set(all.filter((m) => m.opp === id).map((m) => m.id));
   const news = visible.filter((n) => n.clubId === id || (n.matchId && meetings.has(n.matchId)));
-  const seasons = await db.fbSeasons.toArray();
-  return { league, id, all, news, seasons };
+  const [seasons, world] = await Promise.all([db.fbSeasons.toArray(), clubWorld(id)]);
+  return { league, id, all, news, seasons, world };
 }
 
 /** The back page: the newest headline up to today, and a call-back to an earlier result. */

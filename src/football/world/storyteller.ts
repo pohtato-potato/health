@@ -57,7 +57,7 @@ type Names = (id: string) => string;
 const money = (fee: number) => `€${fee.toLocaleString('en-GB')}`;
 const scoreOf = (score: [number, number]) => score.join('–');
 
-function plain(f: StoryFacts, name: Names): string {
+export function storyFact(f: StoryFacts, name: Names): string {
   switch (f.kind) {
     case 'result': return `${name(f.home)} ${scoreOf(f.score)} ${name(f.away)}.`;
     case 'goals': return `${name(f.personId)} scored ${f.count} for ${name(f.clubId)}.`;
@@ -92,7 +92,7 @@ export function lineFor(s: Story, used: { id: string; date: DayKey }[], names: N
   const pool = WORLD_PRESS.filter((line) => line.kind === f.kind && !recent.has(line.id)
     && line.needs.every((key) => values[key] != null && values[key] !== '')
     && (!line.fits || line.fits(f, currentManagerId)));
-  if (!pool.length) return { text: plain(f, names) };
+  if (!pool.length) return { text: storyFact(f, names) };
   const line = pool[hashSeed(s.id) % pool.length];
   const text = line.text.replace(/\{(\w+)\}/g, (_, key: string) => {
     const value = values[key];

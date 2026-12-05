@@ -3,9 +3,12 @@
 // Known % and its bar on top; the head-to-head, a short news feed and the wiki below.
 import { stageIn } from '../../../football/pyramid/shape';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { dayOfLogging, daysBetween } from '../../../domain/dates';
 import { clubCrestHtml } from '../../../football/art/crest';
 import { clubById, STYLES, tierName } from '../../../football/data/load';
 import { groundFor, groundSvg } from '../../../football/grounds';
+import { realRatingShown } from '../../../football/players/cards';
+import { shownRating } from '../../../football/ratings';
 import { headToHead, loadClubPage, type ClubPageData } from '../../../football/store/league';
 import { OWN } from '../../../football/store/season';
 import { position } from '../../../football/table';
@@ -19,6 +22,8 @@ import { ResultMark } from './Table';
 import { movesOf, opinionKnown, opinionOf, opinionWord, OPINION_INK, type Move } from '../../../football/market/relations';
 import { relationSourceOf } from '../../../football/store/market';
 import { Wiki } from './Wiki';
+import { ageAt } from '../../../football/world/time';
+import { storyFact } from '../../../football/world/storyteller';
 
 const WEAK: Record<string, string> = { left: 'Their left', middle: 'Through the middle', right: 'Their right' };
 const nth = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
@@ -68,7 +73,8 @@ export function ClubPageView({ d, wiki = false }: { d: ClubPageData; wiki?: bool
       <FactRow label="Known ability" known={k.has('known')}>{c.known.length ? c.known.map((a) => `${a.name}${a.data ? ' [data]' : ''}: ${a.text}`).join(' · ') : 'None'}</FactRow>
       <FactRow label="Hidden ability" known={k.has('hidden')}>{hidden ? `${hidden.name}${hidden.data ? ' [data]' : ''}: ${hidden.text}` : 'None found'}</FactRow>
       {!k.has('hidden') && lore?.hiddenTease && k.has('known') && <p className="fg-note">“{lore.hiddenTease}” · Your scout</p>}
-      <FactRow label="Their manager" known={k.has('manager')}>{lore ? `${lore.manager.name}: ${lore.manager.line}` : 'Not on file yet'}</FactRow>
+      {!d.world.manager && !d.world.pastManagers.length &&
+        <FactRow label="Their manager" known={k.has('manager')}>{lore ? `${lore.manager.name}: ${lore.manager.line}` : 'Not on file yet'}</FactRow>}
       <FactRow label="History" known={k.has('history')}>{lore?.history ?? c.lore}</FactRow>
       <FactRow label="Kit and crest" known={k.has('kit')}><span className="fb-swatches" aria-label="Their colours">{c.colours.slice(0, 3).map((x) => <i key={x} style={{ background: x }} aria-hidden="true" />)}</span></FactRow>
       <Opinion known={opinionKnown(k, moves)} value={opinionOf(rel, id)} moves={moves} />
@@ -80,12 +86,8 @@ export function ClubPageView({ d, wiki = false }: { d: ClubPageData; wiki?: bool
           <button key={m.id} type="button" className="fb-meet" onClick={() => go('/football/match', { id: m.id })}><ResultMark r={m.result} /><span>{scoreLine(m)}</span></button>
         ))}
       </section>
-      {d.news.length > 0 && (
-        <section className="fb-card" aria-label="News">
-          <span className="fb-lb">News</span>
-          <ul className="fb-moments">{d.news.slice(0, 4).map((n) => <li key={n.id}>{n.text}</li>)}</ul>
-        </section>
-      )}
+      <ClubWorldSections d={d} />
+      {id === OWN && <button type="button" className="fb-btn" onClick={() => go('/football/club')}>Open the Club tab</button>}
       <button type="button" className="fb-btn" onClick={() => go('/football/club-page', { id, wiki: '1' })}>Read the {c.name} wiki</button>
     </article>
   );
@@ -95,8 +97,79 @@ export function ClubPage({ id, wiki }: { id: string; wiki?: boolean }) {
   const d = useLiveQuery(() => loadClubPage(id), [id]);
   if (d === undefined) return null;
   if (d === null) return <p className="fb-s">The league starts once you found the club.</p>;
-  if (id === OWN) return <button type="button" className="fb-btn" onClick={() => go('/football/club')}>Brabo United is your club: open the Club tab</button>;
   return <ClubPageView d={d} wiki={wiki} />;
+}
+
+const COMP: Record<string, string> = {
+  league: 'League', bigcup: 'Big Cup', tiercup: 'Tier Cup', playoff: 'Play-offs', event: 'Event',
+  worldcup: 'World Cup', continental: 'Continental Cup', clubworld: 'Club World Cup', friendly: 'Friendly',
+};
+
+function ClubWorldSections({ d }: { d: ClubPageData }) {
+  const { fixtures, xi, manager, pastManagers, news, names } = d.world;
+  const { save, season } = d.league;
+  const activation = save.switch3a;
+  const tier = stageIn(season, season.tierOf[OWN]);
+  const since = manager?.clubs.findLast((s) => s.clubId === d.id && !s.to)?.from;
+  const days = since ? Math.max(0, daysBetween(since, save.lastPlayed ?? dayOfLogging(Date.now()))) : 0;
+  const name = (id: string) => {
+    if (names.has(id)) return names.get(id)!;
+    if (id === OWN || id === 'brabo') return 'Brabo United';
+    try { return clubById(id).name; } catch { return id; }
+  };
+  return <>
+    <section className="fb-card" aria-label="Fixtures and results">
+      <span className="fb-lb">Fixtures and results</span>
+      {fixtures.length === 0 && <span className="fb-s">No fixtures on record.</span>}
+      {fixtures.map((m) => {
+        const context = <span className="fb-s">{m.round ?? COMP[m.comp] ?? m.comp} · Season {m.season}, day {m.day}</span>;
+        if (!m.score) return <div key={m.id}><b>{name(m.home)} v {name(m.away)} · Watch first</b><br />{context}</div>;
+        return <details key={m.id}>
+          <summary><b>{name(m.home)} {m.score.join('–')} {name(m.away)}</b><br />{context}</summary>
+          {m.scorers.length > 0 ? <ul className="fb-moments">{m.scorers.map((s, i) =>
+            <li key={i}>{name(s.personId)} {s.minute}′{s.own ? ' (own goal)' : ''}</li>)}</ul>
+            : <span className="fb-s">No scorers on record.</span>}
+        </details>;
+      })}
+    </section>
+    {(activation || xi.length > 0) && <section className="fb-card" aria-label="Squad">
+      <span className="fb-lb">Squad</span>
+      {xi.length === 0 && <span className="fb-s">No players on record.</span>}
+      {xi.map((p) => {
+        const age = ageAt(p, season.id - (activation?.season ?? season.id), activation?.seedDate ?? activation?.on ?? season.start);
+        const rating = shownRating(realRatingShown(p.rating), tier);
+        return <div key={p.id} className="fg-row">
+          <div>
+            <a href={`#/football/world/person?id=${encodeURIComponent(p.id)}&club=${encodeURIComponent(d.id)}`}>{p.name}</a>
+            <div className="fb-s">{p.position ?? 'MF'} · {p.approxAge ? 'about ' : ''}{age} · {p.season.goals} {p.season.goals === 1 ? 'goal' : 'goals'}{p.habitId && d.id !== OWN ? ' · Former Brabo' : ''}</div>
+          </div>
+          <div>
+            <b aria-label={`Rating ${rating} out of 20`}>{rating}/20</b>
+            {p.form.length > 0 && <span className="fb-form" role="img" aria-label={`Form: ${p.form.join(', ')}`}>
+              {p.form.map((mark, i) => <span key={i} aria-hidden="true" title={`${mark}/10`} style={{ opacity: 0.25 + 0.075 * mark }}>●</span>)}
+            </span>}
+          </div>
+        </div>;
+      })}
+    </section>}
+    {(manager || pastManagers.length > 0) && <section className="fb-card" aria-label="Manager">
+      <span className="fb-lb">Manager</span>
+      <b>{manager?.name ?? 'Vacant'}</b>
+      {since && <span className="fb-s">{days} {days === 1 ? 'day' : 'days'} in the job · Since {since}</span>}
+      {pastManagers.length > 0 && <>
+        <span className="fb-lb">Past managers</span>
+        <ul className="fb-moments">{pastManagers.map((p) => <li key={`${p.id}:${p.from}`}>{p.name} · {p.from} to {p.to}</li>)}</ul>
+      </>}
+    </section>}
+    {(activation || news.length > 0 || d.news.length > 0) && <section className="fb-card" aria-label="News">
+      <span className="fb-lb">News</span>
+      {news.length === 0 && d.news.length === 0 ? <span className="fb-s">No news yet.</span> :
+        <ul className="fb-moments">
+          {news.slice(0, 4).map((s) => <li key={s.id}>{storyFact(s.facts, name)}</li>)}
+          {d.news.slice(0, 4).map((n) => <li key={n.id}>{n.text}</li>)}
+        </ul>}
+    </section>}
+  </>;
 }
 
 /** What a club thinks of Brabo (w-relations): −100 to 100, with what moved it. Fogged until you know their manager

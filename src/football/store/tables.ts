@@ -248,6 +248,8 @@ export interface FbSeason {
     pool?: { out: string[]; in: string[] };
   };
   summary?: { tables: Record<Tier, Row[]>; topScorers: { personId: string; goals: number }[] };
+  /** Player records taken at season end, before the new season resets goals and changes ratings. */
+  playerSummary?: Record<string, { goals: number; rating: number }>;
   dates: Record<number, DayKey>;
   /** Division places at the opening of the current world transfer window. */
   worldWindow?: { start: number; places: Record<string, number> };

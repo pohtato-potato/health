@@ -640,7 +640,7 @@ function worldMatchStories(w: World, date: DayKey, matches: WorldMatch[]) {
     // A tied cup score does not tell us who went through.
     if ((comp === 'league' || margin !== 0) && (nearby || upset || Math.abs(margin) >= 3)) {
       reports.push(story(date, { kind: 'result', matchId, home, away, score, upset }, {
-        weight: (upset ? 7 : 3) + Math.min(Math.abs(margin), 5),
+        weight: Math.min(100, (upset ? 70 : 30) + Math.min(Math.abs(margin), 5) * 10),
         subjects: { clubs: [home, away], people: [], habits: [] },
       }));
     }
@@ -650,7 +650,7 @@ function worldMatchStories(w: World, date: DayKey, matches: WorldMatch[]) {
       const p = w.people.get(personId);
       if (!p?.clubId || (p.clubId !== home && p.clubId !== away) || (count < 3 && !p.habitId)) continue;
       reports.push(story(date, { kind: 'goals', personId, clubId: p.clubId, matchId, count }, {
-        weight: 5 + count, subjects: { clubs: [p.clubId], people: [personId], habits: p.habitId ? [p.habitId] : [] },
+        weight: Math.min(100, 50 + count * 10), subjects: { clubs: [p.clubId], people: [personId], habits: p.habitId ? [p.habitId] : [] },
       }));
     }
   }
@@ -1001,6 +1001,11 @@ function playEventDay(w: World, date: DayKey, auto: boolean) {
   if (w.save.day > ev.days) {
     const next = w.save.season + 1;
     const ded = w.season.nextDeductions ?? {};
+    if (on3a(w.save, date)) {
+      w.season.playerSummary = Object.fromEntries([...w.people.values()]
+        .filter((p) => (p.kind === 'player' || p.kind === 'youth') && p.retired === null)
+        .map((p) => [p.id, { goals: p.season.goals, rating: p.rating }]));
+    }
     w.oldSeasons.push(w.season);
     const top4 = w.season.final?.tables[1].slice(0, 4).map((r) => r.id);
     w.season = newSeason2(next, addDays(date, 1), [...w.clubs.values()], ded, top4, w.save);

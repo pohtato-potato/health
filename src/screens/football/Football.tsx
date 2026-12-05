@@ -10,6 +10,7 @@ import { useRoute } from '../../router';
 import { Aurora, FootballHome, SECTIONS, type FbInner, type FbSection } from './FootballHome';
 import { WdHome } from './world/WdHome';
 import { WdRoundup } from './world/WdRoundup';
+import { WdPerson } from './world/WdPerson';
 import { WdClubs } from './world/WdClubs';
 import { TonightView } from './Tonight';
 import { LEAGUE_VIEWS, LeagueHome } from './league/LeagueHome';
@@ -177,6 +178,13 @@ export function Football() {
   if (path === '/football/redrawn') return <FootballHome section="tonight" inner={{ title: 'New world', back: 'Tonight', to: '/football' }}><Redrawn /></FootballHome>;
   if (path === '/football/world') return <FootballHome section="world"><WdHome /></FootballHome>;
   if (path === '/football/world/roundup') return <FootballHome section="world" inner={{ title: 'Round-up', back: 'World', to: '/football/world' }}><WdRoundup /></FootballHome>;
+  if (path === '/football/world/person') {
+    const club = params.get('club');
+    const inner = club
+      ? { title: 'Player', back: 'Club page', to: '/football/club-page', params: { id: club, from: 'world' } }
+      : { title: 'Player', back: 'World', to: '/football/world' };
+    return <FootballHome section="world" inner={inner}><WdPerson id={params.get('id') ?? ''} /></FootballHome>;
+  }
   if (path === '/football/world/clubs') return <FootballHome section="world" inner={{ title: 'Clubs', back: 'World', to: '/football/world' }}><WdClubs /></FootballHome>;
   if (path === '/football/atlas') return <FootballHome section="league" inner={{ title: 'The atlas', back: 'League', to: '/football/league' }}><Atlas /></FootballHome>;
   if (path === '/football/club-page') {

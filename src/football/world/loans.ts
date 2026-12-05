@@ -82,7 +82,7 @@ export function startWorldLoan(w: World, stay: LoanStay, date: DayKey): boolean 
   pushStory(w, story(date, {
     kind: 'loan-in', personId: p.id, from: source, unit, menteeHabit: mentee, days: daysBetween(stay.from, stay.until) + 1,
   }, {
-    weight: 5, subjects: { clubs: p.clubId ? ['brabo', p.clubId] : ['brabo'], people: [p.id], habits: mentee ? [mentee] : [] },
+    weight: 50, subjects: { clubs: p.clubId ? ['brabo', p.clubId] : ['brabo'], people: [p.id], habits: mentee ? [mentee] : [] },
   }));
   w.news.push({ id: `${date}:loan-in:${stay.key}`, date, kind: 'club', parcel: 'squad', clubId: p.clubId ?? undefined,
     text: `${p.name} joins on loan for ${daysBetween(stay.from, stay.until) + 1} days.` });
@@ -98,7 +98,7 @@ export function mentorDay(w: World, stay: LoanStay, date: DayKey, done: (mentee:
     pushStory(w, story(date, {
       kind: 'mentor', mentorId: stay.loan, habitId: mentee.id, day: daysBetween(stay.from, date) + 1, done: true,
     }, {
-      weight: 3, subjects: { clubs: ['brabo'], people: [stay.loan], habits: [mentee.id] },
+      weight: 30, subjects: { clubs: ['brabo'], people: [stay.loan], habits: [mentee.id] },
     }));
   }
   return LOAN_MENTOR;
@@ -117,7 +117,7 @@ export function endLoan(w: World, stay: LoanStay, date: DayKey): void {
   w.roster = new Map(w.roster);
   w.roster.set(mentee.id, { ...mentee, mentorGain: (mentee.mentorGain ?? 0) + 1, overall: Math.min(100, mentee.overall + 1) });
   pushStory(w, story(date, { kind: 'breakthrough', habitId: mentee.id, mentorId: p.id, gain: '+1' }, {
-    weight: 6, subjects: { clubs: ['brabo'], people: [p.id], habits: [mentee.id] },
+    weight: 60, subjects: { clubs: ['brabo'], people: [p.id], habits: [mentee.id] },
   }));
 }
 
@@ -185,7 +185,7 @@ export function signForGood(w: SigningWorld, personId: string, date: DayKey, fee
   const places = placesOf(next, w.squad, date, loanOutIds(w.save, date));
   w.roster = places.roster;
   pushStory(w, story(date, { kind: 'signed', personId, habitId: tiedHabit, fee: fee ?? signingFee(person, 0) }, {
-    weight: 7, subjects: { clubs: ['brabo', person.clubId], people: [personId], habits: tiedHabit ? [tiedHabit] : [] },
+    weight: 70, subjects: { clubs: ['brabo', person.clubId], people: [personId], habits: tiedHabit ? [tiedHabit] : [] },
   }));
   w.news.push(...places.news, { id: `${date}:signed:${personId}`, date, kind: 'club', parcel: 'squad', clubId: person.clubId,
     text: `${person.name} signs for Brabo United.` });
@@ -208,7 +208,7 @@ export function retieRealPlayers(w: Pick<World, 'roster' | 'stories'>, date: Day
     if (tiedHabit === real.tiedHabit) continue;
     w.roster.set(real.id, { ...real, tiedHabit });
     pushStory(w, story(date, { kind: 're-tied', personId: real.realId, habitId: tiedHabit ?? '', from: real.tiedHabit }, {
-      weight: 4, subjects: { clubs: ['brabo'], people: [real.realId], habits: tiedHabit ? [tiedHabit] : [] },
+      weight: 40, subjects: { clubs: ['brabo'], people: [real.realId], habits: tiedHabit ? [tiedHabit] : [] },
     }));
   }
 }

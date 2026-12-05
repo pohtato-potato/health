@@ -1,5 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect } from 'react';
+import { useToday } from '../../../db/hooks';
 import { fmtDayShort } from '../../../domain/format';
+import { openWorld } from '../../../football/store/around';
 import { loadWorldDesk, type PrintedIssue } from '../../../football/world/desk';
 import { go } from '../../../router';
 import { FAMILIES } from '../../../ui/kit/families';
@@ -30,6 +33,8 @@ export function WdHomeView({ front, taken }: { front: PrintedIssue | null; taken
 }
 
 export function WdHome() {
-  const data = useLiveQuery(() => loadWorldDesk(), []);
+  const date = useToday();
+  const data = useLiveQuery(() => loadWorldDesk(date), [date]);
+  useEffect(() => { void openWorld(date); }, [date]);
   return data ? <WdHomeView front={data.front} taken={data.taken} /> : null;
 }

@@ -13,9 +13,14 @@ import { worldOf } from '../pyramid/shape';
 import { ARRIVAL_NEWS, groundShut, parcelDue, parcelResearch, parcelTiles, type TileKind } from '../parcel';
 import type { ResearchGain } from '../tree/types';
 import { talkAsk, talkDue, talkTarget, talkWindow, type TalkHabit, type TalkOutcome, type TalkPick } from '../talks';
+import { loadWorldDesk, readStorySubjects, readWorldNearness, worldStoryVisibility, type WorldParcelNews } from '../world/desk';
+import { visibleStories } from '../world/stories';
+import { nearnessOf, type NearnessContext } from '../world/storyteller';
+import type { Story } from '../world/types';
 import { loadHealth, type Health } from './gather';
 import type { Tonight } from './hooks';
 import { OWN } from './season';
+import { on3a } from './switch3a';
 import { morningReports } from './fog';
 import { isPending } from './known';
 import { headOf } from './waiting';
@@ -75,6 +80,41 @@ export async function openParcel(today: DayKey) {
   });
 }
 
+export function worldDot(save: FbSave, stories: Story[], date: DayKey, ctx?: NearnessContext, watched = (_id: string) => false): boolean {
+  if (!on3a(save, date) || (save.worldDesk?.dotSeen ?? '') >= date) return false;
+  const nearness = ctx ?? { braboTier: 0, rivals: [], tierOf: {}, habitPeople: new Set<string>() };
+  return visibleStories(stories, watched).some((s) => {
+    if (s.date !== date || s.weight < 70) return false;
+    const near = nearnessOf(s, nearness);
+    return near === 'brabo' || near === 'former'
+      || (near === 'division' && s.subjects.clubs.some((id) => id === nearness.nextOpp));
+  });
+}
+
+export async function loadWorldDot(date: DayKey): Promise<boolean> {
+  return db.transaction('r', [db.fbSave, db.fbStories, db.fbMatches, db.fbSeasons, db.fbPeople, db.fbPlayers, db.fbSquad], async () => {
+    const save = await db.fbSave.get('save');
+    if (!save || !on3a(save, date) || (save.worldDesk?.dotSeen ?? '') >= date) return false;
+    const stories = await db.fbStories.where('date').equals(date).filter((s) => s.weight >= 70).toArray();
+    if (!stories.length) return false;
+    const ctx = await readWorldNearness(save, await readStorySubjects(stories));
+    return worldDot(save, stories, date, ctx, await worldStoryVisibility(stories, save));
+  });
+}
+
+export function useWorldDot(date: DayKey): boolean {
+  return useLiveQuery(() => loadWorldDot(date), [date], false);
+}
+
+export async function openWorld(date: DayKey): Promise<void> {
+  await db.transaction('rw', db.fbSave, async () => {
+    const save = await db.fbSave.get('save');
+    if (!save || (save.worldDesk?.dotSeen ?? '') >= date) return;
+    const desk = save.worldDesk ?? { front: { date: '', ids: [] }, roundups: [], used: [] };
+    await db.fbSave.update('save', { worldDesk: { ...desk, dotSeen: date } });
+  });
+}
+
 export interface Parcel {
   tiles: TileKind[];
   due: boolean;
@@ -85,6 +125,7 @@ export interface Parcel {
   result?: StoredMatch;
   /** League pace (O36): the night's other matches, shown under the lead one (empty on a one-match night). */
   others: StoredMatch[];
+  world?: WorldParcelNews;
   /** O41 11 (O42): what arrived at the club on the day just played. */
   club: FbNews[];
   squad: FbNews[];
@@ -134,8 +175,10 @@ export async function loadParcel(t: Tonight): Promise<Parcel> {
   const squad = since < date
     ? await db.fbNews.where('date').between(since, date, true, false).filter((n) => n.parcel === 'squad').toArray()
     : [];
+  const world = on3a(t.save, date) ? (await loadWorldDesk(date, true)).parcel : undefined;
   const tiles = parcelTiles({
     result: Boolean(waiting || result),
+    world: Boolean(world),
     club: club.length > 0,
     squad: squad.length > 0,
     table: physioDue(day),
@@ -147,7 +190,7 @@ export async function loadParcel(t: Tonight): Promise<Parcel> {
     research: research.length > 0,
     pack: packs > 0,
   }, date, t.save.switch2a?.on);
-  return { tiles, due: parcelDue(aroundOf(t.save).parcel, date, shut, tiles), shut, waiting, result, others, club, squad, talks, packs, research, scouts, cast, today: day, sealAt: day.seal?.at };
+  return { tiles, due: parcelDue(aroundOf(t.save).parcel, date, shut, tiles), shut, waiting, result, others, world, club, squad, talks, packs, research, scouts, cast, today: day, sealAt: day.seal?.at };
 }
 
 /** True from Close the day until the 4 am roll-over: packs and results wait for the morning. */
