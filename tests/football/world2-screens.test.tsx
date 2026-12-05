@@ -17,7 +17,7 @@ import { seasonChange } from '../../src/football/seasonChange';
 import { Calendar } from '../../src/screens/football/league/Calendar';
 import { EveryDivision, FullTable2, LeagueHome2 } from '../../src/screens/football/league/League2';
 import { Table } from '../../src/screens/football/league/Table';
-import { atlasOf } from '../../src/screens/football/world/Atlas';
+import { atlasOf, AtlasView } from '../../src/screens/football/world/Atlas';
 import type { FbSeason } from '../../src/football/store/tables';
 import type { Tier } from '../../src/football/types';
 
@@ -77,12 +77,11 @@ describe('world 2 screens', { timeout: 300_000 }, () => {
     expect(crown).toContain('Bottom three go down');
   });
 
-  it('every division: a pyramid of eight with % seen, the chosen table with every badge shown, and a scout', () => {
+  it('every division: a pyramid of eight with % seen and the chosen table with every badge shown', () => {
     const out = html(<EveryDivision l={l} tier={3} />);
     expect(out.match(/class="fb-step[ "]/g)).toHaveLength(8);
     expect(out).toContain('Division Six · you');
     expect(out).toMatch(/fb-step on[^"]*"[^>]*aria-label="Division Three/);
-    expect(out).toContain('Send a scout to Division Three');
     // O41 3 (O42): badges are always shown; the fog hides facts, never a crest.
     expect(out).toContain('fb-tcrest');
     expect(out).not.toContain('fg-unk');
@@ -90,6 +89,12 @@ describe('world 2 screens', { timeout: 300_000 }, () => {
 
   it('the atlas has nine bands: eight divisions and abroad', () => {
     expect(atlasOf(l).layers.map((x) => x.t)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 0]);
+  });
+
+  it('keeps the division and atlas scouting buttons out of the closed Desk', () => {
+    expect(l.save.switch2b).toBeDefined();
+    expect.soft(html(<EveryDivision l={l} tier={3} />).includes('Send a scout'), 'Division').toBe(false);
+    expect.soft(html(<AtlasView a={atlasOf(l)} start={3} />).includes('Send a scout'), 'Atlas').toBe(false);
   });
 
   it('the calendar runs 28 days with 22 league matchdays and the Pair Cup', () => {

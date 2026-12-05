@@ -5,11 +5,12 @@ import type { CSSProperties } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { motionById, type Vote } from '../../../football/congress/congress';
 import { askDef, askOpen, asksOf, castById, MAX_RANK, perksAt, RANK_AT } from '../../../football/cast/bonds';
-import type { CastId, CastMember, Motion } from '../../../football/content/desk/types';
+import type { CastId, CastMember, Motion, PerkKey } from '../../../football/content/desk/types';
 import { castVote, congressViewOf, lastCongress, type HallMotion } from '../../../football/store/congress';
 import { bondsOfSave, scenesWaiting, seeScene } from '../../../football/store/cast';
 import { loadDesk } from '../../../football/store/desk';
 import { useTonight } from '../../../football/store/hooks';
+import { on2b } from '../../../football/store/switch2b';
 import type { FbSave } from '../../../football/store/tables';
 import { go, useRoute } from '../../../router';
 import { Action, Door, Empty, Panel, Sect, Title, type HowThisWorks } from '../../../ui/kit/Kit';
@@ -18,6 +19,7 @@ import { FootballHome } from '../FootballHome';
 import '../../../styles/desk.css';
 
 const VOTE_WORD: Record<Vote, string> = { for: 'For', against: 'Against', abstain: 'Abstain' };
+const DICE_PERKS = new Set<PerkKey>(['unspent-research', 'rest-day-dice', 'watch-both']);
 
 export const CONGRESS_HOW: HowThisWorks = {
   title: 'How the congress works',
@@ -37,7 +39,7 @@ export const CAST_HOW: HowThisWorks = {
   title: 'How the cast works',
   steps: [
     { icon: 'people', ink: PINK, head: 'Seven people around the club', line: 'Each one cares about one real habit of yours.' },
-    { icon: 'check', ink: GREEN, head: 'Bonds grow, never shrink', line: 'Time at the desk, a day their habit counts, an ask met, or a bond tile after a win. Nothing is ever taken away.' },
+    { icon: 'check', ink: GREEN, head: 'Bonds grow, never shrink', line: 'Bonds grow when you keep their habit, meet an ask, or pick a bond tile after a win.' },
     { icon: 'win', ink: GOLD, head: 'Ten ranks each', line: 'Each rank has a short scene. Some leave one small thing changed for good.' },
     { icon: 'moon', ink: BLUE, head: 'A cool tone costs nothing', line: 'Weeks away only cool how they talk to you. Ranks stay.' },
   ],
@@ -155,7 +157,7 @@ export function CastRoute() {
   const scene = route.params.get('scene');
   if (scene) {
     const [member, rank] = scene.split(':');
-    return <RankScene member={member as CastId} rank={Number(rank)} />;
+    return <RankScene member={member as CastId} rank={Number(rank)} deskClosed={on2b(t.save, t.date)} />;
   }
   const one = route.params.get('member');
   const members = m.view.cast?.members ?? [];
@@ -165,14 +167,13 @@ export function CastRoute() {
   const ranks = members.reduce((n, y) => n + y.rank, 0);
   return (
     <Page title="The cast" back="Club" to="/football/club" help={CAST_HOW} section="club">
-      <div className="bh21"><b className="tn">{members.length}</b><span><strong>{members.length === 1 ? 'bond' : 'bonds'}</strong>{ranks} {ranks === 1 ? 'rank' : 'ranks'} between you of {members.length * MAX_RANK}. Spend a die with someone and the bond grows; nothing is ever taken away.</span></div>
+      <div className="bh21"><b className="tn">{members.length}</b><span><strong>{members.length === 1 ? 'bond' : 'bonds'}</strong>{ranks} {ranks === 1 ? 'rank' : 'ranks'} between you of {members.length * MAX_RANK}.</span></div>
       {waiting[0] && (
         <Panel ink={GOLD} onClick={() => go('/football/cast', { scene: `${waiting[0].member}:${waiting[0].rank}` })} label={`A new scene with ${castById(waiting[0].member)!.name}`}>
           <span className="k-col"><b>Rank {waiting[0].rank} with {castById(waiting[0].member)!.name}</b><span className="k-q">{waiting.length > 1 ? `A new scene, and ${waiting.length - 1} more after it` : 'A new scene is waiting'}</span></span>
         </Panel>
       )}
       <BondPlates members={members} />
-      <Action wide onClick={() => go('/football/desk/job', { id: 'cast' })}>Time with the cast · one die</Action>
     </Page>
   );
 }
@@ -213,7 +214,7 @@ const ARROW = <svg className="ar" viewBox="0 0 24 24" fill="none" stroke="curren
 
 /** One bond (board 21, b21-nadia): their card flips in beside the name, this rank and the next as text, an open ask,
  * then all ten ranks: scenes you have seen by title, a reached one waiting, locked ones hidden, every perk shown. */
-export function BondPage({ c, x, seen, ask }: { c: CastMember; x: MemberRow; seen: number; ask?: string }) {
+export function BondPage({ c, x, seen, ask, deskClosed }: { c: CastMember; x: MemberRow; seen: number; ask?: string; deskClosed?: boolean }) {
   const whole = x.rank >= MAX_RANK;
   return (
     <>
@@ -235,10 +236,11 @@ export function BondPage({ c, x, seen, ask }: { c: CastMember; x: MemberRow; see
       <ol className="ld21">
         {c.ranks.map((r, i) => {
           const open = r.rank <= seen, waiting = !open && r.rank <= x.rank;
+          const perk = r.perk && (!deskClosed || !DICE_PERKS.has(r.perk.key)) ? r.perk : undefined;
           const body = (
             <>
               <b>{ROMAN[r.rank] ?? r.rank}</b>
-              <span>{open ? r.title : waiting ? 'A new scene is waiting' : 'Not yet'}{r.perk && <small>Perk: {r.perk.text}</small>}</span>
+              <span>{open ? r.title : waiting ? 'A new scene is waiting' : 'Not yet'}{perk && <small>Perk: {perk.text}</small>}</span>
             </>
           );
           return (
@@ -254,27 +256,26 @@ export function BondPage({ c, x, seen, ask }: { c: CastMember; x: MemberRow; see
   );
 }
 
-/** One person's page: the bond page and a die to spend with them. */
+/** One person's bond and open ask. */
 function Member({ save, date, member: x }: { save: FbSave; date: string; member: MemberRow }) {
   const c = castById(x.id)!;
   const ask = asksOf(save.desk).find((a) => a.member === x.id && askOpen(a, save.bonds, date));
   return (
     <Page title={c.name} back="Cast" to="/football/cast" help={CAST_HOW} section="club">
-      <BondPage c={c} x={x} seen={save.castSeen?.[x.id] ?? 0} ask={ask ? askDef(ask)?.text : undefined} />
-      <Action wide onClick={() => go('/football/desk/job', { id: 'cast', target: x.id })}>Time with {c.name} · one die</Action>
+      <BondPage c={c} x={x} seen={save.castSeen?.[x.id] ?? 0} ask={ask ? askDef(ask)?.text : undefined} deskClosed={on2b(save, date)} />
     </Page>
   );
 }
 
 /** d3-rank: a short scene, the rank landing large, and the one thing it changes for good. */
-function RankScene({ member, rank }: { member: CastId; rank: number }) {
+function RankScene({ member, rank, deskClosed }: { member: CastId; rank: number; deskClosed: boolean }) {
   const { params } = useRoute();
   const from = params.get('from');
   const back = from ? { back: castById(from)?.name.split(' ')[0] ?? 'Cast', to: '/football/cast', params: { member: from } } : { back: 'Cast', to: '/football/cast' };
   const c = castById(member);
   const r = c?.ranks.find((x) => x.rank === rank);
   if (!c || !r) return <Page title="The cast" back="Club" to="/football/club" section="club"><Empty icon="people" ink={PINK} title="No such scene" line="It may belong to another save." /></Page>;
-  const fresh = perksAt(member, rank).filter((p) => !perksAt(member, rank - 1).includes(p));
+  const fresh = perksAt(member, rank).filter((p) => (!deskClosed || !DICE_PERKS.has(p.key)) && !perksAt(member, rank - 1).includes(p));
   const done = () => { void seeScene(member, rank).then(() => go(back.to, back.params, { replace: true })); };
   return (
     <Page title={`Rank ${rank}`} back={back.back} to={back.to} params={back.params} help={CAST_HOW} section="club">

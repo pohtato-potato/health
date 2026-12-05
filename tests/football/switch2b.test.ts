@@ -14,13 +14,15 @@ import { playDue } from '../../src/football/store/play';
 import { foundClub } from '../../src/football/store/save';
 import { go } from '../../src/router';
 import { ClubHome } from '../../src/screens/football/club/ClubHome';
+import { CAST_HOW, CastRoute, CongressRoute } from '../../src/screens/football/desk/Congress';
 import { Football } from '../../src/screens/football/Football';
 import { TonightView } from '../../src/screens/football/Tonight';
 
 const queries = vi.hoisted(() => ({ values: {} as Record<string, unknown> }));
 vi.mock('dexie-react-hooks', () => ({
   useLiveQuery: (query: () => unknown) =>
-    Object.entries(queries.values).find(([name]) => name.startsWith('load') && query.toString().includes(name))?.[1],
+    Object.entries(queries.values).find(([name]) =>
+      (name.startsWith('load') || name === 'congressViewOf') && query.toString().includes(name))?.[1],
 }));
 vi.mock('../../src/football/store/hooks', async (original) => ({
   ...await original<typeof import('../../src/football/store/hooks')>(),
@@ -125,6 +127,31 @@ describe('the retired Desk screens', () => {
     expect(club).toContain('Around the club');
     expect.soft(tonight).not.toMatch(/\bthe desk\b/i);
     expect.soft(club).not.toMatch(/\bthe desk\b/i);
+  });
+
+  it('renders Congress, Cast and a cast member without the retired dice actions', async () => {
+    await db.fbSave.update('save', { switch2b: { on: first } });
+    const t = (await loadTonight(first))!;
+    const desk = await loadDesk(t);
+    const member = desk.view.cast!.members[0];
+    queries.values = { loadDesk: desk, congressViewOf: { motions: [] }, save: t.save, tonight: t };
+
+    navigate('/football/congress');
+    const congress = html(createElement(CongressRoute));
+    navigate('/football/cast');
+    const cast = html(createElement(CastRoute));
+    navigate(`/football/cast?member=${member.id}`);
+    const detail = html(createElement(CastRoute));
+    navigate(`/football/cast?scene=${member.id}:10`);
+    const scene = html(createElement(CastRoute));
+    expect(congress).toContain('Congress');
+    expect(cast).toContain('The cast');
+    expect(detail).toContain(member.name);
+    expect(scene).toContain('Rank 10');
+    for (const page of [congress, cast, detail, scene]) {
+      expect.soft(page.match(/\b(?:die|dice)\b|\/football\/desk\/job/gi) ?? []).toEqual([]);
+    }
+    expect(JSON.stringify(CAST_HOW)).not.toMatch(/time at the desk|\bdice?\b/i);
   });
 
   it.each(['', '/job', '/course', '/questions'])('sends #/football/desk%s to the Club page', (suffix) => {

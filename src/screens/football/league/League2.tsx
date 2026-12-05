@@ -11,7 +11,7 @@ import { waitingOf } from '../../../football/store/waiting';
 import type { FbNews, StoredMatch } from '../../../football/store/tables';
 import type { Tier } from '../../../football/types';
 import { go } from '../../../router';
-import { Action, Door, FamilyDoors, Panel, Sect } from '../../../ui/kit/Kit';
+import { Door, FamilyDoors, Panel, Sect } from '../../../ui/kit/Kit';
 import { atlasOf } from '../world/Atlas';
 import { BackPageCard } from './News';
 import { FinalTable, Table } from './Table';
@@ -73,13 +73,12 @@ export function FullTable2({ l }: { l: League }) {
   return <Table tier={mine} rows={rows} world={2} waiting={waitingOf(l.save).length > 0} day={`${dayLine(l)} · ${played} played · points`} own={crestSvg(l.save.crest.step, l.save.crest.opt, 30)} />;
 }
 
-/** Every division: the pyramid of eight, the chosen one's table under the fog, and a scout to send. */
+/** Every division: the pyramid of eight and the chosen one's table under the fog. */
 export function EveryDivision({ l, tier }: { l: League; tier?: Tier }) {
   const mine = l.season.tierOf[OWN];
   const on = (tier && tier >= 1 && tier <= S2.divisions.length ? tier : mine) as Division;
   const a = atlasOf(l);
   const seen = (d: number) => a.layers.find((x) => x.t === d);
-  const layer = seen(on);
   const [pa, pb] = pairOf(mine);
   // Finding 13 (O40): a tap opened the table below the steps while the page jumped to the top, so it looked as if
   // nothing happened. The chosen division's table is brought into view instead.
@@ -110,9 +109,6 @@ export function EveryDivision({ l, tier }: { l: League; tier?: Tier }) {
           Tables are always open. A club you haven’t met or scouted keeps its crest under the hatching. Eight divisions of twelve; the clubs abroad wait below Division Eight.
         </p>
       </Panel>
-      <Action wide disabled={!layer?.fog} onClick={() => go('/football/desk/job', { id: 'scout', target: `div:${on}` })}>
-        {layer?.fog ? `Send a scout to ${S2.name(on)}` : 'Every crest here is known'}
-      </Action>
     </>
   );
 }

@@ -10,7 +10,7 @@ import { fogClubs, fogToday } from '../../../football/store/fog';
 import { OWN } from '../../../football/store/season';
 import type { Tier } from '../../../football/types';
 import { shapeOf } from '../../../football/pyramid/shape';
-import { go, useRoute } from '../../../router';
+import { useRoute } from '../../../router';
 import { Art, ClubBadge } from './Fog';
 
 type Layer = Tier | 0;
@@ -58,7 +58,6 @@ export function AtlasView({ a, start }: { a: AtlasModel; start?: Layer }) {
   const { l, today } = a;
   const mine = l.season.tierOf[OWN];
   const [on, setOn] = useState<Layer>(start ?? mine);
-  const layer = a.layers.find((x) => x.t === on)!;
   const own = crestSvg(l.save.crest.step, l.save.crest.opt, 28);
   const rows = on === 0
     ? fogClubs(l.season.tierOf).filter((c) => c.tier === 0).map((c) => ({ id: c.id, pts: undefined as number | undefined }))
@@ -89,9 +88,6 @@ export function AtlasView({ a, start }: { a: AtlasModel; start?: Layer }) {
         })}
       </ol>
       <p className="fg-note">Tables are always open. A club you haven’t met or scouted keeps its crest, style and secrets under the hatching.</p>
-      <button type="button" className="fb-btn pri" disabled={!layer.fog} onClick={() => go('/football/desk/job', { id: 'scout', target: on === 0 ? 'abroad' : `div:${on}` })}>
-        {layer.fog ? 'Send a scout here' : 'Every crest here is known'}
-      </button>
     </section>
   );
 }

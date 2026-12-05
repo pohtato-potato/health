@@ -53,13 +53,13 @@ describe('the tactic call menu', () => {
     const ev = playMatch(high).chances[slot];
     expect(ev).toMatchObject({ type: take.type, pct: Math.min(95, take.pct + 4) });
     const u = rng(subSeed(input.seed, slot, 'u'))();
-    expect(ev.ok).toBe(u < Math.min(0.95, pctOf(ev.values, 'atk', ev.reach) + 0.04));
+    expect(ev.ok).toBe(u < ev.pct / 100);
     expect(offerAt(startMatch({ ...high, callMenu: { ...menu('press'), edge: true } }), slot).options[0]).toMatchObject({ pick: 'high', pct: Math.min(95, take.pct + 9) });
 
     const counter = { ...input, callMenu: { ...menu('counter'), oppPresses: true }, calls: ['break'] as CallPick[] };
     const shot = playMatch(counter).chances[slot];
-    const pctF = Math.min(0.95, pctOf(shot.values, 'atk', shot.reach) + 0.03 + 0.04);
-    expect(shot).toMatchObject({ type: 'Counter-attack', pct: Math.round(pctF * 100), ok: u < pctF });
+    const pct = Math.round(Math.min(0.95, pctOf(shot.values, 'atk', shot.reach) + 0.03 + 0.04) * 100);
+    expect(shot).toMatchObject({ type: 'Counter-attack', pct, ok: u < pct / 100 });
     const edge = playMatch({ ...counter, callMenu: { ...counter.callMenu, edge: true } }).chances[slot];
     expect(edge.pct).toBe(Math.min(95, shot.pct + 5));
   });
@@ -70,6 +70,54 @@ describe('the tactic call menu', () => {
     st.minutes = [45, 46, 90];
     expect(offerAt(st, 0).options.map((o) => o.pick)).toEqual(['high', 'shoot', 'keep']);
     expect(offerAt(st, 1).options.map((o) => o.pick)).toEqual(['take', 'shoot', 'keep']);
+  });
+
+  it('offers Take it on when both remaining attacks are needed for calls', () => {
+    const m = { ...input, seed: 3, callMenu: menu('hold'), watch: true, halfSeen: true };
+    const st = run(startMatch(m));
+    if (st.stop?.kind !== 'call') return expect.unreachable('Expected the first of two calls');
+    expect(st.stop.offer).toMatchObject({ n: 1, of: 2 });
+    expect(st.order.slice(st.i).filter((side) => side === 'atk')).toHaveLength(2);
+    const pick = st.stop.offer.options[0].pick;
+    expect.soft(pick).toBe('take');
+    const finished = playMatch({ ...m, watch: false, calls: [pick] });
+    expect(finished.calls).toHaveLength(2);
+  });
+
+  it.each([
+    ['press', 42, 'high'], ['counter', 42, 'break'], ['hold', undefined, 'work'], ['hold', 3, 'take'],
+  ] as const)('uses the shown percent for %s with seed %s and third option %s', (tactic, seed, third) => {
+    const setup = { ...input, callMenu: menu(tactic), watch: true, halfSeen: true };
+    const before = seed !== undefined
+      ? run(startMatch({ ...setup, seed }))
+      : Array.from({ length: 20 }, (_, n) => run(startMatch({ ...setup, seed: n }))).find((s) =>
+        s.stop?.kind === 'call' && s.order.slice(s.i).filter((side) => side === 'atk').length > s.callN);
+    if (before?.stop?.kind !== 'call') return expect.unreachable('Expected a call');
+    const m = before.m;
+    expect.soft(before.stop.offer.options.map((o) => o.pick)).toEqual([third, 'shoot', 'keep']);
+    for (const option of before.stop.offer.options) {
+      const replay = startMatch({ ...m, calls: [option.pick] });
+      while (replay.i < before.i) nextChance(replay);
+      const first = nextChance(replay)!;
+      if (option.pick === 'keep') {
+        expect(first).toMatchObject({ kept: true, ok: false, pct: 0 });
+        const defenceRemains = replay.order.slice(replay.i).includes('def');
+        expect(replay.made[0].odds.keep ?? 0).toBe(option.pct);
+        expect(option.pct).toBe(defenceRemains ? 15 : 0);
+        continue;
+      }
+      const threshold = option.pct / 100;
+      expect.soft(option.pctF).toBe(threshold);
+      let shot = first;
+      if (option.pick === 'work') {
+        expect(first).toMatchObject({ kept: true, ok: false });
+        expect.soft(replay.workPctF).toBe(threshold);
+        while (replay.order[replay.i] === 'def') nextChance(replay);
+        shot = nextChance(replay)!;
+      }
+      expect(shot).toMatchObject({ pct: option.pct, ok: rng(subSeed(m.seed, replay.i - 1, 'u'))() < threshold });
+      expect.soft(replay.xg[0]).toBe(before.xg[0] + threshold);
+    }
   });
 
   it('the assistant compares scoring options only and gives ties to the third option', () => {
@@ -94,9 +142,9 @@ describe('the tactic call menu', () => {
     for (let n = 0; count < 1000; n++) {
       const m = { ...input, seed: n * 7919 + 11, callMenu: { ...menu('hold'), edge: true }, watch: true, halfSeen: true };
       const st = run(startMatch(m));
-      if (st.stop?.kind !== 'call' || !st.order.slice(st.i + 1).includes('atk')) continue;
+      if (st.stop?.kind !== 'call') continue;
       const [work] = st.stop.offer.options;
-      expect(work.pick).toBe('work');
+      if (work.pick !== 'work') continue;
       const replay = run(startMatch({ ...m, calls: ['work'] }));
       const shotSlot = st.order.indexOf('atk', st.i + 1);
       expect(replay.chances[st.i]).toMatchObject({ kept: true, ok: false, pct: 0 });
@@ -109,7 +157,7 @@ describe('the tactic call menu', () => {
         const take = offerAt({ ...st, m: { ...m, callMenu: undefined } }, st.i).options[0];
         if (take.type === 'Through ball') {
           const legacy = playMatch({ ...m, callMenu: undefined, watch: false, calls: ['take'] }).chances[st.i];
-          expect(work.pctF).toBe(Math.min(0.95, pctOf(legacy.values, 'atk', legacy.reach) + 0.08 + 0.05));
+          expect(work.pct).toBe(Math.round(Math.min(0.95, pctOf(legacy.values, 'atk', legacy.reach) + 0.08 + 0.05) * 100));
           checkedSizing = true;
         }
       }

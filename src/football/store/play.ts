@@ -1060,7 +1060,16 @@ function leagueCleanRuns(w: World, history: StoredMatch[], current: StoredMatch)
 
 function matchCards(w: World, m: StoredMatch, prep: PausedPrep) {
   const history = [...w.past, ...w.matches];
-  const bestMargin = history.reduce((best, x) => x.id !== m.id && x.result === 'W' ? Math.max(best, x.score[0] - x.score[1]) : best, 0);
+  const bestMargin = history.reduce((best, x) => {
+    if (x.result !== 'W' || x.date > m.date) return best;
+    if (x.date === m.date) {
+      // Stored match IDs carry the pace slot as a # suffix.
+      const slot = Number(x.id.split('#')[1] ?? 0);
+      const order = x.day - m.day || slot - (prep.slot ?? 0) || (x.leg ?? 1) - (m.leg ?? 1);
+      if (order >= 0) return best;
+    }
+    return Math.max(best, x.score[0] - x.score[1]);
+  }, 0);
   const cleanRuns = m.comp === 'league' ? leagueCleanRuns(w, history, m) : new Map<StoredMatch, number>();
   const oppTier = w.season.tierOf[m.opp];
   // Lower division numbers are higher in the pyramid.

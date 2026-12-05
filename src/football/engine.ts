@@ -359,7 +359,7 @@ export interface MatchState {
   i: number;
   /** Calls this match (0 without calls), the ones made so far, a kept ball waiting for their next attack. */
   callN: number; made: CallRecord[]; keep: boolean;
-  /** The exact odds promised by Work it, rebuilt from the pick on replay. */
+  /** The shown odds promised by Work it, rebuilt from the pick on replay. */
   workPctF?: number;
   /** Set when a watched match waits for the owner: at half-time, or at a call. */
   stop?: MatchStop;
@@ -543,7 +543,8 @@ function sizeCall(st: MatchState, i: number) {
   const takeType = drawn.axis ? drawn.type : TAKE_KIND[ax];
   const takePctF = sizeChance(st, i, takeType).pctF;
   const shootPctF = sizeChance(st, i, 'Long shot').pctF;
-  const theirsLeft = st.order.slice(i + 1).includes('def');
+  const later = st.order.slice(i + 1);
+  const theirsLeft = later.includes('def');
   const take = { pick: 'take' as const, pct: Math.round(takePctF * 100), axis: ax, type: takeType };
   const shoot: CallOption = { pick: 'shoot', pct: Math.round(shootPctF * 100), type: 'Long shot' };
   const keep: CallOption = { pick: 'keep', pct: theirsLeft ? Math.round(KEEP_STOP * 100) : 0 };
@@ -551,6 +552,7 @@ function sizeCall(st: MatchState, i: number) {
   let third: CallOption = take;
   if (menu) {
     const tactic = st.minutes[i] <= 45 ? menu.first : menu.second;
+    const callsStillDue = Math.max(0, st.callN - st.made.length - 1);
     let pick: CallPick = 'take';
     let axis: Axis = ax;
     let type = takeType;
@@ -563,17 +565,17 @@ function sizeCall(st: MatchState, i: number) {
       axis = 'Pace';
       type = 'Counter-attack';
       bonus = BREAK_BONUS + (menu.oppPresses ? BREAK_VS_PRESS : 0);
-    } else if (st.order.slice(i + 1).includes('atk')) {
+    } else if (later.filter((side) => side === 'atk').length >= 1 + callsStillDue) {
       pick = 'work';
       axis = 'Fuel';
       type = 'Through ball';
       bonus = WORK_BONUS;
     }
     const basePctF = type === takeType ? takePctF : sizeChance(st, i, type).pctF;
-    const pctF = Math.min(0.95, basePctF + bonus + (menu.edge ? PLAN_EDGE : 0));
-    third = { pick, axis, type, pctF, pct: Math.round(pctF * 100) };
-    shoot.pctF = Math.min(0.95, shootPctF);
-    shoot.pct = Math.round(shoot.pctF * 100);
+    const pct = Math.round(Math.min(0.95, basePctF + bonus + (menu.edge ? PLAN_EDGE : 0)) * 100);
+    third = { pick, axis, type, pct, pctF: pct / 100 };
+    shoot.pct = Math.round(Math.min(0.95, shootPctF) * 100);
+    shoot.pctF = shoot.pct / 100;
   }
   const options = [third, shoot, keep];
   // Older matches retain the original assistant comparison. The tactic menu compares scoring odds only.

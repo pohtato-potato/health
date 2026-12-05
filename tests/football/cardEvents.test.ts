@@ -17,7 +17,7 @@ import { cardEventsFor, playerOfSeason } from '../../src/football/tree/cardEvent
 import { collected } from '../../src/football/tree/packs';
 import { bank } from '../../src/football/tree/research';
 import { emptyEngine, emptyUser } from '../../src/football/tree/types';
-import type { Tier } from '../../src/football/types';
+import { allAxes, type Tier } from '../../src/football/types';
 
 const night = '2026-11-09';
 const morning = addDays(night, 1);
@@ -161,6 +161,37 @@ describe('waiting match card grants', () => {
     expect(rows.map((n) => n.id)).toEqual(active ? ['beat-higher', 'derby-win', 'record-win'].map((event) => `${night}:card:${event}`) : []);
     expect(rows.every((n) => n.matchId === first.id)).toBe(true);
     expect(userOf((await db.fbSave.get('save'))!).opened).toHaveLength(rows.length);
+  });
+
+  it.each(['later date', 'later day', 'later slot'])('credits a 3–0 record watched after a 4–0 from a %s', async (order) => {
+    await playDue(atOn(morning, 4 * 60));
+    const save = (await db.fbSave.get('save'))!;
+    const [first] = waitingOf(save);
+    const waiting = ([3, 4] as const).map((goals, i) => {
+      const date = i && order === 'later date' ? morning : night;
+      // Give the later day a lower slot to test that the day takes precedence.
+      const slot = order === 'later day' ? 1 - i : order === 'later slot' ? i : 0;
+      const day = first.prep.day + (i && order !== 'later slot' ? 1 : 0);
+      const fixture = {
+        ...first, id: matchIdFor(date, undefined, slot), date, kicked: true,
+        prep: { ...first.prep, day, slot },
+        input: { ...first.input, values: allAxes(20), typical: allAxes(20) },
+      };
+      const input = pausedInput(fixture, save, { watch: false });
+      const seed = Array.from({ length: 1000 }, (_, n) => n + 1).find((n) => {
+        const score = playMatch({ ...input, seed: n }).score;
+        return score[0] === goals && score[1] === 0;
+      });
+      expect(seed).toBeDefined();
+      return { ...fixture, input: { ...fixture.input, seed: seed! } };
+    });
+    await db.fbSave.update('save', { waiting });
+    for (const i of [1, 0]) {
+      const result = await finishPaused({ id: waiting[i].id, how: 'watched' });
+      expect(result?.score).toEqual([3 + i, 0]);
+    }
+    const records = (await db.fbNews.toArray()).filter((n) => n.id.includes(':card:record-win'));
+    expect(records.map((n) => n.matchId)).toEqual(expect.arrayContaining(waiting.map((p) => p.id)));
   });
 
   it('awards the top scorer only when World 2 closes the season', async () => {
