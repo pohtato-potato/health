@@ -22,8 +22,9 @@ import { tonightArt } from '../../football/art/tonightArt';
 import { isDerby } from '../../football/rivals';
 import { loadTonight, useBuiltIds, type Tonight } from '../../football/store/hooks';
 import { OWN } from '../../football/store/season';
-import { storedGate } from '../../football/store/matchGate';
-import type { FbSave, StoredMatch } from '../../football/store/tables';
+import { matchGate, storedGate } from '../../football/store/matchGate';
+import { cupLabel, headOf, waitingOf } from '../../football/store/waiting';
+import type { FbSave, PausedMatch, StoredMatch } from '../../football/store/tables';
 import { AXES, type Axis, type AxisValues } from '../../football/types';
 import { go } from '../../router';
 import { AXIS_INK, RESULT_INK, brighten, valueTier } from '../../ui/inks';
@@ -57,7 +58,7 @@ function keepAhead(date: DayKey, axis: Axis) {
   }
 }
 
-function playedWhen(m: StoredMatch, today: DayKey): string {
+function playedWhen(m: Pick<StoredMatch, 'date'>, today: DayKey): string {
   if (m.date === addDays(today, -1)) return 'played this morning';
   return `played ${new Date(`${m.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long' })}`;
 }
@@ -76,6 +77,25 @@ export function MorningMatch({ m, save, today, more }: { m: StoredMatch; save: F
       <button type="button" className="tm-watch" onClick={() => storedGate.watch(m)}>Watch the match</button>
       {/* Matchday §4 (choice D a): Skip shows the score of a match the assistant finished, without the replay. */}
       <button type="button" className="tm-more" onClick={() => void storedGate.skipNight(m)}>Skip to the result</button>
+      {more > 0 && <button type="button" className="tm-more" onClick={() => go('/football')}>{more === 1 ? 'One more match waits on Football' : `${more} more matches wait on Football`}</button>}
+    </section>
+  );
+}
+
+/** The oldest match still waiting on the save: the two crests, no score, one Watch (the rest wait on Football). */
+export function WaitingToday({ p, save, today, more }: { p: PausedMatch; save: FbSave; today: DayKey; more: number }) {
+  const { home, away } = p.prep;
+  return (
+    <section className="k-panel tm-match" style={{ '--t1': inkOf(home), '--t2': inkOf(away) } as React.CSSProperties} aria-label="The morning match">
+      <p className="tm-lb">{cupLabel(p) ?? p.prep.round ?? 'League'} · {playedWhen(p, today)}</p>
+      <div className="tm-duel">
+        <figure><span className="crest-ground"><Art svg={crest(save, home, 56)} /></span><figcaption style={{ color: inkOf(home) }}>{name(home)}</figcaption></figure>
+        <span className="tm-v" aria-hidden="true">v</span>
+        <figure><span className="crest-ground"><Art svg={crest(save, away, 56)} /></span><figcaption style={{ color: inkOf(away) }}>{name(away)}</figcaption></figure>
+      </div>
+      <p className="tm-c">Waiting to be watched. The score stays hidden until you do.</p>
+      <button type="button" className="tm-watch" onClick={() => go('/football/match', { live: '1' })}>Watch the match</button>
+      <button type="button" className="tm-more" onClick={() => void matchGate.skip(p.id)}>Skip to the result</button>
       {more > 0 && <button type="button" className="tm-more" onClick={() => go('/football')}>{more === 1 ? 'One more match waits on Football' : `${more} more matches wait on Football`}</button>}
     </section>
   );
@@ -353,7 +373,7 @@ export function MatchToday({ now, part = 'top', closed = 0 }: { now: number; par
   }
   return (
     <>
-      {lead ? <MorningMatch m={lead} save={t.save} today={date} more={unwatched.length - 1} /> : latest && latest.date === addDays(date, -1) ? <ResultRow m={latest} save={t.save} today={date} pos={pos} /> : null}
+      {headOf(t.save) ? <WaitingToday p={headOf(t.save)!} save={t.save} today={date} more={waitingOf(t.save).length - 1 + unwatched.length} /> : lead ? <MorningMatch m={lead} save={t.save} today={date} more={unwatched.length - 1} /> : latest && latest.date === addDays(date, -1) ? <ResultRow m={latest} save={t.save} today={date} pos={pos} /> : null}
       <TonightStrip t={t} closed={closed} />
     </>
   );

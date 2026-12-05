@@ -22,3 +22,7 @@ export function withWaiting<T extends Pick<FbSave, 'waiting' | 'paused'>>(save: 
   if (!next.waiting) delete next.waiting;
   return next;
 }
+
+const COMP_WORD: Partial<Record<PausedMatch['prep']['comp'], string>> = { bigcup: 'The Big Cup', tiercup: 'The tier cup', continental: 'The Continental Cup', playoff: 'The play-offs', friendly: 'Friendly' };
+/** What a waiting match is, when it is not a league match: its round (which names the cup) or its competition. League: undefined. */
+export const cupLabel = (p: Pick<PausedMatch, 'prep'>): string | undefined => (p.prep.comp === 'league' ? undefined : p.prep.round ?? COMP_WORD[p.prep.comp] ?? 'Cup tie');

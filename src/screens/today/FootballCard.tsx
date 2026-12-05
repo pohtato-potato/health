@@ -8,7 +8,8 @@ import { clubById } from '../../football/data/load';
 import { loadTonight, type Tonight } from '../../football/store/hooks';
 import { OWN } from '../../football/store/season';
 import type { Fixture } from '../../football/store/tonight';
-import type { FbSave, StoredMatch } from '../../football/store/tables';
+import type { FbSave, PausedMatch, StoredMatch } from '../../football/store/tables';
+import { cupLabel, headOf } from '../../football/store/waiting';
 import { AXES } from '../../football/types';
 import { back, go } from '../../router';
 import { Aurora } from '../football/FootballHome';
@@ -19,15 +20,15 @@ export type FootballCardState = 'sealed' | 'halftime' | 'evening' | 'none';
 export const HALF_TIME_HOUR = 18;
 
 /** Which face the card shows. The only time-of-day rule in Football: it changes the card, never the match. */
-export function footballCardState(now: number, last?: StoredMatch, tonight?: Fixture): FootballCardState {
-  if (!last && !tonight) return 'none';
+export function footballCardState(now: number, last?: StoredMatch, tonight?: Fixture, waiting?: PausedMatch): FootballCardState {
+  if (!last && !tonight && !waiting) return 'none';
   const today = dayOfLogging(now);
   const playedToday = last?.date === today;
   if (last && !last.watched && playedToday) return 'evening';
   const hour = new Date(now).getHours();
   // The logging day runs to 4 am, so half-time lasts from 6 pm until then.
   if (tonight && !playedToday && (hour >= HALF_TIME_HOUR || hour < 4)) return 'halftime';
-  if (last && !last.watched) return 'sealed';
+  if (waiting || (last && !last.watched)) return 'sealed';
   return 'none';
 }
 
@@ -49,11 +50,30 @@ function Sealed({ m, save, title, line }: { m: StoredMatch; save: FbSave; title:
   );
 }
 
-export function FootballCardView({ state, t, last }: { state: FootballCardState; t?: Tonight | null; last?: StoredMatch }) {
+/** A match waiting to be watched (it is on the save, not yet stored): both crests, no score. */
+function WaitingCard({ p, save }: { p: PausedMatch; save: FbSave }) {
+  return (
+    <button type="button" className="fb-todaycard" onClick={() => go('/football/match', { live: '1' })}>
+      <span className="fb-lb">Last night</span>
+      <span className="fb-duel sm">
+        <Art svg={crest(save, p.prep.home, 40)} className="crest-ground sm" />
+        <b className="fb-v" aria-hidden="true">v</b>
+        <Art svg={crest(save, p.prep.away, 40)} className="crest-ground sm" />
+      </span>
+      <span className="fb-s">{name(p.prep.home)} v {name(p.prep.away)}</span>
+      {cupLabel(p) && <span className="fb-s">{cupLabel(p)}</span>}
+      <span className="fb-sealed">Sealed · waiting to be watched</span>
+    </button>
+  );
+}
+
+export function FootballCardView({ state, t, last, waiting }: { state: FootballCardState; t?: Tonight | null; last?: StoredMatch; waiting?: PausedMatch }) {
   if (state === 'none' || !t) return null;
   const save = t.save;
+  const head = waiting ?? headOf(save);
   let body: React.ReactNode = null;
-  if (state === 'sealed' && last) body = <Sealed m={last} save={save} title="Last night" line="tap to watch" />;
+  if (state === 'sealed' && head) body = <WaitingCard p={head} save={save} />;
+  else if (state === 'sealed' && last) body = <Sealed m={last} save={save} title="Last night" line="tap to watch" />;
   else if (state === 'evening' && last) body = <Sealed m={last} save={save} title="Tonight’s match" line="played, waiting for you" />;
   else if (state === 'halftime') {
     const weakest = AXES.filter((a) => !t.flags[a]).sort((a, b) => t.liveValues[a] - t.liveValues[b])[0];
@@ -87,7 +107,8 @@ export function FootballCard({ now }: { now: number }) {
     return { t, last };
   }, [date]);
   if (!got?.t) return null;
-  return <FootballCardView state={footballCardState(now, got.last, got.t.fixture)} t={got.t} last={got.last} />;
+  const waiting = headOf(got.t.save);
+  return <FootballCardView state={footballCardState(now, got.last, got.t.fixture, waiting)} t={got.t} last={got.last} waiting={waiting} />;
 }
 
 /** Close the day's last screen: the two crests, the fixture, Watch now and Later (Later keeps it sealed). */

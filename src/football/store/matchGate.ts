@@ -2,6 +2,7 @@
 // League matches wait on the save (`save.waiting`, oldest first) from 4 am until it is watched or skipped: Watch opens it
 // live with its calls; Skip lets the assistant finish it on the best odds and marks it seen. A match the assistant
 // finished at the next 4 am is stored unwatched; for that one Watch replays it and Skip just shows the score.
+import { db } from '../../db/db';
 import { go } from '../../router';
 import { finishPaused } from './play';
 import { headOf, waitingOf } from './waiting';
@@ -22,6 +23,13 @@ export const matchGate = {
     return m;
   },
 };
+
+/** Finishes every waiting match but the newest, oldest first, as skipped (the Tonight button for a pile-up). */
+export async function skipToLatest(): Promise<void> {
+  const save = await db.fbSave.get('save');
+  const ids = waitingOf(save).slice(0, -1).map((p) => p.id);
+  for (const id of ids) await matchGate.skip(id);
+}
 
 /** A finished match nobody has seen yet (the catch-up kind). */
 export const storedGate = {

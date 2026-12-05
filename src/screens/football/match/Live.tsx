@@ -20,7 +20,7 @@ import { TACTIC_NAME, TACTICS, type Tactic } from '../../../football/rotation/ni
 import { useBuiltIds, useSave } from '../../../football/store/hooks';
 import { pausedInput, planFor, readFor } from '../../../football/store/paused';
 import { finishPaused, recordLive } from '../../../football/store/play';
-import { headOf } from '../../../football/store/waiting';
+import { cupLabel, headOf } from '../../../football/store/waiting';
 import type { FbSave, PausedMatch, StoredMatch } from '../../../football/store/tables';
 import type { CallPick, ChanceEvent } from '../../../football/types';
 import { AXIS_INK } from '../../../ui/inks';
@@ -119,6 +119,8 @@ export function PreKickOff({ p, save, onKickOff, onSkip, built, skipWalkout }: {
   const plan = planFor(save, p.date, p.prep.tactic.pick);
   const tactic = save.tactics?.[p.date] ? { pick: save.tactics[p.date], by: 'you' as const } : p.prep.tactic;
   const style = STYLES[p.style];
+  // A cup, continental, play-off or friendly match: no plan board, the assistant picks (the night's own tactic, no calls).
+  const cup = cupLabel(p);
   if (walking) {
     return (
       <Aurora className="mt-page lt-fitpage lt-walkpage">
@@ -132,7 +134,7 @@ export function PreKickOff({ p, save, onKickOff, onSkip, built, skipWalkout }: {
   return (
     <Fit className={`mx-page lt-pre${lineArt ? ' lt-pre-art' : ''}`} label="Before kick-off" back={<MomentBackdrop art={lineArt} />}>
       <div className="lt-mtop">
-        <span className="lt-cap">Last night · {TIER_NAMES[String(p.prep.braboTier)] ?? `Division ${p.prep.braboTier}`}{p.prep.matchday ? ` · matchday ${p.prep.matchday}` : ''} · {p.prep.braboHome ? 'home' : 'away'}</span>
+        <span className="lt-cap">{cup ? `Last night · ${cup} · ${p.prep.braboHome ? 'home' : 'away'}` : `Last night · ${TIER_NAMES[String(p.prep.braboTier)] ?? `Division ${p.prep.braboTier}`}${p.prep.matchday ? ` · matchday ${p.prep.matchday}` : ''} · ${p.prep.braboHome ? 'home' : 'away'}`}</span>
         <HelpButton how={MATCH_HOW} />
       </div>
       <div className="md-opp">
@@ -144,7 +146,7 @@ export function PreKickOff({ p, save, onKickOff, onSkip, built, skipWalkout }: {
         {style?.say && <Chip ink="#93c3dc">{style.say}</Chip>}
         {read.weakKnown && <Chip ink="#8fdcb6">{WEAK_CHIP[weakSide(p.prep.oppId)]}</Chip>}
       </div>
-      <PlanPanel date={p.date} tactic={tactic} plan={plan} read={read} xi={[]} cards={save.tacticCards ?? []} compact />
+      {!cup && <PlanPanel date={p.date} tactic={tactic} plan={plan} read={read} xi={[]} cards={save.tacticCards ?? []} compact />}
       <div className="lt-eleven"><span className="lt-cap">Your eleven</span><ElevenDots xi={p.prep.xi} /></div>
       <div className="lt-foot">
         <Action wide onClick={onKickOff}>Kick off</Action>
@@ -424,6 +426,7 @@ export function GoalView({ c, p, save, score, credit, mine, built, onOn }: { c: 
 export function HalfView({ p, save, chances, score, onGo }: { p: PausedMatch; save: FbSave; chances: ChanceEvent[]; score: [number, number]; onGo: (half2: Tactic | null) => void }) {
   const plan = planFor(save, p.date, p.prep.tactic.pick);
   const [pick, setPick] = useState<Tactic>(p.half2 ?? plan.tactic ?? p.prep.tactic.pick);
+  const cup = cupLabel(p);
   const shots = chances.filter((c) => !c.kept);
   const xg = [shots.filter((c) => c.side === 'atk').reduce((t, c) => t + c.pct / 100, 0), shots.filter((c) => c.side === 'def').reduce((t, c) => t + 1 - c.pct / 100, 0)];
   const n = [shots.filter((c) => c.side === 'atk').length, shots.filter((c) => c.side === 'def').length];
@@ -443,11 +446,13 @@ export function HalfView({ p, save, chances, score, onGo }: { p: PausedMatch; sa
           <div className="k-row"><span className="k-q">Chances</span><b className="fb-num fig">{n[0]} v {n[1]}</b></div>
           <div className="k-row"><span className="k-q">Expected goals</span><b className="fb-num fig">{xg[0].toFixed(1)} v {xg[1].toFixed(1)}</b></div>
         </Panel>
-        <span className="lt-cap">Change the plan?</span>
-        <div className="md-seg3">
-          {TACTICS.map((t) => <button key={t} type="button" className={pick === t ? 'on' : undefined} aria-pressed={pick === t} onClick={() => setPick(t)}>{TACTIC_NAME[t]}</button>)}
-        </div>
-        <div className="lt-foot"><Action wide onClick={() => onGo(pick === (plan.tactic ?? p.prep.tactic.pick) ? null : pick)}>Second half</Action></div>
+        {!cup && <span className="lt-cap">Change the plan?</span>}
+        {!cup && (
+          <div className="md-seg3">
+            {TACTICS.map((t) => <button key={t} type="button" className={pick === t ? 'on' : undefined} aria-pressed={pick === t} onClick={() => setPick(t)}>{TACTIC_NAME[t]}</button>)}
+          </div>
+        )}
+        <div className="lt-foot"><Action wide onClick={() => onGo(cup || pick === (plan.tactic ?? p.prep.tactic.pick) ? null : pick)}>Second half</Action></div>
       </div>
     </Fit>
   );

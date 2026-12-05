@@ -13,6 +13,7 @@ import type { Tonight } from '../../football/store/hooks';
 import { matchGate, storedGate } from '../../football/store/matchGate';
 import { OWN } from '../../football/store/season';
 import type { FbNews, FbSave, PausedMatch, StoredMatch } from '../../football/store/tables';
+import { cupLabel } from '../../football/store/waiting';
 import { TALK_AGENT, talkTarget, type TalkPick } from '../../football/talks';
 import { RunLine } from './RunCard';
 import { go } from '../../router';
@@ -137,7 +138,7 @@ export function ResultTile({ waiting, m, save, onNext, last }: { waiting?: Pause
             <span className="v" aria-hidden="true">v</span>
             <figure><Art svg={crest(save, f.away, 56)} className="crest-ground sm" /><figcaption>{shortName(f.away)}</figcaption></figure>
           </div>
-          <p className="md-q" style={{ margin: 0, textAlign: 'center' }}>{f.round ?? 'League'}. {waiting ? 'Watch it with your calls, or skip and your assistant makes them.' : 'The line-up was set last night; the score waits for you.'}</p>
+          <p className="md-q" style={{ margin: 0, textAlign: 'center' }}>{(waiting && cupLabel(waiting)) ?? f.round ?? 'League'}. {waiting ? 'Waiting to be watched. Watch it, or skip and your assistant makes the calls.' : 'The line-up was set last night; the score waits for you.'}</p>
         </div>
         <div className="md-btns">
           <Action wide disabled={busy} onClick={watch}>Watch</Action>

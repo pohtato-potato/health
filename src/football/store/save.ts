@@ -103,6 +103,16 @@ export async function setFbSetting<K extends 'buzz' | 'wcCountry' | 'ownSponsor'
 export async function resetFootball() {
   await db.transaction('rw', FB_TABLES.map((t) => db.table(t)), async () => { for (const t of FB_TABLES) await db.table(t).clear(); });
 }
+/** Tonight has shown what the assistant did: the notices are done with. */
+export async function clearNotices() {
+  await db.transaction('rw', db.fbSave, async () => {
+    const save = await db.fbSave.get('save');
+    if (!save?.notices?.length) return;
+    const next = { ...save };
+    delete next.notices;
+    await db.fbSave.put(next);
+  });
+}
 export async function markWatched(id: string) {
   await db.fbMatches.update(id, { watched: true });
 }

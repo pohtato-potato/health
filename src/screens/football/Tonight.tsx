@@ -58,7 +58,7 @@ import { cupsOpen } from '../../football/cup/book';
 import { useAllDays } from '../../db/hooks';
 import { weekStrip } from '../../domain/pledge';
 import { clockOf } from '../Pledge';
-import { watchWaiting } from './match/Waiting';
+import { AssistantNotes, watchWaiting } from './match/Waiting';
 import '../../styles/look-tonight.css';
 import '../../styles/tonight-art.css';
 import { db } from '../../db/db';
@@ -167,6 +167,7 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
   const away = t.unwatchedAuto.filter((m) => m.date !== t.date);
   const waiting = (
     <>
+      <AssistantNotes lines={t.notices} />
       {headOf(t.save) && <WaitingMatch save={t.save} />}
       {away.length > 0 && <CatchUp ms={away} />}
       <MorningCards m={t.morning} />
@@ -213,6 +214,7 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
       {!f && t.next && !t.morning.intl && <NoMatchTonight t={t} next={t.next} />}
       {t.morning.intl && <Panel ink="#93c3dc"><b className="k-lb">No game tonight</b><span className="k-q">The season waits for the break. Next up, once it’s over:</span></Panel>}
       {headOf(t.save) && <Action wide onClick={watchWaiting}>Watch last night’s match</Action>}
+      <AssistantNotes lines={t.notices} />
       {headOf(t.save) && <WaitingMatch save={t.save} />}
       {away.length > 0 && <CatchUp ms={away} />}
       <MorningCards m={t.morning} only="rest" />

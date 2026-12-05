@@ -91,6 +91,13 @@ export interface Tonight {
   condition: { Power: number; Pace: number };
   respond?: Axis;
   lowLog?: Axis;
+  /** What the assistant played for the owner, in words, to show once. */
+  notices?: string[];
+}
+
+/** One line per match the assistant finished: why it had to (a cup, continental or play-off round needed it, or the season was ending). */
+export function noticeLines(ms: Pick<StoredMatch, 'comp' | 'opp'>[]): string[] {
+  return ms.map((m) => `The assistant played ${clubById(m.opp).name} so the ${m.comp === 'league' || m.comp === 'friendly' ? 'season could end' : 'cup draw could go ahead'}.`);
 }
 
 export async function loadTonight(date: DayKey): Promise<Tonight | null> {
@@ -136,6 +143,7 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
     condition: squadCondition(h, date),
     respond: dressingRoom((await db.fbMatches.where('date').below(date).sortBy('date')).pop())?.axis,
     lowLog: lowLogOn(save.lowLog, date) ? save.lowLog.axis : undefined,
+    notices: save.notices?.length ? noticeLines((await db.fbMatches.bulkGet(save.notices.flatMap((x) => x.ids))).filter((m): m is StoredMatch => Boolean(m))) : undefined,
   };
 }
 
