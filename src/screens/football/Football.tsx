@@ -147,16 +147,14 @@ function PlayerFrame({ id }: { id: string }) {
 export function Football() {
   const { path, params } = useRoute();
   const save = useSave();
-  if (path !== '/football/desk/talk' && (path === '/football/desk' || path.startsWith('/football/desk/'))) return <Moved to="/football/club" />;
+  if (path === '/football/desk/talk') {
+    const talk = params.get('talk');
+    return <Moved to="/football/club/talks" params={talk === null ? undefined : { talk }} />;
+  }
+  if (path === '/football/desk' || path.startsWith('/football/desk/')) return <Moved to="/football/club" />;
   if (save === undefined) return null;
   if (save === null) return <Aurora><main className="fb-page"><FirstRun /></main></Aurora>;
   const capped = !!save.switch2a && dayOfLogging(Date.now()) >= save.switch2a.on;
-  if (path === '/football/desk/talk') {
-    const talk = params.get('talk') ?? '';
-    if (capped && talk.startsWith(SPONSOR_PREFIX)) return <TalksRoute talk={talk} />;
-    if (on2b(save, dayOfLogging(Date.now()))) return <Moved to="/football/market" />;
-    return <TalkRoute talk={talk} />;
-  }
   if (path === '/football/match') {
     const view = matchViewOf(params);
     if (view === 'tonight') return <TonightRoute />;
@@ -167,7 +165,12 @@ export function Football() {
   // Cup runs (ledger O28): the cups page, and the run in progress.
   if (path === '/football/cup' || path === '/football/cup/run') return <CupRoute path={path} />;
   if (path === '/football/market') return <MarketRoute />;
-  if (path === '/football/club/talks') return <TalksRoute key={params.get('talk')} talk={params.get('talk') ?? ''} />;
+  if (path === '/football/club/talks') {
+    const talk = params.get('talk') ?? '';
+    return on2b(save, dayOfLogging(Date.now())) || (capped && talk.startsWith(SPONSOR_PREFIX))
+      ? <TalksRoute key={talk} talk={talk} />
+      : <TalkRoute key={talk} talk={talk} />;
+  }
   if (path === '/football/redrawn') return <FootballHome section="tonight" inner={{ title: 'New world', back: 'Tonight', to: '/football' }}><Redrawn /></FootballHome>;
   if (path === '/football/atlas') return <FootballHome section="league" inner={{ title: 'The atlas', back: 'League', to: '/football/league' }}><Atlas /></FootballHome>;
   if (path === '/football/club-page') return <FootballHome section="league" inner={{ title: 'A club', back: 'League', to: '/football/league' }}><ClubPage id={params.get('id') ?? ''} wiki={params.get('wiki') === '1'} /></FootballHome>;

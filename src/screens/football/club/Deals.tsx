@@ -12,6 +12,7 @@ import { dayOfLogging, parseDay } from '../../../domain/dates';
 const formatDay = (d: string) => parseDay(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 import type { HabitId } from '../../../football/squad';
 import { marketLeads, useSponsorOffersSeen } from '../../../football/store/market';
+import { on2b } from '../../../football/store/switch2b';
 import { openSponsorOffers, sponsorTalk } from '../../../football/market/talks';
 import { go } from '../../../router';
 import { AXIS_INK } from '../../../ui/inks';
@@ -31,6 +32,7 @@ export function DealsView({ c, act = {} }: { c: Club; act?: DealsActions }) {
   const firstDue = contracts.find((x) => x.state === 'due')?.habit;
   const today = c.today ?? dayOfLogging(Date.now());
   const leads = marketLeads(c.save, today).length;
+  const marketLabel = leads ? `${leads} scouted` : on2b(c.save, today) ? 'No leads' : 'scouts find players';
   const offers = openSponsorOffers(c.save, today);
   useSponsorOffersSeen(c.save, today);
   return (
@@ -40,7 +42,7 @@ export function DealsView({ c, act = {} }: { c: Club; act?: DealsActions }) {
         <span className="k-r k-q">{due ? <b style={{ color: GOLD }}>{due} to renew</b> : '4 weeks each'}</span>
       </div>
       <Doors two label="Deals">
-        <Door icon="deal" name="Loan market" family="money" value={leads ? `${leads} scouted` : 'scouts find players'} onClick={() => go('/football/market')} />
+        <Door icon="deal" name="Loan market" family="money" value={marketLabel} onClick={() => go('/football/market')} />
         <Door icon="people" name="Loans" family="money" value="from packs" onClick={() => go('/football/loans')} />
       </Doors>
       {offers.length > 0 && (

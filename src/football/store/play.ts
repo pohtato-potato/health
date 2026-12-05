@@ -65,7 +65,7 @@ import { motionById, seasonRules, sitCongress, solidarityMoney } from '../congre
 import { CAST_IDS, bondDay, bondsOf, castById, closeResearch, emptyBonds, perkValue, perksHeld } from '../cast/bonds';
 import { perksOfSave } from './cast';
 import { opinionOf } from '../market/relations';
-import { relationSourceOf } from './market';
+import { lapseLoanLeads, relationSourceOf } from './market';
 import { academyIds, creditMatch, linkId, nightOptsFor, playerCtx, playersDay, rebuildPlayers, squadNight, type Roster } from './players';
 import { signFreeAgents } from '../rotation/freeAgents';
 import { departureNews } from '../players/departures';
@@ -306,8 +306,10 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
   return db.transaction('rw', [db.fbSave, db.fbSeasons, db.fbClubs, db.fbMatches, db.fbNews, db.fbSquad, db.fbBundles, db.fbPlayers], async () => {
     const cur = await db.fbSave.get('save');
     if (!ok(cur)) return false;
-    // A sponsor reply changes the available offers and can change the budget during the fold.
-    if (JSON.stringify(cur?.talks) !== JSON.stringify(save.talks)) return false;
+    // Re-fold with any reply or opened lead recorded while the night played.
+    if (JSON.stringify(cur?.talks) !== JSON.stringify(save.talks)
+      || JSON.stringify(cur?.loanTalks) !== JSON.stringify(save.loanTalks)
+      || JSON.stringify(cur?.loanLeadStatus) !== JSON.stringify(save.loanLeadStatus)) return false;
     // A cup run or completed tech can pay into the same research and budget while the night plays.
     if (cur && (cur.budget !== save.budget || JSON.stringify(cur.tree) !== JSON.stringify(save.tree))) return false;
     if (w.save.treeUser?.opened !== save.treeUser?.opened && JSON.stringify(cur?.treeUser) !== JSON.stringify(save.treeUser)) return false;
@@ -1199,7 +1201,7 @@ function clubDay(w: World, date: DayKey) {
   breakStarts(w, date);
   // The desk (step 4): the day's spends and its unspent dice, before the ground and the tree count the day.
   if (!on2b(w.save, date)) deskDay(w, date);
-  w.news.push(...lapseTalks(w.save, date));
+  w.news.push(...lapseTalks(w.save, date), ...lapseLoanLeads(w.save, addDays(date, 1)));
   groundDay(w, date, input);
   treeDay(treeCtx(w), date, w.squad.filter((y) => (y.status === 'growing' || y.status === 'promoted') && youthDone(w, y, date)).length);
   // The cast (step 4): bond points from the day's habits, asks met, and research from perks at Close the day.

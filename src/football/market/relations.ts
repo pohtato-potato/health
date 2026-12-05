@@ -46,6 +46,8 @@ export interface RelationSource {
   stays: StayForRelations[];
   /** FORK 4 HOOK: congress votes, already turned into moves (how Brabo voted against a club's lean, and so on). */
   votes?: Move[];
+  /** Outcomes from tapped loan negotiations. */
+  loanTalks?: Move[];
 }
 
 /** Every move on one club's opinion, oldest first (a rival's start first). */
@@ -58,6 +60,7 @@ export function movesOf(src: RelationSource, club: string): Move[] {
     if (backs.has(s.id)) continue;
     for (const e of s.effects) if (e.kind === 'opinion' && e.club === club) dated.push({ club, d: e.d, why: e.why, day: s.day, kind: e.move });
   }
+  for (const m of src.loanTalks ?? []) if (m.club === club) dated.push(m);
   for (const t of src.ties) {
     if (t.opp !== club || !CUP_COMPS.includes(t.comp)) continue;
     const d = t.result === 'W' ? MOVE.cupWin : t.result === 'L' ? MOVE.cupLoss : MOVE.cupDraw;

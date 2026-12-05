@@ -61,7 +61,7 @@ export type Effect =
   /** Fork 2: a scout is back (the trip's clock is full). What each club gave up; known % before and after. Read from the log. */
   | { kind: 'scout'; target: string; reveal: Record<string, Fact[]>; before: number; after: number; thin?: boolean }
   /** Fork 2: a scout's 6 turned up a loan target, kept for the loan market (Fork 3). Read from the log. */
-  | { kind: 'lead'; club: string; loan: string }
+  | { kind: 'lead'; club: string; loan: string; expiresOn?: DayKey }
   /** Fork 3: one round of loan or sponsor talks (market/market.ts). Talks are worked out from these. Read from the log. */
   | TalkRound
   /** Fork 3: a loan deal, folded at 4 am: the fee leaves the budget and the loan arrives the next day. */

@@ -31,6 +31,7 @@ import type { Redrawn } from '../pyramid/redraw';
 import type { BuildState } from '../build/build';
 import type { BundleState } from '../ground';
 import type { TalkRow } from '../market/market';
+import type { Move } from '../market/relations';
 
 export type CrestOpt = 'a' | 'b' | 'c' | 'd' | 'e';
 export interface FbSave {
@@ -85,6 +86,9 @@ export interface FbSave {
   /** Offers waiting between seasons. */
   offers?: Offer[];
   talks?: TalkRow[];
+  loanTalks?: TalkRow[];
+  loanLeadStatus?: Record<string, 'opened' | 'lapsed'>;
+  loanTalkMoves?: Move[];
   walkedOut?: Record<number, string[]>;
   youthSlots?: number;
   staff?: string[];

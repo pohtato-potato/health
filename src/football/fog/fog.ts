@@ -157,6 +157,7 @@ export function factList(fs: Fact[]): string {
 }
 
 /** Loan targets the scouts turned up (a 6 can find one), for the loan market (Fork 3). Oldest first. */
-export function loanLeads(desk: DeskState | undefined, since?: DayKey): { day: DayKey; club: string; loan: string }[] {
-  return (desk?.spends ?? []).filter((s) => !since || s.day >= since).flatMap((s) => s.effects.flatMap((e) => (e.kind === 'lead' ? [{ day: s.day, club: e.club, loan: e.loan }] : [])));
+export function loanLeads(desk: DeskState | undefined, since?: DayKey): { day: DayKey; club: string; loan: string; expiresOn?: DayKey }[] {
+  return (desk?.spends ?? []).filter((s) => !since || s.day >= since).flatMap((s) => s.effects.flatMap((e) => (e.kind === 'lead'
+    ? [{ day: s.day, club: e.club, loan: e.loan, ...(e.expiresOn ? { expiresOn: e.expiresOn } : {}) }] : [])));
 }
