@@ -60,7 +60,8 @@ it('loads people and saves world rows through the World round-trip', async () =>
   };
   const story: Story = {
     id: 's1', date: first, kind: 'result', subjects: { clubs: ['c1', 'c2'], people: [person.id], habits: [] },
-    weight: 50, facts: { matchId: match.id }, spoils: null,
+    weight: 50, facts: { kind: 'result', matchId: match.id, home: match.home, away: match.away,
+      score: match.score, upset: false }, spoils: null,
   };
   await db.fbPeople.put(person);
   await db.fbWorldMatches.put(match);

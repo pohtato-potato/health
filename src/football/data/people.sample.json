@@ -1,0 +1,122 @@
+{
+  "taken": "2026-12-06",
+  "clubs": {
+    "ars": {
+      "manager": {
+        "name": "Tavin Brindle",
+        "born": "1976-01-01",
+        "nation": "EN",
+        "rating": 80,
+        "potential": 80,
+        "invented": true
+      },
+      "xi": [
+        { "name": "Edrin Voss", "nation": "EN", "position": "GK", "rating": 80, "potential": 85, "invented": true },
+        { "name": "Kellan Wrenby", "born": "1999-01-01", "nation": "EN", "position": "DF", "rating": 75, "potential": 85, "invented": true },
+        { "name": "Iver Marrick", "born": "2000-01-01", "nation": "EN", "position": "DF", "rating": 70, "potential": 85, "invented": true },
+        { "name": "Rian Dunslet", "born": "2001-01-01", "nation": "EN", "position": "DF", "rating": 80, "potential": 85, "invented": true },
+        { "name": "Jory Halvern", "born": "2002-01-01", "nation": "EN", "position": "DF", "rating": 75, "potential": 85, "invented": true },
+        { "name": "Noll Kestway", "born": "2003-01-01", "nation": "EN", "position": "MF", "rating": 70, "potential": 85, "invented": true },
+        { "name": "Devran Ashmere", "born": "2004-01-01", "nation": "EN", "position": "MF", "rating": 80, "potential": 85, "invented": true },
+        { "name": "Berrin Sedge", "born": "1998-01-01", "nation": "EN", "position": "MF", "rating": 75, "potential": 85, "invented": true },
+        { "name": "Osric Fenlow", "born": "1999-01-01", "nation": "EN", "position": "FW", "rating": 70, "potential": 85, "invented": true },
+        { "name": "Corvin Thane", "born": "2000-01-01", "nation": "EN", "position": "FW", "rating": 80, "potential": 85, "invented": true },
+        { "name": "Mika Dovett", "born": "2001-01-01", "nation": "EN", "position": "FW", "rating": 75, "potential": 85, "invented": true }
+      ],
+      "youth": [
+        { "name": "Elric Bracken", "born": "2008-01-01", "nation": "EN", "position": "GK", "rating": 55, "potential": 75, "invented": true },
+        { "name": "Thom Orvale", "born": "2009-01-01", "nation": "EN", "position": "MF", "rating": 60, "potential": 80, "invented": true },
+        { "name": "Venn Oakmere", "born": "2010-01-01", "nation": "EN", "position": "FW", "rating": 65, "potential": 85, "invented": true }
+      ]
+    },
+    "bay": {
+      "manager": {
+        "name": "Anselm Kieserow",
+        "born": "1976-01-01",
+        "nation": "DE",
+        "rating": 85,
+        "potential": 85,
+        "invented": true
+      },
+      "xi": [
+        { "name": "Tilo Eichen", "nation": "DE", "position": "GK", "rating": 85, "potential": 90, "invented": true },
+        { "name": "Berin Falkert", "born": "1999-01-01", "nation": "DE", "position": "DF", "rating": 80, "potential": 90, "invented": true },
+        { "name": "Kuno Dornfeld", "born": "2000-01-01", "nation": "DE", "position": "DF", "rating": 75, "potential": 90, "invented": true },
+        { "name": "Silvan Rothmund", "born": "2001-01-01", "nation": "DE", "position": "DF", "rating": 85, "potential": 90, "invented": true },
+        { "name": "Niko Halbrecht", "born": "2002-01-01", "nation": "DE", "position": "DF", "rating": 80, "potential": 90, "invented": true },
+        { "name": "Jannis Brennig", "born": "2003-01-01", "nation": "DE", "position": "MF", "rating": 75, "potential": 90, "invented": true },
+        { "name": "Lutz Verden", "born": "2004-01-01", "nation": "DE", "position": "MF", "rating": 85, "potential": 90, "invented": true },
+        { "name": "Fynn Schieder", "born": "1998-01-01", "nation": "DE", "position": "MF", "rating": 80, "potential": 90, "invented": true },
+        { "name": "Marlo Weidner", "born": "1999-01-01", "nation": "DE", "position": "FW", "rating": 75, "potential": 90, "invented": true },
+        { "name": "Erwin Grellich", "born": "2000-01-01", "nation": "DE", "position": "FW", "rating": 85, "potential": 90, "invented": true },
+        { "name": "Rolf Hestner", "born": "2001-01-01", "nation": "DE", "position": "FW", "rating": 80, "potential": 90, "invented": true }
+      ],
+      "youth": [
+        { "name": "Olin Waldrich", "born": "2008-01-01", "nation": "DE", "position": "GK", "rating": 55, "potential": 75, "invented": true },
+        { "name": "Lio Kernfeld", "born": "2009-01-01", "nation": "DE", "position": "MF", "rating": 60, "potential": 80, "invented": true },
+        { "name": "Hanno Reifern", "born": "2010-01-01", "nation": "DE", "position": "FW", "rating": 65, "potential": 85, "invented": true }
+      ]
+    },
+    "psg": {
+      "manager": {
+        "name": "Alban Viremont",
+        "born": "1976-01-01",
+        "nation": "FR",
+        "rating": 85,
+        "potential": 85,
+        "invented": true
+      },
+      "xi": [
+        { "name": "Remi Clairval", "nation": "FR", "position": "GK", "rating": 85, "potential": 90, "invented": true },
+        { "name": "Mael Dervaux", "born": "1999-01-01", "nation": "FR", "position": "DF", "rating": 80, "potential": 90, "invented": true },
+        { "name": "Noan Lormier", "born": "2000-01-01", "nation": "FR", "position": "DF", "rating": 75, "potential": 90, "invented": true },
+        { "name": "Elouan Vardon", "born": "2001-01-01", "nation": "FR", "position": "DF", "rating": 85, "potential": 90, "invented": true },
+        { "name": "Tilio Sorelle", "born": "2002-01-01", "nation": "FR", "position": "DF", "rating": 80, "potential": 90, "invented": true },
+        { "name": "Bastien Tremel", "born": "2003-01-01", "nation": "FR", "position": "MF", "rating": 75, "potential": 90, "invented": true },
+        { "name": "Nilo Chavrin", "born": "2004-01-01", "nation": "FR", "position": "MF", "rating": 85, "potential": 90, "invented": true },
+        { "name": "Marin Delans", "born": "1998-01-01", "nation": "FR", "position": "MF", "rating": 80, "potential": 90, "invented": true },
+        { "name": "Arsene Corbelin", "born": "1999-01-01", "nation": "FR", "position": "FW", "rating": 75, "potential": 90, "invented": true },
+        { "name": "Gaspard Lavelune", "born": "2000-01-01", "nation": "FR", "position": "FW", "rating": 85, "potential": 90, "invented": true },
+        { "name": "Celyan Norvel", "born": "2001-01-01", "nation": "FR", "position": "FW", "rating": 80, "potential": 90, "invented": true }
+      ],
+      "youth": [
+        { "name": "Lior Servaine", "born": "2008-01-01", "nation": "FR", "position": "GK", "rating": 55, "potential": 75, "invented": true },
+        { "name": "Neo Clarmont", "born": "2009-01-01", "nation": "FR", "position": "MF", "rating": 60, "potential": 80, "invented": true },
+        { "name": "Enor Vautrel", "born": "2010-01-01", "nation": "FR", "position": "FW", "rating": 65, "potential": 85, "invented": true }
+      ]
+    },
+    "bar": {
+      "manager": {
+        "name": "Dario Cantalba",
+        "born": "1976-01-01",
+        "nation": "ES",
+        "rating": 90,
+        "potential": 90,
+        "invented": true
+      },
+      "xi": [
+        { "name": "Izan Rovel", "nation": "ES", "position": "GK", "rating": 90, "potential": 95, "invented": true },
+        { "name": "Teo Vilaro", "born": "1999-01-01", "nation": "ES", "position": "DF", "rating": 85, "potential": 95, "invented": true },
+        { "name": "Gael Bremat", "born": "2000-01-01", "nation": "ES", "position": "DF", "rating": 80, "potential": 95, "invented": true },
+        { "name": "Eloi Masvila", "born": "2001-01-01", "nation": "ES", "position": "DF", "rating": 90, "potential": 95, "invented": true },
+        { "name": "Unai Cordell", "born": "2002-01-01", "nation": "ES", "position": "DF", "rating": 85, "potential": 95, "invented": true },
+        { "name": "Nil Arven", "born": "2003-01-01", "nation": "ES", "position": "MF", "rating": 80, "potential": 95, "invented": true },
+        { "name": "Adria Novals", "born": "2004-01-01", "nation": "ES", "position": "MF", "rating": 90, "potential": 95, "invented": true },
+        { "name": "Oriol Dalmauet", "born": "1998-01-01", "nation": "ES", "position": "MF", "rating": 85, "potential": 95, "invented": true },
+        { "name": "Biel Solrana", "born": "1999-01-01", "nation": "ES", "position": "FW", "rating": 80, "potential": 95, "invented": true },
+        { "name": "Marti Calviro", "born": "2000-01-01", "nation": "ES", "position": "FW", "rating": 90, "potential": 95, "invented": true },
+        { "name": "Pol Vendrel", "born": "2001-01-01", "nation": "ES", "position": "FW", "rating": 85, "potential": 95, "invented": true }
+      ],
+      "youth": [
+        { "name": "Nau Ferrial", "born": "2008-01-01", "nation": "ES", "position": "GK", "rating": 55, "potential": 75, "invented": true },
+        { "name": "Ivo Cerdoval", "born": "2009-01-01", "nation": "ES", "position": "MF", "rating": 60, "potential": 80, "invented": true },
+        { "name": "Roc Campeda", "born": "2010-01-01", "nation": "ES", "position": "FW", "rating": 65, "potential": 85, "invented": true }
+      ]
+    }
+  },
+  "free": [
+    { "name": "Idris Mervale", "born": "1978-01-01", "nation": "WA", "rating": 70, "potential": 75, "invented": true },
+    { "name": "Joren Laarven", "born": "1978-01-01", "nation": "NL", "rating": 70, "potential": 75, "invented": true },
+    { "name": "Vasco Lumeiro", "born": "1978-01-01", "nation": "PT", "rating": 70, "potential": 75, "invented": true }
+  ]
+}

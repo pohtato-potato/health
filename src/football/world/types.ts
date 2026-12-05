@@ -36,8 +36,31 @@ export interface WorldMatch {
   cards: { personId: string; minute: number; red: boolean }[];
 }
 
-export type StoryKind = string;
-export type StoryFacts = Record<string, unknown>;
+interface TransferFacts {
+  personId: string;
+  from: string | null;
+  to: string;
+  deadline: boolean;
+  size: 'big' | 'small';
+}
+
+export type StoryFacts =
+  | { kind: 'result'; matchId: string; home: string; away: string; score: [number, number]; upset: boolean }
+  | { kind: 'goals'; personId: string; clubId: string; matchId: string; count: number; milestone?: number }
+  | ({ kind: 'transfer' } & TransferFacts)
+  | ({ kind: 'deadline'; deadline: true } & TransferFacts)
+  | { kind: 'sacking'; managerId: string; clubId: string; reason?: string }
+  | { kind: 'hiring'; managerId: string; clubId: string; reason?: string }
+  | { kind: 'retirement'; personId: string; age: number; goals: number; apps: number; star: boolean }
+  | { kind: 'debut'; personId: string; clubId: string; age: number }
+  | { kind: 'loan-in'; personId: string; from: string; unit: string; menteeHabit: string; days: number }
+  | { kind: 'breakthrough'; habitId: string; mentorId: string; gain: '+1' | 'trait' }
+  | { kind: 'loan-out'; habitId: string; clubId: string; apps: number; goals: number; brought?: string }
+  | { kind: 'signed'; personId: string; habitId: string; fee: number }
+  | { kind: 'facing'; personId: string; habitId: string; clubId: string; matchDate: DayKey }
+  | { kind: 'mentor'; mentorId: string; habitId: string; day: number; done: boolean };
+
+export type StoryKind = StoryFacts['kind'];
 
 export interface Story {
   id: string;

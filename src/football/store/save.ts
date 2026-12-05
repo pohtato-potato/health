@@ -21,7 +21,10 @@ import { rebuildPlayers } from './players';
 import type { CrestOpt, FbSave } from './tables';
 import type { YouthLink } from '../players/youth';
 
-export const FB_TABLES = ['fbSave', 'fbClubs', 'fbMatches', 'fbSeasons', 'fbSquad', 'fbNews', 'fbBundles', 'fbPlayers'] as const;
+export const FB_TABLES = [
+  'fbSave', 'fbClubs', 'fbMatches', 'fbSeasons', 'fbSquad', 'fbNews', 'fbBundles', 'fbPlayers',
+  'fbPeople', 'fbWorldMatches', 'fbStories',
+] as const;
 export const getSave = () => db.fbSave.get('save');
 
 export async function foundClub(date: DayKey, choices: { shirt: string; crest: CrestOpt; captain?: Axis; world?: 2 }): Promise<void> {

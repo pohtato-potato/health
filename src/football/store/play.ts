@@ -20,6 +20,7 @@ import { videoNight } from '../globe/video';
 import { strongDay } from '../habitDay';
 import { deskDayScore, diceFrozen } from './desk';
 import { on2b, switchTo2b } from './switch2b';
+import { switchTo3a } from './switch3a';
 import { isScouted, pausedInput, readFor, readScouted, scoutLevel } from './paused';
 import { pickOffer } from '../matchday';
 import { CONT_NAME, CWC_DAYS, CWC_NAME, contPrize, koFromTable, newClubWorld, phaseTable, reachOf } from '../continental';
@@ -1191,6 +1192,7 @@ function clubDay(w: World, date: DayKey) {
   const switching = !w.save.switch2a;
   if (!w.save.switch2a) switchTo2a(w, date);
   if (!w.save.switch2b) switchTo2b(w, date);
+  if (!w.save.switch3a && w.save.switch2b) switchTo3a(w, date);
   if (w.save.switch2a && date >= w.save.switch2a.on) {
     const scouts = w.save.scouts ?? seedScouts(w.save, nextLeagueTier(w.save, w.season));
     const score = deskDayScore(w.save, w.h, date);
