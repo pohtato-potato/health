@@ -1,9 +1,9 @@
 // Football's routes. Each screen is filled in by its own task; the shell is shared.
-import { useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { useSave, useTonight } from '../../football/store/hooks';
-import { MatchPlayer } from './Match';
+import { markWatched } from '../../football/store/save';
 import { LiveRoute } from './match/Live';
 import { useRoute } from '../../router';
 import { Aurora, FootballHome, SECTIONS, type FbInner, type FbSection } from './FootballHome';
@@ -20,7 +20,6 @@ import { BoardPage, EraMoment, EurekaMoment, ProjectsPage, StaffPage, TechPage }
 import { BoonPage, BountiesPage, TrackPage } from './tree/SeasonScreens';
 import { AlbumPage, PacksPage } from './tree/PackScreens';
 import { AcademyPage, DutyPage, LoanFarewell, LoanMoment, LoansPage, TiePage, TrialsPage } from './world/WorldScreens';
-import { keyChances } from './CatchUp';
 import { CupRoute } from './cup/CupScreens';
 import { storyHow, TONIGHT_HOW } from './howDaily';
 import { legendName } from './story/StoryLead';
@@ -83,29 +82,20 @@ export function NoMatch({ asked }: { asked: boolean }) {
   );
 }
 
-function MatchRoute({ id, at, paused, ft = false }: { id: string | null; at?: number; paused?: boolean; ft?: boolean }) {
+/** Which page /football/match shows: a stored match is always its full-time page; the old reel link lands on Tonight. */
+export type MatchView = 'tonight' | 'live' | 'full-time';
+export const matchViewOf = (params: URLSearchParams): MatchView => (params.get('reel') === '1' ? 'tonight' : params.get('live') === '1' ? 'live' : 'full-time');
+
+/** /football/match?id=: a finished match's full-time page (scoreline, scorers). Seeing it is seeing the score, so it is marked watched. */
+function MatchRoute({ id }: { id: string | null }) {
   const save = useSave();
-  const [ended, setEnded] = useState(ft);
   const m = useLiveQuery(() => matchFor(id), [id]);
+  const unseen = m ? !m.watched : false;
+  useEffect(() => { if (m && unseen) void markWatched(m.id); }, [m?.id, unseen]);
   if (save === undefined || m === undefined) return null;
   if (!save || !m) return <FootballHome section="tonight"><NoMatch asked={!!id} /></FootballHome>;
-  if (ended) return <FootballHome section="tonight"><FullTime m={m} save={save} onWatch={() => setEnded(false)} /></FootballHome>;
-  return <MatchPlayer key={`${m.id}:${at ?? ''}`} m={m} save={save} at={at} paused={paused} onEnd={() => { setEnded(true); window.scrollTo(0, 0); }} />;
+  return <FootballHome section="tonight"><FullTime m={m} save={save} /></FootballHome>;
 }
-
-/** The catch-up reel: every unwatched auto-played match, key chances only, one after another. */
-function ReelRoute() {
-  const save = useSave();
-  const [list, setList] = useState<StoredMatch[] | null>(null);
-  const [i, setI] = useState(0);
-  const found = useLiveQuery(() => db.fbMatches.orderBy('date').filter((m) => !!m.auto && !m.watched).toArray(), []);
-  if (list === null && found) setList(found);
-  if (save === undefined || list === null) return null;
-  const m = list[i];
-  if (!save || !m) return <FootballHome section="tonight"><p className="fb-s">Nothing to catch up on.</p></FootballHome>;
-  return <MatchPlayer key={m.id} m={keyChances(m)} save={save} onEnd={() => (i + 1 < list.length ? setI(i + 1) : go('/football', undefined, { replace: true }))} />;
-}
-
 
 const TREE_BACK = { back: 'The tree', to: '/football/club', params: { view: 'tree' } };
 // Look pass L1: each Club page's rules live behind its "?" (club/Bits.tsx).
@@ -154,14 +144,12 @@ export function Football() {
   const save = useSave();
   if (save === undefined) return null;
   if (save === null) return <Aurora><main className="fb-page"><FirstRun /></main></Aurora>;
-  if (path === '/football/match' && params.get('reel') === '1') return <ReelRoute />;
-  // Matchday depth: the waiting league match, watched live with its calls.
-  if (path === '/football/match' && params.get('live') === '1') return <LiveRoute />;
   if (path === '/football/match') {
-    // Dev only: ?at=<ms>&pause=1 freezes the replay at a moment, for checking each visual.
-    const dev = import.meta.env.DEV;
-    const at = dev && params.get('at') ? Number(params.get('at')) : undefined;
-    return <MatchRoute id={params.get('id')} at={at} paused={dev && params.get('pause') === '1'} ft={params.get('ft') === '1'} />;
+    const view = matchViewOf(params);
+    if (view === 'tonight') return <TonightRoute />;
+    // Matchday depth: the waiting league match, watched live with its calls.
+    if (view === 'live') return <LiveRoute />;
+    return <MatchRoute id={params.get('id')} />;
   }
   // Cup runs (ledger O28): the cups page, and the run in progress.
   if (path === '/football/desk' || path.startsWith('/football/desk/')) return <DeskRoute />;

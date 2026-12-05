@@ -1,12 +1,16 @@
 // Live reads for the Football screens. Football never writes from here.
-import { lastDivision, stageIn } from '../pyramid/shape';
+import { lastDivision, stageIn, worldOf } from '../pyramid/shape';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { OWN } from './season';
 import { db } from '../../db/db';
 import { addDays, dayOfLogging, type DayKey } from '../../domain/dates';
 import { clubById, rememberClubs, type AbilityDef, type ClubDef } from '../data/load';
+import type { TrainingSession } from '../../domain/types';
 import type { Axis, AxisFlags, AxisValues, Mod, Tier } from '../types';
-import { comebackOn, loadHealth, nightFor, squadCondition } from './gather';
+import { comebackOn, loadHealth, nightFor, powerRuleFor, previousSetupMs, squadCondition, type PowerOpts } from './gather';
+import { waitingOf } from './waiting';
+import { daysOf, seasonLength } from '../calendar';
+import { needsFinished } from './dependents';
 import { dressingRoom, lowLogOn } from '../squadCare';
 import { opponentFor, type Opponent } from '../opponent';
 import type { FbSave, StoredMatch } from './tables';
@@ -39,6 +43,8 @@ export function useMatches(from: DayKey, to: DayKey) {
 export const useMatch = (id: string | null) => useLiveQuery(async () => (id ? (await db.fbMatches.get(id)) ?? null : null), [id]);
 
 export interface Tonight {
+  /** What the 10 pm Power line reads: the day's sessions and the week's count against its target. */
+  power: { today: TrainingSession[]; weekDone: number; perWeek: number };
   save: FbSave;
   date: DayKey;
   fixture?: Fixture;
@@ -69,8 +75,6 @@ export interface Tonight {
   knocks: Mod[];
   /** Tonight's stored matches once the day is closed. */
   played: StoredMatch[];
-  /** Matches played automatically and not yet watched. */
-  unwatchedAuto: StoredMatch[];
   /** Every match of tonight, the first one included (a double-header night has two or more; finding 1, O42). */
   fixtures: Fixture[];
   /** A finished season whose end screens are still to be seen. */
@@ -91,15 +95,38 @@ export interface Tonight {
   condition: { Power: number; Pace: number };
   respond?: Axis;
   lowLog?: Axis;
+  /** What the assistant played for the owner, in words, to show once. */
+  notices?: string[];
+  /** Tonight's fixture depends on a waiting tie: watch it before 4 am or the assistant plays it. */
+  tieNote?: string;
 }
 
+/** One line per match the assistant finished: why it had to (a cup, continental or play-off round needed it, or the season was ending). */
+export function noticeLines(ms: Pick<StoredMatch, 'comp' | 'opp' | 'round'>[]): string[] {
+  return ms.map((m) => `The assistant played ${clubById(m.opp).name} so ${m.comp === 'league' || m.comp === 'friendly' ? 'the season could end' : m.comp === 'playoff' && /semi/i.test(m.round ?? '') ? 'the play-off final could be set' : 'the cup draw could go ahead'}.`);
+}
+
+const TIE_WORD: Record<string, string> = { bigcup: 'Big Cup', tiercup: 'tier cup', continental: 'Continental Cup', playoff: 'play-off' };
+/** The line for a night whose fixture cannot be drawn until a waiting tie is finished (a later cup round, a play-off). */
+function tieNoteOf(save: FbSave, season: Parameters<typeof needsFinished>[0]['season'] | undefined, date: DayKey): string | undefined {
+  if (!season || save.phase !== 'season' || save.day > seasonLength(worldOf(season))) return undefined;
+  const ids = needsFinished({ save, season }, date, daysOf(worldOf(season))[save.day - 1]);
+  const tie = waitingOf(save).find((p) => ids.includes(p.id) && TIE_WORD[p.prep.comp]);
+  return tie ? `Watch the ${TIE_WORD[tie.prep.comp]} tie before 4 am, or your assistant plays it so the draw can go ahead.` : undefined;
+}
+
+/** The Power rule and record window a match set up now would use (the same as the night's own, so what is shown is what plays). */
+async function powerOptsNow(save: FbSave): Promise<PowerOpts> {
+  const now = Date.now();
+  return { rule: powerRuleFor(save.season), sinceMs: previousSetupMs([...waitingOf(save), ...(await db.fbMatches.toArray())], now), untilMs: now };
+}
 export async function loadTonight(date: DayKey): Promise<Tonight | null> {
   const save = await db.fbSave.get('save');
   if (!save) return null;
   rememberClubs(await db.fbClubs.toArray());
   const season = await db.fbSeasons.get(save.season);
   const h = await loadHealth();
-  const night = nightFor(h, date);
+  const night = nightFor(h, date, await powerOptsNow(save));
   const roster = new Map((await db.fbPlayers.toArray()).map((p) => [p.id, p]));
   const played = await db.fbMatches.where('date').equals(date).toArray();
   const ahead = season ? fixturesFor(save, season) : [];
@@ -116,16 +143,16 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
   for (const a of AXES) if (night.flags[a]) liveValues[a] = night.values[a];
   const opp = fixture?.opp ? clubById(fixture.opp) : undefined;
   const oppSaved = fixture?.opp ? await db.fbClubs.get(fixture.opp) : undefined;
-  const unwatchedAuto = (await db.fbMatches.where('date').between(addDays(date, -60), date, true, false).toArray()).filter((m) => m.auto && !m.watched);
   return {
     save, date, fixture, fixtures, next, opp,
+    power: { today: night.input.sessionsToday, weekDone: night.input.weekDoneBefore + night.input.sessionsToday.length, perWeek: night.input.targets.sessionsPerWeek },
     liveValues, flags: night.flags, xi: team.xi,
     today: night.values, squad: team.squad, base: team.base, nudges: team.nudges, total: team.total, paceFull: Boolean(o.opts.full?.includes('Pace')), tactic: o.tactic,
     known: opp?.known ?? [],
     hiddenNote: Boolean(opp?.hidden) && !save.met.includes(opp!.id),
     stack: save.earned.filter((e) => e.date > addDays(date, -7)).length,
     knocks: tonightKnocks(h, date, save.physioRoom),
-    played, unwatchedAuto,
+    played,
     change: await pendingChange(save),
     morning: morningFor(save, await db.fbSquad.toArray(), [...roster.values()], bundles, h, date, fixture),
     loansPlaying: team.loansPlayed ?? [], loanRested: team.loanRested ?? [],
@@ -136,6 +163,8 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
     condition: squadCondition(h, date),
     respond: dressingRoom((await db.fbMatches.where('date').below(date).sortBy('date')).pop())?.axis,
     lowLog: lowLogOn(save.lowLog, date) ? save.lowLog.axis : undefined,
+    tieNote: tieNoteOf(save, season, date),
+    notices: save.notices?.length ? noticeLines((await db.fbMatches.bulkGet(save.notices.flatMap((x) => x.ids))).filter((m): m is StoredMatch => Boolean(m))) : undefined,
   };
 }
 
@@ -189,7 +218,7 @@ export async function loadSheet(date: DayKey): Promise<SheetData | null> {
   const roster = new Map(players.map((p) => [p.id, p]));
   const h = await loadHealth();
   const rot = rotationOf(save, await db.fbBundles.toArray());
-  const o = nightOptsFor(save, roster, h, date, undefined, nightFor(h, date).values, rot);
+  const o = nightOptsFor(save, roster, h, date, undefined, nightFor(h, date, await powerOptsNow(save)).values, rot);
   const members = membersOf(roster);
   return { save, players, members, xi: sheetEleven(members, o.opts.sheet, o.opts.latest), captains: o.captains, setPiece: o.setPiece, latest: o.opts.latest, rot, formation: formationFor(save.sheet, rot) };
 }

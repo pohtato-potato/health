@@ -14,6 +14,7 @@ import { morningReports } from '../../src/football/store/fog';
 import { loadTonight } from '../../src/football/store/hooks';
 import { scoutLevel } from '../../src/football/store/paused';
 import { migrateSave, playDue } from '../../src/football/store/play';
+import { playDueDone } from './helpers/matchday';
 import { foundClub } from '../../src/football/store/save';
 import { OWN } from '../../src/football/store/season';
 
@@ -32,8 +33,8 @@ beforeEach(async () => {
 describe('the fog through the store', () => {
   it('a new club starts in fog; the club it met reads style only on the tactics board', async () => {
     expect((await db.fbSave.get('save'))!.fog).toEqual({ since: '2026-10-10', old: [] });
-    // A match waits for Watch or Skip; the next 4 am finishes it, and the club is met.
-    await playDue(noon('2026-10-13'));
+    // A match waits for Watch or Skip (the next 4 am no longer finishes it): finish them, and the club is met.
+    await playDueDone(noon('2026-10-13'));
     const save = (await db.fbSave.get('save'))!;
     const met = save.met.find((id) => id !== OWN && !id.startsWith('nat:'))!;
     expect(met).toBeTruthy();

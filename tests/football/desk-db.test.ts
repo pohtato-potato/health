@@ -106,3 +106,35 @@ describe('the desk through the store', () => {
     expect(TABLES).toContain('deskQuestions');
   });
 });
+
+describe('a deal that falls through frees its target (football revamp, task 3)', () => {
+  it('deal-fell is recorded by the fold, and leadTaken ignores the fallen deal', async () => {
+    const { emptyEngine } = await import('../../src/football/tree/types');
+    const { deskFold } = await import('../../src/football/desk/fold');
+    const { leadTaken, } = await import('../../src/football/desk/jobs/leads');
+    const { talkList } = await import('../../src/football/desk/jobs/negotiate');
+    const { marketViewOf, relationSourceOf } = await import('../../src/football/store/market');
+    const KEY = 'c1:doku', DAY = '2026-10-12';
+    const round = { kind: 'talk' as const, talk: KEY, n: 1, round: 1, reply: 'agree' as const, pct: 100, hit: true, terms: { kind: 'loan' as const, days: 7, fee: 0.3, promise: true }, mood: 2, end: 'deal' as const };
+    const save0 = (await db.fbSave.get('save'))!;
+    const desk = {
+      dice: {}, clocks: [], courses: [],
+      spends: [
+        { id: '2026-10-11:Rest', day: '2026-10-11', axis: 'Rest', value: 6, job: 'scout', effects: [{ kind: 'lead', club: 'c1', loan: 'doku' }] },
+        { id: `${DAY}:Pace`, day: DAY, axis: 'Pace', value: 4, job: 'negotiate', effects: [round, { kind: 'deal', talk: KEY, n: 1, club: 'c1', loan: 'doku', days: 7, fee: 0.3, promise: true }] },
+      ],
+    } as never as NonNullable<typeof save0.desk>;
+    const save = { ...save0, desk, budget: 1 };
+    const rel = relationSourceOf(save, []);
+    const viewOf = (s: typeof save, date: string) => ({ date, market: marketViewOf(s, date, undefined, rel), clocks: [] }) as never;
+    // Before the fold the deal stands: the target is taken.
+    expect(leadTaken(viewOf(save, '2026-10-14'), KEY)).toBe(true);
+    const w = { eng: emptyEngine(), squad: [], bundles: new Map(), needs: () => undefined, news: [] as { id: string; date: string; kind: string; text: string }[], club: { budget: 0.1, loans: [], offers: [], sponsors: [], season: 1, phase: 'season' as const } };
+    deskFold(desk, DAY, [], w);
+    expect(w.news.some((n) => /falls through/.test(n.text))).toBe(true);
+    expect(desk.spends[1].effects.some((e) => e.kind === 'deal-fell' && e.talk === KEY && e.n === 1)).toBe(true);
+    const after = viewOf({ ...save, desk }, '2026-10-20');
+    expect(leadTaken(after, KEY)).toBe(false);
+    expect(talkList(after).map((c) => c.talk)).toContain(KEY);
+  });
+});

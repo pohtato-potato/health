@@ -50,7 +50,7 @@ describe('Contracts', () => {
   });
   it('food never counts as kept under the range', () => {
     const t = { kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 };
-    const base = { kcal: 1500, protein: 160, foodLogged: true, sessionsToday: [], weekDoneBefore: 0, weekdayMon1: 1, targets: t, checklist: [], weighIns7: 0, waist7: false, history: {} as never };
+    const base = { kcal: 1500, protein: 160, foodLogged: true, sessionsToday: [], weekDoneBefore: 0, weekdayMon1: 1, powerRule: 1 as const, recordsSinceLastMatch: 0, weekSetsSoFar: 0, targets: t, checklist: [], weighIns7: 0, waist7: false, history: {} as never };
     expect(keptOn('food', base)).toBe(false);
     expect(keptOn('food', { ...base, kcal: 2100 })).toBe(true);
   });
@@ -98,5 +98,21 @@ describe('Money', () => {
   it('real brands are offered only from Division Three up', () => {
     const real = (t: number) => Array.from({ length: 60 }, (_, s) => offers('shirt', t as 1, rng(s + 1))).flat().some((o) => o.real);
     for (const t of TIERS) expect(real(t)).toBe(t <= 3);
+  });
+});
+
+describe('the Deals door counts what the market shows (football revamp, task 3)', () => {
+  it('a lead dated before the world redraw is not counted', async () => {
+    const c = (await loadClub(noon('2026-11-20')))!;
+    const lead = { id: '2026-11-13:Rest', day: '2026-11-13', axis: 'Rest', value: 6, job: 'scout', effects: [{ kind: 'lead', club: 'c1', loan: 'doku' }] };
+    const desk = { dice: {}, clocks: [], courses: [], spends: [lead] } as never;
+    const old = html(<DealsView c={{ ...c, today: '2026-11-20', save: { ...c.save, desk, redrawn: { on: '2026-11-15' } as never } }} />);
+    expect(old).toContain('scouts find players');
+    expect(old).not.toContain('1 scouted');
+    const fresh = html(<DealsView c={{ ...c, today: '2026-11-20', save: { ...c.save, desk, redrawn: { on: '2026-11-10' } as never } }} />);
+    expect(fresh).toContain('1 scouted');
+    // A lead from today is not yet on the market (the report comes with the parcel).
+    const same = html(<DealsView c={{ ...c, today: '2026-11-13', save: { ...c.save, desk } }} />);
+    expect(same).toContain('scouts find players');
   });
 });

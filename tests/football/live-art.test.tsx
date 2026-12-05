@@ -1,4 +1,5 @@
 // Part 6 (spec 6.1 to 6.3): the play view, the call, the goal frames and the figure fonts, through the real screens.
+import { headOf } from '../../src/football/store/waiting';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { readFileSync } from 'node:fs';
@@ -48,7 +49,7 @@ describe('the play view is the bug, the chance and the crowd (6.1)', () => {
   it('has none of the odds, the move, the chips or the % readout, and keeps Skip and Sound', async () => {
     await kickOff('2026-11-06');
     const s = (await db.fbSave.get('save'))!;
-    const out = html(<LivePlay p={s.paused!} save={s} onEnd={() => {}} />);
+    const out = html(<LivePlay p={headOf(s)!} save={s} onEnd={() => {}} />);
     for (const x of ['Moved the odds', 'The move', 'to stop it', 'to score', 'your chance', 'their chance', 'ms-chance', 'lt-pct', 'ms-line', 'ms-tagrow', 'mb-names', 'ms-verdict']) expect(out, x).not.toContain(x);
     expect(out.replace(/<[^>]*>/g, ' ')).not.toMatch(/\d+\s*%/);
     expect(out).toContain('mx-bug');
@@ -62,13 +63,13 @@ describe('the call (6.2)', () => {
   async function offer() {
     await kickOff('2026-11-06');
     const s = (await db.fbSave.get('save'))!;
-    const st = startMatch(pausedInput(s.paused!, s, { watch: true, halfSeen: true }));
+    const st = startMatch(pausedInput(headOf(s)!, s, { watch: true, halfSeen: true }));
     while (nextChance(st)) { /* to the first call */ }
     return { s, o: st.stop!.kind === 'call' ? st.stop!.offer : undefined, st };
   }
   it('three slabs in their axis inks, each leading with a big figure, then one line', async () => {
     const { s, o, st } = await offer();
-    const out = html(<CallView offer={o!} p={s.paused!} save={s} chances={st.chances} onPick={() => {}} />);
+    const out = html(<CallView offer={o!} p={headOf(s)!} save={s} chances={st.chances} onPick={() => {}} />);
     const slabs = [...out.matchAll(/<button type="button" class="mx-slab" style="([^"]*)"[^>]*><b class="mx-pct fig( mx-word)?">([^<]*)<\/b><span><b>([^<]*)<\/b><small>([^<]*)<\/small><\/span><\/button>/g)];
     expect(slabs).toHaveLength(3);
     const inks = [AXIS_INK[o!.options[0].axis!], AXIS_INK.Power, AXIS_INK.Routine];
@@ -81,7 +82,7 @@ describe('the call (6.2)', () => {
   });
   it('the frozen picture is framed with the question set into it, and the ring lives inside the frame', async () => {
     const { s, o, st } = await offer();
-    const out = html(<CallView offer={o!} p={s.paused!} save={s} chances={st.chances} onPick={() => {}} />);
+    const out = html(<CallView offer={o!} p={headOf(s)!} save={s} chances={st.chances} onPick={() => {}} />);
     expect(out).toMatch(/<figure class="mx-frame lt-frozen">.*cf-ring.*<figcaption class="mx-ask"><h2 class="mx-q">/);
     expect(out).toContain('What do you shout?');
     // Fault 5: the ring is not a viewport overlay behind the question and the first option.
@@ -95,7 +96,7 @@ describe('half-time (fault 4)', () => {
   it('the studio painting is not under a heavy scrim, the words have their own sheet, and the score is a dark plate', async () => {
     await kickOff('2026-11-06');
     const s = (await db.fbSave.get('save'))!;
-    const out = html(<HalfView p={s.paused!} save={s} chances={[]} score={[1, 0]} onGo={() => {}} />);
+    const out = html(<HalfView p={headOf(s)!} save={s} chances={[]} score={[1, 0]} onGo={() => {}} />);
     expect(out).toContain('mx-sheet');
     expect(out).toContain('mx-bug mx-big');
     expect(out).toContain('Half-time');

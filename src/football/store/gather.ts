@@ -100,7 +100,55 @@ function lastBefore(h: Health, date: DayKey): number | undefined {
   for (const s of h.sessions) if (s.date < date && (!last || s.date > last)) last = s.date;
   return last ? daysBetween(last, date) : undefined;
 }
-export function axisInputFor(h: Health, date: DayKey): AxisInput {
+/** What a match needs to read Power under rule 2: the rule, and the window of log times that count as new records. */
+export interface PowerOpts { rule: 1 | 2; /** The previous Brabo match's setup time (epoch ms); records logged after it count. */ sinceMs?: number; /** This match's setup time; records logged after it wait for the next match. */ untilMs?: number }
+/** When a match was set up: its `setupAt`, or for a row from before that was kept, the morning after its date at 04:00 local (a night sets up the day before). */
+export function setupMsOf(m: { date: DayKey; setupAt?: number }): number {
+  if (m.setupAt != null) return m.setupAt;
+  const [y, mo, d] = m.date.split('-').map(Number);
+  return new Date(y, mo - 1, d + 1, 4, 0, 0, 0).getTime();
+}
+/** The latest setup time among `matches` that is before `beforeMs` (0 when there is none). */
+export function previousSetupMs(matches: { date: DayKey; setupAt?: number }[], beforeMs: number): number {
+  let best = 0;
+  for (const m of matches) { const t = setupMsOf(m); if (t < beforeMs && t > best) best = t; }
+  return best;
+}
+/** The Power rule for a match in season `seasonId`: the second from season 2. */
+export const powerRuleFor = (seasonId: number): 1 | 2 => (seasonId >= 2 ? 2 : 1);
+/**
+ * Rule 2's inputs. A session counts as logged at its end, or when it was imported if later (`importedAt`; older imports fall
+ * back to `endedAt`, or the start). Working sets are every set (skipped ones left out) of every finished session, gym and home.
+ */
+function powerInputs(h: Health, date: DayKey, power?: PowerOpts): Pick<AxisInput, 'powerRule' | 'recordsSinceLastMatch' | 'weekSetsSoFar' | 'weekSetsAvg'> {
+  if (power?.rule !== 2) return { powerRule: 1, recordsSinceLastMatch: 0, weekSetsSoFar: 0 };
+  const since = power.sinceMs ?? 0, until = power.untilMs ?? Infinity;
+  const done = new Set(h.sessions.filter((s) => s.status === 'done').map((s) => s.id));
+  const counted = h.sets.filter((x) => !x.skipped && done.has(x.sessionId)); // a skipped set or an unfinished session counts for nothing
+  const loggedAt = new Map(h.sessions.map((s) => [s.id, Math.max(s.endedAt ?? s.startedAt, s.importedAt ?? 0)]));
+  const records = new Set<string>();
+  for (const x of counted) {
+    const at = loggedAt.get(x.sessionId);
+    if (x.mark === '!!' && at != null && at > since && at <= until) records.add(x.sessionId);
+  }
+  const ws = weekStart(date);
+  const perWeek = new Map<DayKey, number>();
+  for (const x of counted) perWeek.set(weekStart(x.date), (perWeek.get(weekStart(x.date)) ?? 0) + 1);
+  const firstWeek = [...perWeek.keys()].reduce<DayKey | undefined>((a, b) => (!a || b < a ? b : a), undefined);
+  const prior: number[] = [];
+  for (let k = 1; k <= 4; k++) {
+    const w = addDays(ws, -7 * k);
+    if (!firstWeek || w < firstWeek) break;
+    prior.push(perWeek.get(w) ?? 0);
+  }
+  return {
+    powerRule: 2,
+    recordsSinceLastMatch: records.size,
+    weekSetsSoFar: counted.filter((x) => x.date >= ws && x.date <= date).length,
+    ...(prior.length >= 2 ? { weekSetsAvg: prior.reduce((a, b) => a + b, 0) / prior.length } : {}),
+  };
+}
+export function axisInputFor(h: Health, date: DayKey, power?: PowerOpts): AxisInput {
   const day = h.days.get(date);
   const ws = weekStart(date);
   const k = h.kcal.get(date);
@@ -116,6 +164,7 @@ export function axisInputFor(h: Health, date: DayKey): AxisInput {
     weekDoneBefore: h.sessions.filter((s) => s.date >= ws && s.date < date).length,
     weekdayMon1: daysBetween(ws, date) + 1,
     daysSinceLast: lastBefore(h, date),
+    ...powerInputs(h, date, power),
     targets: targetsFor(h.settings, date),
     checklist: h.settings.checklist ?? [],
     weighIns7,
@@ -130,8 +179,8 @@ export function axisInputFor(h: Health, date: DayKey): AxisInput {
 export const medicalWithin = (h: Health, date: DayKey) => (h.checkins ?? []).some((d) => d <= date && d > addDays(date, -28));
 
 /** Tonight's values from the logs; once the day is sealed at Close the day, the sealed shape (Pace may still rise). */
-export function nightFor(h: Health, date: DayKey): { values: AxisValues; flags: AxisFlags; input: AxisInput } {
-  const input = axisInputFor(h, date);
+export function nightFor(h: Health, date: DayKey, power?: PowerOpts): { values: AxisValues; flags: AxisFlags; input: AxisInput } {
+  const input = axisInputFor(h, date, power);
   return { ...sealedNight(axisValues(input), h.days.get(date)?.seal), input };
 }
 /** The live values, ignoring any seal (what sealing stores). */

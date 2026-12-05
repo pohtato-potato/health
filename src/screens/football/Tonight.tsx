@@ -9,10 +9,10 @@ import { clubCrestHtml, crestSvg } from '../../football/art/crest';
 import { clubById } from '../../football/data/load';
 import { seasonName } from '../../football/pyramid/redraw';
 import { OWN } from '../../football/store/season';
+import { headOf } from '../../football/store/waiting';
 import type { Tonight as TonightData } from '../../football/store/hooks';
 import type { StoredMatch } from '../../football/store/tables';
 import { go } from '../../router';
-import { CatchUp } from './CatchUp';
 import { SeasonChangeView } from './moments/SeasonChange';
 import { levelUpCrest, markAwakeSeen, markOpened, markRivalSeen, markSeasonSeen } from '../../football/store/save';
 import { RivalBornView } from './moments/RivalBorn';
@@ -30,6 +30,7 @@ import { TacticPicker } from './players/Rotation';
 import { breakBeforeFor, matchdayList, paceNight, paceOn } from '../../football/pace';
 import { ChanceBar, lateFor, lossInkOf, shownChance, useChances } from './Chance';
 import { chancePercents } from '../../football/chance';
+import { powerWarning } from '../../football/powerWarning';
 import { TonightHero } from './TonightHero';
 import { AdBoards, adBoardNames } from './AdBoards';
 import { atKaai, tonightArt, wakeArtIds } from '../../football/art/tonightArt';
@@ -57,7 +58,7 @@ import { cupsOpen } from '../../football/cup/book';
 import { useAllDays } from '../../db/hooks';
 import { weekStrip } from '../../domain/pledge';
 import { clockOf } from '../Pledge';
-import { watchWaiting } from './match/Waiting';
+import { AssistantNotes, watchWaiting } from './match/Waiting';
 import '../../styles/look-tonight.css';
 import '../../styles/tonight-art.css';
 import { db } from '../../db/db';
@@ -142,8 +143,9 @@ function useRanks(t: TonightData, oppId: string | undefined) {
   return { us, them, big: Boolean(us && them && us.pos <= 4 && them.pos <= 4), top: Boolean(us && them && us.pos + them.pos === 3) };
 }
 
-export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: string) => void }) {
+export function TonightView({ t }: { t: TonightData }) {
   const [plan, setPlan] = useState(false);
+  const warn = powerWarning(new Date(), t.power.today, t.power.weekDone, t.power.perWeek);
   const chances = useChances(t.date);
   const chance = chances === undefined ? undefined : chances[0] ?? null;
   const xp = useLiveQuery(() => loadExpected(t.date), [t.date]);
@@ -160,19 +162,17 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
   useEffect(() => { if (warm) void warmArt(warm.split(',')); }, [warm]);
   const pendingOpen = t.save.openings?.[0];
   useEffect(() => { const a = pendingOpen ? openingArt(pendingOpen) : undefined; if (a) void warmArt([a]); }, [pendingOpen]);
-  const watch = onWatch ?? ((id: string) => go('/football/match', { id }));
   const moment = momentOf(t);
   if (moment) return <div className="lt-moment">{moment}</div>;
-  const away = t.unwatchedAuto.filter((m) => m.date !== t.date);
   const waiting = (
     <>
-      {t.save.paused && <WaitingMatch save={t.save} />}
-      {away.length > 0 && <CatchUp ms={away} />}
+      <AssistantNotes lines={t.notices} />
+      {headOf(t.save) && <WaitingMatch save={t.save} />}
       <MorningCards m={t.morning} />
     </>
   );
   // Tonight is played: the result leads, as it always has.
-  if (t.played.length) return <div className="k-page lt-page">{waiting}{t.played.map((m) => <FullTime key={m.id} m={m} save={t.save} onWatch={() => watch(m.id)} />)}</div>;
+  if (t.played.length) return <div className="k-page lt-page">{waiting}{t.played.map((m) => <FullTime key={m.id} m={m} save={t.save} />)}</div>;
 
   const f = t.fixture;
   const own = crestSvg(t.save.crest.step, t.save.crest.opt, 96);
@@ -211,9 +211,10 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
       )}
       {!f && t.next && !t.morning.intl && <NoMatchTonight t={t} next={t.next} />}
       {t.morning.intl && <Panel ink="#93c3dc"><b className="k-lb">No game tonight</b><span className="k-q">The season waits for the break. Next up, once it’s over:</span></Panel>}
-      {t.save.paused && <Action wide onClick={watchWaiting}>Watch last night’s match</Action>}
-      {t.save.paused && <WaitingMatch save={t.save} />}
-      {away.length > 0 && <CatchUp ms={away} />}
+      {headOf(t.save) && <Action wide onClick={() => watchWaiting(headOf(t.save)!.id)}>Watch last night’s match</Action>}
+      {t.tieNote && <Panel ink="#93c3dc"><span className="k-q">{t.tieNote}</span></Panel>}
+      <AssistantNotes lines={t.notices} />
+      {headOf(t.save) && <WaitingMatch save={t.save} />}
       <MorningCards m={t.morning} only="rest" />
       {f && atKaai({ home: f.braboHome, moved: Boolean(t.save.moved), comp: f.comp, opp: f.opp }) && <AdBoards names={adBoardNames(t.save)} />}
       {many && <NightList t={t} chances={chances ?? []} />}
@@ -255,7 +256,7 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
           </div>
           {read && <p className="tn-read"><b>{read.tacticRight && read.widthRight ? 'Good read' : 'The read'}:</b> {read.line}</p>}
           {paced && night.matchdays.length > 1 && <p className="tn-read"><b>Three a day: {matchdayList(night.matchdays)} tonight.</b> {night.rounds.length ? `${night.rounds.join('; ')} on the way. ` : ''}All on today’s numbers, each with its own dice. You watch the last one; your assistant plays the others.</p>}
-          {!t.save.paused && <Action wide onClick={() => setPlan(true)}>Change the plan</Action>}
+          {!headOf(t.save) && <Action wide onClick={() => setPlan(true)}>Change the plan</Action>}
         </>
       )}
 
@@ -301,6 +302,7 @@ export function TonightView({ t, onWatch }: { t: TonightData; onWatch?: (id: str
         </div>
       )}
       <Waiting t={t} />
+      {warn && <p className="k-q">{warn}</p>}
 
       <TonightDoors t={t} />
       {plan && t.tactic && (

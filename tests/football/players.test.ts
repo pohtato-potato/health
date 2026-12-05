@@ -159,7 +159,7 @@ describe('the squad from the logs', () => {
 
 describe('sick days (spec §16)', () => {
   const input = (status?: Day['status']): AxisInput => ({
-    day: { date: D0, steps: 12000, status } as Day, kcal: 2100, protein: 140, foodLogged: true, sessionsToday: [], weekDoneBefore: 1, weekdayMon1: 3,
+    day: { date: D0, steps: 12000, status } as Day, kcal: 2100, protein: 140, foodLogged: true, sessionsToday: [], weekDoneBefore: 1, weekdayMon1: 3, powerRule: 1 as const, recordsSinceLastMatch: 0, weekSetsSoFar: 0,
     targets: settings().targets[0] as never, checklist: [], weighIns7: 2, waist7: false, history: all(30),
   });
   it('every axis is "no data" on a sick day', () => {

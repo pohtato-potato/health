@@ -1,4 +1,5 @@
 // Task 7: the crowd as a meter (pure brightness from momentum) and the match sound button + save field.
+import { headOf } from '../../src/football/store/waiting';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';
@@ -60,7 +61,7 @@ describe('the live match', () => {
   it('shows the sound button (off by default) and the crowd glow, never touching audio', async () => {
     await kickOff('2026-11-06');
     const s = (await db.fbSave.get('save'))!;
-    const out = html(<LivePlay p={s.paused!} save={s} onEnd={() => {}} />);
+    const out = html(<LivePlay p={headOf(s)!} save={s} onEnd={() => {}} />);
     expect(out).toContain('class="ms-sound"');
     expect(out).toContain('Sound off');
     expect(out).toContain('lt-crowd');
@@ -70,7 +71,7 @@ describe('the live match', () => {
     await kickOff('2026-11-06');
     await setFbSetting('matchSound', true);
     const s = (await db.fbSave.get('save'))!;
-    const out = html(<LivePlay p={s.paused!} save={s} onEnd={() => {}} />);
+    const out = html(<LivePlay p={headOf(s)!} save={s} onEnd={() => {}} />);
     expect(out).toContain('Tap for sound');
   });
   it('the save field round-trips, and an old save reads as off', async () => {

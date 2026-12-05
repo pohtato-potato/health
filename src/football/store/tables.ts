@@ -124,8 +124,14 @@ export interface FbSave {
   /** Matchday §4–§5 (Fork B): taps around the match (the parcel opened, target talks). A user key in play.ts. */
   around?: AroundUser;
   // ---- Matchday depth (spec 2026-11-12 §2, §6) ----
-  /** The league match waiting to be watched or skipped: stored as data, rebuilt and replayed to resume. */
+  /** The league matches waiting to be watched or skipped, oldest first: stored as data, rebuilt and replayed to resume. */
+  waiting?: PausedMatch[];
+  /** The last season day was played on this date and matches of it still wait: the season ends at the next fold, after the assistant finishes any left unwatched. */
+  seasonOver?: DayKey;
+  /** Before the list: one waiting match. Only read (as the list's first element); the next save removes it. */
   paused?: PausedMatch;
+  /** Matches the assistant finished for the owner, to tell them about (written from Task 7, shown from Task 8). */
+  notices?: { kind: 'assistant-finished'; ids: string[] }[];
   /** Tempo, width and a played tactic card, by the day whose match it is for (the tactic stays in `tactics`). */
   plans?: Record<DayKey, MatchdayPlan>;
   /** Clubs named by a scouting lead (clubs met before count as scouted too). */
@@ -136,6 +142,8 @@ export interface FbSave {
   desk?: DeskState;
   /** The world in fog (desk spec §4, Fork 2): stamped once with the clubs met before the fog came (12.8 a). */
   fog?: FogState;
+  /** Set once the `ended` of every match stored before it existed has been written (migrateSave). */
+  endedMigrated?: boolean;
   /** League pace (O36): three league matchdays a day for one season, set by the settings switch. A user key in play.ts. */
   pace?: LeaguePace;
   /**
@@ -161,13 +169,19 @@ export interface FbSave {
 export interface PausedPrep {
   day: number; matchday?: number; comp: Comp; round?: string; home: string; away: string; oppId: string; braboHome: boolean;
   values: AxisValues; flags: AxisFlags; xi: XiPlace[]; setPiece?: string; tactic: { pick: Tactic; by: 'you' | 'assistant' };
+  /** The unit captains and the session the starters came from at 4 am: a refresh keeps them (a late log never changes a set-up match). */
+  captains?: Partial<Record<Axis, string>>; latest?: string[];
   nudges?: { axis: Axis; d: number; why: string }[]; loansPlayed?: string[]; rotation: boolean; sick: boolean; auto: boolean;
   derby: boolean; vsHigher: boolean; rival: boolean; oldSelf: boolean; braboTier: Tier; pens?: boolean;
   /** League pace (O36): the match's place in its day when more than one league matchday is played (1 or more). */
   slot?: number;
+  /** A cup, continental or play-off match: its leg or place in the night (1 or 2), part of its id. */
+  leg?: 1 | 2;
 }
 export interface PausedMatch {
   id: string; date: DayKey; season: number;
+  /** When the night set it up (epoch ms). */
+  setupAt?: number;
   /** The engine's input as set up at 4 am, without the rival's twist (rebuilt from the save), the plan or the calls. */
   input: Omit<MatchInput, 'rival' | 'plan' | 'calls' | 'watch' | 'halfSeen'>;
   rivalTwist?: 'rival' | 'antigoon';
@@ -176,6 +190,8 @@ export interface PausedMatch {
   prep: PausedPrep;
   /** The owner's calls so far, a half-time change, and whether half-time has been seen. */
   picks: CallPick[]; half2?: Tactic; halfSeen?: boolean;
+  /** Kick-off has been pressed: its input was refreshed then and is never refreshed again. */
+  kicked?: boolean;
 }
 /** The morning parcel opened (by logging day) and the target talks held. */
 export interface AroundUser { parcel?: DayKey; talks?: TalkOutcome[] }
@@ -211,8 +227,14 @@ export interface FbSeason {
   /** Points deductions decided at this season's end, applied to the next. */
   nextDeductions?: Record<string, number>;
 }
+/** How a match ended; old rows (no `ended`) read as watched only when played live (not auto) and seen. */
+export const endedOf = (m: Pick<StoredMatch, 'ended' | 'auto' | 'watched'>): 'watched' | 'skipped' | 'assistant' =>
+  m.ended ?? (!m.auto && m.watched ? 'watched' : 'assistant');
+
 export interface StoredMatch {
   id: string;
+  /** When the night set the match up (epoch ms), so the Power record window of the next match starts there. */
+  setupAt?: number;
   date: DayKey;
   season: number;
   day: number;
@@ -229,7 +251,10 @@ export interface StoredMatch {
   score: [number, number];
   result: Result;
   pens?: [number, number];
+  /** Seen in any way (watched, skipped, or replayed). Kept for old readers; `ended` says how. */
   watched: boolean;
+  /** How it ended: played live, skipped to the score, or finished by the assistant at the next 4 am. Read it with `endedOf`. */
+  ended?: 'watched' | 'skipped' | 'assistant';
   rotation: boolean;
   auto: boolean;
   /** 1 or 2 on a double-header night. */

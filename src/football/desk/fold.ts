@@ -11,7 +11,7 @@ import type { LoanStay } from '../globe/types';
 import { marketStay } from '../market/market';
 import { euros, type Offer } from '../money';
 import { spendsOn, unspentResearch } from './rules';
-import type { DeskState, Die, Effect } from './types';
+import type { DeskState, Die, Effect, Spend } from './types';
 
 export interface FoldWorld {
   /** Fork 4: dice counted extra toward unspent research (the cast's `unspent-research` perk). */
@@ -32,7 +32,7 @@ export interface ClubWorld { budget: number; loans: LoanStay[]; offers: Offer[];
 const clubName = (id: string) => { try { return clubById(id).name; } catch { return 'their club'; } };
 
 /** A loan deal: the fee leaves the budget and the loan arrives the next day, in the market's own slot. No debt. */
-function foldDeal(w: FoldWorld, e: Extract<Effect, { kind: 'deal' }>, date: DayKey) {
+function foldDeal(w: FoldWorld, e: Extract<Effect, { kind: 'deal' }>, date: DayKey, spend: Spend) {
   const c = w.club, def = loanById(e.loan);
   if (!c || !def) return;
   const stay = marketStay(e, def.unit, def.tier, date);
@@ -40,6 +40,8 @@ function foldDeal(w: FoldWorld, e: Extract<Effect, { kind: 'deal' }>, date: DayK
   const from = clubName(e.club);
   if (c.budget < e.fee) {
     w.news.push({ id: `${date}:market-short:${stay.key}`, date, kind: 'club', text: `The deal for ${def.name} falls through: the budget no longer covers ${euros(e.fee)}. Nothing is owed.` });
+    // Recorded in the log (append-only), so the target is not taken forever.
+    if (!spend.effects.some((x) => x.kind === 'deal-fell' && x.talk === e.talk && x.n === e.n)) spend.effects.push({ kind: 'deal-fell', talk: e.talk, n: e.n });
     return;
   }
   c.budget = Math.round((c.budget - e.fee) * 1000) / 1000;
@@ -74,7 +76,7 @@ function gain(eng: TreeEngine, on: DayKey, n: number, note: string) {
 }
 
 /** One effect into the world. Kinds read straight from the spend log (watch, course, clock) need nothing here. */
-function foldEffect(w: FoldWorld, e: Effect, date: DayKey) {
+function foldEffect(w: FoldWorld, e: Effect, date: DayKey, spend: Spend) {
   switch (e.kind) {
     case 'research': gain(w.eng, date, e.n, 'The desk'); break;
     case 'grow': {
@@ -91,16 +93,16 @@ function foldEffect(w: FoldWorld, e: Effect, date: DayKey) {
     case 'column':
       w.news.push({ id: `${addDays(date, 1)}:column:${e.line}`, date: addDays(date, 1), kind: 'press', text: e.to ? `The manager answers ${inSentence(e.to)} in the paper: “${e.text}”` : `From the manager's column: “${e.text}”` });
       break;
-    case 'deal': foldDeal(w, e, date); break;
+    case 'deal': foldDeal(w, e, date, spend); break;
     case 'sponsor': foldSponsor(w, e, date); break;
-    case 'watch': case 'course': case 'clock': case 'scout': case 'lead': case 'talk': case 'opinion': break;
+    case 'watch': case 'course': case 'clock': case 'scout': case 'lead': case 'talk': case 'opinion': case 'deal-fell': break;
   }
 }
 
 /** A day plays: its spends go into the world, and its unspent dice turn into a little research. */
 export function deskFold(desk: DeskState | undefined, date: DayKey, dice: Die[], w: FoldWorld): void {
   const spent = desk ? spendsOn(desk, date) : [];
-  for (const s of spent) for (const e of s.effects) foldEffect(w, e, date);
+  for (const s of spent) for (const e of [...s.effects]) foldEffect(w, e, date, s);
   const left = dice.filter((d) => !spent.some((s) => s.axis === d.axis)).length;
   // The cast's `unspent-research` perk: research one die sooner, never past the day's cap.
   gain(w.eng, date, left ? unspentResearch(left + (w.unspentBonus ?? 0)) : 0, 'Dice left on the desk');

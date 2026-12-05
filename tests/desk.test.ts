@@ -21,7 +21,7 @@ import type { Question } from '../src/football/desk/content';
 
 const TARGETS = { steps: 10000, kcalMin: 1900, kcalMax: 2300, proteinG: 120, sessionsPerWeek: 4, sleepMin: 420 } as unknown as AxisInput['targets'];
 const input = (o: Partial<AxisInput> = {}): AxisInput => ({
-  kcal: 2000, protein: 130, foodLogged: true, sessionsToday: [], weekDoneBefore: 1, weekdayMon1: 3, daysSinceLast: 1,
+  kcal: 2000, protein: 130, foodLogged: true, sessionsToday: [], weekDoneBefore: 1, weekdayMon1: 3, daysSinceLast: 1, powerRule: 1, recordsSinceLastMatch: 0, weekSetsSoFar: 0,
   targets: TARGETS, checklist: [{ id: 'c1', name: 'Floss', active: true, slots: [{}, {}, {}] }] as unknown as AxisInput['checklist'],
   weighIns7: 5, waist7: false, history: { Pace: 30, Power: 30, Fuel: 30, Rest: 30, Routine: 30, Shape: 30 },
   day: { date: '2030-03-04', steps: 16400, sleep: { asleep: 120, woke: 390 }, ticks: { 'c1:0': 1, 'c1:1': 1 } } as unknown as AxisInput['day'],

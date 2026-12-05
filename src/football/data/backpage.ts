@@ -1,4 +1,6 @@
 // Back-page headlines. Placeholders: {club} {opp} {score} {minute} {pct} {streak} {axis} {tier}.
+import type { Fit } from '../news';
+
 export const BACK: Record<string, string[]> = {
   win: [
     '{club} beat {opp} {score} and nobody saw it coming, least of all {opp}',
@@ -436,4 +438,33 @@ export const BACK: Record<string, string[]> = {
     'The bench clears and the pitch fills',
     'Squad players make their case',
   ],
+};
+
+const W: Fit[] = ['win', 'pens-won'];
+const L: Fit[] = ['loss', 'pens-lost'];
+
+/** Lines that name or imply a result: group, then the exact line. Any line not listed fits any result. */
+export const BACK_FITS: Record<string, Record<string, Fit[]>> = {
+  rival: { '{opp} came looking for revenge and found {score}': W },
+  cup: {
+    'Through to the next round, and the draw cannot come soon enough': W,
+    'Giant-killing! {club} topple {opp}': W,
+    'Out of the cup, into the league with a sore head': L,
+    '{club} march on in the cup': W,
+    '{opp} dumped out by {club}': W,
+    'Cup run alive after a {score} night': W,
+    'Cup heartbreak: {club} go out': L,
+    'Silverware in sight': W,
+    '{club} through after a {score} thriller': W,
+    'Underdogs bite: {club} {score} {opp}': W,
+    'Cup holders beware: {club} are coming': W,
+    'The cup run ends, the stories do not': L,
+    'The final beckons for {club}': W,
+  },
+  oldself: {
+    '{club} beat {opp}, and the old habits are put to bed': W,
+    '{club} outgrow {opp} at last': W,
+    '{club} beat the old them; the new them grins': W,
+    '{opp} lose and retire to the Old Selves Cup in a huff': W,
+  },
 };

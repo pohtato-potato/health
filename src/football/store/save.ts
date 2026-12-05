@@ -103,13 +103,28 @@ export async function setFbSetting<K extends 'buzz' | 'wcCountry' | 'ownSponsor'
 export async function resetFootball() {
   await db.transaction('rw', FB_TABLES.map((t) => db.table(t)), async () => { for (const t of FB_TABLES) await db.table(t).clear(); });
 }
+/** Tonight has shown what the assistant did: the notices are done with. */
+export async function clearNotices() {
+  await db.transaction('rw', db.fbSave, async () => {
+    const save = await db.fbSave.get('save');
+    if (!save?.notices?.length) return;
+    const next = { ...save };
+    delete next.notices;
+    await db.fbSave.put(next);
+  });
+}
 export async function markWatched(id: string) {
   await db.fbMatches.update(id, { watched: true });
 }
 
-/** Skip on the morning's lead match (finding 2, O42): every Brabo match of that night is marked seen, cup ties too. */
+/** Skip on the morning's lead match (finding 2, O42): every Brabo match of that night is marked seen, cup ties too. How it ended ('assistant', 'watched') is left alone. */
 export async function markNightWatched(date: DayKey) {
-  await db.fbMatches.where('date').equals(date).modify((m) => { if (m.home === OWN || m.away === OWN) m.watched = true; });
+  await db.fbMatches.where('date').equals(date).modify((m) => { if (m.home === OWN || m.away === OWN) { m.watched = true; if (m.ended === undefined) m.ended = 'skipped'; } });
+}
+
+/** Skip on one match: only that match is marked seen (an unseen assistant-finished match of the same night stays unseen). How it ended is left alone. */
+export async function markMatchWatched(id: string) {
+  await db.fbMatches.where('id').equals(id).modify((m) => { m.watched = true; if (m.ended === undefined) m.ended = 'skipped'; });
 }
 
 /** The answer picked at the press conference becomes tomorrow's back page (one answer per match). */

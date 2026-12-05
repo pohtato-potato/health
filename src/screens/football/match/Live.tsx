@@ -6,6 +6,7 @@ import { CornerBug } from './Corner';
 import { GoalDark } from './GoalDark';
 import { BRABO_INK } from '../../../ui/inks';
 import { lossInkOf } from '../Chance';
+import { WaitingOdds } from './Waiting';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { db } from '../../../db/db';
@@ -19,18 +20,18 @@ import { creditsFor } from '../../../football/players/credit';
 import { TACTIC_NAME, TACTICS, type Tactic } from '../../../football/rotation/night';
 import { useBuiltIds, useSave } from '../../../football/store/hooks';
 import { pausedInput, planFor, readFor } from '../../../football/store/paused';
-import { finishPaused, recordLive } from '../../../football/store/play';
+import { finishPaused, recordLive, startWatching } from '../../../football/store/play';
+import { cupLabel, headOf, isKickedOff, waitingOf } from '../../../football/store/waiting';
 import type { FbSave, PausedMatch, StoredMatch } from '../../../football/store/tables';
 import type { CallPick, ChanceEvent } from '../../../football/types';
 import { AXIS_INK } from '../../../ui/inks';
-import { go } from '../../../router';
+import { go, useRoute } from '../../../router';
 import { Painting } from '../../../ui/Painting';
 import { Aurora, FootballHome } from '../FootballHome';
 import { FullTime } from '../FullTime';
 import { Art } from '../Tonight';
 import { PlayerCard } from '../players/Card';
-import { buzz } from '../Match';
-import { Board, clubName, ElevenDots, MomentumStrip, PlanPanel, ShotMap, type BoardSide } from './MatchBits';
+import { Board, buzz, clubName, ElevenDots, MomentumStrip, PlanPanel, ShotMap, type BoardSide } from './MatchBits';
 import { OWN } from '../../../football/store/season';
 import '../../../styles/match-screen.css';
 import { Action, Chip, HelpButton, Panel } from '../../../ui/kit/Kit';
@@ -56,18 +57,22 @@ import { setFbSetting } from '../../../football/store/save';
 
 const run = (st: MatchState) => { while (nextChance(st)) { /* to the next stop */ } return st; };
 
-/** /football/match?live=1: the waiting match, from before kick-off to full time. */
+/** /football/match?live=1&id=…: the waiting match named by the link (else the oldest), from before kick-off to full time. */
 export function LiveRoute() {
   const save = useSave();
   const built = useBuiltIds();
-  const [stage, setStage] = useState<'pre' | 'play'>('pre');
   const [done, setDone] = useState<StoredMatch | null>(null);
+  const pinned = useRoute().params.get('id');
   if (save === undefined || built === undefined) return null; // the painting choice waits for the built list, so the plan never flashes before the walk-out
   if (done) return <FootballHome section="tonight"><FullTime m={done} save={save!} /></FootballHome>;
-  const p = save?.paused;
+  const p = pinned ? waitingOf(save).find((x) => x.id === pinned) : headOf(save);
   if (!save || !p) return <FootballHome section="tonight"><p className="fb-s">No match is waiting to be watched.</p><button type="button" className="fb-btn" onClick={() => go('/football')}>Back to Football</button></FootballHome>;
-  const end = async () => { const m = await finishPaused({ watched: true }); if (m) { setDone(m); window.scrollTo(0, 0); } };
-  if (stage === 'pre' && !p.picks.length && !p.halfSeen) return <PreKickOff p={p} save={save} built={built} onKickOff={() => setStage('play')} onSkip={end} />;
+  const finish = async (how: 'watched' | 'skipped') => { const m = await finishPaused({ how, id: p.id }); if (m) { setDone(m); window.scrollTo(0, 0); } };
+  const end = () => finish('watched');
+  // Kick-off refreshes the match's input once and freezes it, so what plays here is what is stored.
+  // The screen moves on when the saved match shows as kicked off, so it never plays on the old input.
+  const kickOff = async () => { await startWatching(p.id); };
+  if (!isKickedOff(p)) return <PreKickOff p={p} save={save} built={built} onKickOff={() => void kickOff()} onSkip={() => void finish('skipped')} />;
   return <LivePlay p={p} save={save} onEnd={end} />;
 }
 
@@ -118,6 +123,8 @@ export function PreKickOff({ p, save, onKickOff, onSkip, built, skipWalkout }: {
   const plan = planFor(save, p.date, p.prep.tactic.pick);
   const tactic = save.tactics?.[p.date] ? { pick: save.tactics[p.date], by: 'you' as const } : p.prep.tactic;
   const style = STYLES[p.style];
+  // A cup, continental, play-off or friendly match: no plan board, the assistant picks (the night's own tactic, no calls).
+  const cup = cupLabel(p);
   if (walking) {
     return (
       <Aurora className="mt-page lt-fitpage lt-walkpage">
@@ -131,7 +138,7 @@ export function PreKickOff({ p, save, onKickOff, onSkip, built, skipWalkout }: {
   return (
     <Fit className={`mx-page lt-pre${lineArt ? ' lt-pre-art' : ''}`} label="Before kick-off" back={<MomentBackdrop art={lineArt} />}>
       <div className="lt-mtop">
-        <span className="lt-cap">Last night · {TIER_NAMES[String(p.prep.braboTier)] ?? `Division ${p.prep.braboTier}`}{p.prep.matchday ? ` · matchday ${p.prep.matchday}` : ''} · {p.prep.braboHome ? 'home' : 'away'}</span>
+        <span className="lt-cap">{cup ? `Last night · ${cup} · ${p.prep.braboHome ? 'home' : 'away'}` : `Last night · ${TIER_NAMES[String(p.prep.braboTier)] ?? `Division ${p.prep.braboTier}`}${p.prep.matchday ? ` · matchday ${p.prep.matchday}` : ''} · ${p.prep.braboHome ? 'home' : 'away'}`}</span>
         <HelpButton how={MATCH_HOW} />
       </div>
       <div className="md-opp">
@@ -143,7 +150,8 @@ export function PreKickOff({ p, save, onKickOff, onSkip, built, skipWalkout }: {
         {style?.say && <Chip ink="#93c3dc">{style.say}</Chip>}
         {read.weakKnown && <Chip ink="#8fdcb6">{WEAK_CHIP[weakSide(p.prep.oppId)]}</Chip>}
       </div>
-      <PlanPanel date={p.date} tactic={tactic} plan={plan} read={read} xi={[]} cards={save.tacticCards ?? []} compact />
+      <WaitingOdds id={p.id} />
+      {!cup && <PlanPanel date={p.date} tactic={tactic} plan={plan} read={read} xi={[]} cards={save.tacticCards ?? []} compact />}
       <div className="lt-eleven"><span className="lt-cap">Your eleven</span><ElevenDots xi={p.prep.xi} /></div>
       <div className="lt-foot">
         <Action wide onClick={onKickOff}>Kick off</Action>
@@ -257,8 +265,8 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
   if (goal !== null && st.chances[goal].tag === 'WONDER SAVE') return <WonderSaveView c={st.chances[goal]} p={p} save={save} score={score} credit={credits.find((x) => x.i === goal)} onOn={() => { setGoal(null); setK(goal + 1); setPhase('enter'); }} />;
   if (goal !== null) return <GoalView c={st.chances[goal]} p={p} save={save} score={score} chances={st.chances.slice(0, goal + 1)} credit={credits.find((x) => x.i === goal)} mine={credits.filter((x) => x.kind === 'goal' && x.i <= goal && x.player === credits.find((y) => y.i === goal)?.player).map((x) => st.chances[x.i].minute)} onOn={() => { setGoal(null); setK(goal + 1); setPhase('enter'); }} />;
   if (!c) {
-    if (st.stop?.kind === 'call') return <CallView offer={st.stop.offer} p={p} save={save} chances={st.chances} onPick={(pick) => once(() => recordLive({ pick }))} />;
-    if (st.stop?.kind === 'half') return <HalfView p={p} save={save} chances={st.chances} score={score} onGo={(half2) => once(() => recordLive({ halfSeen: true, half2 }))} />;
+    if (st.stop?.kind === 'call') return <CallView offer={st.stop.offer} p={p} save={save} chances={st.chances} onPick={(pick) => once(() => recordLive({ pick }, p.id))} />;
+    if (st.stop?.kind === 'half') return <HalfView p={p} save={save} chances={st.chances} score={score} onGo={(half2) => once(() => recordLive({ halfSeen: true, half2 }, p.id))} />;
     // The final whistle (lg-full's first beat): the score, the ninety minutes as a strip and a map, then full time.
     const won = score[0] > score[1], lost = score[0] < score[1];
     return (
@@ -423,6 +431,7 @@ export function GoalView({ c, p, save, score, credit, mine, built, onOn }: { c: 
 export function HalfView({ p, save, chances, score, onGo }: { p: PausedMatch; save: FbSave; chances: ChanceEvent[]; score: [number, number]; onGo: (half2: Tactic | null) => void }) {
   const plan = planFor(save, p.date, p.prep.tactic.pick);
   const [pick, setPick] = useState<Tactic>(p.half2 ?? plan.tactic ?? p.prep.tactic.pick);
+  const cup = cupLabel(p);
   const shots = chances.filter((c) => !c.kept);
   const xg = [shots.filter((c) => c.side === 'atk').reduce((t, c) => t + c.pct / 100, 0), shots.filter((c) => c.side === 'def').reduce((t, c) => t + 1 - c.pct / 100, 0)];
   const n = [shots.filter((c) => c.side === 'atk').length, shots.filter((c) => c.side === 'def').length];
@@ -442,11 +451,13 @@ export function HalfView({ p, save, chances, score, onGo }: { p: PausedMatch; sa
           <div className="k-row"><span className="k-q">Chances</span><b className="fb-num fig">{n[0]} v {n[1]}</b></div>
           <div className="k-row"><span className="k-q">Expected goals</span><b className="fb-num fig">{xg[0].toFixed(1)} v {xg[1].toFixed(1)}</b></div>
         </Panel>
-        <span className="lt-cap">Change the plan?</span>
-        <div className="md-seg3">
-          {TACTICS.map((t) => <button key={t} type="button" className={pick === t ? 'on' : undefined} aria-pressed={pick === t} onClick={() => setPick(t)}>{TACTIC_NAME[t]}</button>)}
-        </div>
-        <div className="lt-foot"><Action wide onClick={() => onGo(pick === (plan.tactic ?? p.prep.tactic.pick) ? null : pick)}>Second half</Action></div>
+        {!cup && <span className="lt-cap">Change the plan?</span>}
+        {!cup && (
+          <div className="md-seg3">
+            {TACTICS.map((t) => <button key={t} type="button" className={pick === t ? 'on' : undefined} aria-pressed={pick === t} onClick={() => setPick(t)}>{TACTIC_NAME[t]}</button>)}
+          </div>
+        )}
+        <div className="lt-foot"><Action wide onClick={() => onGo(cup || pick === (plan.tactic ?? p.prep.tactic.pick) ? null : pick)}>Second half</Action></div>
       </div>
     </Fit>
   );

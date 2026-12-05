@@ -18,6 +18,8 @@ import type { Tonight } from './hooks';
 import { OWN } from './season';
 import { diceFrozen } from './desk';
 import { morningReports } from './fog';
+import { isPending } from './known';
+import { headOf } from './waiting';
 import type { Die } from '../desk/types';
 import type { AroundUser, FbNews, FbSave, PausedMatch, StoredMatch } from './tables';
 
@@ -79,7 +81,7 @@ export interface Parcel {
   tiles: TileKind[];
   due: boolean;
   shut: boolean;
-  /** The league match still waiting for Watch or Skip (Fork A's `save.paused`). */
+  /** The league match still waiting for Watch or Skip (the head of `save.waiting`). */
   waiting?: PausedMatch;
   /** Last night's match once finished (Brabo's), for the result tile. */
   result?: StoredMatch;
@@ -102,7 +104,6 @@ export interface Parcel {
   sealAt?: number;
 }
 
-const waitingOn = (save: FbSave, date: DayKey) => save.paused?.date === date;
 
 /** Packs earned and not yet opened. */
 export function packsWaiting(save: FbSave): number {
@@ -119,11 +120,11 @@ export async function loadParcel(t: Tonight): Promise<Parcel> {
   // League pace (O36): a night can hold three league matches (and cup ties on the way), in calendar order. The lead
   // is the one waiting, or else the night's first; the rest show under it, each with its own Watch or Skip.
   const night = (await db.fbMatches.where('date').equals(addDays(date, -1)).toArray()).filter((m) => m.home === OWN || m.away === OWN).sort((a, b) => a.day - b.day || (a.leg ?? 1) - (b.leg ?? 1));
-  const result = waitingOn(t.save, addDays(date, -1)) ? undefined : [...night].reverse().find((m) => m.comp === 'league') ?? night[0];
+  const result = isPending(t.save, addDays(date, -1)) ? undefined : [...night].reverse().find((m) => m.comp === 'league') ?? night[0];
   const others = night.filter((m) => m !== result);
   const talks = talkOffers(h, t.save, date);
   const packs = packsWaiting(t.save);
-  const waiting = t.save.paused;
+  const waiting = headOf(t.save);
   const dice = diceFrozen(t.save, h, date);
   const scouts = morningReports(t.save, date, (await db.fbSeasons.get(t.save.season))?.tierOf);
   const cast = castNote(t.save, date);

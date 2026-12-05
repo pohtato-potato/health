@@ -127,7 +127,6 @@ describe('crests never sit on the aurora', () => {
 const ALLOWED: Record<string, string> = {
   'football/TonightHero.tsx': "the hero's own night sky (painting) holds the crest",
   'football/match/Live.tsx': 'every use is in the corner bug (dark plate), the goal scene (own ground) or carries crest-ground itself',
-  'football/Match.tsx': 'hands the crest to Board, which plates it',
   'football/club/ClubHome.tsx': 'hands the crest to DuskFoot, whose medallion is the crest ground',
   'football/league/League2.tsx': 'hands the crest to LeagueHead, CrestLadder, Table and Cup, which plate it',
   'football/cup/CupMatch.tsx': 'uses the cup Crest, which plates itself (CupArt)',

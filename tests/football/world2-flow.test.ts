@@ -53,7 +53,7 @@ describe('a world-2 season through the store', { timeout: 600_000 }, () => {
     await logDays(-40, 90);
     await foundClub(FOUNDED, { shirt: 'A1', crest: 'a', captain: 'Pace' });
     await toWorld2(5);
-    await playDue(noon(addDays(FOUNDED, SEASON_REAL)));
+    await playDue(noon(addDays(FOUNDED, SEASON_REAL + 1))); // the season ends at the fold after its last day
     const all = [await db.fbMatches.toArray(), await db.fbSeasons.toArray(), await db.fbClubs.toArray()];
     digest = createHash('sha256').update(JSON.stringify(all)).digest('hex');
   });

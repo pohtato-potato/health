@@ -8,11 +8,13 @@ import { patchDay, setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { addDays, daysBetween } from '../../src/domain/dates';
 import { LEAGUE_MATCHDAYS, matchdayList, matchdaysBefore, matchIdFor, paceLine, paceNight, paceOn, paceWeekDone, titleSafe } from '../../src/football/pace';
-import { finishWithAssistant, kickOff, pausedMatch } from '../../src/football/store/play';
+import { finishPaused, kickOff } from '../../src/football/store/play';
 import { foundClub, setLeaguePace } from '../../src/football/store/save';
 import { OWN } from '../../src/football/store/season';
 import { standings, type Row } from '../../src/football/table';
 import type { StoredMatch } from '../../src/football/store/tables';
+import { headOf } from '../../src/football/store/waiting';
+const pausedMatch = async () => headOf(await db.fbSave.get('save'));
 
 const T = { kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 };
 const START = '2026-10-10';
@@ -77,7 +79,7 @@ describe('off by default', () => {
   it('a new save has no pace, and a day plays one league match', async () => {
     expect((await db.fbSave.get('save'))!.pace).toBeUndefined();
     await kickOff(START);
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     expect(mine(await all(), START)).toHaveLength(1);
     expect((await db.fbSave.get('save'))!.day).toBe(2);
   });
@@ -92,7 +94,7 @@ describe.skip('three a day (retired)', () => {
     const done = mine(await all(), START);
     expect(done.map((m) => m.id)).toEqual([`${START}:1`, `${START}:1#1`]);
     expect(done.every((m) => !m.watched)).toBe(true); // all watchable afterwards
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     const three = mine(await all(), START);
     expect(three.map((m) => m.round)).toEqual(['Matchday 1', 'Matchday 2', 'Matchday 3']);
     expect(new Set(three.map((m) => m.opp)).size).toBe(3);
@@ -113,27 +115,27 @@ describe.skip('three a day (retired)', () => {
   it('replays the same: the same logs give the same three results', async () => {
     await setLeaguePace(true, START);
     await kickOff(START);
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     const a = mine(await all(), START).map((m) => [m.id, m.score.join('-'), m.events.seed]);
     await fresh('b');
     await setLeaguePace(true, START);
     await kickOff(START);
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     expect(mine(await all(), START).map((m) => [m.id, m.score.join('-'), m.events.seed])).toEqual(a);
   });
 
   it('days before the switch are untouched, and the first of three is the match one a day would have played', async () => {
     await kickOff(START);
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     await kickOff(addDays(START, 1));
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     const one = await all();
     await fresh('c');
     await kickOff(START);
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     await setLeaguePace(true, addDays(START, 1));
     await kickOff(addDays(START, 1));
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     const paced = await all();
     const pick = (ms: StoredMatch[], id: string) => { const m = ms.find((x) => x.id === id)!; return [m.score, m.events.seed, m.opp, m.round]; };
     expect(pick(paced, `${START}:1`)).toEqual(pick(one, `${START}:1`));
@@ -145,7 +147,7 @@ describe.skip('three a day (retired)', () => {
     await patchDay(START, { status: 'sick' });
     await setLeaguePace(true, START);
     await kickOff(START);
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     const three = mine(await all(), START);
     expect(three).toHaveLength(3);
     expect(three.every((m) => m.rotation)).toBe(true);
@@ -157,7 +159,7 @@ describe.skip('three a day (retired)', () => {
     await db.fbSave.put({ ...s, day: 4 });
     await setLeaguePace(true, START);
     await kickOff(START);
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     const night = (await all()).filter((m) => m.date === START);
     expect(night.filter((m) => m.comp === 'league').map((m) => m.round)).toEqual(['Matchday 4', 'Matchday 5', 'Matchday 6']);
     expect(night.some((m) => m.comp === 'bigcup' || m.comp === 'friendly')).toBe(true);
@@ -170,7 +172,7 @@ describe.skip('three a day (retired)', () => {
     await db.fbSave.put({ ...s, day: 12 }); // matchday on 12, then 13, then the break before 14
     await setLeaguePace(true, START);
     await kickOff(START);
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     expect((await db.fbSave.get('save'))!.day).toBe(14);
     await kickOff(addDays(START, 1));
     expect((await db.fbSave.get('save'))!.globe?.breaks.some((b) => b.days.includes(addDays(START, 1)))).toBe(true);
@@ -180,7 +182,7 @@ describe.skip('three a day (retired)', () => {
   it('research from matches comes once a day: the extra matchdays pay no lesson', async () => {
     await setLeaguePace(true, START);
     await kickOff(START);
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     const gains = (await db.fbSave.get('save'))!.tree!.gains.filter((g) => g.on === START && ['win', 'draw', 'loss'].includes(g.why));
     expect(gains).toHaveLength(1);
   });
@@ -191,11 +193,11 @@ describe.skip('three a day (retired)', () => {
     expect((await db.fbSave.get('save'))!.pace).toBeUndefined();
     await setLeaguePace(true, START);
     await kickOff(START);
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     await setLeaguePace(false, addDays(START, 1));
     expect((await db.fbSave.get('save'))!.pace).toEqual({ season: 1, from: START, to: START });
     await kickOff(addDays(START, 1));
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     expect(mine(await all(), addDays(START, 1))).toHaveLength(1);
   });
 });
@@ -239,14 +241,14 @@ describe.skip('the title is safe: the season ends that day (retired)', () => {
     await kickOff(START);
     expect((await db.fbSave.get('save'))!.phase).toBe('season');
     await dockTheRest();
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     await expectEnded(3);
   });
 
   it('without the pace, a safe title waits for the 42 days as before', async () => {
     await dockTheRest();
     await kickOff(START);
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     expect((await db.fbSave.get('save'))!.phase).toBe('season');
     expect((await db.fbSeasons.get(1))!.leagueEnded).toBeUndefined();
   });
@@ -258,7 +260,7 @@ describe.skip('the title is safe: the season ends that day (retired)', () => {
     for (let k = 1; k < 14; k++) {
       const d = addDays(START, k);
       await kickOff(d);
-      await finishWithAssistant();
+      await finishPaused({ how: 'skipped' });
       const s = (await db.fbSave.get('save'))!;
       if (s.season === 2 && s.phase === 'season' && s.day > 1) {
         expect(paceOn(s, d)).toBe(false);
@@ -305,7 +307,7 @@ describe('the screens', () => {
     expect(out).toContain('Also last night: 2 more matches');
     expect(out.match(/>Watch</g)).toHaveLength(2);
     expect(out).not.toMatch(/\d–\d/); // no score before Watch or Skip
-    await finishWithAssistant();
+    await finishPaused({ how: 'skipped' });
     const after = await loadParcel({ ...(t as object), save: (await db.fbSave.get('save'))! } as never);
     expect(after.result?.round).toBe('Matchday 3');
     expect(after.others).toHaveLength(2);

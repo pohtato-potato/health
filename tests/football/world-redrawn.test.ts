@@ -1,6 +1,7 @@
 // LG-4 (ledger O38, league spec §9 and §11): a world-1 save moved into the new world. Invented logs only.
 // The founding weeks kept as season 0, Brabo placed and given its stage's unlocks, the resets, the kept things,
 // then two days played in world 2; the same save and logs give the same world, and a backup restores and moves alike.
+import { waitingOf } from '../../src/football/store/waiting';
 import 'fake-indexeddb/auto';
 import { createHash } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -15,7 +16,8 @@ import { TECHS } from '../../src/football/content/tree';
 import { crestStepFor, slotsOpen } from '../../src/football/kits';
 import { eraForStage, FOUNDING_SEASON, giftedBuildings, seasonName, startingBudget } from '../../src/football/pyramid/redraw';
 import { POOL, stageOf } from '../../src/football/pyramid/shape';
-import { finishWithAssistant, playDue } from '../../src/football/store/play';
+import { playDue } from '../../src/football/store/play';
+import { playDueDone } from './helpers/matchday';
 import { planRedraw, redrawWorld } from '../../src/football/store/redraw';
 import { foundClub } from '../../src/football/store/save';
 import { OWN } from '../../src/football/store/season';
@@ -36,7 +38,7 @@ async function logDays(from: number, to: number) {
 }
 const digest = async () => createHash('sha256').update(JSON.stringify([
   await db.fbSave.get('save'), await db.fbSeasons.toArray(), await db.fbClubs.orderBy('id').toArray(), await db.fbMatches.orderBy('id').toArray(), await db.fbBundles.toArray(),
-])).digest('hex');
+], (k, v) => (k === 'setupAt' ? undefined : v))).digest('hex'); // setupAt is the wall clock at setup, not part of the world
 
 async function freshSave(name: string) {
   setDatabase(new HealthDB(name));
@@ -60,7 +62,7 @@ describe('the world redrawn', { timeout: 600_000 }, () => {
     await db.fbSave.put(before);
     await db.cupRuns.put({ id: 'current', kind: 'run' } as never);
     // A match still waiting to be watched belongs to the founding weeks too; the move finishes it.
-    beforeMatches = (await db.fbMatches.count()) + ((await db.fbSave.get('save'))!.paused ? 1 : 0);
+    beforeMatches = (await db.fbMatches.count()) + (waitingOf((await db.fbSave.get('save'))!).length);
     await redrawWorld(noon(MOVE));
     after = (await db.fbSave.get('save'))!;
     moved = await digest();
@@ -152,9 +154,8 @@ describe('the world redrawn', { timeout: 600_000 }, () => {
   });
 
   it('plays two days of Season 1 in the new world', async () => {
-    await playDue(noon(addDays(MOVE, 3)));
-    // The second night's match waits to be watched (a continental night Brabo has no part in); Skip stores it.
-    await finishWithAssistant();
+    // Every night's match waits to be watched; the assistant finishes them so they are stored.
+    await playDueDone(noon(addDays(MOVE, 3)));
     const ms = await db.fbMatches.where('season').equals(1).toArray();
     expect(ms.filter((m) => m.comp === 'league')).toHaveLength(2);
     const s1 = (await db.fbSeasons.get(1))!;

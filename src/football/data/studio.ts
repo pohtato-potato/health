@@ -1,3 +1,4 @@
+import type { Fit } from '../news';
 // The studio: three-line exchanges, gremlin | pundit | gremlin.
 // Placeholders: {club} {opp} {score} {minute} {pct} {streak} {axis} {tier}.
 const S = (s: string) => s.split(' | ') as [string, string, string];
@@ -204,3 +205,28 @@ const RAW: Record<string, string[]> = {
 export const STUDIO: Record<string, [string, string, string][]> = Object.fromEntries(
   Object.entries(RAW).map(([k, v]) => [k, v.map(S)]),
 );
+
+const W: Fit[] = ['win', 'pens-won'];
+const L: Fit[] = ['loss', 'pens-lost'];
+
+/** Exchanges that name or imply a result: group, then the first line. Any exchange not listed fits any result. */
+export const STUDIO_FITS: Record<string, Record<string, Fit[]>> = {
+  rival: { 'Beat the rivals, frame the day.': W },
+  cup: {
+    'Into the next round!': W,
+    'Penalties. My heart.': ['pens-won', 'pens-lost'],
+    'A giant killing?': W,
+    'Out of the cup.': L,
+    'A final! A FINAL!': W,
+  },
+  world: {
+    'Knocked out of the world.': L,
+    'Into the next round of the world!': W,
+  },
+  oldself: {
+    'Beat your past!': W,
+    'Lost to our old self.': L,
+    'Who wins, past or present?': W,
+    'I am beating me.': W,
+  },
+};

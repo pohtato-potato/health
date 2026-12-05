@@ -16,6 +16,11 @@ import { AXES, type Axis, type ChanceEvent, type Mod } from '../../../football/t
 import { AXIS_INK, VALUE_INK, valueTier } from '../../../ui/inks';
 import { Art } from '../Tonight';
 
+/** A short buzz, when the player has it on. */
+export function buzz(on: boolean, pattern: number | number[]) {
+  if (on && typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(pattern);
+}
+
 /** A 0–100 number in its value-scale ink. */
 export const pctInk = (pct: number) => ({ color: VALUE_INK[valueTier(pct, 100)] });
 

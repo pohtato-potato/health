@@ -4,13 +4,17 @@ import type { DayKey } from '../../../src/domain/dates';
 import { finishPaused, kickOff, playDue } from '../../../src/football/store/play';
 import type { StoredMatch } from '../../../src/football/store/tables';
 
+/** Matches now wait until watched (the next night no longer finishes them): finish every one with the assistant, oldest first. */
+async function finishAll(): Promise<StoredMatch[]> {
+  const out: StoredMatch[] = [];
+  for (let m = await finishPaused({ how: 'assistant' }); m; m = await finishPaused({ how: 'assistant' })) out.push(m);
+  return out;
+}
 export async function kickOffDone(date: DayKey): Promise<StoredMatch[]> {
   const ms = await kickOff(date);
-  const m = await finishPaused({ watched: false });
-  return m ? [...ms, m] : ms;
+  return [...ms, ...(await finishAll())];
 }
 export async function playDueDone(now?: number): Promise<StoredMatch[]> {
   const ms = await playDue(now);
-  const m = await finishPaused({ watched: false });
-  return m ? [...ms, m] : ms;
+  return [...ms, ...(await finishAll())];
 }

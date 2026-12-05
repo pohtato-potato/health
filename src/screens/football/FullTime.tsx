@@ -22,7 +22,7 @@ import '../../styles/match-screen.css';
 import { TACTIC_NAME } from '../../football/rotation/night';
 import type { Axis, CallRecord, ChanceEvent, ModKind } from '../../football/types';
 import { AXIS_INK } from '../../ui/inks';
-import { Action, Panel } from '../../ui/kit/Kit';
+import { Panel } from '../../ui/kit/Kit';
 import '../../styles/look-tonight.css';
 import '../../styles/match-art.css';
 
@@ -102,7 +102,7 @@ export function fullTimeMoment(m: Pick<StoredMatch, 'result' | 'pens'>): Moment 
   return m.result === 'W' ? 'ft-win' : m.result === 'D' ? 'ft-draw' : 'ft-loss';
 }
 
-export function FullTimeView({ m, save, studio, press, tier = 6, onWatch, papers, tape, built }: { m: StoredMatch; save: FbSave; studio?: FbNews; press?: FbNews; tier?: Tier; onWatch?: () => void; papers?: Papers | null; tape?: boolean; built?: readonly string[] }) {
+export function FullTimeView({ m, save, studio, press, tier = 6, papers, tape, built }: { m: StoredMatch; save: FbSave; studio?: FbNews; press?: FbNews; tier?: Tier; papers?: Papers | null; tape?: boolean; built?: readonly string[] }) {
   const art = useMomentArt(fullTimeMoment(m), { save, home: m.braboHome, oppId: m.opp, matchId: m.id, built });
   const s = homeFirst(m);
   const xg = m.home === OWN ? m.events.xg : [m.events.xg[1], m.events.xg[0]];
@@ -130,7 +130,6 @@ export function FullTimeView({ m, save, studio, press, tier = 6, onWatch, papers
         <span className={`fb-tag ${m.result === 'W' ? 'or' : 'pu'} fb-ctrself`}>{RESULT[m.result]}</span>
         <p className="fb-s fb-ctr">xG {xg[0].toFixed(1)} – {xg[1].toFixed(1)}</p>
         {rangedFuel(m) && <p className="fb-s fb-ctr">Fuel played on wider dice tonight: the night out was logged as a range, so each chance rolled it a little either side of the middle.</p>}
-        {onWatch && <Action quiet sm onClick={onWatch}>{m.watched ? 'Watch again' : 'Watch the match'}</Action>}
       </article>
       <WhatPlayed rows={whatPlayed(m.events.chances)} />
       {m.comp === 'league' && m.events.calls && (
@@ -168,14 +167,14 @@ export function FullTimeView({ m, save, studio, press, tier = 6, onWatch, papers
 }
 
 /** Full time with its stored studio and press lines. */
-export function FullTime({ m, save, onWatch }: { m: StoredMatch; save: FbSave; onWatch?: () => void }) {
+export function FullTime({ m, save }: { m: StoredMatch; save: FbSave }) {
   const got = useLiveQuery(async () => ({
     news: await db.fbNews.bulkGet([`${m.id}:studio`, `${m.id}:press`]),
     tier: (await db.fbSeasons.get(m.season))?.tierOf.bra,
     papers: await loadPapers(m),
     tape: Boolean((await db.fbBundles.get(VIDEO_ROOM))?.done),
   }), [m.id]);
-  return <FullTimeView m={m} save={save} studio={got?.news[0]} press={got?.news[1]} tier={got?.tier} onWatch={onWatch} papers={got?.papers} tape={got?.tape} />;
+  return <FullTimeView m={m} save={save} studio={got?.news[0]} press={got?.news[1]} tier={got?.tier} papers={got?.papers} tape={got?.tape} />;
 }
 
 /** The night out was logged light/medium/heavy, so Fuel rolled within its range on each chance (l-away). */

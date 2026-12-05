@@ -7,13 +7,11 @@ import { linkOptions, PROMOTE_GROWTH, PROMOTE_SESSIONS, type YouthLink } from '.
 import { habitById } from '../../../football/squad';
 import type { Club } from '../../../football/store/club';
 import type { FbSquadRow } from '../../../football/store/tables';
-import { parseDay } from '../../../domain/dates';
+import { dayOfLogging, parseDay } from '../../../domain/dates';
 
 const formatDay = (d: string) => parseDay(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 import type { HabitId } from '../../../football/squad';
-import { db } from '../../../db/db';
-import { leadsFrom } from '../../../football/market/market';
-import { loanLeads } from '../../../football/fog/fog';
+import { marketLeads } from '../../../football/store/market';
 import { go } from '../../../router';
 import { AXIS_INK } from '../../../ui/inks';
 import { Action, Door, Doors, Hero, Panel, Sect } from '../../../ui/kit/Kit';
@@ -29,7 +27,7 @@ export function DealsView({ c, act = {} }: { c: Club; act?: DealsActions }) {
   const listed = contracts.filter((x) => x.state === 'listed');
   const due = contracts.filter((x) => x.state === 'due').length;
   const firstDue = contracts.find((x) => x.state === 'due')?.habit;
-  const leads = useLiveQuery(async () => { const s = await db.fbSave.get('save'); return leadsFrom(loanLeads(s?.desk)).length; }, []);
+  const leads = marketLeads(c.save, c.today ?? dayOfLogging(Date.now())).length;
   return (
     <div className="k-page">
       <div className="kb-lead">
