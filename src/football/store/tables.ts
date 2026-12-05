@@ -154,6 +154,7 @@ export interface FbSave {
   /** The manager's desk (desk spec, step 4): dice handed over, dice spent, clocks, courses. A user key in play.ts. */
   desk?: DeskState;
   switch2b?: { on: DayKey };
+  switch3a?: { on: DayKey };
   builds?: BuildState;
   videoLog?: { day: DayKey; club: string }[];
   /** Reports from nights that still have fixtures waiting to be settled. */

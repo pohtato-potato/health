@@ -80,6 +80,7 @@ import { traitAbilities } from '../rotation/traits';
 import { breakStarts, dutyStory, globeAfterPlayers, globeDay, globeOf, globeMatch, globeNight, globeRules, globeSeasonEnd, isBreakDay, loanAbilities, restedForLeague, trialsOn } from './globe';
 import { arrivalMoneyNews, arrivalOffers, startingBudget } from '../pyramid/redraw';
 import { isWorld2Save, toWorld2 } from './toWorld2';
+import type { Person, Story, WorldMatch } from '../world/types';
 
 export const CATCH_UP_CAP = 42;
 /**
@@ -90,7 +91,7 @@ export const CATCH_UP_CAP = 42;
 export const penaltyComps: ReadonlySet<Comp> = new Set<Comp>(['bigcup', 'tiercup', 'playoff', 'worldcup', 'continental', 'clubworld']);
 const resultOf = (s: [number, number], pens?: [number, number]): Result => (s[0] > s[1] || (pens && pens[0] > pens[1]) ? 'W' : s[0] < s[1] || (pens && pens[0] < pens[1]) ? 'L' : 'D');
 
-export interface World { recordingDay?: DayKey; /** Power rule 2: when the last Brabo match was set up in this run (epoch ms), so a catch-up never counts a record twice. */ lastSetup?: number; /** League pace (O36): the match's place in its day; 0 is the one-a-day match. */ slot: number; /** The chance (O40): a dry run collects each Brabo match's engine input here, by date. */ probe?: { date: DayKey; input: MatchInput; comp?: Comp; oppId?: string; round?: string }[]; bundles: Map<string, FbBundle>; squad: FbSquadRow[]; save: FbSave; season: FbSeason; oldSeasons: FbSeason[]; clubs: Map<string, FbClub>; matches: StoredMatch[]; news: FbNews[]; staffEvents?: Record<DayKey, StaffEvent[]>; h: Health; past: StoredMatch[]; used: { id: string; date: DayKey }[]; roster: Roster; ctx: Ctx }
+export interface World { recordingDay?: DayKey; /** Power rule 2: when the last Brabo match was set up in this run (epoch ms), so a catch-up never counts a record twice. */ lastSetup?: number; /** League pace (O36): the match's place in its day; 0 is the one-a-day match. */ slot: number; /** The chance (O40): a dry run collects each Brabo match's engine input here, by date. */ probe?: { date: DayKey; input: MatchInput; comp?: Comp; oppId?: string; round?: string }[]; bundles: Map<string, FbBundle>; squad: FbSquadRow[]; save: FbSave; season: FbSeason; oldSeasons: FbSeason[]; clubs: Map<string, FbClub>; matches: StoredMatch[]; news: FbNews[]; people: Map<string, Person>; worldMatches: WorldMatch[]; stories: Story[]; staffEvents?: Record<DayKey, StaffEvent[]>; h: Health; past: StoredMatch[]; used: { id: string; date: DayKey }[]; roster: Roster; ctx: Ctx }
 
 /** Plays every unplayed day up to and including `date`, in order. Days before `date` count as auto-played. */
 export async function kickOff(date: DayKey): Promise<StoredMatch[]> {
@@ -251,7 +252,7 @@ async function playThrough(until: DayKey, closed: DayKey | null, attempt = 0): P
   return ok ? w.matches : [];
 }
 
-async function loadWorld(save: FbSave, start: DayKey): Promise<World> {
+export async function loadWorld(save: FbSave, start: DayKey): Promise<World> {
   const stored = await db.fbClubs.toArray();
   rememberClubs(stored);
   const h = await loadHealth();
@@ -263,6 +264,8 @@ async function loadWorld(save: FbSave, start: DayKey): Promise<World> {
     // The desk is copied: the fold writes `deal-fell` into its spends, and the snapshot the save compares against must stay as read.
     save: { ...save, rivals: migrateRivals(save.rivals), ...(save.desk ? { desk: structuredClone(save.desk) } : {}) }, season: (await db.fbSeasons.get(save.season))!, oldSeasons: [], clubs: new Map(stored.map((c) => [c.id, c])),
     matches: [], news: [], h, past: await db.fbMatches.orderBy('date').toArray(),
+    people: new Map((await db.fbPeople.toArray()).map((p) => [p.id, p])),
+    worldMatches: [], stories: [],
     used: (await db.fbNews.where('date').aboveOrEqual(addDays(start, -31)).toArray()).filter((n) => n.lineId).map((n) => ({ id: n.lineId!, date: n.date })),
   };
 }
@@ -302,8 +305,12 @@ function fallenDeals(now: FbSave['desk'], was: FbSave['desk']): { id: string; e:
 }
 
 /** Writes the world back, unless `ok` says another tab got there first. */
-async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) => boolean): Promise<boolean> {
-  return db.transaction('rw', [db.fbSave, db.fbSeasons, db.fbClubs, db.fbMatches, db.fbNews, db.fbSquad, db.fbBundles, db.fbPlayers], async () => {
+export async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) => boolean): Promise<boolean> {
+  const tables = [
+    db.fbSave, db.fbSeasons, db.fbClubs, db.fbMatches, db.fbNews, db.fbSquad, db.fbBundles, db.fbPlayers,
+    db.fbPeople, db.fbWorldMatches, db.fbStories,
+  ];
+  return db.transaction('rw', tables, async () => {
     const cur = await db.fbSave.get('save');
     if (!ok(cur)) return false;
     // Re-fold with any reply or opened lead recorded while the night played.
@@ -348,6 +355,9 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
     if (w.matches.length) await db.fbMatches.bulkPut(w.matches);
     if (w.roster.size) await db.fbPlayers.bulkPut([...w.roster.values()]);
     if (w.news.length) await db.fbNews.bulkPut(w.news);
+    if (w.people.size) await db.fbPeople.bulkPut([...w.people.values()]);
+    if (w.worldMatches.length) await db.fbWorldMatches.bulkPut(w.worldMatches);
+    if (w.stories.length) await db.fbStories.bulkPut(w.stories);
     if (w.squad.length) {
       // A trialist tied (or let go) by a tap while the days played keeps the tap.
       const now = new Map((await db.fbSquad.toArray()).map((y) => [y.id, y]));
