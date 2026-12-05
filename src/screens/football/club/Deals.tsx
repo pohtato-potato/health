@@ -12,10 +12,12 @@ import { dayOfLogging, parseDay } from '../../../domain/dates';
 const formatDay = (d: string) => parseDay(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 import type { HabitId } from '../../../football/squad';
 import { marketLeads } from '../../../football/store/market';
+import { openSponsorOffers, sponsorTalk } from '../../../football/market/talks';
 import { go } from '../../../router';
 import { AXIS_INK } from '../../../ui/inks';
 import { Action, Door, Doors, Hero, Panel, Sect } from '../../../ui/kit/Kit';
 import { Bar, CORAL, GOLD, GREEN, LAV, Note, PanelTop } from './Bits';
+import { OfferLetter } from './Money';
 
 export interface DealsActions { renew?: (h: HabitId) => void; keep?: (h: HabitId) => void; sell?: (h: HabitId) => void }
 
@@ -27,7 +29,9 @@ export function DealsView({ c, act = {} }: { c: Club; act?: DealsActions }) {
   const listed = contracts.filter((x) => x.state === 'listed');
   const due = contracts.filter((x) => x.state === 'due').length;
   const firstDue = contracts.find((x) => x.state === 'due')?.habit;
-  const leads = marketLeads(c.save, c.today ?? dayOfLogging(Date.now())).length;
+  const today = c.today ?? dayOfLogging(Date.now());
+  const leads = marketLeads(c.save, today).length;
+  const offers = openSponsorOffers(c.save, today);
   return (
     <div className="k-page">
       <div className="kb-lead">
@@ -38,6 +42,14 @@ export function DealsView({ c, act = {} }: { c: Club; act?: DealsActions }) {
         <Door icon="deal" name="Loan market" family="money" value={leads ? `${leads} scouted` : 'scouts find players'} onClick={() => go('/football/market')} />
         <Door icon="people" name="Loans" family="money" value="from packs" onClick={() => go('/football/loans')} />
       </Doors>
+      {offers.length > 0 && (
+        <>
+          <Sect>Sponsor offers</Sect>
+          <div className="of19">
+            {offers.map((o, i) => <OfferLetter key={o.brand} o={o} i={i} actionLabel={`Open talks with ${o.brand}`} onSign={() => go('/football/club/talks', { talk: sponsorTalk(o.slot, o.brand) })} />)}
+          </div>
+        </>
+      )}
       <Sect>Contracts</Sect>
       <div className="kb-rows">
         {contracts.map((k) => {

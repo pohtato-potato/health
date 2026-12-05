@@ -67,6 +67,7 @@ import { signFreeAgents } from '../rotation/freeAgents';
 import { departureNews } from '../players/departures';
 import { cleanSwitchPicks, dropYouthLinksOutsideFour, switchTo2a } from './switch2a';
 import { scoutNight, seedScouts } from '../scouts/scouts';
+import { lapseTalks, tappedTalksOn } from '../market/talks';
 import { scoutWorld } from './fog';
 import { nextLeagueTier } from './tonight';
 import { chemistryAfter, moraleAfter, type Tactic } from '../rotation/night';
@@ -293,9 +294,12 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
   return db.transaction('rw', [db.fbSave, db.fbSeasons, db.fbClubs, db.fbMatches, db.fbNews, db.fbSquad, db.fbBundles, db.fbPlayers], async () => {
     const cur = await db.fbSave.get('save');
     if (!ok(cur)) return false;
+    // A sponsor reply changes the available offers and can change the budget during the fold.
+    if (JSON.stringify(cur?.talks) !== JSON.stringify(save.talks)) return false;
     // Replay the switch if the owner edited the sheet or armband while their new squad was being picked.
     if (!save.switch2a && w.save.switch2a && cur &&
-      (cur.captain !== save.captain || JSON.stringify(cur.sheet) !== JSON.stringify(save.sheet))) return false;
+      (cur.captain !== save.captain || JSON.stringify(cur.sheet) !== JSON.stringify(save.sheet)
+        || JSON.stringify(cur.desk) !== JSON.stringify(save.desk))) return false;
     // What the fold wrote into the desk's log (a fallen deal) is kept even when the owner's desk wins below.
     const fell = fallenDeals(w.save.desk, save.desk);
     // Settings the player changed while the days were playing win over the copy read at the start.
@@ -1151,6 +1155,7 @@ function clubDay(w: World, date: DayKey) {
   breakStarts(w, date);
   // The desk (step 4): the day's spends and its unspent dice, before the ground and the tree count the day.
   deskDay(w, date);
+  w.news.push(...lapseTalks(w.save, date));
   groundDay(w, date, input);
   treeDay(treeCtx(w), date, w.squad.filter((y) => (y.status === 'growing' || y.status === 'promoted') && youthDone(w, y, date)).length);
   // The cast (step 4): bond points from the day's habits, asks met, and research from perks at Close the day.
@@ -1238,6 +1243,10 @@ function seasonMoney(w: World, date: DayKey, tables: Record<Tier, Row[]>, up: Pa
   w.save.budget = Math.round((w.save.budget + total + cont) * 1000) / 1000;
   // The kit maker's slot waits for the Kit sponsor tech in world 2 (O40); world 1 plays exactly as it always did.
   w.save.offers = openOffers(w.save.sponsors, nextTier, worldOf(w.save) !== 2 || (w.save.treeUser?.researched ?? []).some((x) => x.id === KIT_SPONSOR_TECH), r);
+  if (tappedTalksOn(w.save, date)) {
+    const walked = new Set(w.save.walkedOut?.[w.save.season]);
+    w.save.offers = w.save.offers.filter((o) => !walked.has(o.brand)).map((o) => ({ ...o, openedOn: addDays(date, 1) }));
+  }
   const row = (LEAGUE.income as unknown as Record<string, { tv: number; gate: number }>)[String(tier)];
   return { gate: row.gate * capShare * k, tv: row.tv * k, sponsors: sponsorPaid, shop: row.gate * capShare * shop * k, continental: cont };
 }

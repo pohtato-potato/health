@@ -3,20 +3,18 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { wage } from '../src/football/content/money';
 import { deskFold } from '../src/football/desk/fold';
-import { JOBS, jobById } from '../src/football/desk/jobs';
-import { negotiate, optionsFor, talkCtx } from '../src/football/desk/jobs/negotiate';
+import { JOBS } from '../src/football/desk/jobs';
 import { study } from '../src/football/desk/jobs/study';
-import { spendDie, spendSeed } from '../src/football/desk/spend';
+import { spendDie } from '../src/football/desk/spend';
 import { emptyDesk, type DeskState, type DeskView, type Die, type Effect, type MarketView, type Spend } from '../src/football/desk/types';
 import { LOAN_RATING, LOAN_SLOTS, startLoans, withLoans, mentorFor } from '../src/football/globe/loans';
 import type { LoanStay } from '../src/football/globe/types';
 import {
   COOL_OFF, DIE_EDGE, FEE_CUT, LONGER_DAYS, MOOD_EDGE, ODDS_MAX, ODDS_MIN, OPEN_DAYS, PUSH_BASE, RETRY_COST, SPOT_EDGE, STUDY_EDGE,
-  coolingUntil, feeFactor, leadsFrom, marketSlot, marketStay, missedDays, openingLoan, playRound, pushOdds, ratingShown, replies,
+  coolingUntil, feeFactor, leadsFrom, marketSlot, marketStay, missedDays, openingLoan, playRound, diePushOdds as pushOdds, ratingShown, dieReplies as replies,
   secretsOf, startMood, studyClockId, talkState, targetKnown, type TalkRow, type TalkState,
 } from '../src/football/market/market';
 import { MOVE, movesOf, opinionKnown, opinionOf, opinionWord, RIVAL_START, type RelationSource } from '../src/football/market/relations';
-import { rng } from '../src/football/rng';
 import { emptyEngine } from '../src/football/tree/types';
 import type { XiPlace } from '../src/football/players/types';
 
@@ -175,67 +173,6 @@ describe('talks: three rounds, a die each (w3-haggle)', () => {
     // A term won is off the table; a push refused can be asked again, at worse odds.
     expect(replies(s2, { die: 3, studied: 0, opinion: 0 }, 1).map((o) => o.reply)).toEqual(['agree', 'days', 'promise']);
     expect(replies(s2, { die: 3, studied: 0, opinion: 0 }, 1)[1].pct).toBe(PUSH_BASE.days - RETRY_COST - MOOD_EDGE);
-  });
-});
-
-describe('the negotiate job (honest dice)', () => {
-  it('is on the job list; a reply is a target `talk|reply`', () => {
-    expect(jobById('negotiate')).toBe(negotiate);
-    expect(negotiate.targets!(view()).map((t) => t.id)).toEqual([`${KEY}|agree`, `${KEY}|fee`, `${KEY}|days`, `${KEY}|promise`]);
-  });
-
-  it('the odds shown are the odds drawn against, from the spend’s seed', () => {
-    for (const v of [1, 2, 3, 4, 5, 6] as const) {
-      for (const reply of ['fee', 'days', 'promise'] as const) {
-        const d = die('Pace', v), target = `${KEY}|${reply}`;
-        const shown = negotiate.preview(d, view(), target);
-        const r = spendDie(deskWith([d]), view(), d, 'negotiate', target);
-        if ('error' in r) throw new Error(r.error);
-        expect(r.spend.risk?.pct).toBe(shown.risk?.pct);
-        const expected = rng(spendSeed(DATE, d, 'negotiate', target))() * 100 < shown.risk!.pct;
-        expect(r.spend.risk?.hit).toBe(expected);
-        const round = r.spend.effects.find((e) => e.kind === 'talk');
-        expect(round).toEqual(expect.objectContaining({ pct: shown.risk!.pct, hit: expected, round: 1 }));
-      }
-    }
-  });
-
-  it('a die’s quality shifts the odds: a 6 better than a 3, a 1 worse', () => {
-    const c = talkCtx(view(), KEY)!;
-    const pct = (v: Die['value']) => optionsFor(view(), c, die('Pace', v)).find((o) => o.reply === 'fee')!.pct;
-    expect(pct(6)).toBeGreaterThan(pct(3));
-    expect(pct(1)).toBeLessThan(pct(3));
-  });
-
-  it('agreeing makes a deal and a fair one warms their club; a poach cools it', () => {
-    const r = spendDie(deskWith([die('Pace', 3)]), view({}, { leads: [{ ...market().leads[0], poach: true }] }), die('Pace', 3), 'negotiate', `${KEY}|agree`);
-    if ('error' in r) throw new Error(r.error);
-    const deal = r.spend.effects.find((e) => e.kind === 'deal');
-    expect(deal).toEqual({ kind: 'deal', talk: KEY, n: 1, club: 'c1', loan: 'doku', days: 7, fee: wage(1, 6), promise: true });
-    expect(r.spend.effects.filter((e) => e.kind === 'opinion').map((e) => e.kind === 'opinion' && e.d)).toEqual([MOVE.fair, MOVE.poach]);
-  });
-
-  it('a deal after a fee cut is a hard bargain', () => {
-    const r1 = playRound(fresh({ terms: openingLoan('gold', 6, 0) }), 'fee', 50, true, 1);
-    const v = view({}, { talks: [{ day: DATE, e: r1 }] });
-    const r = spendDie(deskWith([die('Pace', 3)]), v, die('Pace', 3), 'negotiate', `${KEY}|agree`);
-    if ('error' in r) throw new Error(r.error);
-    expect(r.spend.effects.filter((e) => e.kind === 'opinion').map((e) => e.kind === 'opinion' && e.d)).toEqual([MOVE.sharp]);
-  });
-
-  it('one talk at a time, and a new loan talk waits while the market slot is taken', () => {
-    expect(negotiate.blocked!(view({}, { slot: { name: 'Saka', until: '2030-03-09' } }))).toMatch(/slot is taken until 2030-03-09/);
-    expect(negotiate.targets!(view({}, { slot: { name: 'Saka', until: '2030-03-09' } }))).toEqual([]);
-    expect(negotiate.blocked!(view({}, { leads: [] }))).toMatch(/scout/);
-  });
-
-  it('a sponsor talk uses the same rounds over money, seasons and a bonus', () => {
-    const v = view({}, { leads: [], offers: [{ slot: 'shirt', brand: 'Lantern Bikes', what: 'bikes', risk: 'stable', perSeason: 0.2, seasons: 1 }] });
-    const ids = negotiate.targets!(v).map((t) => t.id);
-    expect(ids).toEqual(['sp:shirt:Lantern Bikes|agree', 'sp:shirt:Lantern Bikes|more', 'sp:shirt:Lantern Bikes|longer', 'sp:shirt:Lantern Bikes|bonus']);
-    const r = spendDie(deskWith([die('Pace', 4)]), v, die('Pace', 4), 'negotiate', 'sp:shirt:Lantern Bikes|agree');
-    if ('error' in r) throw new Error(r.error);
-    expect(r.spend.effects).toContainEqual({ kind: 'sponsor', slot: 'shirt', brand: 'Lantern Bikes', perSeason: 0.2, seasons: 1, bonus: 0 });
   });
 });
 

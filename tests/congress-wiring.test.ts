@@ -6,7 +6,7 @@ import { worldTurn } from '../src/football/world';
 import { openingLoan } from '../src/football/market/market';
 import { revealFor, CLUB_FINDS } from '../src/football/fog/fog';
 import { unspentResearch } from '../src/football/desk/rules';
-import { takeBackable } from '../src/football/desk/jobs/negotiate';
+import { takeBackable } from '../src/football/market/talks';
 import { project } from '../src/football/desk/jobs/project';
 import { watch } from '../src/football/desk/jobs/watch';
 import { emptyDesk, type DeskState, type DeskView, type Die } from '../src/football/desk/types';

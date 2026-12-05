@@ -28,6 +28,7 @@ import type { FogState, ScoutEffect } from '../fog/fog';
 import type { Scout } from '../scouts/scouts';
 import type { LeaguePace } from '../pace';
 import type { Redrawn } from '../pyramid/redraw';
+import type { TalkRow } from '../market/market';
 
 export type CrestOpt = 'a' | 'b' | 'c' | 'd' | 'e';
 export interface FbSave {
@@ -81,6 +82,8 @@ export interface FbSave {
   signed?: { brand: string; slot: Offer['slot']; perSeason: number; seasons: number; advance: number; since: number; risk: Offer['risk']; line: string };
   /** Offers waiting between seasons. */
   offers?: Offer[];
+  talks?: TalkRow[];
+  walkedOut?: Record<number, string[]>;
   youthSlots?: number;
   staff?: string[];
   /** Last season's income, line by line (millions). */

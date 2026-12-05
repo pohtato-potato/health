@@ -1,20 +1,17 @@
-// Negotiate (desk spec §3, §5, Fork 3; w3-haggle): loan talks in three rounds, a die a round, over the length of the
-// stay, the fee and a promise of minutes. A sponsor talk uses the same rounds over the money a season, the seasons
-// and a signing bonus. No friendlies. The odds shown are the odds drawn against, from the spend's seed.
-//
-// A target here is one reply in the talk that is open: `talk|reply` (`club:loan|fee`, `sp:shirt:Brand|agree`).
-// Only one talk is open at a time; a new loan talk waits while the market slot is taken.
-import { addDays, type DayKey } from '../../../domain/dates';
-import { loanById } from '../../globe/loans';
+import { addDays, type DayKey } from '../../domain/dates';
+import { loanById } from '../globe/loans';
 import {
-  coolingUntil, openingLoan, openingSponsor, playRound, replies, secretsOf, startMood, talkState,
-  type ReplyOption, type Reply, type Secrets, type TalkRound, type TalkState, type Terms,
-} from '../../market/market';
-import { MOVE } from '../../market/relations';
-import type { Tier } from '../../types';
-import type { DeskState, DeskView, Die, Effect, JobDef, Target } from '../types';
-import { perkValue, type HeldPerk } from '../../cast/bonds';
-import { leadTaken, studiedIn } from './leads';
+  coolingUntil, dieReplies, openingLoan, openingSponsor, playRound, replies, secretsOf, startMood, talkState,
+  type OddsCtx, type ReplyOption, type Reply, type Secrets, type SponsorTerms, type TalkRound, type TalkRow, type TalkState, type Terms,
+} from './market';
+import { MOVE } from './relations';
+import type { Tier } from '../types';
+import type { DeskState, DeskView, Die, Effect, JobDef, Target } from '../desk/types';
+import { perkValue, type HeldPerk } from '../cast/bonds';
+import { leadTaken, studiedIn } from '../desk/jobs/leads';
+import { euros, oneBrandEach, type Offer } from '../money';
+import { hashSeed, rng } from '../rng';
+import type { FbNews, FbSave } from '../store/tables';
 
 export const SPONSOR_PREFIX = 'sp:';
 export const sponsorTalk = (slot: string, brand: string) => `${SPONSOR_PREFIX}${slot}:${brand}`;
@@ -22,6 +19,105 @@ export const splitTarget = (t: string): { talk: string; reply: Reply } => {
   const i = t.lastIndexOf('|');
   return { talk: t.slice(0, i), reply: t.slice(i + 1) as Reply };
 };
+
+export const GOOD_WEEK = { days: 7, need: 5, score: 4 };
+const OFFER_DAYS = 7;
+
+export function hasGoodWeek(date: DayKey, scoreOn: (day: DayKey) => number | undefined): boolean {
+  let kept = 0;
+  for (let i = 1; i <= GOOD_WEEK.days; i++) {
+    if ((scoreOn(addDays(date, -i)) ?? 0) >= GOOD_WEEK.score) kept++;
+  }
+  return kept >= GOOD_WEEK.need;
+}
+
+export const tappedTalksOn = (save: FbSave, date: DayKey): boolean => Boolean(save.switch2a && date >= save.switch2a.on);
+
+/** The effective rounds from the Desk, including the surviving loan talks. */
+export function talkRows(desk: DeskState | undefined): TalkRow[] {
+  const backs = new Set(desk?.backs);
+  return (desk?.spends ?? []).filter((s) => !backs.has(s.id))
+    .flatMap((s) => s.effects.flatMap((e) => e.kind === 'talk' ? [{ day: s.day, e }] : []));
+}
+
+export function carryTalks(save: FbSave): void {
+  save.talks ??= talkRows(save.desk);
+}
+
+// Offers already waiting at the switch get seven days under the new rules.
+const opensOn = (save: FbSave, offer: Offer): DayKey => offer.openedOn ?? save.switch2a!.on;
+const lapsesOn = (save: FbSave, offer: Offer): DayKey => addDays(opensOn(save, offer) < save.switch2a!.on ? save.switch2a!.on : opensOn(save, offer), OFFER_DAYS);
+
+function sponsorState(save: FbSave, offer: Offer) {
+  const talk = sponsorTalk(offer.slot, offer.brand);
+  const rows = (save.talks ?? talkRows(save.desk)).filter((r) => r.e.talk === talk);
+  const { openedOn } = offer;
+  const current = openedOn ? rows.filter((r) => r.day >= openedOn) : rows;
+  const state = talkState(current, talk, openingSponsor(offer), startMood(0));
+  if (current.length) return state;
+  return { ...state, n: rows.reduce((last, r) => Math.max(last, r.e.n), 0) + 1 };
+}
+
+export function openSponsorOffers(save: FbSave, date: DayKey): Offer[] {
+  if (!tappedTalksOn(save, date)) return [];
+  const walked = new Set(save.walkedOut?.[save.season]);
+  return oneBrandEach((save.offers ?? []).filter((o) =>
+    !walked.has(o.brand) && date >= opensOn(save, o) && date < lapsesOn(save, o) && sponsorState(save, o).ended?.how !== 'deal'),
+  save.sponsors ?? []);
+}
+
+type SponsorOdds = Pick<OddsCtx, 'goodWeek' | 'opinion'>;
+const NEUTRAL: SponsorOdds = { goodWeek: false, opinion: 0 };
+export interface SponsorRound {
+  offer: Offer;
+  season: number;
+  state: TalkState & { terms: SponsorTerms };
+  options: { reply: Reply | 'walk'; pct: number; edges: ReplyOption['edges']; terms: Terms }[];
+}
+
+export function sponsorRound(save: FbSave, talk: string, date: DayKey, odds: SponsorOdds = NEUTRAL): SponsorRound | undefined {
+  const offer = openSponsorOffers(save, date).find((o) => sponsorTalk(o.slot, o.brand) === talk);
+  if (!offer) return undefined;
+  const state = sponsorState(save, offer);
+  if (state.terms.kind !== 'sponsor') return undefined;
+  const options = replies(state, { ...odds, studied: 0 }, save.budget).map(({ reply, pct, edges, terms }) => ({ reply, pct, edges, terms }));
+  return { offer, season: save.season, state: { ...state, terms: state.terms }, options: [...options, { reply: 'walk', pct: 100, edges: [], terms: state.terms }] };
+}
+
+export function tapRound(save: FbSave, talk: string, reply: Reply | 'walk', date: DayKey, odds: SponsorOdds = NEUTRAL): { row: TalkRow; news?: FbNews } {
+  const model = sponsorRound(save, talk, date, odds);
+  const option = model?.options.find((o) => o.reply === reply);
+  if (!model || !option) throw new Error('That reply is off the table.');
+  const { state, offer } = model;
+  const { n, round } = state;
+  const pct = option.pct;
+  const hit = reply === 'agree' || (reply !== 'walk' && rng(hashSeed('talk', talk, String(n), String(round)))() * 100 < pct);
+  const e = playRound(state, reply, pct, hit, save.budget, true);
+  const row = { day: date, e };
+  carryTalks(save);
+  save.talks = [...save.talks!, row];
+  if (reply === 'walk') {
+    save.walkedOut = { ...save.walkedOut, [save.season]: [...(save.walkedOut?.[save.season] ?? []), offer.brand] };
+    save.offers = save.offers?.filter((o) => o.brand !== offer.brand);
+  }
+  if (e.end !== 'deal' || e.terms.kind !== 'sponsor') return { row };
+  const { perSeason, seasons, bonus } = e.terms;
+  const since = save.phase === 'event' ? save.season + 1 : save.season;
+  const signed = [...(save.sponsors ?? []), { ...offer, perSeason, seasons: seasons as Offer['seasons'], since }];
+  save.sponsors = signed;
+  const roomForPartners = signed.filter((o) => o.slot === 'partner').length < 3;
+  save.offers = oneBrandEach((save.offers ?? []).filter((o) => o.slot !== offer.slot || (o.slot === 'partner' && roomForPartners)), signed);
+  save.budget = Math.round((save.budget + bonus) * 1000) / 1000;
+  return { row, news: { id: `${date}:sponsor-talks:${offer.slot}:${offer.brand}`, date, kind: 'club', text: `${offer.brand} signs: ${euros(perSeason)} a season for ${seasons} ${seasons === 1 ? 'season' : 'seasons'}${bonus ? `, and ${euros(bonus)} on signing` : ''}.` } };
+}
+
+export function lapseTalks(save: FbSave, date: DayKey): FbNews[] {
+  if (!tappedTalksOn(save, date)) return [];
+  const expired = (save.offers ?? []).filter((o) => date >= lapsesOn(save, o));
+  if (!expired.length) return [];
+  save.offers = save.offers?.filter((o) => !expired.includes(o));
+  return expired.map((o) => ({ id: `${date}:sponsor-lapsed:${o.slot}:${o.brand}`, date, kind: 'club', text: `The ${o.brand} offer lapsed.` }));
+}
 
 /** A talk's fixed context: who, the opening terms, the starting mood, what is known. */
 export interface TalkCtx {
@@ -41,7 +137,6 @@ export interface TalkCtx {
 }
 
 const talksOf = (v: DeskView) => v.market?.talks ?? [];
-export { leadTaken };
 
 export function talkCtx(v: DeskView, talk: string): TalkCtx | undefined {
   const m = v.market;
@@ -90,11 +185,11 @@ export function talkList(v: DeskView): TalkCtx[] {
 
 /** The replies this round for a die, with their odds. */
 export function optionsFor(v: DeskView, c: TalkCtx, die: Die): ReplyOption[] {
-  return replies(c.state, { die: die.value, studied: c.studied, secrets: c.secrets, opinion: c.opinion }, v.market?.budget ?? 0);
+  return dieReplies(c.state, { die: die.value, studied: c.studied, secrets: c.secrets, opinion: c.opinion }, v.market?.budget ?? 0);
 }
 
 /** The round a reply would play, the effects it leaves, given whether a push came off. */
-export function roundEffects(v: DeskView, c: TalkCtx, reply: Reply, pct: number, hit: boolean): Effect[] {
+function roundEffects(v: DeskView, c: TalkCtx, reply: Reply, pct: number, hit: boolean): Effect[] {
   const round: TalkRound = playRound(c.state, reply, pct, hit, v.market?.budget ?? 0);
   const out: Effect[] = [round];
   const t = round.terms;
@@ -121,24 +216,14 @@ function pick(v: DeskView, target?: string): { c: TalkCtx; reply: Reply } | unde
   return c ? { c, reply } : undefined;
 }
 
-export const negotiate: JobDef = {
-  id: 'negotiate',
-  ink: '#f2c46d',
+/** The die spend still used by the loan market and pre-switch sponsor talks. */
+export const marketNegotiation: Pick<JobDef, 'open' | 'targets' | 'blocked' | 'spend'> = {
   open: (v) => talkList(v).length > 0,
-  card: (v) => {
-    const live = liveTalk(v);
-    const n = talkList(v).length;
-    return {
-      title: 'Negotiate', ask: 'Loan talks',
-      line: live ? `${live.name}, ${live.who}: round ${live.state.round} of 3.` : `${n} ${n === 1 ? 'talk' : 'talks'} you could open: a die a round, three rounds.`,
-      chip: live ? `Round ${live.state.round}` : 'New',
-    };
-  },
   targets(v): Target[] {
     const out: Target[] = [];
     for (const c of talkList(v)) {
       if (talkBlocked(v, c)) continue;
-      for (const r of replies(c.state, { die: 3, studied: c.studied, secrets: c.secrets, opinion: c.opinion }, v.market?.budget ?? 0)) {
+      for (const r of dieReplies(c.state, { die: 3, studied: c.studied, secrets: c.secrets, opinion: c.opinion }, v.market?.budget ?? 0)) {
         if (r.ok) out.push({ id: `${c.talk}|${r.reply}`, name: `${c.name}: ${r.reply}` });
       }
     }
@@ -148,18 +233,6 @@ export const negotiate: JobDef = {
     const list = talkList(v);
     if (!list.length) return 'No one to talk to yet: a scout’s 6 can find a loan target';
     return list.every((c) => talkBlocked(v, c)) ? talkBlocked(v, list[0]) : undefined;
-  },
-  preview(die, v, target) {
-    const p = pick(v, target);
-    if (!p) return { head: 'Pick a reply.', line: '', gain: '', others: '', effects: [] };
-    const o = optionsFor(v, p.c, die).find((x) => x.reply === p.reply);
-    if (!o) return { head: 'Not now.', line: 'That reply is off the table.', gain: '', others: '', effects: [] };
-    if (p.reply === 'agree') return { head: 'Deal.', line: 'Sure: they shake on it.', gain: 'Sure', others: '', effects: roundEffects(v, p.c, 'agree', 100, true) };
-    return {
-      head: `${o.pct}%.`, line: 'If it comes off, the term is yours; if not, their mood drops.', gain: `${o.pct}%`,
-      others: 'A 5 or 6 pushes better; a 1 or 2 worse.', effects: roundEffects(v, p.c, p.reply, o.pct, true),
-      risk: { pct: o.pct, line: 'the push comes off.' },
-    };
   },
   spend(die, v, target, r) {
     const p = pick(v, target);

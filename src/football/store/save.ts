@@ -1,6 +1,7 @@
 // Founding the club, settings and choices.
 import { oneBrandEach, SIGNING_SHARE } from '../money';
 import { seasonMoneyScale } from '../pyramid/shape';
+import { tappedTalksOn } from '../market/talks';
 import { db } from '../../db/db';
 import { addDays, dayOfLogging, weekStart } from '../../domain/dates';
 import { pressHeadline } from '../news';
@@ -207,6 +208,7 @@ export const sellHabit = (habit: HabitId) =>
 /** Sign an offer: it fills its slot from the coming season when signed between seasons, else from this one. */
 export const acceptOffer = (o: Offer) =>
   editSave((s) => {
+    if (tappedTalksOn(s, dayOfLogging(Date.now()))) return;
     const since = s.phase === 'event' ? s.season + 1 : s.season;
     // A quarter of the first season's money on the day (O41 letter A), at the season's scale; the rest at its end.
     const advance = Math.round(o.perSeason * seasonMoneyScale(s) * SIGNING_SHARE * 1000) / 1000;

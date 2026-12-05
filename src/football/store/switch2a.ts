@@ -1,4 +1,5 @@
 import type { DayKey } from '../../domain/dates';
+import { carryTalks } from '../market/talks';
 import { placesOf } from '../players/places';
 import { seedScouts } from '../scouts/scouts';
 import { AXES } from '../types';
@@ -9,6 +10,7 @@ import { nextLeagueTier } from './tonight';
 export function switchTo2a(w: World, date: DayKey): void {
   if (w.save.switch2a) return;
   w.save.switch2a = { on: date };
+  carryTalks(w.save);
   w.save.scouts ??= seedScouts(w.save, nextLeagueTier(w.save, w.season));
 }
 

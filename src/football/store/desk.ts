@@ -25,7 +25,7 @@ import { worldView } from './fog';
 import { loadRelations, marketViewOf } from './market';
 import { OWN } from './season';
 import { researchedOf } from './tree';
-import { takeBackable } from '../desk/jobs/negotiate';
+import { SPONSOR_PREFIX, takeBackable, tappedTalksOn } from '../market/talks';
 import { congressViewOf } from './congress';
 import { perksOfSave, castViewOf } from './cast';
 import { restDieBonus } from '../cast/bonds';
@@ -207,6 +207,7 @@ export async function spendAt(date: DayKey, die: Die, job: JobId, target?: strin
   return db.transaction('rw', db.fbSave, async () => {
     const s = await db.fbSave.get('save');
     if (!s) return 'no-job' as const;
+    if (job === 'negotiate' && target?.startsWith(SPONSOR_PREFIX) && tappedTalksOn(s, date)) return 'no-target' as const;
     const cur = deskOf(s);
     if (cur.spends.some((x) => x.id === r.spend.id)) return 'no-die' as const;
     await db.fbSave.put({ ...s, desk: { ...cur, dice: { ...cur.dice, [date]: dice }, spends: [...cur.spends, r.spend], clocks: r.desk.clocks } });
@@ -275,7 +276,7 @@ export const useMineCount = () => useLiveQuery(() => db.deskQuestions.count(), [
 export const jobsForDesk = (v: DeskView) => JOBS.filter((j) => j.open(v));
 export { jobById, spendSeed };
 
-/** The cast's `negotiate-reroll`: take the last failed reply of a talk back, once a talk (desk/jobs/negotiate.ts). */
+/** The cast's `negotiate-reroll`: take the last failed reply of a talk back, once a talk (market/talks.ts). */
 export async function takeBack(spendId: string): Promise<boolean> {
   return db.transaction('rw', db.fbSave, async () => {
     const s = await db.fbSave.get('save');
