@@ -116,7 +116,9 @@ decision left is what to build next.
   with a queue of up to 3 (*Claude's call*: a single "what next" decision, never a daily task).
 - Build time is the project's size today, turned into days: each habit requirement unit becomes a day of work, so
   big projects stay big (*Claude's call*; exact table in the plan).
-- **Habits still matter** — see question A.
+- **Owner's call (5 Dec, A b):** habits speed the work. Each 4 am a building in progress gets 1 day of work, or 2
+  after a strong habit day: yesterday's score of 5 or 6 by the existing `dieFromScore`, the same rule as 2a's
+  scouts. A strong day never makes a building finish before its price is paid.
 - Half-built projects: their progress so far counts as days already done.
 - Money: income stays at the season's close; a mid-season build is paid from what's in the bank. If the bank is
   short, the building waits in the queue with "Waiting for €Xm", and starts when the money arrives
@@ -208,8 +210,11 @@ decision left is what to build next.
   starts with the season after the build lands (*Claude's call*: a season under way keeps its calendar so its table
   is not reshuffled; a break already open finishes).
 - On the old break dates, the called-up players' countries play; each player gets a match line in the news
-  ("Ødegaard's Norway… " style for habit players: "Romanian deadlift played 90 minutes for Romania"). Reward: see
-  question B.
+  ("Ødegaard's Norway… " style for habit players: "Romanian deadlift played 90 minutes for Romania").
+- **Owner's call (5 Dec, B b):** a called-up player whose habit was strong that week comes back with a small trait or
+  +1, automatically, with no logging. "Strong that week" uses 2a's good-week rule: his habit's unit scored 4 or more
+  on at least 5 of the 7 days before the old break date (*Claude's call*). The reward is drawn with the seeded dice
+  the old duty reward used, and is reported in the news line.
 - Duty save fields are kept and no longer written.
 
 ### 9. World 1 deleted
@@ -223,13 +228,10 @@ decision left is what to build next.
   the World 1 calendar, `LeagueHome` (World 1 parts), `world1-replay.test.ts` and other World 1-only tests.
   Shared helpers move to their World 2 homes.
 
-## Questions for the owner
+## Owner's answers (5 Dec)
 
-- **A. Do habits speed buildings?** (a) Money and days only. (b) Money and days, and a strong habit day adds a day
-  of work that night, as scouts cover more ground on strong days (T b). (c) Keep today's habit requirements too.
-  *Recommend b:* habits stay the engine without a chore.
-- **B. What duty brings.** (a) Story only, no effect. (b) A called-up player whose habit was strong that week comes
-  back with a small trait or +1, automatically, no logging. *Recommend b:* the old reward without the chore.
+"Approve, A b, B b". A b is in §2 (strong habit days add a day of work); B b is in §8 (a strong week brings a small
+trait or +1). Schema: 2b's migration is "2a's version + 1", held in one constant so the rebase is a one-line change.
 
 ## Left to the builder
 
