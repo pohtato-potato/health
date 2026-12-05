@@ -79,7 +79,7 @@ describe('calls (§2.3)', () => {
     for (const seed of seeds(200)) {
       for (const c of playMatch(input({ seed })).calls!) {
         expect(c.by).toBe('assistant');
-        const worth: Record<CallPick, number> = { take: c.odds.take, shoot: c.odds.shoot, keep: c.odds.keep ?? 0 };
+        const worth: Partial<Record<CallPick, number>> = { take: c.odds.take, shoot: c.odds.shoot, keep: c.odds.keep ?? 0 };
         expect(worth[c.pick]).toBe(Math.max(...Object.values(worth)));
       }
     }

@@ -45,6 +45,16 @@ describe('the frozen call (board 11)', () => {
     expect(out).toContain('Keep the ball');
   });
 
+  it('renders the tactic option in the same frozen call', async () => {
+    const { s, p } = await waiting(6);
+    const save = { ...s, switch2b: { on: p.date }, tactics: { [p.date]: 'press' as const } };
+    const out = html(<LivePlay p={p} save={save} onEnd={() => {}} />);
+    expect(out).toContain('cf-ring');
+    expect(out).toContain('<b>Win it high</b>');
+    expect(out).toContain('<b>Shoot</b>');
+    expect(out).toContain('<b>Keep the ball</b>');
+  });
+
   it('the ring lives inside the plate’s own box, not on viewport coordinates', async () => {
     const { s, p } = await waiting(6);
     const out = html(<LivePlay p={p} save={s} onEnd={() => {}} />);

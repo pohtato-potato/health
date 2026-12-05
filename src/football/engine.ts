@@ -4,6 +4,7 @@ import { capChance, type CondCap } from './squadCare';
 import { CAL, type Opponent } from './opponent';
 import { coverage, edgeDistance, hexagon, inside, polygon, radii, randomIn, LIT, type Pt } from './radar';
 import { hashSeed, rng, shuffle } from './rng';
+import type { Tactic } from './rotation/night';
 import { AXES, clamp, type Axis, type AxisValues, type BraboAbility, type CallPick, type CallRecord, type ChanceEvent, type Comp, type MatchEvents, type Mod, type RivalTwist, type Side } from './types';
 export type { CallPick, CallRecord } from './types';
 
@@ -61,6 +62,7 @@ export interface MatchInput {
    * far, in order; a call beyond them goes to the assistant, or stops the match when `watch` is set.
    */
   calls?: CallPick[];
+  callMenu?: { first: Tactic; second: Tactic; edge: boolean; oppPresses: boolean };
   /** Being watched: stop at a call with no pick yet, and at half-time unless `halfSeen`. */
   watch?: boolean;
   halfSeen?: boolean;
@@ -69,10 +71,15 @@ export type Tempo = 'patient' | 'normal' | 'quick';
 export interface MatchPlan { tempo?: Tempo; all?: Mod[]; first?: Mod[]; second?: Mod[] }
 /** Keep the ball: their next attack is this much easier to stop. */
 export const KEEP_STOP = 0.15;
+const HIGH_BONUS = 0.04;
+const BREAK_BONUS = 0.03;
+const BREAK_VS_PRESS = 0.04;
+const WORK_BONUS = 0.08;
+const PLAN_EDGE = 0.05;
 /** The atk kind each axis takes a chance on when the owner says "take it on" at a long-range moment. */
 export const TAKE_KIND: Record<'Pace' | 'Power' | 'Fuel', string> = { Pace: 'Counter-attack', Power: 'Set piece', Fuel: 'Through ball' };
 /** One option at a call, with the odds exactly as they will be used. */
-export interface CallOption { pick: CallPick; pct: number; axis?: Axis; type?: string }
+export interface CallOption { pick: CallPick; pct: number; axis?: Axis; type?: string; pctF?: number }
 export interface CallOffer { slot: number; minute: number; n: number; of: number; score: [number, number]; options: CallOption[]; best: CallPick }
 export type MatchStop = { kind: 'half' } | { kind: 'call'; offer: CallOffer };
 /** Each chance's own random stream (spec §2.2): a call never shifts the luck of a later chance. */
@@ -352,6 +359,8 @@ export interface MatchState {
   i: number;
   /** Calls this match (0 without calls), the ones made so far, a kept ball waiting for their next attack. */
   callN: number; made: CallRecord[]; keep: boolean;
+  /** The exact odds promised by Work it, rebuilt from the pick on replay. */
+  workPctF?: number;
   /** Set when a watched match waits for the owner: at half-time, or at a call. */
   stop?: MatchStop;
 }
@@ -524,21 +533,53 @@ function callHere(st: MatchState, i: number): boolean {
 
 /** The three options at a call, with odds from tonight's numbers through the same sizing as any chance. */
 export function offerAt(st: MatchState, i: number): CallOffer {
+  return sizeCall(st, i).offer;
+}
+
+function sizeCall(st: MatchState, i: number) {
   // The moment's own chance, on its own axis; a long-range moment goes to tonight's strongest attacking axis instead.
   const drawn = kindOf('atk', rng(subSeed(st.m.seed, i))() * KINDS.atk.reduce((t, k) => t + k.w, 0));
   const ax = (drawn.axis as 'Pace' | 'Power' | 'Fuel' | null) ?? favoured(st);
   const takeType = drawn.axis ? drawn.type : TAKE_KIND[ax];
-  const take = Math.round(sizeChance(st, i, takeType).pctF * 100);
-  const shoot = Math.round(sizeChance(st, i, 'Long shot').pctF * 100);
+  const takePctF = sizeChance(st, i, takeType).pctF;
+  const shootPctF = sizeChance(st, i, 'Long shot').pctF;
   const theirsLeft = st.order.slice(i + 1).includes('def');
-  const options: CallOption[] = [
-    { pick: 'take', pct: take, axis: ax, type: takeType },
-    { pick: 'shoot', pct: shoot, type: 'Long shot' },
-    { pick: 'keep', pct: theirsLeft ? Math.round(KEEP_STOP * 100) : 0 },
-  ];
-  // The assistant takes the best odds (owner, 12 Nov): the option worth most, ties to taking it on.
-  const best = options.reduce((b, o) => (o.pct > b.pct ? o : b), options[0]).pick;
-  return { slot: i, minute: st.minutes[i], n: st.made.length + 1, of: st.callN, score: [st.live.mine, st.live.theirs], options, best };
+  const take = { pick: 'take' as const, pct: Math.round(takePctF * 100), axis: ax, type: takeType };
+  const shoot: CallOption = { pick: 'shoot', pct: Math.round(shootPctF * 100), type: 'Long shot' };
+  const keep: CallOption = { pick: 'keep', pct: theirsLeft ? Math.round(KEEP_STOP * 100) : 0 };
+  const menu = st.m.callMenu;
+  let third: CallOption = take;
+  if (menu) {
+    const tactic = st.minutes[i] <= 45 ? menu.first : menu.second;
+    let pick: CallPick = 'take';
+    let axis: Axis = ax;
+    let type = takeType;
+    let bonus = 0;
+    if (tactic === 'press') {
+      pick = 'high';
+      bonus = HIGH_BONUS;
+    } else if (tactic === 'counter') {
+      pick = 'break';
+      axis = 'Pace';
+      type = 'Counter-attack';
+      bonus = BREAK_BONUS + (menu.oppPresses ? BREAK_VS_PRESS : 0);
+    } else if (st.order.slice(i + 1).includes('atk')) {
+      pick = 'work';
+      axis = 'Fuel';
+      type = 'Through ball';
+      bonus = WORK_BONUS;
+    }
+    const basePctF = type === takeType ? takePctF : sizeChance(st, i, type).pctF;
+    const pctF = Math.min(0.95, basePctF + bonus + (menu.edge ? PLAN_EDGE : 0));
+    third = { pick, axis, type, pctF, pct: Math.round(pctF * 100) };
+    shoot.pctF = Math.min(0.95, shootPctF);
+    shoot.pct = Math.round(shoot.pctF * 100);
+  }
+  const options = [third, shoot, keep];
+  // Older matches retain the original assistant comparison. The tactic menu compares scoring odds only.
+  const best = (menu ? [third, shoot] : options).reduce((b, o) => (o.pct > b.pct ? o : b)).pick;
+  const offer: CallOffer = { slot: i, minute: st.minutes[i], n: st.made.length + 1, of: st.callN, score: [st.live.mine, st.live.theirs], options, best };
+  return { offer, take, third, shoot, keep };
 }
 
 /** Plays the next chance and returns it (undefined once all are played, or while the match waits for the owner). */
@@ -550,36 +591,50 @@ export function nextChance(st: MatchState): ChanceEvent | undefined {
   if (m.watch && !m.halfSeen && st.minutes[i] > 45 && !st.chances.some((c) => c.minute > 45)) { st.stop = { kind: 'half' }; return undefined; }
   let call: CallRecord | undefined;
   let force: string | undefined;
-  if (callHere(st, i)) {
-    const offer = offerAt(st, i);
+  let offeredPctF: number | undefined;
+  const worked = order[i] === 'atk' ? st.workPctF : undefined;
+  if (worked !== undefined) {
+    // The next own slot is the promised shot, even if a call would have fallen here.
+    force = 'Through ball';
+    offeredPctF = worked;
+    st.workPctF = undefined;
+  } else if (callHere(st, i)) {
+    const { offer, take, third, shoot, keep } = sizeCall(st, i);
     const k = st.made.length;
     let pick = m.calls?.[k], by: CallRecord['by'] = 'you';
     if (!pick) {
       if (m.watch) { st.stop = { kind: 'call', offer }; return undefined; }
       pick = offer.best; by = 'assistant';
+    } else if (m.callMenu && !offer.options.some((o) => o.pick === pick)) {
+      // A stale pick can survive a plan change. Resolve it with the odds actually offered.
+      pick = offer.best; by = 'assistant';
     }
-    const opt = (p: CallPick) => offer.options.find((o) => o.pick === p)!;
+    const tacticPick = third.pick === 'high' || third.pick === 'work' || third.pick === 'break' ? third.pick : undefined;
     call = {
       slot: i, minute: offer.minute, n: offer.n, of: offer.of, score: offer.score, pick, by,
-      odds: { take: opt('take').pct, shoot: opt('shoot').pct, ...(opt('keep').pct ? { keep: opt('keep').pct } : {}) },
-      takeAxis: opt('take').axis!, takeType: opt('take').type!,
+      odds: { take: tacticPick ? take.pct : third.pct, shoot: shoot.pct, ...(keep.pct ? { keep: keep.pct } : {}), ...(tacticPick ? { third: third.pct } : {}) },
+      takeAxis: take.axis, takeType: take.type,
+      ...(tacticPick ? { third: tacticPick } : {}),
     };
     st.made.push(call);
-    if (pick === 'keep') {
-      // No chance now: the slot passes without a shot, and their next attack is easier to stop.
+    if (pick === 'keep' || (pick === 'work' && tacticPick === 'work')) {
+      // Both choices pass this slot. Keep helps the next defence, and Work it reserves the next attack.
       st.i++;
-      st.keep = true;
-      const ev: ChanceEvent = { minute: offer.minute, side: 'atk', type: 'Kept the ball', mods: [], values: { ...st.base }, reach: 0, pct: 0, land: [0, 0], ok: false, glDist: null, kept: true };
+      if (pick === 'keep') st.keep = true;
+      else st.workPctF = third.pctF;
+      const ev: ChanceEvent = { minute: offer.minute, side: 'atk', type: pick === 'keep' ? 'Kept the ball' : 'Worked the ball', mods: [], values: { ...st.base }, reach: 0, pct: 0, land: [0, 0], ok: false, glDist: null, kept: true };
       st.chances.push(ev);
       return ev;
     }
-    force = pick === 'take' ? call.takeType : 'Long shot';
+    const selected = pick === third.pick ? third : shoot;
+    force = selected.type;
+    offeredPctF = selected.pctF;
   }
   st.i++;
   const sz = sizeChance(st, i, force);
   const { side, minute, type, v, mods, reach, r } = sz;
   if (sz.fouled) st.foul = -1;
-  let pctF = sz.pctF;
+  let pctF = offeredPctF ?? sz.pctF;
   const keepBonus = side === 'def' && st.keep;
   if (keepBonus) { pctF = Math.min(0.99, pctF + KEEP_STOP); st.keep = false; mods.push({ axis: 'Rest', d: 0, why: 'Kept the ball: 15 points easier to stop', kind: 'call' }); }
   const pct = Math.round(pctF * 100);
@@ -587,7 +642,7 @@ export function nextChance(st: MatchState): ChanceEvent | undefined {
   const hex = hexagon(reach);
   let land: Pt, ok: boolean;
   const ev: ChanceEvent = { minute, side, type, mods, values: v, reach, pct, land: [0, 0], ok: false, glDist: null };
-  if (call || keepBonus) {
+  if (call || keepBonus || worked !== undefined) {
     // Honest dice with choices: one shared draw u decides it; the odds shown are exactly the odds used.
     const u = rng(subSeed(m.seed, i, 'u'))();
     ok = u < pctF;

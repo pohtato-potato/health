@@ -94,7 +94,7 @@ describe('matchday screens', () => {
     const offer = st.stop!.kind === 'call' ? st.stop!.offer : undefined;
     const out = html(<CallView offer={offer!} p={headOf(s)!} save={s} chances={st.chances} onPick={() => {}} />);
     expect(out).toContain(`Call 1 of ${offer!.of}`);
-    expect(out).toContain('Shoot on sight');
+    expect(out).toContain('<b>Shoot</b>');
     expect(out).toContain('Keep the ball');
     expect(out).toContain(`${offer!.options[0].pct}%`);
     expect(out).toContain('Your assistant takes the best odds');

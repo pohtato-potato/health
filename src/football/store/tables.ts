@@ -191,7 +191,7 @@ export interface PausedMatch {
   /** When the night set it up (epoch ms). */
   setupAt?: number;
   /** The engine's input as set up at 4 am, without the rival's twist (rebuilt from the save), the plan or the calls. */
-  input: Omit<MatchInput, 'rival' | 'plan' | 'calls' | 'watch' | 'halfSeen'>;
+  input: Omit<MatchInput, 'rival' | 'plan' | 'calls' | 'callMenu' | 'watch' | 'halfSeen'>;
   rivalTwist?: 'rival' | 'antigoon';
   /** The club's style, and whether it counted as scouted at 4 am (style only: a 1 or 2 at the desk). */
   style: string; scouted: boolean | 'style';
