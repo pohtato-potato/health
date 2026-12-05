@@ -158,12 +158,10 @@ svg.fb-crest { filter: drop-shadow(0 0 6px rgba(255,122,26,.55)); }
 
 /* ---- the match ---- */
 .fb-match.def { --a: var(--fb-save); }
-.fb-matchpage { gap: 10px; }
 .fb-board { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; border: 2px solid rgba(255,255,255,.6); border-radius: 18px; padding: 8px 12px; position: relative; }
 .fb-bscore { font-size: 40px; text-align: center; line-height: 1; }
 .fb-bmid { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .fb-minute { font-size: 18px; color: var(--fb-or-text); }
-.fb-stage { position: relative; }
 .fb-pitch { display: block; width: 100%; max-width: 420px; margin: 0 auto; height: auto; overflow: hidden; }
 .fb-pitch .rim { fill: none; stroke: rgba(243,238,230,.6); stroke-width: 2; }
 .fb-pitch .grid { fill: none; stroke: rgba(243,238,230,.16); stroke-width: 1.5; }
@@ -213,13 +211,6 @@ svg.fb-crest { filter: drop-shadow(0 0 6px rgba(255,122,26,.55)); }
 .fb-banner i { display: none; }
 @keyframes fb-in { from { transform: translateY(-10px); opacity: 0; } }
 .fb-bookend { position: absolute; inset: 30% 12% auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px; border-radius: 20px; border: 2px solid var(--fb-or); background: rgba(11,16,34,.82); box-shadow: 0 0 22px -6px var(--fb-or); animation: fb-in .35s ease-out; text-align: center; }
-.fb-call { display: flex; flex-direction: column; gap: 8px; min-height: 132px; }
-.fb-mods { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.fb-mods li { font: 600 14px var(--sans); border: 1.5px solid currentColor; border-radius: 999px; padding: 3px 10px; }
-.fb-mods .up { color: var(--fb-win); } .fb-mods .down { color: #ffb0b0; }
-.fb-pct { margin: 0; display: flex; align-items: baseline; gap: 8px; justify-content: center; }
-.fb-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 15px; min-height: 66px; }
-.fb-feed li:not(:first-child) { color: #c9c5d6; }
 
 .fb-takeover { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--fb-night); --a: var(--fb-or); --c: var(--fb-pu); animation: fb-tk .4s ease-out 1.3s both; text-align: center; padding: 16px; }
 .fb-au > .fb-takeover { position: fixed; z-index: 40; }
