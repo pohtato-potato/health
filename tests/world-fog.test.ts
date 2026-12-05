@@ -116,8 +116,8 @@ describe('what a trip brings back', () => {
 });
 
 describe('Send a scout (spec §3)', () => {
-  it('is on the desk, after watching tonight’s opponent', () => {
-    expect(JOBS.map((j) => j.id).slice(0, 2)).toEqual(['watch', 'scout']);
+  it('keeps the existing scout job registered', () => {
+    expect(JOBS).toContain(scout);
     expect(jobById('scout')).toBe(scout);
     expect(scout.open(view())).toBe(true);
     expect(scout.open(view({ world: undefined }))).toBe(false);

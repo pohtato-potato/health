@@ -30,9 +30,9 @@ async function logDays() {
     });
   }
 }
-/** The save without Fork 4's own records (congress, ballot, bonds, scenes seen) and the ended-migration flag, which a version-1 save now gains. */
-const withoutFork4 = (save: object) => {
-  const { congress: _c, ballot: _b, bonds: _o, castSeen: _s, endedMigrated: _e, waiting, ...rest } = save as Record<string, unknown>;
+/** Exclude the metadata added to the save since the original fingerprint. */
+const withoutLaterMetadata = (save: object) => {
+  const { congress: _c, ballot: _b, bonds: _o, castSeen: _s, endedMigrated: _e, switch2b: _switch, waiting, ...rest } = save as Record<string, unknown>;
   // Football revamp part 1: the one waiting match was `paused`; it now sits in the list, stamped with the wall-clock `setupAt`.
   const w = waiting as Record<string, unknown>[] | undefined;
   if (w?.[0]) { const { setupAt: _t, ...p } = w[0]; rest.paused = p; }
@@ -48,6 +48,8 @@ describe('a version-1 save replays as before', { timeout: 300_000 }, () => {
     await setTargets({ kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 }, '2026-01-01');
     await logDays();
     await foundClub(FOUNDED, { shirt: 'A1', crest: 'a', captain: 'Pace' });
+    // This fingerprint covers nights governed by the old rules.
+    await db.fbSave.update('save', { switch2b: { on: addDays(FOUNDED, DAYS + 1) } });
     // Every match waits to be watched now; the assistant finishes them at the end of each fold, oldest first.
     await playDueDone(noon(addDays(FOUNDED, 40)));
     await playDueDone(noon(addDays(FOUNDED, DAYS + 1))); // the season ends at the fold after its last day
@@ -61,7 +63,7 @@ describe('a version-1 save replays as before', { timeout: 300_000 }, () => {
       seasons: digest(seasons),
       clubs: digest(clubs),
       // Fork 4 (congress and the cast) adds its own keys to the save; everything else in it must not move.
-      save: digest(withoutFork4(save)),
+      save: digest(withoutLaterMetadata(save)),
       count: String(matches.length),
     };
     if (process.env.WORLD1_PRINT) console.log(JSON.stringify(print, null, 2));

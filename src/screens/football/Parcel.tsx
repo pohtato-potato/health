@@ -21,7 +21,6 @@ import { RunLine } from './RunCard';
 import { go } from '../../router';
 import { AXIS_INK } from '../../ui/inks';
 import '../../styles/matchday.css';
-import { DiceTile } from './desk/Desk';
 import { tierName } from '../../football/data/load';
 import type { Tier } from '../../football/types';
 import { leadLine, type ScoutReport } from '../../football/fog/report';
@@ -106,7 +105,6 @@ export function ParcelView({ t, p: live }: { t: Tonight; p: Parcel }) {
         {k === 'scout' && <ScoutTile t={t} scouts={p.scouts} onNext={next} last={last} />}
         {k === 'academy' && <AcademyTile t={t} onNext={next} last={last} />}
         {k === 'cast' && p.cast && <CastTile note={p.cast} onNext={next} last={last} />}
-        {k === 'dice' && <DiceTile dice={p.dice} date={t.date} onNext={next} last={last} />}
         {k === 'research' && <ResearchTile gains={p.research} date={t.date} onNext={next} last={last} />}
         {k === 'pack' && <PackTile n={p.packs} date={t.date} onNext={next} last={last} />}
         </div>

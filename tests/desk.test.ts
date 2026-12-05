@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { AxisInput } from '../src/football/axes';
 import { dieFromScore, diceFor, formOf, hoursInWords, reasonFor } from '../src/football/desk/dice';
 import { clockDone, clockFilled, coursePasses, diceLeft, openClocks, unspentResearch } from '../src/football/desk/rules';
-import { spendDie, spendSeed } from '../src/football/desk/spend';
+import { spendDie } from '../src/football/desk/spend';
 import { JOBS, jobById } from '../src/football/desk/jobs';
 import { ACADEMY_GROWTH } from '../src/football/desk/jobs/academy';
 import { deskFold, pushProject } from '../src/football/desk/fold';
@@ -139,39 +139,24 @@ describe('spending a die', () => {
     const r = spendDie(d, view(), die('Pace', 6), 'academy', 'y1');
     if ('error' in r) throw new Error(r.error);
     expect(diceLeft(d.dice['2030-03-05'], r.desk.spends).map((x) => x.axis)).toEqual(['Rest']);
-    expect(spendDie(r.desk, view(), die('Pace', 6), 'project', 'kaai-stand')).toEqual({ error: 'no-die' });
+    expect(spendDie(r.desk, view(), die('Pace', 6), 'academy', 'y1')).toEqual({ error: 'no-die' });
     expect(spendDie(d, view(), die('Pace', 5), 'academy', 'y1')).toEqual({ error: 'no-die' });
     expect(spendDie(d, view(), die('Pace', 6), 'academy', 'nobody')).toEqual({ error: 'no-target' });
     expect(spendDie(d, view({ spentToday: { academy: 1 } }), die('Pace', 6), 'academy', 'y1')).toEqual({ error: 'blocked' });
-    expect(spendDie(d, view({ opp: undefined }), die('Pace', 6), 'watch')).toEqual({ error: 'closed' });
+    expect(spendDie(d, view({ youth: [] }), die('Pace', 6), 'academy', 'y1')).toEqual({ error: 'closed' });
   });
 
   it('the preview shows exactly the effects the spend makes, for every job and every die', () => {
-    for (const job of JOBS.filter((j) => j.id !== 'course')) {
+    for (const job of JOBS) {
       for (const v of [1, 2, 3, 4, 5, 6] as const) {
         const dd = die('Fuel', v), t = job.targets?.(view())[0]?.id;
         expect(job.spend(dd, view(), t, rng(1)).effects).toEqual(job.preview(dd, view(), t).effects);
       }
     }
   });
-
-  it('the same spend always draws the same', () => {
-    expect(spendSeed('2030-03-05', die('Pace', 6), 'course')).toBe(spendSeed('2030-03-05', die('Pace', 6), 'course'));
-    const a = spendDie(deskWith([die('Pace', 6)]), view(), die('Pace', 6), 'course');
-    const b = spendDie(deskWith([die('Pace', 6)]), view(), die('Pace', 6), 'course');
-    expect(a).toEqual(b);
-  });
 });
 
-describe('the five jobs', () => {
-  it('watch: style and weak side on a 3 or more, style only on a 1 or 2', () => {
-    const w = jobById('watch')!;
-    expect(w.preview(die('Rest', 3), view()).effects).toEqual([{ kind: 'watch', club: 'club-a', level: 'full' }]);
-    expect(w.preview(die('Rest', 2), view()).effects).toEqual([{ kind: 'watch', club: 'club-a', level: 'style' }]);
-    expect(w.blocked!(view({ oppKnown: 'full' }))).toBe('Already scouted');
-    expect(w.open(view({ opp: undefined }))).toBe(false);
-  });
-
+describe('Desk effects and remaining jobs', () => {
   it('a watched opponent is scouted for the tactics board through the read', () => {
     const save = { met: [], scouted: [], desk: { ...emptyDesk(), spends: [{ id: 's', day: '2030-03-05', axis: 'Rest' as const, value: 2 as const, job: 'watch' as const, effects: [{ kind: 'watch' as const, club: 'club-a', level: 'style' as const }] }] } };
     expect(scoutLevel(save, 'club-a')).toBe('style');
@@ -199,31 +184,10 @@ describe('the five jobs', () => {
     expect(a.open(view({ youth: [] }))).toBe(false);
   });
 
-  it('column: the line runs tomorrow; no points, the die only moves where', () => {
-    const c = jobById('column')!;
-    for (const v of [1, 6] as const) expect(c.preview(die('Routine', v), view(), 'col-1').effects).toEqual([{ kind: 'column', line: 'col-1', text: 'Keep the quay loud.' }]);
-    expect(c.preview(die('Routine', 6), view(), 'col-1').gain).toBe('Back page');
-  });
-
-  it('project: a day on the least-finished need, two on a 5 or 6', () => {
-    const p = jobById('project')!;
-    expect(p.preview(die('Power', 4), view(), 'kaai-stand').effects).toEqual([{ kind: 'project', id: 'kaai-stand', n: 1 }]);
-    expect(p.preview(die('Power', 5), view(), 'kaai-stand').effects).toEqual([{ kind: 'project', id: 'kaai-stand', n: 2 }]);
+  it('a stored project push advances the least-finished need and caps at the requirement', () => {
     expect(pushProject({ steps: 29, training: 2 }, [{ what: 'steps', count: 30 }, { what: 'training', count: 12 }], 2)).toEqual({ steps: 29, training: 4 });
     expect(pushProject({ steps: 29, training: 12 }, [{ what: 'steps', count: 30 }, { what: 'training', count: 12 }], 2)).toEqual({ steps: 30, training: 12 });
     expect(pushProject({ steps: 30 }, [{ what: 'steps', count: 30 }], 2)).toEqual({ steps: 30 });
-  });
-
-  it('course: five questions drawn seeded, a lifeline only on a 5 or 6', () => {
-    const c = jobById('course')!;
-    const hi = c.spend(die('Rest', 6), view(), undefined, rng(7)).effects[0];
-    const lo = c.spend(die('Rest', 3), view(), undefined, rng(7)).effects[0];
-    expect(hi).toMatchObject({ kind: 'course', lifeline: true });
-    expect(lo).toMatchObject({ kind: 'course', lifeline: false });
-    if (hi.kind !== 'course') throw new Error();
-    expect(hi.ids).toHaveLength(5);
-    expect(new Set(hi.ids).size).toBe(5);
-    expect(c.open(view({ questions: ['q1', 'q2'] }))).toBe(false);
   });
 });
 
@@ -238,12 +202,12 @@ describe('the 4 am fold', () => {
   const dice = [die('Pace', 6), die('Power', 4), die('Fuel', 5), die('Rest', 2), die('Routine', 3)];
 
   it('folds each spend into the world, and the dice left into research', () => {
-    let d = deskWith(dice);
-    for (const [dd, job, t] of [[dice[0], 'academy', 'y1'], [dice[1], 'project', 'kaai-stand'], [dice[2], 'column', 'col-1']] as const) {
-      const r = spendDie(d, view(), dd, job, t);
-      if ('error' in r) throw new Error(r.error);
-      d = r.desk;
-    }
+    const day = '2030-03-05';
+    const d: DeskState = { ...deskWith(dice), spends: [
+      { id: 'pace', day, axis: 'Pace', value: 6, job: 'academy', effects: [{ kind: 'grow', youth: 'y1', n: 2 }] },
+      { id: 'power', day, axis: 'Power', value: 4, job: 'project', effects: [{ kind: 'project', id: 'kaai-stand', n: 1 }] },
+      { id: 'fuel', day, axis: 'Fuel', value: 5, job: 'column', effects: [{ kind: 'column', line: 'col-1', text: 'Keep the quay loud.' }] },
+    ] };
     const w = world();
     deskFold(d, '2030-03-05', dice, w);
     expect(w.squad[0].growth).toBe(5);

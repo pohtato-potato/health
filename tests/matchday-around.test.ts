@@ -134,9 +134,9 @@ describe('target talks', () => {
 });
 
 describe('the morning parcel and the ground at night', () => {
-  it('the result leads, the desk tiles have their places, six at most', () => {
+  it('the result leads, the other tiles follow, six at most', () => {
     expect(parcelTiles({ pack: true, scout: true, result: true })).toEqual(['result', 'scout', 'pack']);
-    expect(parcelTiles({ result: true, table: true, talks: true, scout: true, academy: true, cast: true, dice: true, pack: true })).toHaveLength(PARCEL_MAX);
+    expect(parcelTiles({ result: true, table: true, talks: true, scout: true, academy: true, cast: true, research: true, pack: true })).toHaveLength(PARCEL_MAX);
     expect(parcelTiles({})).toEqual([]);
   });
   it('shows once a morning, never while the ground is shut', () => {

@@ -7,8 +7,6 @@ import { openingLoan } from '../src/football/market/market';
 import { revealFor, CLUB_FINDS } from '../src/football/fog/fog';
 import { unspentResearch } from '../src/football/desk/rules';
 import { takeBackable } from '../src/football/desk/jobs/negotiate';
-import { project } from '../src/football/desk/jobs/project';
-import { watch } from '../src/football/desk/jobs/watch';
 import { academy, ACADEMY_GROWTH } from '../src/football/desk/jobs/academy';
 import { emptyDesk, type DeskState, type DeskView, type Die } from '../src/football/desk/types';
 import type { HeldPerk } from '../src/football/cast/bonds';
@@ -66,24 +64,10 @@ describe('cast perks where they play', () => {
     expect(unspentResearch(6 + 2)).toBe(2);
   });
 
-  it('watch-both: style and weak side on any die', () => {
-    const v = { ...base, opp: { id: 'x', name: 'X', style: 'press' } };
-    expect(watch.preview(die(1), v).effects).toEqual([{ kind: 'watch', club: 'x', level: 'style' }]);
-    expect(watch.preview(die(1), { ...v, perks: [perk('watch-both')] }).effects).toEqual([{ kind: 'watch', club: 'x', level: 'full' }]);
-  });
-
   it('academy-growth: one more on a 5 or 6 only', () => {
     const v = { ...base, youth: [{ id: 'y', name: 'Y', axis: 'Pace' as const, growth: 0, potential: 3 as const }], perks: [perk('academy-growth')] };
     expect(academy.preview(die(6), v, 'y').effects).toEqual([{ kind: 'grow', youth: 'y', n: ACADEMY_GROWTH.well + 1 }]);
     expect(academy.preview(die(4), v, 'y').effects).toEqual([{ kind: 'grow', youth: 'y', n: ACADEMY_GROWTH.does }]);
-  });
-
-  it('clock-head-start on building: the first push on a project starts a day ahead', () => {
-    const p = { id: 'p', name: 'P', worst: { what: 'days', have: 0, count: 10 } };
-    const perks = [perk('clock-head-start', 1, 'build')];
-    expect(project.preview(die(3), { ...base, projects: [{ ...p, fresh: true }], perks }, 'p').effects).toEqual([{ kind: 'project', id: 'p', n: 2 }]);
-    expect(project.preview(die(3), { ...base, projects: [{ ...p, fresh: false }], perks }, 'p').effects).toEqual([{ kind: 'project', id: 'p', n: 1 }]);
-    expect(project.preview(die(3), { ...base, projects: [{ ...p, fresh: true }] }, 'p').effects).toEqual([{ kind: 'project', id: 'p', n: 1 }]);
   });
 
   it('negotiate-reroll: the last failed push can be taken back, once a talk; never a deal', () => {

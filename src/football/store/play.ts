@@ -15,6 +15,7 @@ import { deskFold, type ClubWorld } from '../desk/fold';
 import type { Effect } from '../desk/types';
 import { PROJECTS } from '../content/projects';
 import { diceFrozen } from './desk';
+import { on2b, switchTo2b } from './switch2b';
 import { isScouted, pausedInput, readFor, readScouted, scoutLevel } from './paused';
 import { pickOffer } from '../matchday';
 import { CONT_NAME, CWC_DAYS, CWC_NAME, contPrize, koFromTable, newClubWorld, phaseTable, reachOf } from '../continental';
@@ -1106,6 +1107,7 @@ function benchFor(w: World, date: DayKey) {
 }
 /** Every day: contracts count kept days; youngsters count logged days and may reach the bench. */
 function clubDay(w: World, date: DayKey) {
+  if (!w.save.switch2b) switchTo2b(w, date);
   const input = axisInputFor(w.h, date);
   // A save from before contracts existed starts them now, for every habit still at the club.
   if (!w.save.contracts) w.save.contracts = contractsFor(date).filter((c) => !(w.save.sold ?? []).includes(c.habit));
@@ -1118,7 +1120,7 @@ function clubDay(w: World, date: DayKey) {
   // Layer 4: an international break day pauses the season (no matches); the tree and the world still run.
   breakStarts(w, date);
   // The desk (step 4): the day's spends and its unspent dice, before the ground and the tree count the day.
-  deskDay(w, date);
+  if (!on2b(w.save, date)) deskDay(w, date);
   groundDay(w, date, input);
   treeDay(treeCtx(w), date, w.squad.filter((y) => (y.status === 'growing' || y.status === 'promoted') && youthDone(w, y, date)).length);
   // The cast (step 4): bond points from the day's habits, asks met, and research from perks at Close the day.
@@ -1221,7 +1223,8 @@ function congressSits(w: World, season: number, on: DayKey) {
   const clubs = [...w.clubs.values()].filter((c) => !c.folded && !c.pool).map((c) => c.id);
   const rel = relationSourceOf(w.save, [...w.past, ...w.matches]);
   const opinion = (club: string) => opinionOf(rel, club);
-  const rec = sitCongress(season, on, clubs, opinion, w.save.ballot?.[season] ?? {}, lobbiesFor(w.save.desk?.spends ?? [], season), braboVotes());
+  const lobbies = on2b(w.save, on) ? [] : lobbiesFor(w.save.desk?.spends ?? [], season);
+  const rec = sitCongress(season, on, clubs, opinion, w.save.ballot?.[season] ?? {}, lobbies, braboVotes());
   w.save.congress = [...(w.save.congress ?? []), rec];
   const said = rec.motions.map((m) => { const def = motionById(m.id)!; return `${m.passed ? def.passed : def.fell} (${m.for}–${m.against}).`; }).join(' ');
   w.news.push({ id: `${on}:congress`, date: on, kind: 'club', text: `The federation congress: ${said}` });

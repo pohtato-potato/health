@@ -7,12 +7,11 @@ import {
   seatLean, sitCongress, swingClubs, tally, twistsOf, USUAL_RULES, VOTE_MOVE, voteMoves, WIRED, type CongressRecord,
 } from '../src/football/congress/congress';
 import {
-  ASK_POINTS, bondDay, bondsOf, CAST_IDS, closeResearch, DESK_POINTS, emptyBonds, HABIT_POINT, holds, parcelExtras, PERK_RULES, perksHeld, perkValue,
+  ASK_POINTS, bondDay, bondsOf, CAST_IDS, closeResearch, emptyBonds, HABIT_POINT, holds, parcelExtras, PERK_RULES, perksHeld, perkValue,
   pointsOf, RANK_AT, rankOf, restDieBonus, toneOf, toNext, type BondState,
 } from '../src/football/cast/bonds';
-import { cast } from '../src/football/desk/jobs/cast';
 import { lobby, lobbiesFor } from '../src/football/desk/jobs/lobby';
-import { spendDie, spendSeed } from '../src/football/desk/spend';
+import { spendSeed } from '../src/football/desk/spend';
 import { emptyDesk, type DeskState, type DeskView, type Die, type Spend } from '../src/football/desk/types';
 import { movesOf, opinionOf } from '../src/football/market/relations';
 import { rng } from '../src/football/rng';
@@ -220,36 +219,10 @@ describe('the cast: bonds', () => {
     expect(toNext(9999)).toBe(0);
   });
 
-  it('desk time gives 3, 2 or 1 by die, and maybe an ask, drawn as shown', () => {
-    const v: DeskView = {
-      date: '2030-01-02', oppKnown: 'none', youth: [], projects: [], columnLines: [], questions: [], answered: [], spentToday: {}, clocks: [],
-      cast: { members: CAST.map((c) => ({ id: c.id, name: c.name, role: c.role, points: 0, rank: 0, toNext: 4, tone: 'warm', askOpen: false })) },
-    };
-    for (const [val, n] of [[6, DESK_POINTS.well], [4, DESK_POINTS.does], [1, DESK_POINTS.badly]] as const) {
-      const d = die('Rest', val);
-      const p = cast.preview(d, v, 'physio');
-      expect(p.gain).toBe(`+${n}`);
-      expect(p.effects).toEqual([{ kind: 'bond', member: 'physio', n }]);
-      const hit = rng(spendSeed(v.date, d, 'cast', 'physio'))() * 100 < p.risk!.pct;
-      const out = cast.spend(d, v, 'physio', rng(spendSeed(v.date, d, 'cast', 'physio')));
-      expect(out.risk!.hit).toBe(hit);
-      expect(out.effects.some((e) => e.kind === 'ask')).toBe(hit);
-    }
-    // An open ask means no new one, and no chance shown.
-    const open = { ...v, cast: { members: v.cast!.members.map((m) => ({ ...m, askOpen: true })) } };
-    expect(cast.preview(die('Rest', 6), open, 'physio').risk).toBeUndefined();
-  });
-
-  it('a spend through the desk lands in the log and counts toward the bond', () => {
-    const d0: DeskState = { ...emptyDesk(), dice: { '2030-01-02': [die('Fuel', 5)] } };
-    const v: DeskView = {
-      date: '2030-01-02', oppKnown: 'none', youth: [], projects: [], columnLines: [], questions: [], answered: [], spentToday: {}, clocks: [],
-      cast: { members: CAST.map((c) => ({ id: c.id, name: c.name, role: c.role, points: 0, rank: 0, toNext: 4, tone: 'cool', askOpen: true })) },
-    };
-    const r = spendDie(d0, v, die('Fuel', 5), 'cast', 'cook');
-    if ('error' in r) throw new Error(r.error);
-    expect(pointsOf('cook', r.desk, undefined)).toBe(3);
-    expect(pointsOf('physio', r.desk, undefined)).toBe(0);
+  it('a saved Desk spend counts toward the bond', () => {
+    const d = desk([{ effects: [{ kind: 'bond', member: 'cook', n: 3 }] }]);
+    expect(pointsOf('cook', d, undefined)).toBe(3);
+    expect(pointsOf('physio', d, undefined)).toBe(0);
   });
 
   it('habit days, asks met and picks add up; nothing ever subtracts', () => {

@@ -1,12 +1,11 @@
 // The morning parcel and the ground at night (matchday spec §4, k-parcel, p3-shut, d-closed B, 12 Nov).
 // The first Football open after 4 am shows the parcel: up to six tiles, each edged in its own colour, opened one at a
 // time. After Close the day only packs and results are held for the morning; the table, squad and cup runs stay open.
-// The desk's dice and the cast's message are seams: their tiles have a place in the order, nothing fills them yet.
 import type { DayKey } from '../domain/dates';
 
-export type TileKind = 'result' | 'club' | 'table' | 'talks' | 'scout' | 'academy' | 'cast' | 'dice' | 'research' | 'pack';
+export type TileKind = 'result' | 'club' | 'table' | 'talks' | 'scout' | 'academy' | 'cast' | 'research' | 'pack';
 /** The order tiles open in. The result always leads. */
-export const TILE_ORDER: TileKind[] = ['result', 'club', 'table', 'talks', 'scout', 'academy', 'cast', 'dice', 'research', 'pack'];
+export const TILE_ORDER: TileKind[] = ['result', 'club', 'table', 'talks', 'scout', 'academy', 'cast', 'research', 'pack'];
 export const PARCEL_MAX = 6;
 
 /** Each tile's own edge colour (p3-shut) and its title. */
@@ -18,12 +17,11 @@ export const TILE: Record<TileKind, { ink: string; title: string }> = {
   scout: { ink: '#8fdcb6', title: 'A scout is back' },
   academy: { ink: '#c2b2ff', title: 'The academy' },
   cast: { ink: '#f4aedb', title: 'A note for you' },
-  dice: { ink: '#93c3dc', title: "Today's dice" },
   research: { ink: '#8fdcb6', title: 'Research came in' },
   pack: { ink: '#f2c46d', title: 'A pack is due' },
 };
 
-/** What came in overnight. `cast` and `dice` arrive with the desk (step 4). */
+/** What came in overnight. */
 export type ParcelInput = Partial<Record<TileKind, boolean>>;
 
 export function parcelTiles(i: ParcelInput): TileKind[] {

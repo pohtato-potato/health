@@ -29,7 +29,7 @@ import { go } from '../../router';
 import { Action } from '../../ui/kit/Kit';
 import { loadParcel } from '../../football/store/around';
 import { NightGround, ParcelView } from './Parcel';
-import { DeskRoute } from './desk/Desk';
+import { TalkRoute } from './desk/Desk';
 import { MarketRoute } from './desk/Market';
 import { CastRoute, CongressRoute } from './desk/Congress';
 import { Atlas } from './world/Atlas';
@@ -142,8 +142,10 @@ function PlayerFrame({ id }: { id: string }) {
 export function Football() {
   const { path, params } = useRoute();
   const save = useSave();
+  if (path !== '/football/desk/talk' && (path === '/football/desk' || path.startsWith('/football/desk/'))) return <Moved to="/football/club" />;
   if (save === undefined) return null;
   if (save === null) return <Aurora><main className="fb-page"><FirstRun /></main></Aurora>;
+  if (path === '/football/desk/talk') return <TalkRoute talk={params.get('talk') ?? ''} />;
   if (path === '/football/match') {
     const view = matchViewOf(params);
     if (view === 'tonight') return <TonightRoute />;
@@ -152,7 +154,6 @@ export function Football() {
     return <MatchRoute id={params.get('id')} />;
   }
   // Cup runs (ledger O28): the cups page, and the run in progress.
-  if (path === '/football/desk' || path.startsWith('/football/desk/')) return <DeskRoute />;
   if (path === '/football/cup' || path === '/football/cup/run') return <CupRoute path={path} />;
   if (path === '/football/market') return <MarketRoute />;
   if (path === '/football/redrawn') return <FootballHome section="tonight" inner={{ title: 'New world', back: 'Tonight', to: '/football' }}><Redrawn /></FootballHome>;

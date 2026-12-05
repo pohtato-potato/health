@@ -41,7 +41,7 @@ const PATH_FAMILY: Record<string, Family> = {
   '/football/duty': 'people', '/football/cast': 'people', '/football/player': 'people', '/football/unit': 'people', '/football/card': 'people', '/football/limit': 'people',
   '/football/projects': 'place',
   '/football/market': 'money', '/football/loans': 'money', '/football/loan': 'money', '/football/loan-bye': 'money', '/football/packs': 'money', '/football/album': 'record',
-  '/football/tech': 'plans', '/football/era': 'plans', '/football/eureka': 'plans', '/football/board': 'plans', '/football/boon': 'plans', '/football/desk': 'plans', '/football/blend': 'plans',
+  '/football/tech': 'plans', '/football/era': 'plans', '/football/eureka': 'plans', '/football/board': 'plans', '/football/boon': 'plans', '/football/blend': 'plans',
   '/football/atlas': 'world', '/football/cup': 'world', '/football/congress': 'world', '/football/club-page': 'world', '/football/redrawn': 'world',
   '/football/rival': 'record', '/football/track': 'record', '/football/bounties': 'record', '/football/wrapped': 'record',
 };
