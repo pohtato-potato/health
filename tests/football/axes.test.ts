@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisValues, fuelScore, NOT_LOGGED, paceFromSteps, powerFromTraining, restFromSleep, routineFromShare, shapeFromLogs, type AxisInput } from '../../src/football/axes';
+import { axisValues, fuelScore, NOT_LOGGED, paceFromSteps, powerFromTraining, powerFromTraining2, restFromSleep, routineFromShare, shapeFromLogs, type AxisInput } from '../../src/football/axes';
 import type { ChecklistItem, Targets, TrainingSession } from '../../src/domain/types';
 
 const t: Targets = { kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 4 };
@@ -8,7 +8,7 @@ const sess = (over: Partial<TrainingSession> = {}): TrainingSession =>
 const full = { Pace: 30, Power: 30, Fuel: 30, Rest: 30, Routine: 30, Shape: 30 };
 const base = (over: Partial<AxisInput> = {}): AxisInput => ({
   day: { date: '2026-11-04', steps: 10000, sleep: { asleep: 1380, woke: 420 } },
-  kcal: 2100, protein: 140, foodLogged: true, sessionsToday: [], weekDoneBefore: 2, weekdayMon1: 3,
+  kcal: 2100, protein: 140, foodLogged: true, sessionsToday: [], weekDoneBefore: 2, weekdayMon1: 3, powerRule: 1, recordsSinceLastMatch: 0, weekSetsSoFar: 0,
   targets: t, checklist: [], weighIns7: 0, waist7: false, trendTowardGoal: false, history: full, ...over,
 });
 
@@ -91,5 +91,45 @@ describe('axisValues', () => {
   it('every value is a whole number from 1 to 20', () => {
     const r = axisValues(base());
     for (const v of Object.values(r.values)) { expect(Number.isInteger(v)).toBe(true); expect(v).toBeGreaterThanOrEqual(1); expect(v).toBeLessThanOrEqual(20); }
+  });
+});
+
+describe('Power, second rule (season 2 on)', () => {
+  const one = (o: Partial<TrainingSession> = {}) => [sess(o)];
+  const p2 = (today: TrainingSession[], weekDoneBefore: number, extra: { records?: number; weekSets?: number; avgSets?: number } = {}) =>
+    powerFromTraining2({ today, weekDoneBefore, perWeek: 4, records: extra.records ?? 0, weekSets: extra.weekSets ?? 0, avgSets: extra.avgSets });
+  it('no session: 13 plus one per session done, 16 once the target is met, never 4', () => {
+    expect(p2([], 0)).toBe(13);
+    expect(p2([], 1)).toBe(14);
+    expect(p2([], 2)).toBe(15);
+    expect(p2([], 3)).toBe(15);
+    expect(p2([], 4)).toBe(16);
+  });
+  it('sessions done keep 18 / 16 / 11', () => {
+    expect(p2(one(), 2)).toBe(16);
+    expect(p2(one({ short: true }), 2)).toBe(11);
+    expect(p2([sess(), sess({ id: 't' })], 2)).toBe(18);
+    expect(p2(one(), 4)).toBe(18);
+  });
+  it('a record adds one; volume above the average adds one; cap 20', () => {
+    expect(p2([], 0, { records: 1 })).toBe(14);
+    expect(p2(one(), 2, { weekSets: 60, avgSets: 50 })).toBe(17);
+    expect(p2([sess(), sess({ id: 't' })], 2, { records: 1, weekSets: 60, avgSets: 50 })).toBe(20);
+    expect(p2([sess(), sess({ id: 't' })], 4, { records: 3, weekSets: 90, avgSets: 50 })).toBe(20);
+  });
+  it('no average (under 2 weeks of history) means no volume lift', () => {
+    expect(p2(one(), 2, { weekSets: 99 })).toBe(16);
+  });
+  it('sets equal to the average do not lift', () => {
+    expect(p2(one(), 2, { weekSets: 50, avgSets: 50 })).toBe(16);
+  });
+  it('axisValues picks the rule from powerRule; rule 1 is unchanged', () => {
+    const r1 = base({ powerRule: 1, weekdayMon1: 7, weekDoneBefore: 0, sessionsToday: [] });
+    const r2 = { ...r1, powerRule: 2 as const };
+    expect(axisValues(r1).values.Power).toBe(4);
+    expect(axisValues(r2).values.Power).toBe(13);
+    expect(axisValues({ ...r2, recordsSinceLastMatch: 1 }).values.Power).toBe(14);
+    expect(axisValues({ ...r2, weekSetsSoFar: 40, weekSetsAvg: 30 }).values.Power).toBe(14);
+    expect(axisValues({ ...r1, recordsSinceLastMatch: 1, weekSetsSoFar: 99, weekSetsAvg: 1 }).values.Power).toBe(4);
   });
 });

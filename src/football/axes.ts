@@ -17,6 +17,14 @@ export interface AxisInput {
   weekdayMon1: number;
   /** Days since the last finished session before that day (undefined: none yet). */
   daysSinceLast?: number;
+  /** Which Power rule the match plays under: 1 until season 2, then 2 (design section 4). */
+  powerRule: 1 | 2;
+  /** Records set in sessions logged since the previous Brabo match was set up (rule 2 only reads it). */
+  recordsSinceLastMatch: number;
+  /** Working sets this week (Monday start) up to and including that day. */
+  weekSetsSoFar: number;
+  /** Mean of up to the previous 4 full weeks; undefined with under 2 weeks of history. */
+  weekSetsAvg?: number;
   targets: Targets;
   checklist: ChecklistItem[];
   weighIns7: number;
@@ -79,6 +87,20 @@ export function powerFromTraining(today: TrainingSession[], weekDoneBefore: numb
   return recent || reachable ? 13 : 4;
 }
 
+/**
+ * Power, second rule (season 2 on). Sessions done score as rule 1 (18 / 16 / 11). With none: 13 plus one for each
+ * session already done this week, up to 15, and 16 once the week's target is met; never below 13. A record since the
+ * last match adds 1, this week's sets above the weekly average add 1; capped at 20.
+ */
+export function powerFromTraining2(i: { today: TrainingSession[]; weekDoneBefore: number; perWeek: number; records: number; weekSets: number; avgSets?: number }): number {
+  const done = i.today.filter((s) => s.status === 'done');
+  let base: number;
+  if (done.length >= 2 || (done.length && i.weekDoneBefore >= i.perWeek)) base = 18;
+  else if (done.length) base = done.some((s) => !s.short) ? 16 : 11;
+  else base = i.weekDoneBefore < i.perWeek ? 13 + Math.min(i.weekDoneBefore, 2) : 16;
+  return Math.min(20, base + (i.records > 0 ? 1 : 0) + (i.avgSets !== undefined && i.weekSets > i.avgSets ? 1 : 0));
+}
+
 export const routineFromShare = (share: number) => v20(lerp(ROUTINE_PTS, clamp(share, 0, 1)));
 
 export const shapeFromLogs = (weighIns: number, waist: boolean, trend: boolean) =>
@@ -100,7 +122,9 @@ export function axisValues(i: AxisInput): { values: AxisValues; flags: AxisFlags
   const share = checklistShare(i.checklist, d);
   const raw: Record<Axis, number | null> = {
     Pace: d?.steps != null ? paceFromSteps(d.steps) : null,
-    Power: powerFromTraining(i.sessionsToday, i.weekDoneBefore, i.weekdayMon1, i.targets.sessionsPerWeek, i.daysSinceLast),
+    Power: i.powerRule === 2
+      ? powerFromTraining2({ today: i.sessionsToday, weekDoneBefore: i.weekDoneBefore, perWeek: i.targets.sessionsPerWeek, records: i.recordsSinceLastMatch, weekSets: i.weekSetsSoFar, avgSets: i.weekSetsAvg })
+      : powerFromTraining(i.sessionsToday, i.weekDoneBefore, i.weekdayMon1, i.targets.sessionsPerWeek, i.daysSinceLast),
     Fuel: i.foodLogged ? fuelScore(i.kcal, i.protein, i.targets) : null,
     Rest: d?.sleep ? restFromSleep(sleepHours(d.sleep), d.sleep.rested) : null,
     Routine: share === 'none' ? NO_DATA : share == null ? null : routineFromShare(share),

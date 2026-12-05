@@ -50,7 +50,7 @@ describe('Contracts', () => {
   });
   it('food never counts as kept under the range', () => {
     const t = { kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 };
-    const base = { kcal: 1500, protein: 160, foodLogged: true, sessionsToday: [], weekDoneBefore: 0, weekdayMon1: 1, targets: t, checklist: [], weighIns7: 0, waist7: false, history: {} as never };
+    const base = { kcal: 1500, protein: 160, foodLogged: true, sessionsToday: [], weekDoneBefore: 0, weekdayMon1: 1, powerRule: 1 as const, recordsSinceLastMatch: 0, weekSetsSoFar: 0, targets: t, checklist: [], weighIns7: 0, waist7: false, history: {} as never };
     expect(keptOn('food', base)).toBe(false);
     expect(keptOn('food', { ...base, kcal: 2100 })).toBe(true);
   });

@@ -41,7 +41,7 @@ import { LEVEL_DAYS, placeBrabo, typicalNight, winRate, type LevelNight, type Pl
 import { rollOldSelves2, seatOldSelves } from '../pyramid/oldSelves';
 import { POOL, PYRAMID, lastDivision, seasonMoneyScale, shapeOf, stageIn, stageOf, worldOf } from '../pyramid/shape';
 import { AXES, TIERS, type AxisValues, type CallPick, type Comp, type MatchEvents, type Mod, type Result, type Tier } from '../types';
-import { axisInputFor, bestAxis, comebackOn, condCapFor, conditions, loadHealth, medItems, medsTaken, nightFor, type Health } from './gather';
+import { axisInputFor, bestAxis, comebackOn, condCapFor, conditions, loadHealth, medItems, medsTaken, nightFor, powerRuleFor, previousSetupMs, type Health } from './gather';
 import { backLine, cleanBill, dressingRoom, lowLogNight, lowLogOn, meetingDue, onInjuryList, typicalShape, type MedDay } from '../squadCare';
 import { comebackLift } from '../comeback';
 import { factsFor, matchLines, situationOf } from './lines';
@@ -77,7 +77,7 @@ export const CATCH_UP_CAP = 42;
 export const penaltyComps: ReadonlySet<Comp> = new Set<Comp>(['bigcup', 'tiercup', 'playoff', 'worldcup', 'continental', 'clubworld']);
 const resultOf = (s: [number, number], pens?: [number, number]): Result => (s[0] > s[1] || (pens && pens[0] > pens[1]) ? 'W' : s[0] < s[1] || (pens && pens[0] < pens[1]) ? 'L' : 'D');
 
-export interface World { /** League pace (O36): the match's place in its day; 0 is the one-a-day match. */ slot: number; /** The chance (O40): a dry run collects each Brabo match's engine input here, by date. */ probe?: { date: DayKey; input: MatchInput; comp?: Comp; oppId?: string; round?: string }[]; bundles: Map<string, FbBundle>; squad: FbSquadRow[]; save: FbSave; season: FbSeason; oldSeasons: FbSeason[]; clubs: Map<string, FbClub>; matches: StoredMatch[]; news: FbNews[]; h: Health; past: StoredMatch[]; used: { id: string; date: DayKey }[]; roster: Roster; ctx: Ctx }
+export interface World { /** Power rule 2: when the last Brabo match was set up in this run (epoch ms), so a catch-up never counts a record twice. */ lastSetup?: number; /** League pace (O36): the match's place in its day; 0 is the one-a-day match. */ slot: number; /** The chance (O40): a dry run collects each Brabo match's engine input here, by date. */ probe?: { date: DayKey; input: MatchInput; comp?: Comp; oppId?: string; round?: string }[]; bundles: Map<string, FbBundle>; squad: FbSquadRow[]; save: FbSave; season: FbSeason; oldSeasons: FbSeason[]; clubs: Map<string, FbClub>; matches: StoredMatch[]; news: FbNews[]; h: Health; past: StoredMatch[]; used: { id: string; date: DayKey }[]; roster: Roster; ctx: Ctx }
 
 /** Plays every unplayed day up to and including `date`, in order. Days before `date` count as auto-played. */
 export async function kickOff(date: DayKey): Promise<StoredMatch[]> {
@@ -801,7 +801,11 @@ const braboW = (w: World, date: DayKey, plan: DayPlan, comp: Comp, home: string,
 /** Brabo's match; with `wait`, it is set up and left waiting for the owner (null). */
 function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: string, away: string, auto: boolean, round?: string, leg?: 1 | 2, neutral = false, wait = false): StoredMatch | null {
   const oppId = home === OWN ? away : home;
-  const night = nightFor(w.h, date);
+  // Power rule 2 (season 2 on): records logged since the previous Brabo match was set up count once, for this one.
+  const setNow = Date.now();
+  const sinceMs = Math.max(previousSetupMs([...waitingOf(w.save), ...w.past, ...w.matches], setNow), w.lastSetup ?? 0);
+  w.lastSetup = setNow;
+  const night = nightFor(w.h, date, { rule: powerRuleFor(w.season.id), sinceMs, untilMs: setNow });
   const day = w.h.days.get(date);
   const rotation = usesRotation(day?.status);
   const sick = day?.status === 'sick';

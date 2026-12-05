@@ -11,6 +11,7 @@ import type { Fixture } from '../../football/store/tonight';
 import type { FbSave, PausedMatch, StoredMatch } from '../../football/store/tables';
 import { cupLabel, headOf } from '../../football/store/waiting';
 import { AXES } from '../../football/types';
+import { powerWarning } from '../../football/powerWarning';
 import { back, go } from '../../router';
 import { Aurora } from '../football/FootballHome';
 import { Radar } from '../football/Radar';
@@ -67,10 +68,11 @@ function WaitingCard({ p, save }: { p: PausedMatch; save: FbSave }) {
   );
 }
 
-export function FootballCardView({ state, t, last, waiting }: { state: FootballCardState; t?: Tonight | null; last?: StoredMatch; waiting?: PausedMatch }) {
+export function FootballCardView({ state, t, last, waiting, now = Date.now() }: { state: FootballCardState; t?: Tonight | null; last?: StoredMatch; waiting?: PausedMatch; now?: number }) {
   if (state === 'none' || !t) return null;
   const save = t.save;
   const head = waiting ?? headOf(save);
+  const warn = powerWarning(new Date(now), t.power.today, t.power.weekDone, t.power.perWeek);
   let body: React.ReactNode = null;
   if (state === 'sealed' && head) body = <WaitingCard p={head} save={save} />;
   else if (state === 'sealed' && last) body = <Sealed m={last} save={save} title="Last night" line="tap to watch" />;
@@ -90,6 +92,7 @@ export function FootballCardView({ state, t, last, waiting }: { state: FootballC
           </span>
         </span>
         <span className="fb-s">The match plays in the morning, once the day is done.</span>
+        {warn && <span className="fb-s">{warn}</span>}
       </button>
     );
   }
@@ -108,7 +111,7 @@ export function FootballCard({ now }: { now: number }) {
   }, [date]);
   if (!got?.t) return null;
   const waiting = headOf(got.t.save);
-  return <FootballCardView state={footballCardState(now, got.last, got.t.fixture, waiting)} t={got.t} last={got.last} waiting={waiting} />;
+  return <FootballCardView state={footballCardState(now, got.last, got.t.fixture, waiting)} t={got.t} last={got.last} waiting={waiting} now={now} />;
 }
 
 /** Close the day's last screen: the two crests, the fixture, Watch now and Later (Later keeps it sealed). */

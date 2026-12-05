@@ -5,8 +5,10 @@ import { OWN } from './season';
 import { db } from '../../db/db';
 import { addDays, dayOfLogging, type DayKey } from '../../domain/dates';
 import { clubById, rememberClubs, type AbilityDef, type ClubDef } from '../data/load';
+import type { TrainingSession } from '../../domain/types';
 import type { Axis, AxisFlags, AxisValues, Mod, Tier } from '../types';
-import { comebackOn, loadHealth, nightFor, squadCondition } from './gather';
+import { comebackOn, loadHealth, nightFor, powerRuleFor, previousSetupMs, squadCondition, type PowerOpts } from './gather';
+import { waitingOf } from './waiting';
 import { dressingRoom, lowLogOn } from '../squadCare';
 import { opponentFor, type Opponent } from '../opponent';
 import type { FbSave, StoredMatch } from './tables';
@@ -39,6 +41,8 @@ export function useMatches(from: DayKey, to: DayKey) {
 export const useMatch = (id: string | null) => useLiveQuery(async () => (id ? (await db.fbMatches.get(id)) ?? null : null), [id]);
 
 export interface Tonight {
+  /** What the 10 pm Power line reads: the day's sessions and the week's count against its target. */
+  power: { today: TrainingSession[]; weekDone: number; perWeek: number };
   save: FbSave;
   date: DayKey;
   fixture?: Fixture;
@@ -98,13 +102,18 @@ export function noticeLines(ms: Pick<StoredMatch, 'comp' | 'opp'>[]): string[] {
   return ms.map((m) => `The assistant played ${clubById(m.opp).name} so the ${m.comp === 'league' || m.comp === 'friendly' ? 'season could end' : 'cup draw could go ahead'}.`);
 }
 
+/** The Power rule and record window a match set up now would use (the same as the night's own, so what is shown is what plays). */
+async function powerOptsNow(save: FbSave): Promise<PowerOpts> {
+  const now = Date.now();
+  return { rule: powerRuleFor(save.season), sinceMs: previousSetupMs([...waitingOf(save), ...(await db.fbMatches.toArray())], now), untilMs: now };
+}
 export async function loadTonight(date: DayKey): Promise<Tonight | null> {
   const save = await db.fbSave.get('save');
   if (!save) return null;
   rememberClubs(await db.fbClubs.toArray());
   const season = await db.fbSeasons.get(save.season);
   const h = await loadHealth();
-  const night = nightFor(h, date);
+  const night = nightFor(h, date, await powerOptsNow(save));
   const roster = new Map((await db.fbPlayers.toArray()).map((p) => [p.id, p]));
   const played = await db.fbMatches.where('date').equals(date).toArray();
   const ahead = season ? fixturesFor(save, season) : [];
@@ -123,6 +132,7 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
   const oppSaved = fixture?.opp ? await db.fbClubs.get(fixture.opp) : undefined;
   return {
     save, date, fixture, fixtures, next, opp,
+    power: { today: night.input.sessionsToday, weekDone: night.input.weekDoneBefore + night.input.sessionsToday.length, perWeek: night.input.targets.sessionsPerWeek },
     liveValues, flags: night.flags, xi: team.xi,
     today: night.values, squad: team.squad, base: team.base, nudges: team.nudges, total: team.total, paceFull: Boolean(o.opts.full?.includes('Pace')), tactic: o.tactic,
     known: opp?.known ?? [],
@@ -194,7 +204,7 @@ export async function loadSheet(date: DayKey): Promise<SheetData | null> {
   const roster = new Map(players.map((p) => [p.id, p]));
   const h = await loadHealth();
   const rot = rotationOf(save, await db.fbBundles.toArray());
-  const o = nightOptsFor(save, roster, h, date, undefined, nightFor(h, date).values, rot);
+  const o = nightOptsFor(save, roster, h, date, undefined, nightFor(h, date, await powerOptsNow(save)).values, rot);
   const members = membersOf(roster);
   return { save, players, members, xi: sheetEleven(members, o.opts.sheet, o.opts.latest), captains: o.captains, setPiece: o.setPiece, latest: o.opts.latest, rot, formation: formationFor(save.sheet, rot) };
 }

@@ -30,6 +30,7 @@ import { TacticPicker } from './players/Rotation';
 import { breakBeforeFor, matchdayList, paceNight, paceOn } from '../../football/pace';
 import { ChanceBar, lateFor, lossInkOf, shownChance, useChances } from './Chance';
 import { chancePercents } from '../../football/chance';
+import { powerWarning } from '../../football/powerWarning';
 import { TonightHero } from './TonightHero';
 import { AdBoards, adBoardNames } from './AdBoards';
 import { atKaai, tonightArt, wakeArtIds } from '../../football/art/tonightArt';
@@ -144,6 +145,7 @@ function useRanks(t: TonightData, oppId: string | undefined) {
 
 export function TonightView({ t }: { t: TonightData }) {
   const [plan, setPlan] = useState(false);
+  const warn = powerWarning(new Date(), t.power.today, t.power.weekDone, t.power.perWeek);
   const chances = useChances(t.date);
   const chance = chances === undefined ? undefined : chances[0] ?? null;
   const xp = useLiveQuery(() => loadExpected(t.date), [t.date]);
@@ -299,6 +301,7 @@ export function TonightView({ t }: { t: TonightData }) {
         </div>
       )}
       <Waiting t={t} />
+      {warn && <p className="k-q">{warn}</p>}
 
       <TonightDoors t={t} />
       {plan && t.tactic && (
