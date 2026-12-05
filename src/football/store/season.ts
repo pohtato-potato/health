@@ -7,7 +7,8 @@ import { hashSeed, rng } from '../rng';
 import { TIERS, type Tier } from '../types';
 import { drawBigCup2, drawPairCup, PAIRCUP_ID } from '../pyramid/cups';
 import { POOL, shapeOf } from '../pyramid/shape';
-import type { FbClub, FbSeason } from './tables';
+import { on2b } from './switch2b';
+import type { FbClub, FbSave, FbSeason } from './tables';
 
 export const OWN = 'bra';
 /** `top4` is last season's Crown League top four, for the Continental Cup; season 1 takes the four best-rated. */
@@ -35,7 +36,7 @@ export function newSeason(no: number, start: DayKey, clubs: FbClub[], deductions
  * pool, Brabo's pair cup, and the continental cup for last season's Crown League top four and clubs from the pool.
  * Pool clubs play no league; folded seats play nothing.
  */
-export function newSeason2(no: number, start: DayKey, clubs: FbClub[], deductions: Record<string, number> = {}, top4?: string[]): FbSeason {
+export function newSeason2(no: number, start: DayKey, clubs: FbClub[], deductions: Record<string, number> = {}, top4?: string[], save: Pick<FbSave, 'switch2b'> = {}): FbSeason {
   const league = clubs.filter((c) => !c.folded && !c.pool);
   const pool = clubs.filter((c) => !c.folded && c.pool);
   const fixtures = {} as FbSeason['fixtures'];
@@ -51,5 +52,5 @@ export function newSeason2(no: number, start: DayKey, clubs: FbClub[], deduction
   const bigcup = drawBigCup2(cc, pool.map((c) => ({ id: c.id, tier: POOL as Tier, rating: c.rating })), OWN, r);
   const tiercups: FbSeason['tiercups'] = { [PAIRCUP_ID]: drawPairCup(tierOf[OWN] ?? 8, cc, r) };
   const crown = top4 ?? league.filter((c) => c.tier === 1).sort((a, b) => b.rating - a.rating || a.id.localeCompare(b.id)).map((c) => c.id).slice(0, 4);
-  return { id: no, world: 2, start, fixtures, results, tierOf, deductions, bigcup, tiercups, playoffs: {}, dates: {}, continental: newContinental(no, crown, pool.map((c) => c.id)) };
+  return { id: no, world: 2, ...(on2b(save, start) ? { noBreaks: true } : {}), start, fixtures, results, tierOf, deductions, bigcup, tiercups, playoffs: {}, dates: {}, continental: newContinental(no, crown, pool.map((c) => c.id)) };
 }

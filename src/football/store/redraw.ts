@@ -143,7 +143,7 @@ export async function writeRedraw(plan: RedrawPlan) {
       await db.fbMatches.where('season').equals(cur.season).modify({ season: founding });
     }
     await db.fbSeasons.put(old.final ? { ...old, id: founding } : closeAsFounding({ ...old, id: founding }));
-    await db.fbSeasons.put(newSeason2(founding + 1, addDays(on, 1), clubs));
+    await db.fbSeasons.put(newSeason2(founding + 1, addDays(on, 1), clubs, undefined, undefined, cur));
     await db.fbClubs.clear();
     await db.fbClubs.bulkPut(clubs);
     const done = new Set((await db.fbBundles.toArray()).filter((b) => b.done).map((b) => b.id));

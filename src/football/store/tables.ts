@@ -209,6 +209,8 @@ export interface FbSeason {
   id: number;
   /** World 2 (ledger O38): eight divisions of 12 and the 28-day calendar. Absent: the old world. */
   world?: 2;
+  /** Set when a World 2 season begins after the 2b switch. */
+  noBreaks?: true;
   start: DayKey;
   /** tier -> 34 rounds of [home, away] */
   fixtures: Record<Tier, [string, string][][]>;

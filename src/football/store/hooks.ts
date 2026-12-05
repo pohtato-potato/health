@@ -155,7 +155,7 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
     knocks: tonightKnocks(h, date, save.physioRoom),
     played,
     change: await pendingChange(save),
-    morning: morningFor(save, await db.fbSquad.toArray(), [...roster.values()], bundles, h, date, fixture, past),
+    morning: morningFor(save, await db.fbSquad.toArray(), [...roster.values()], bundles, h, date, fixture, past, season?.noBreaks),
     loansPlaying: team.loansPlayed ?? [], loanRested: team.loanRested ?? [],
     oppTonight: opp ? opponentFor(opp, { rating: oppSaved?.rating ?? undefined }) : undefined,
     oppTier: opp ? (oppSaved?.tier ?? opp.tier) as Tier : undefined,

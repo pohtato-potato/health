@@ -14,7 +14,8 @@ import { DUTY_LINES, DUTY_QUIET, FAREWELLS } from '../content/words';
 import { nationByCode } from '../content/nations';
 import { traitById } from '../content/traits';
 import { YOUTH_POOL } from '../data/load';
-import { BREAK_DAYS, breakDue, callUps, dutyReward, loggedOn } from '../globe/duty';
+import { BREAK_DAYS, breakDue, callUps, drawDutyReward, dutyReward, DUTY_STORY_DAYS, loggedOn, type DutyReward } from '../globe/duty';
+import { goodWeek } from '../habitDay';
 import { atClub, LOAN_DAYS, LOAN_SLOTS, leavingOn, loanById, loanPlayerId, mentorFor, startLoans, type LoanRules } from '../globe/loans';
 import { assignNations } from '../globe/nations';
 import { scoutLine, type ScoutLine } from '../globe/scout';
@@ -25,7 +26,7 @@ import type { Opponent } from '../opponent';
 import { ratingOf, type Ctx } from '../players/attributes';
 import { playersOn } from '../players/catalogue';
 import { PROMOTE_SESSIONS, youthDay } from '../players/youth';
-import type { FbPlayer, Unit } from '../players/types';
+import type { Attribute, FbPlayer, Unit } from '../players/types';
 import { playable } from '../rotation/traits';
 import { hashSeed, rng } from '../rng';
 import { ruleValue, slots, type Active } from '../tree/research';
@@ -35,8 +36,9 @@ import { missedDays } from '../market/market';
 import { FORM_STATUSES } from '../desk/dice';
 import type { NightOpts, Roster } from './players';
 import { activeFor, engineOf, userOf } from './tree';
-import type { FbBundle, FbNews, FbSave, FbSquadRow, StoredMatch } from './tables';
+import type { FbBundle, FbNews, FbSave, FbSeason, FbSquadRow, StoredMatch } from './tables';
 import { OWN } from './season';
+import { on2b } from './switch2b';
 
 export const globeOf = (s: FbSave): GlobeEngine => s.globe ?? emptyGlobe();
 export const globeUserOf = (s: FbSave): GlobeUser => s.globeUser ?? emptyGlobeUser();
@@ -84,6 +86,7 @@ export const globeRules = (save: FbSave, bundles: Iterable<FbBundle>): GlobeRule
 export interface GlobeWorld {
   h: Health;
   save: FbSave;
+  season: FbSeason;
   squad: FbSquadRow[];
   roster: Roster;
   ctx: Ctx;
@@ -92,7 +95,8 @@ export interface GlobeWorld {
 }
 
 /** True when `date` is an international break day: recorded in the save, so the day plays no matches. */
-export function breakStarts(w: Pick<GlobeWorld, 'save' | 'news'>, date: DayKey): boolean {
+export function breakStarts(w: Pick<GlobeWorld, 'save' | 'season' | 'news'>, date: DayKey): boolean {
+  if (w.season.noBreaks) return false;
   const s = w.save;
   const g = globeOf(s);
   if (g.breaks.some((b) => b.days.includes(date))) return true;
@@ -104,7 +108,7 @@ export function breakStarts(w: Pick<GlobeWorld, 'save' | 'news'>, date: DayKey):
   if (!have) w.news.push({ id: `${date}:intl:${due.n}`, date, kind: 'club', text: `International break: three days with no league matches. Players go away on duty; two logged days in three brings something home.` });
   return true;
 }
-export const isBreakDay = (save: FbSave, date: DayKey) => globeOf(save).breaks.some((b) => b.days.includes(date));
+export const isBreakDay = (save: FbSave, date: DayKey, noBreaks?: true) => !noBreaks && globeOf(save).breaks.some((b) => b.days.includes(date));
 
 /** The loans at the club on a day: those already here, plus any opened loan that starts that day. */
 export function loansOn(save: FbSave, date: DayKey, rules: LoanRules): LoanStay[] {
@@ -174,7 +178,7 @@ export function globeAfterPlayers(w: GlobeWorld, date: DayKey) {
   let g = globeOf(s);
   const nations = assignNations(g.nations, [...w.roster.values()].filter((p) => p.status !== 'left'));
   if (nations !== g.nations) g = { ...g, nations };
-  const b = g.breaks.find((x) => x.days.includes(date));
+  const b = w.season.noBreaks ? undefined : g.breaks.find((x) => x.days.includes(date));
   if (b) {
     // The first day of a break: the call-ups.
     if (!g.duty.some((d) => d.season === b.season && d.n === b.n)) {
@@ -187,6 +191,34 @@ export function globeAfterPlayers(w: GlobeWorld, date: DayKey) {
   s.globe = g;
 }
 
+/** International fixtures share the old break nights with the club calendar. */
+export function dutyStory(w: GlobeWorld, date: DayKey): void {
+  const { save, season } = w;
+  if (!season.noBreaks || !on2b(save, date) || save.phase !== 'season' || !DUTY_STORY_DAYS.includes(save.day)) return;
+  for (const { player, nation } of callUps(w.roster.values(), globeOf(save).nations)) {
+    const id = `${date}:duty:${player.id}`;
+    if (w.news.some((row) => row.id === id) || player.duty?.some((reward) => reward.on === date)) continue;
+    const played = `${player.name} played for ${nationByCode(nation)?.name ?? nation}`;
+    let text = `${played}.`;
+    if (goodWeek(w.h, date, player.unit)) {
+      const attrs = dutyAttrs(w, player, date);
+      const reward = drawDutyReward(player, nation, attrs, date, 1);
+      if (reward.kind !== 'quiet') text = `${played} and came back sharper: ${recordDuty(w, player, reward, attrs)}`;
+    }
+    w.news.push({ id, date, kind: 'club', text });
+  }
+}
+
+function dutyAttrs(w: GlobeWorld, p: FbPlayer, date: DayKey): Attribute[] | null {
+  const def = playersOn(w.h, date).find((x) => x.id === p.id);
+  return def ? ratingOf(w.ctx, { ...def, signed: p.signed }, date, { base: p.base, weights: p.weights })?.attrs ?? null : null;
+}
+
+function recordDuty(w: GlobeWorld, p: FbPlayer, { kind: _kind, ...rec }: DutyReward, attrs: Attribute[] | null): string {
+  w.roster.set(p.id, { ...p, duty: [...(p.duty ?? []), rec] });
+  return rec.trait ? `${traitById(rec.trait)?.name}.` : `+${rec.d} ${attrs?.find((a) => a.id === rec.attr)?.label ?? rec.attr}.`;
+}
+
 /** Back from duty: a trait or +2 to an attribute for two logged days in three, a quiet line otherwise. */
 function settleDuty(w: GlobeWorld, g: GlobeEngine, season: number, n: 1 | 2, date: DayKey): GlobeEngine {
   const rules = globeRules(w.save, w.bundles.values());
@@ -195,8 +227,7 @@ function settleDuty(w: GlobeWorld, g: GlobeEngine, season: number, n: 1 | 2, dat
     if (d.season !== season || d.n !== n || d.settled) return d;
     const p = w.roster.get(d.player);
     if (!p) return { ...d, settled: 'quiet' as const };
-    const def = playersOn(w.h, date).find((x) => x.id === p.id);
-    const attrs = def ? ratingOf(w.ctx, { ...def, signed: p.signed }, date, { base: p.base, weights: p.weights })?.attrs ?? null : null;
+    const attrs = dutyAttrs(w, p, date);
     const r = dutyReward(p, d, attrs, date);
     const nation = nationByCode(d.nation)?.name ?? d.nation;
     const pick = (xs: string[]) => xs[hashSeed(d.player, date, 'duty') % xs.length];
@@ -205,10 +236,8 @@ function settleDuty(w: GlobeWorld, g: GlobeEngine, season: number, n: 1 | 2, dat
       w.news.push({ id: `${date}:duty:${d.player}`, date, kind: 'club', text: pick(DUTY_QUIET).replace('{player}', p.name).replace('{nation}', nation) });
       return { ...d, settled: 'quiet' as const };
     }
-    const { kind: _k, ...rec } = r;
-    w.roster.set(p.id, { ...p, duty: [...(p.duty ?? []), rec] });
-    const what = r.trait ? `New trait: ${traitById(r.trait)?.name}.` : `+${r.d} ${attrs?.find((a) => a.id === r.attr)?.label ?? r.attr}.`;
-    w.news.push({ id: `${date}:duty:${d.player}`, date, kind: 'club', text: `${pick(DUTY_LINES).replace('{player}', p.name).replace('{nation}', nation)} ${what}` });
+    const what = recordDuty(w, p, r, attrs);
+    w.news.push({ id: `${date}:duty:${d.player}`, date, kind: 'club', text: `${pick(DUTY_LINES).replace('{player}', p.name).replace('{nation}', nation)} ${r.trait ? 'New trait: ' : ''}${what}` });
     return { ...d, settled: r.kind };
   });
   // Fan clubs abroad: research for each player logged on duty.

@@ -73,7 +73,7 @@ import { academyIds, creditMatch, nightOptsFor, playerCtx, playersDay, rebuildPl
 import { signFreeAgents } from '../rotation/freeAgents';
 import { chemistryAfter, moraleAfter, type Tactic } from '../rotation/night';
 import { traitAbilities } from '../rotation/traits';
-import { breakStarts, globeAfterPlayers, globeDay, globeOf, globeMatch, globeNight, globeRules, globeSeasonEnd, isBreakDay, loanAbilities, restedForLeague, trialsOn } from './globe';
+import { breakStarts, dutyStory, globeAfterPlayers, globeDay, globeOf, globeMatch, globeNight, globeRules, globeSeasonEnd, isBreakDay, loanAbilities, restedForLeague, trialsOn } from './globe';
 import { arrivalMoneyNews, arrivalOffers, startingBudget } from '../pyramid/redraw';
 
 export const CATCH_UP_CAP = 42;
@@ -516,16 +516,16 @@ function playDate(w: World, date: DayKey, auto: boolean, last: boolean) {
   for (let k = 0; w.save.phase === 'season' && !w.save.seasonOver && leagues < PACE_PER_DAY; k++) {
     if (k > 0 && breakNext(w)) break;
     w.slot = k;
-    const isLeague = seasonDays()[w.save.day - 1]?.kind === 'league' && !isBreakDay(w.save, date);
+    const isLeague = seasonDays()[w.save.day - 1]?.kind === 'league' && !isBreakDay(w.save, date, w.season.noBreaks);
     if (isLeague) leagues++;
     playDay(w, date, auto, last && leagues === PACE_PER_DAY);
-    if (isBreakDay(w.save, date)) break;
+    if (isBreakDay(w.save, date, w.season.noBreaks)) break;
     if (isLeague && titleSafeNow(w)) { w.slot = k + 1; endLeague(w, date, auto); break; }
   }
   w.slot = 0;
 }
 /** The next season day starts an international break that has not been played yet: the night stops before it. */
-const breakNext = (w: World): boolean => breakBeforeFor(w.save)(w.save.day);
+const breakNext = (w: World): boolean => !w.season.noBreaks && breakBeforeFor(w.save)(w.save.day);
 /** Brabo's title cannot be lost on the league played so far; a match still waiting counts for nothing yet (it is not peeked at). */
 function titleSafeNow(w: World): boolean {
   const tier = w.season.tierOf[OWN];
@@ -558,7 +558,7 @@ function playDay(w: World, date: DayKey, auto: boolean, _last = false, leagueOve
     endSeason(w, date);
   }
   if (save.phase === 'event') return playEventDay(w, date, auto);
-  if (isBreakDay(save, date) && !leagueOver) return; // an international break: no matches, the season day waits
+  if (isBreakDay(save, date, w.season.noBreaks) && !leagueOver) return; // an international break: no matches, the season day waits
   const wv = worldOf(w.season);
   const plan = daysOf(wv)[save.day - 1];
   w.season.dates[save.day] = date;
@@ -595,6 +595,7 @@ function playDay(w: World, date: DayKey, auto: boolean, _last = false, leagueOve
     if (plan.kind === 'finals2') played += playoffFinals(w, date, plan, auto, played);
     if (!played && !leagueOver) friendly(w, date, plan, auto);
   }
+  dutyStory(w, date);
   save.day++;
   if (save.day > seasonLength(wv)) closeSeason(w, date);
 }
@@ -902,7 +903,7 @@ function playEventDay(w: World, date: DayKey, auto: boolean) {
     const ded = w.season.nextDeductions ?? {};
     w.oldSeasons.push(w.season);
     const top4 = w.season.final?.tables[1].slice(0, 4).map((r) => r.id);
-    w.season = worldOf(w.season) === 2 ? newSeason2(next, addDays(date, 1), [...w.clubs.values()], ded, top4) : newSeason(next, addDays(date, 1), [...w.clubs.values()], ded, top4);
+    w.season = worldOf(w.season) === 2 ? newSeason2(next, addDays(date, 1), [...w.clubs.values()], ded, top4, w.save) : newSeason(next, addDays(date, 1), [...w.clubs.values()], ded, top4);
     congressSits(w, next, addDays(date, 1));
     w.save.season = next;
     w.save.phase = 'season';

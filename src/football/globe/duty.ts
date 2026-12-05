@@ -17,17 +17,20 @@ export const BREAK_DAYS = 3;
 export const BREAK_BEFORE: Record<1 | 2, number> = { 1: 14, 2: 30 };
 /** World 2's 28-day season (ledger O38): the same places, rescaled. Days 10 and 20 are league nights. */
 export const BREAK_BEFORE_2: Record<1 | 2, number> = { 1: 10, 2: 20 };
-export const breakBefore = (world: 1 | 2 = 1) => (world === 2 ? BREAK_BEFORE_2 : BREAK_BEFORE);
+/** World 2 season days (matchdays 9 and 17), played alongside the international fixtures in 2b. */
+export const DUTY_STORY_DAYS = [BREAK_BEFORE_2[1], BREAK_BEFORE_2[2]];
+export const breakBefore = (world: 1 | 2 = 1, noBreaks?: true) => (noBreaks ? undefined : world === 2 ? BREAK_BEFORE_2 : BREAK_BEFORE);
 export const DUTY_NEEDS = 2;
 export const DUTY_ATTR = 2;
 export const CALL_UPS = 6;
 export const CALL_UP_BEST = 3;
 
 /** The break the next day to play belongs to, if any: `day` is the season day waiting to play. */
-export function breakDue(phase: string, season: number, day: number, breaks: BreakPlayed[], world: 1 | 2 = 1): { n: 1 | 2; done: number } | undefined {
+export function breakDue(phase: string, season: number, day: number, breaks: BreakPlayed[], world: 1 | 2 = 1, noBreaks?: true): { n: 1 | 2; done: number } | undefined {
   if (phase !== 'season') return undefined;
+  const before = breakBefore(world, noBreaks);
   for (const n of [1, 2] as const) {
-    if (breakBefore(world)[n] !== day) continue;
+    if (before?.[n] !== day) continue;
     const b = breaks.find((x) => x.season === season && x.n === n);
     if ((b?.days.length ?? 0) < BREAK_DAYS) return { n, done: b?.days.length ?? 0 };
   }
@@ -64,14 +67,21 @@ export function callUps(players: Iterable<FbPlayer>, nations: Record<string, str
 }
 
 /** The reward for a player back from duty: a trait it can play, else +2 to its lowest attribute; quiet under 2 days. */
-export function dutyReward(p: FbPlayer, row: DutyRow, attrs: Attribute[] | null, on: DayKey): NonNullable<FbPlayer['duty']>[number] & { kind: 'trait' | 'attr' | 'quiet' } {
-  const base = { on, nation: row.nation };
-  if (row.days.length < DUTY_NEEDS) return { ...base, kind: 'quiet' };
+export function dutyReward(p: FbPlayer, row: DutyRow, attrs: Attribute[] | null, on: DayKey): DutyReward {
+  if (row.days.length < DUTY_NEEDS) return { on, nation: row.nation, kind: 'quiet' };
+  return drawDutyReward(p, row.nation, attrs, on, DUTY_ATTR);
+}
+
+export type DutyReward = NonNullable<FbPlayer['duty']>[number] & { kind: 'trait' | 'attr' | 'quiet' };
+
+/** Shared draw for players who qualify for a duty reward. */
+export function drawDutyReward(p: FbPlayer, nation: string, attrs: Attribute[] | null, on: DayKey, step: number): DutyReward {
+  const base = { on, nation };
   const trait = traitsOf(p).length < MAX_TRAITS ? pickTrait(p, `${on}:duty`, 'duty') : undefined;
   if (trait) return { ...base, kind: 'trait', trait };
   const low = [...(attrs ?? [])].sort((a, b) => a.value - b.value || (hashSeed(p.id, a.id) % 7) - (hashSeed(p.id, b.id) % 7))[0];
   if (!low) return { ...base, kind: 'quiet' };
-  return { ...base, kind: 'attr', attr: low.id, d: DUTY_ATTR };
+  return { ...base, kind: 'attr', attr: low.id, d: step };
 }
 
 /** What duty added to each attribute (added to the rating worked out from the logs, capped at 100). */
