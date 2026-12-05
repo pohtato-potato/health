@@ -59,7 +59,7 @@ export function playersDay(roster: Roster, h: Health, c: Ctx, date: DayKey, acad
   const next: Roster = new Map(roster);
   const sickToday = c.sick.has(date);
   const capped = Boolean(switchOn && date >= switchOn);
-  for (const d of playersOn(h, date, { unusedFrom: switchOn })) {
+  for (const d of playersOn(h, date, { unusedFrom: switchOn, signedOn: (id) => roster.get(id)?.signed })) {
     const old = next.get(d.id);
     const def = { ...d, signed: old?.signed ?? d.signed };
     // A free agent stays as it left; re-added, it waits for its clause to be paid.

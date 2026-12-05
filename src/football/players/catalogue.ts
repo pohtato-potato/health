@@ -18,7 +18,7 @@ const MEALS: { meal: Meal; name: string; art: string }[] = [
 const first = (xs: DayKey[]) => xs.reduce<DayKey | undefined>((a, b) => (!a || b < a ? b : a), undefined);
 
 /** Every player signed on or before `date`. A player signs on its first day with real data; nothing is invented. */
-export function playersOn(h: Health, date: DayKey, o?: { unusedFrom?: DayKey }): PlayerDef[] {
+export function playersOn(h: Health, date: DayKey, o?: { unusedFrom?: DayKey; signedOn?: (id: string) => DayKey | undefined }): PlayerDef[] {
   const out: PlayerDef[] = [];
   const add = (p: Omit<PlayerDef, 'signed'> & { signed?: DayKey }) => { if (p.signed && p.signed <= date) out.push(p as PlayerDef); };
   const days = [...h.days.values()].filter((d) => d.date <= date);
@@ -32,19 +32,22 @@ export function playersOn(h: Health, date: DayKey, o?: { unusedFrom?: DayKey }):
   for (const s of h.sets) if (s.date <= date) setsBy.set(s.exerciseId, [...(setsBy.get(s.exerciseId) ?? []), s]);
   const chains = exerciseChains(planned, new Set([...planned.keys(), ...setsBy.keys()]));
   for (const [root, refs] of chains) {
+    const id = `ex:${root}`;
     const xs = refs.flatMap((r) => setsBy.get(r) ?? []).sort((a, b) => a.at - b.at);
     const live = [...refs].reverse().find((r) => planned.has(r));
     const def = live ? planned.get(live) : undefined;
-    const unused = Boolean(def && cutoff && xs.length && !xs.some((s) => s.date >= cutoff));
+    // Without training, count from the stored signing day, or today for a new player.
+    const unused = Boolean(def && cutoff && (xs.length
+      ? !xs.some((s) => s.date >= cutoff)
+      : (o?.signedOn?.(id) ?? date) < cutoff));
     const name = def?.name ?? xs[xs.length - 1]?.exercise ?? root;
     const switches = refs.slice(1).flatMap((r) => {
       const first = (setsBy.get(r) ?? []).reduce<DayKey | undefined>((a, s) => (!a || s.date < a ? s.date : a), undefined);
       const d = planned.get(r);
       return first ? [{ on: first, id: r, why: (d?.replaces ? 'kit' : 'profile') as 'kit' | 'profile' }] : [];
     });
-    // A planned exercise not trained yet signs at the start of the day after it first shows up (the caller remembers that day).
     add({
-      id: `ex:${root}`, unit: 'Power', kind: 'exercise', ref: root, name, art: artForExercise(root, planned.get(root)?.name ?? name),
+      id, unit: 'Power', kind: 'exercise', ref: root, name, art: artForExercise(root, planned.get(root)?.name ?? name),
       signed: xs[0]?.date ?? (def ? date : undefined), active: Boolean(def) && !unused,
       ...(unused ? { unused } : {}),
       ...(refs.length > 1 ? { refs, switches } : {}),

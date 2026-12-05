@@ -75,6 +75,51 @@ describe('former players after 28 days', () => {
     }
   });
 
+  describe('planned exercises with no training', () => {
+    const id = 'ex:lift-1';
+
+    function signExercise() {
+      const { date: signed, h } = fixture2a();
+      const session = h.settings.plan!.sessions[0];
+      session.exercises = session.exercises.filter((e) => e.id === 'lift-1');
+      const set = h.sets.find((s) => s.exerciseId === 'lift-1')!;
+      h.sets = [];
+      const roster = playersDay(new Map(), h, ctxFor(h), signed, new Set(), false, undefined, signed);
+      return { signed, h, roster, set };
+    }
+
+    it('keeps an exercise that signed 27 days ago', () => {
+      const { signed, h, roster } = signExercise();
+      const date = addDays(signed, 27);
+      const after = playersDay(roster, h, ctxFor(h), date, new Set(), false, undefined, signed);
+      expect(after.get(id)).toMatchObject({ signed, status: 'squad' });
+    });
+
+    it('reports the departure of an exercise that signed 28 days ago', () => {
+      const { signed, h, roster } = signExercise();
+      const date = addDays(signed, 28);
+      const after = playersDay(roster, h, ctxFor(h), date, new Set(), false, undefined, signed);
+      expect(after.get(id)).toMatchObject({ signed, status: 'left', leftOn: date, leftReason: 'unused' });
+      expect(departureNews(roster, after, date)).toEqual([
+        { id: `${date}:left`, date, kind: 'club', text: 'Lift 01 left the club.', parcel: 'squad' },
+      ]);
+    });
+
+    it('brings the exercise back when it is first done after leaving', () => {
+      const { signed, h, roster, set } = signExercise();
+      const leftOn = addDays(signed, 28);
+      const left = playersDay(roster, h, ctxFor(h), leftOn, new Set(), false, undefined, signed);
+      const date = addDays(leftOn, 1);
+      h.sets.push({ ...set, date, at: atOn(date, 12 * 60) });
+      const after = playersDay(left, h, ctxFor(h), date, new Set(), false, undefined, signed);
+      expect(after.get(id)?.status).toMatch(/^(squad|reserve)$/);
+      expect(after.get(id)).toMatchObject({ signed });
+      expect(departureNews(left, after, date)).toEqual([
+        { id: `${date}:back:${id}`, date, kind: 'club', text: 'Back from the wilderness: Lift 01.', parcel: 'squad' },
+      ]);
+    });
+  });
+
   it('counts training on an exercise’s linked refs', () => {
     const { date, h } = fixture2a();
     h.settings.plan!.sessions[0].exercises[0].progressionOf = 'lift-23';
