@@ -116,7 +116,7 @@ describe('world managers', () => {
     const club = 'ars';
     const stories: Story[] = [];
     for (let matchday = 8; matchday <= 22; matchday++) {
-      const next = managerCheck(people, [{ id: club, played: matchday, place: 7, expected: 2, lostRun: 0 }], {
+      const next = managerCheck(people, [{ id: club, played: matchday, place: 7, expected: 2, lostRun: 0, spoils: 'brabo-result' }], {
         season: 2, matchday, seed: 67, date,
       });
       stories.push(...next);
@@ -129,6 +129,8 @@ describe('world managers', () => {
       kind: 'hiring', clubId: club, managerId: expect.stringMatching(/^f:/),
     }));
     expect(people.get('m:ars')).toMatchObject({ kind: 'free', clubId: null, clubs: [{ clubId: club, to: date }] });
+    expect(stories.filter((s) => s.kind === 'sacking' || s.kind === 'hiring').map((s) => s.spoils))
+      .toEqual(['brabo-result', 'brabo-result']);
   });
 
   it('risks a manager after five straight defeats and keeps sacked managers out until next season', async () => {
@@ -136,7 +138,7 @@ describe('world managers', () => {
     for (const [id, p] of people) if (p.kind === 'free') people.delete(id);
     const club = 'ars';
     for (let matchday = 5; matchday <= 22; matchday++) {
-      const stories = managerCheck(people, [{ id: club, played: matchday, place: 2, expected: 2, lostRun: matchday }], {
+      const stories = managerCheck(people, [{ id: club, played: matchday, place: 2, expected: 2, lostRun: matchday, spoils: 'earlier-brabo-match' }], {
         season: 2, matchday, seed: 99, date,
       });
       expect(stories.some((s) => s.kind === 'hiring')).toBe(false);
@@ -145,7 +147,7 @@ describe('world managers', () => {
     const next = managerCheck(people, [{ id: club, played: 1, place: 2, expected: 2, lostRun: 0 }], {
       season: 3, matchday: 1, seed: 99, date,
     });
-    expect(next.map((s) => s.facts)).toContainEqual(expect.objectContaining({ kind: 'hiring', managerId: 'm:ars' }));
+    expect(next).toContainEqual(expect.objectContaining({ spoils: 'earlier-brabo-match', facts: expect.objectContaining({ kind: 'hiring', managerId: 'm:ars' }) }));
   });
 });
 

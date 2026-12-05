@@ -78,8 +78,8 @@ export async function buyBackPlayer(id: string, now = Date.now()): Promise<strin
       }
       await db.fbNews.put(returnNews(home, date));
     } else {
-      const from = p.freeAgent ? clubById(p.freeAgent.club).name : 'their club';
-      await db.fbNews.put({ id: `${date}:home:${p.id}`, date, kind: 'club', text: `${p.name} comes home from ${from} for ${euros(can.fee)}, with every goal and card it had.` });
+      const from = p.freeAgent?.club ? ` from ${clubById(p.freeAgent.club).name}` : '';
+      await db.fbNews.put({ id: `${date}:home:${p.id}`, date, kind: 'club', text: `${p.name} comes home${from} for ${euros(can.fee)}, with every goal and card it had.` });
     }
     return null;
   });

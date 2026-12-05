@@ -12,7 +12,7 @@ interface WindowOptions {
   season: number; day: number; deadline: boolean; seed: number;
   date?: string; seedDate?: string; seasonsSinceSeed?: number;
 }
-interface ManagerRow { id: string; place: number; expected: number; played: number; lostRun: number }
+interface ManagerRow { id: string; place: number; expected: number; played: number; lostRun: number; spoils?: string; tableSpoils?: string }
 interface ManagerOptions { season: number; matchday: number; seed: number; date?: string }
 type Mood = 'buying' | 'selling' | 'standing' | 'rebuilding';
 
@@ -150,12 +150,17 @@ export function managerCheck(people: Map<string, Person>, table: ManagerRow[], o
   const stories: Story[] = [];
   const employed = new Map<string, Person>();
   const formerClubs = new Set<string>();
+  const vacancies = new Map<string, { since: string; spoils?: string }>();
   const pool: Person[] = [];
   for (const p of people.values()) {
     if (p.retired !== null || (p.kind !== 'manager' && p.kind !== 'free')) continue;
     if (p.kind === 'manager' && p.clubId !== null) employed.set(p.clubId, p);
     if (!canMove(p)) continue;
     for (const stint of p.clubs) if (stint.to !== undefined) formerClubs.add(stint.clubId);
+    const last = p.clubs.at(-1);
+    if (p.kind === 'free' && last?.to && (vacancies.get(last.clubId)?.since ?? '') < last.to) {
+      vacancies.set(last.clubId, { since: last.to, spoils: p.sackingSpoils });
+    }
     if (p.kind === 'free' && p.clubId === null && p.sackedSeason !== o.season) pool.push(p);
   }
   pool.sort((a, b) => b.rating - a.rating || a.id.localeCompare(b.id));
@@ -175,14 +180,17 @@ export function managerCheck(people: Map<string, Person>, table: ManagerRow[], o
       continue;
     }
 
+    const spoils = row.spoils ?? (reason === 'underperforming' ? row.tableSpoils : undefined);
     boss.kind = 'free';
     boss.sackedSeason = o.season;
+    boss.sackingSpoils = spoils;
+    vacancies.set(row.id, { since: date, spoils });
     changeClub(boss, null, date);
     people.set(boss.id, boss);
     employed.delete(row.id);
     formerClubs.add(row.id);
     stories.push(story(date, { kind: 'sacking', clubId: row.id, managerId: boss.id, reason }, {
-      weight: 70, subjects: { clubs: [row.id], people: [boss.id], habits: [] },
+      weight: 70, subjects: { clubs: [row.id], people: [boss.id], habits: [] }, spoils,
     }));
   }
   for (const row of table) {
@@ -194,7 +202,7 @@ export function managerCheck(people: Map<string, Person>, table: ManagerRow[], o
     people.set(boss.id, boss);
     employed.set(row.id, boss);
     stories.push(story(date, { kind: 'hiring', clubId: row.id, managerId: boss.id }, {
-      weight: 60, subjects: { clubs: [row.id], people: [boss.id], habits: [] },
+      weight: 60, subjects: { clubs: [row.id], people: [boss.id], habits: [] }, spoils: vacancies.get(row.id)?.spoils,
     }));
   }
   return stories;

@@ -44,7 +44,7 @@ export function seasonTurn(people: Map<string, Person>, o: TurnOptions): Story[]
 
     const age = ageAt(p, o.seasonsSinceSeed, o.seedDate);
     const r = rng(hashSeed(String(o.seed), p.id));
-    if (age >= 39 || (age >= 33 && r() < (5 + 7 * (age - 33)) / 100)) {
+    if (!p.onLoanAt && (age >= 39 || (age >= 33 && r() < (5 + 7 * (age - 33)) / 100))) {
       const star = !p.invented && p.rating >= 85;
       const clubId = p.clubId;
       p.retired = o.season;

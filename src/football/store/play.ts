@@ -23,11 +23,11 @@ import { strongDay } from '../habitDay';
 import { deskDayScore, diceFrozen } from './desk';
 import { on2b, switchTo2b } from './switch2b';
 import { on3a, switchTo3a } from './switch3a';
-import { atClub } from '../globe/loans';
+import { atClub, loanPlayerId } from '../globe/loans';
 import { loggedOn } from '../globe/duty';
 import { mentorDay, refreshRealPlayers, refreshWeeklyLoans, retieRealPlayers, rollWorldLoans } from '../world/loans';
 import { byClubRating, managerCheck, windowDay } from '../world/market';
-import { pushStory, STORIES_PER_DAY, story } from '../world/stories';
+import { pushStory, recordGoalStory, recordResultStory, STORIES_PER_DAY, story } from '../world/stories';
 import { buildFront, buildRoundup } from '../world/desk';
 import { prune } from '../world/retention';
 import { seasonTurn } from '../world/time';
@@ -94,7 +94,7 @@ import { breakStarts, dutyStory, globeAfterPlayers, globeDay, outboundLoans, glo
 import { arrivalMoneyNews, arrivalOffers, startingBudget } from '../pyramid/redraw';
 import { isWorld2Save, toWorld2 } from './toWorld2';
 import { applyMatch, serveBans, worldMatch } from '../world/match';
-import { peopleAt, WorldPeople, xiOf } from '../world/people';
+import { estimatedBirth, peopleAt, personFromSnapshot, WorldPeople, xiOf } from '../world/people';
 import { bandExpected, xiStrength } from '../world/strength';
 import type { Person, Story, WorldMatch } from '../world/types';
 
@@ -126,6 +126,8 @@ export interface World {
   people: Map<string, Person>;
   worldMatches: WorldMatch[];
   stories: Story[];
+  /** Additional match reports considered for the space left in the day's feed. */
+  worldMatchReports?: Story[];
   /** Recent stored stories are read for editions without putting them back in the write queue. */
   worldDeskHistory?: { stories: Story[]; previousStart?: DayKey };
   staffEvents?: Record<DayKey, StaffEvent[]>;
@@ -309,8 +311,12 @@ export async function loadWorld(save: FbSave, start: DayKey, peopleScope: 'all' 
       : await db.fbSeasons.orderBy('id').reverse().filter((s) => s.start <= on).first();
     switch3a = { ...switch3a, season: origin?.id ?? season.id, seedDate: switch3a.seedDate ?? on };
   }
-  // A waiting match already has its opposition frozen. Only Brabo's linked players can gain world stats at the whistle.
-  const linked = peopleScope === 'roster' ? [...new Set([...roster.values()].flatMap((p) => p.realId ? [p.realId] : []))] : [];
+  // A waiting match keeps its frozen XI. Load the people who can gain stats when it finishes.
+  const linked = peopleScope === 'roster' ? [...new Set([
+    ...[...roster.values()].flatMap((p) => p.realId ? [p.realId] : []),
+    ...(save.globe?.loans ?? []).filter((stay) => stay.world).map((stay) => stay.loan),
+    ...waitingOf(save).flatMap((p) => p.prep.oppXi?.map(({ id }) => id) ?? []),
+  ])] : [];
   const people = peopleScope === 'all' ? await db.fbPeople.toArray()
     : linked.length ? (await db.fbPeople.bulkGet(linked)).filter((p): p is Person => p !== undefined) : [];
   const worldDeskHistory = peopleScope === 'all' && switch3a ? {
@@ -605,7 +611,40 @@ function expectedRating(w: World, clubId: string, base: number): number {
   return tier && tier < POOL ? bandExpected(tier) : base;
 }
 
-function otherResult(w: World, date: DayKey, comp: Comp, home: string, away: string, detail = '', neutral = false): [number, number] {
+function matchXi(w: World, clubId: string, date: DayKey): Person[] {
+  const squad = [...peopleAt(w.people, clubId)];
+  const xi = xiOf(squad, clubId);
+  if (!squad.length || xi.length === 11) return xi;
+
+  // Keep emergency academy players in the world so their appearances, goals and cards are recorded.
+  const club = clubById(clubId);
+  const floor = WORLD.bands[w.season.tierOf[clubId]]?.[0] ?? Math.max(1, rating(w, clubId) - 8);
+  const origin = w.save.switch3a;
+  const ageOffset = Math.floor((w.season.id - (origin?.season ?? w.season.id)) / 2);
+  const born = estimatedBirth(origin?.seedDate ?? origin?.on ?? date, 17 - ageOffset);
+  let n = 0;
+  while (xi.length < 11) {
+    const id = `reserve:${clubId}:${n++}`;
+    if (w.people.has(id)) continue;
+    const youth = personFromSnapshot({
+      name: inventedName(club.country ?? '', rng(hashSeed('match-intake', id))),
+      nation: club.country ?? '', position: xi.length ? 'DF' : 'GK', born, rating: floor, potential: Math.min(100, floor + 5), invented: true,
+    }, id, 'youth', clubId, date);
+    w.people.set(id, youth);
+    squad.push(youth);
+    xi.push(youth);
+  }
+  return xiOf(squad, clubId);
+}
+
+/** A knockout opponent's next game can show that Brabo were eliminated in their tie. */
+function knockoutSpoils(w: World, comp: Comp, home: string, away: string): string | undefined {
+  const relevant = [...w.past, ...w.matches].filter((m) => m.season === w.season.id && m.comp === comp
+    && m.result === 'L' && (m.opp === home || m.opp === away));
+  return (relevant.findLast((m) => !m.watched) ?? relevant.at(-1))?.id;
+}
+
+function otherResult(w: World, date: DayKey, comp: Comp, home: string, away: string, detail = '', neutral = false, knockout = false): [number, number] {
   const homeRating = rating(w, home), awayRating = rating(w, away);
   const homeAdv = neutral ? 0 : 3;
   if (!on3a(w.save, date)) {
@@ -615,47 +654,39 @@ function otherResult(w: World, date: DayKey, comp: Comp, home: string, away: str
 
   const season = w.season.id;
   const id = `${season}:${date}:${comp}:${home}:${away}:${w.slot}${detail ? `:${detail}` : ''}`;
-  const xiH = xiOf(peopleAt(w.people, home), home), xiA = xiOf(peopleAt(w.people, away), away);
+  const xiH = matchXi(w, home, date), xiA = matchXi(w, away, date);
   const h = xiStrength(homeRating, expectedRating(w, home, homeRating), xiH);
   const a = xiStrength(awayRating, expectedRating(w, away, awayRating), xiA);
   const score = simResult({ rating: h }, { rating: a }, rng(hashSeed('world', id, 'score')), homeAdv);
   const match = worldMatch({ id, season, day: w.save.day, comp, home, away, score, xiH, xiA, seed: hashSeed('world', id) });
-  applyMatch(w.people, match, xiH, xiA);
+  const goals = applyMatch(w.people, match, xiH, xiA);
   w.worldMatches.push(match);
-  return score;
-}
-
-function worldMatchStories(w: World, date: DayKey, matches: WorldMatch[]) {
-  const available = STORIES_PER_DAY - w.stories.filter((s) => s.date === date).length;
-  if (available <= 0) return;
-  const reports: Story[] = [];
-  const ownTier = w.season.tierOf[OWN];
-  for (const { home, away, score, id: matchId, comp, scorers, season } of matches) {
-    const league = w.oldSeasons.find((s) => s.id === season) ?? w.season;
-    const margin = score[0] - score[1];
-    const tierGap = (league.tierOf[home] ?? 0) - (league.tierOf[away] ?? 0);
-    const upset = margin * tierGap > 0 && Math.abs(tierGap) >= 2;
-    const tiers = [league.tierOf[home], league.tierOf[away]];
-    const nearby = tiers.includes(ownTier) || tiers.includes(1);
-    // A tied cup score does not tell us who went through.
-    if ((comp === 'league' || margin !== 0) && (nearby || upset || Math.abs(margin) >= 3)) {
-      reports.push(story(date, { kind: 'result', matchId, home, away, score, upset }, {
-        weight: Math.min(100, (upset ? 70 : 30) + Math.min(Math.abs(margin), 5) * 10),
-        subjects: { clubs: [home, away], people: [], habits: [] },
-      }));
-    }
-    const goals = new Map<string, number>();
-    for (const g of scorers) if (!g.own) goals.set(g.personId, (goals.get(g.personId) ?? 0) + 1);
-    for (const [personId, count] of goals) {
-      const p = w.people.get(personId);
-      if (!p?.clubId || (p.clubId !== home && p.clubId !== away) || (count < 3 && !p.habitId)) continue;
-      reports.push(story(date, { kind: 'goals', personId, clubId: p.clubId, matchId, count }, {
-        weight: Math.min(100, 50 + count * 10), subjects: { clubs: [p.clubId], people: [personId], habits: p.habitId ? [p.habitId] : [] },
+  const storyMatch = { ...match, spoils: knockout ? knockoutSpoils(w, comp, home, away) : undefined };
+  const reports = w.worldMatchReports;
+  const margin = score[0] - score[1];
+  const { tierOf } = w.season;
+  const tierGap = (tierOf[home] ?? 0) - (tierOf[away] ?? 0);
+  const tierUpset = margin * tierGap > 0 && Math.abs(tierGap) >= 2;
+  const nearby = [tierOf[home], tierOf[away]].some((tier) => tier === tierOf[OWN] || tier === 1);
+  const reportedResult = recordResultStory(w, date, storyMatch, homeRating, awayRating, tierUpset);
+  // A tied cup score does not tell us who went through.
+  if (reports && !reportedResult && (comp === 'league' || margin !== 0) && (nearby || tierUpset || Math.abs(margin) >= 3)) {
+    reports.push(story(date, { kind: 'result', matchId: id, home, away, score, upset: tierUpset }, {
+      weight: Math.min(100, (tierUpset ? 70 : 30) + Math.min(Math.abs(margin), 5) * 10),
+      subjects: { clubs: [home, away], people: [], habits: [] }, spoils: storyMatch.spoils,
+    }));
+  }
+  for (const [id, count] of goals) {
+    const p = w.people.get(id);
+    if (!p?.clubId) continue;
+    const reportedGoal = recordGoalStory(w, date, storyMatch, { id, clubId: p.clubId, habitId: p.habitId, careerGoals: p.total.goals }, count);
+    if (reports && !reportedGoal && p.habitId && (p.clubId === home || p.clubId === away)) {
+      reports.push(story(date, { kind: 'goals', personId: id, clubId: p.clubId, matchId: match.id, count }, {
+        weight: Math.min(100, 50 + count * 10), subjects: { clubs: [p.clubId], people: [id], habits: [p.habitId] }, spoils: storyMatch.spoils,
       }));
     }
   }
-  // These reports fill the remaining space in the 3a feed after its original writers have run.
-  for (const s of reports.sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id)).slice(0, available)) pushStory(w, s);
+  return score;
 }
 /** A seed's day part: the date itself for the one-a-day match, the date and its slot for the extra matchdays. */
 const sd = (w: World, date: DayKey) => (w.slot ? `${date}#${w.slot}` : date);
@@ -738,7 +769,7 @@ function cupRounds(w: World, date: DayKey, plan: DayPlan, auto: boolean, bracket
             if (!m) continue; // waiting: the tie is decided when the match is finished (settle)
             score = m.score; pens = m.pens;
           } else {
-            score = otherResult(w, date, comp, t.home, t.away, `${b.id}:${ri}`, neutral);
+            score = otherResult(w, date, comp, t.home, t.away, `${b.id}:${ri}`, neutral, true);
             if (score[0] === score[1]) pens = penalties(rating(w, t.home), rating(w, t.away), rng(hashSeed(sd(w, date), 'pens', t.home, t.away)));
           }
           res[`${t.home}-${t.away}`] = { score, pens };
@@ -797,15 +828,38 @@ function worldWindowDay(w: World, date: DayKey, window: number[]) {
     season: season.id, day: w.save.day, deadline: w.save.day === window.at(-1),
     seed: hashSeed('world-market', String(season.id)), date,
     seedDate: activation.seedDate ?? activation.on, seasonsSinceSeed: season.id - (activation.season ?? season.id),
-  })) pushStory(w, s);
+  })) {
+    if (s.facts.kind === 'transfer' || s.facts.kind === 'deadline') {
+      const person = w.people.get(s.facts.personId);
+      const player = person?.former && person.habitId ? w.roster.get(person.habitId) : undefined;
+      if (person && player?.freeAgent && player.status === 'left') {
+        w.roster.set(player.id, { ...player, freeAgent: { ...player.freeAgent, club: person.clubId, on: date } });
+      }
+    }
+    pushStory(w, s);
+  }
 }
 
 function checkWorldManagers(w: World, date: DayKey, matchday: number) {
+  const brabo = [...w.past, ...w.matches].filter((m) => m.season === w.season.id && m.comp === 'league'
+    && (m.home === OWN || m.away === OWN))
+    .sort((a, b) => Number(Boolean(a.watched)) - Number(Boolean(b.watched)) || b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  const braboTier = w.season.tierOf[OWN];
+  const withoutBrabo = brabo.length ? standings(
+    w.season.results[braboTier].filter((m) => m.home !== OWN && m.away !== OWN),
+    Object.keys(w.season.tierOf).filter((id) => w.season.tierOf[id] === braboTier),
+    w.season.deductions, rulesOf(w).awayWin,
+  ) : [];
   const table = Object.values(tablesNow(w, true)).flatMap((rows) => {
     const expected = ratingRanks(w, rows);
     return rows.map(({ id, p, form }, i) => {
       const lastNonLoss = form.findLastIndex((result) => result !== 'L');
-      return { id, place: i + 1, expected: expected.get(id)!, played: p, lostRun: form.length - lastNonLoss - 1 };
+      const place = i + 1, rank = expected.get(id)!;
+      const spoils = brabo.find((m) => m.opp === id)?.id;
+      // Brabo's points can also move another club into underperformance territory.
+      const alone = w.season.tierOf[id] === braboTier ? withoutBrabo.findIndex((row) => row.id === id) + 1 : 0;
+      const tableSpoils = alone > 0 && place - rank >= 4 && alone - rank < 4 ? brabo[0]?.id : undefined;
+      return { id, place, expected: rank, played: p, lostRun: form.length - lastNonLoss - 1, spoils, tableSpoils };
     });
   });
   const season = w.season.id;
@@ -841,7 +895,7 @@ function playoffFinals(w: World, date: DayKey, plan: DayPlan, auto: boolean, bef
       const m = braboW(w, date, plan, 'playoff', h, a, auto, 'Playoff final', (before + ++n) as 1 | 2, true);
       if (!m) continue; // waiting: the winner is set when the match is finished (settle)
       score = m.score; pens = m.pens;
-    } else { score = otherResult(w, date, 'playoff', h, a, 'pof', true); if (score[0] === score[1]) pens = penalties(rating(w, h), rating(w, a), rng(hashSeed(sd(w, date), 'pofpens', h))); }
+    } else { score = otherResult(w, date, 'playoff', h, a, 'pof', true, true); if (score[0] === score[1]) pens = penalties(rating(w, h), rating(w, a), rng(hashSeed(sd(w, date), 'pofpens', h))); }
     po.winner = resultOf(score, pens) === 'L' ? a : h;
   }
   return n;
@@ -1132,10 +1186,19 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
   const def = clubById(oppId);
   const rival = w.save.rivals.find((r) => r.clubId === oppId);
   const derby = isDerby(w.save.rivals, oppId);
-  const xi = on3a(w.save, date) ? xiOf(peopleAt(w.people, oppId), oppId) : undefined;
+  const xi = on3a(w.save, date) ? matchXi(w, oppId, date) : undefined;
   const opp = opponentFor(def, { rating: club?.rating, derby, xi, expected: xi && expectedRating(w, oppId, rating(w, oppId)) });
-  const oppXi: PausedPrep['oppXi'] = xi?.map(({ id, name, position, rating }) => ({ id, name, position: position ?? 'MF', rating }));
-  if (xi) serveBans(w.people, oppId);
+  const oppXi: PausedPrep['oppXi'] = xi?.map(({ id, name, position, rating, standInKeeper }) => ({
+    id, name, position: position ?? 'MF', rating, ...(standInKeeper ? { standInKeeper } : {}),
+  }));
+  if (xi) {
+    for (const p of xi) if (p.habitId) {
+      pushStory(w, story(date, { kind: 'facing', personId: p.id, habitId: p.habitId, clubId: oppId, matchDate: date }, {
+        weight: 100, subjects: { clubs: [OWN, oppId], people: [p.id], habits: [p.habitId] },
+      }));
+    }
+    serveBans(w.people, oppId);
+  }
   const firstMeeting = !w.save.met.includes(oppId);
   const lastMine = [...w.past, ...w.matches].filter((m) => m.date < date).pop();
   const braboTier = w.season.tierOf[OWN];
@@ -1175,6 +1238,7 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
   const prep: PausedPrep = {
     day: plan.day, matchday: plan.matchday, comp, round, home, away, oppId, braboHome, values, flags, xi: team.xi,
     ...(oppXi?.length ? { oppXi } : {}),
+    ...(xi ? { worldRatings: [rating(w, home), rating(w, away)] as [number, number] } : {}),
     setPiece: tonight.setPiece, tactic: tonight.tactic, captains: tonight.captains, ...(tonight.opts.latest ? { latest: tonight.opts.latest } : {}), nudges: team.nudges.length ? team.nudges : undefined, loansPlayed: team.loansPlayed,
     rotation, sick, auto, derby, vsHigher: Boolean(ctx.vsHigher), rival: Boolean(rival) || oppId === legendId(), oldSelf: Boolean(club?.old), braboTier,
     ...(w.slot ? { slot: w.slot } : {}), ...(leg ? { leg } : {}),
@@ -1201,6 +1265,41 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
   if (events.score[0] === events.score[1] && penaltyComps.has(comp) && !(comp === 'worldcup' && leg) && !(comp === 'continental' && round?.includes('league phase'))) pens = penalties(values.Routine * 5, opp.rating, rng(hashSeed(String(seed), 'pens')));
   return stamped(braboTail(w, date, prep, events, undefined, undefined, undefined, leg, pens), setNow);
 }
+function recordBraboMatchStories(w: World, m: StoredMatch, prep: PausedPrep, score: [number, number], loansPlayed?: string[]) {
+  const match = { id: m.id, home: m.home, away: m.away, score, spoils: m.id };
+  const [homeRating, awayRating] = prep.worldRatings ?? [rating(w, m.home), rating(w, m.away)];
+  recordResultStory(w, m.date, match, homeRating, awayRating);
+
+  const ours = new Map<string, number>(), theirs = new Map<string, number>();
+  for (const credit of m.credits ?? []) {
+    const goals = credit.kind === 'goal' ? ours : credit.kind === 'opp-goal' ? theirs : undefined;
+    if (goals) goals.set(credit.player, (goals.get(credit.player) ?? 0) + 1);
+  }
+  const playedLoans = new Map((w.save.globe?.loans ?? [])
+    .filter((stay) => stay.world && loansPlayed?.includes(stay.key))
+    .map((stay) => [loanPlayerId(stay), stay.loan]));
+
+  const recordPerson = (p: Person, clubId: string, count: number) => {
+    if (p.retired !== null) return;
+    const total = { apps: p.total.apps + 1, goals: p.total.goals + count };
+    w.people.set(p.id, { ...p, total, season: { ...p.season, apps: p.season.apps + 1, goals: p.season.goals + count } });
+    recordGoalStory(w, m.date, match, { id: p.id, clubId, habitId: p.habitId, careerGoals: total.goals }, count);
+  };
+  for (const id of new Set(m.xi?.map((place) => place.player))) {
+    const player = w.roster.get(id);
+    const personId = player?.realId ?? playedLoans.get(id);
+    const person = personId ? w.people.get(personId) : undefined;
+    const count = ours.get(id) ?? 0;
+    if (person) recordPerson(person, OWN, count);
+    else if (player) recordGoalStory(w, m.date, match, { id, clubId: OWN, habitId: id, careerGoals: player.goals }, count);
+    else if (count >= 3) recordGoalStory(w, m.date, match, { id, clubId: OWN, careerGoals: count }, count);
+  }
+  for (const { id } of prep.oppXi ?? []) {
+    const person = w.people.get(id);
+    if (person) recordPerson(person, m.opp, theirs.get(id) ?? 0);
+  }
+}
+
 const stamped = (m: StoredMatch, at: number): StoredMatch => { m.setupAt = at; return m; };
 
 /** After the whistle: store the match and everything it moves (morale, rivals, players, the tree, the news). */
@@ -1267,18 +1366,7 @@ function braboTail(w: World, date: DayKey, prep: PausedPrep, events: MatchEvents
   w.matches.push(m);
   w.roster = creditMatch(w.roster, m);
   if (on3a(w.save, date)) {
-    const goals = new Map<string, number>();
-    for (const credit of m.credits ?? []) if (credit.kind === 'goal') goals.set(credit.player, (goals.get(credit.player) ?? 0) + 1);
-    for (const id of new Set((m.xi ?? []).map((place) => place.player))) {
-      const personId = w.roster.get(id)?.realId;
-      const p = personId ? w.people.get(personId) : undefined;
-      if (!p) continue;
-      const scored = goals.get(id) ?? 0;
-      w.people.set(p.id, {
-        ...p, season: { ...p.season, apps: p.season.apps + 1, goals: p.season.goals + scored },
-        total: { apps: p.total.apps + 1, goals: p.total.goals + scored },
-      });
-    }
+    recordBraboMatchStories(w, m, prep, score, team.loansPlayed);
   }
   globeMatch(w.save, m, team.loansPlayed);
   if (lessonDue) treeMatch(treeCtx(w), m);
@@ -1389,12 +1477,15 @@ function saveStaffReports(w: World, pending: FbSave['pendingStaffEvents']) {
 
 /** Run one night in memory. The caller decides whether to save it or use it as a preview. */
 export function foldNight(w: World, date: DayKey, auto: boolean): void {
-  const firstMatch = w.worldMatches.length;
+  const reports: Story[] | undefined = w.probe ? undefined : [];
+  w.worldMatchReports = reports;
   clubDay(w, date);
   playDay(w, date, auto);
   nightAfter(w, date);
-  if (!w.probe && on3a(w.save, date)) {
-    worldMatchStories(w, date, w.worldMatches.slice(firstMatch));
+  delete w.worldMatchReports;
+  if (reports && on3a(w.save, date)) {
+    const available = Math.max(0, STORIES_PER_DAY - w.stories.filter((s) => s.date === date).length);
+    for (const s of reports.sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id)).slice(0, available)) pushStory(w, s);
     buildFront(w, date);
     buildRoundup(w, date);
   }
@@ -1485,7 +1576,7 @@ function clubDay(w: World, date: DayKey) {
   }
   if (part3a) {
     for (const p of w.roster.values()) {
-      if (p.status !== 'left' || !p.freeAgent || before.get(p.id)?.freeAgent) continue;
+      if (p.status !== 'left' || !p.freeAgent?.club || before.get(p.id)?.freeAgent) continue;
       const person = habitPerson(p, p.freeAgent.club, p.freeAgent.on, w.save.globe?.nations[p.id]);
       const previous = w.people.get(person.id);
       if (previous && !previous.clubId) {
@@ -1822,7 +1913,7 @@ function koRound(w: World, date: DayKey, plan: DayPlan, auto: boolean, b: Bracke
       if (!m) continue; // waiting: the tie is decided when the match is finished (settle)
       score = m.score; pens = m.pens;
     } else {
-      score = otherResult(w, date, comp, t.home, t.away, `${b.id}:${ri}`, neutral);
+      score = otherResult(w, date, comp, t.home, t.away, `${b.id}:${ri}`, neutral, true);
       if (score[0] === score[1]) pens = penalties(rating(w, t.home), rating(w, t.away), rng(hashSeed(date, 'pens', t.home, t.away)));
     }
     res[`${t.home}-${t.away}`] = { score, pens };

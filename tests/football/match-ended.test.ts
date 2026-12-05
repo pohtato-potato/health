@@ -6,6 +6,7 @@ import { addDays } from '../../src/domain/dates';
 import { finishPaused, kickOff, migrateSave } from '../../src/football/store/play';
 import { playDueDone } from './helpers/matchday';
 import { foundClub } from '../../src/football/store/save';
+import { waitingOf } from '../../src/football/store/waiting';
 import { endedOf, type StoredMatch } from '../../src/football/store/tables';
 import { atOn } from '../../src/domain/dates';
 
@@ -22,11 +23,13 @@ beforeEach(async () => {
 describe('how a match ended', () => {
   it('records watched, skipped and assistant', async () => {
     await kickOff('2026-10-10');
+    const frozen = waitingOf(await db.fbSave.get('save'))[0].prep.oppXi ?? [];
     const readPeople = vi.spyOn(db.fbPeople, 'toArray');
     const writePeople = vi.spyOn(db.fbPeople, 'bulkPut');
     const w = await finishPaused({ how: 'watched' }).then((match) => {
       expect(readPeople).not.toHaveBeenCalled();
-      expect(writePeople).not.toHaveBeenCalled();
+      const updated = writePeople.mock.calls.flatMap(([people]) => people.map(({ id }) => id));
+      expect(updated.sort()).toEqual(frozen.map(({ id }) => id).sort());
       return match;
     }).finally(() => {
       readPeople.mockRestore();

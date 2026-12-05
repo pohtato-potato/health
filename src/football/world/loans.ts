@@ -128,6 +128,7 @@ export function rollWorldLoans(w: World, date: DayKey): void {
   const loans = globe.loans.flatMap((stay) => {
     const loan = stay.world;
     if (!loan || date < stay.from || loan.ended) return [stay];
+    if (w.people.get(stay.loan)?.retired != null) return [];
     if (loan.started && date <= stay.until) return [stay];
     const next = { ...stay, world: { ...loan } };
     if (loan.started) {
@@ -158,7 +159,8 @@ export function signingFee(p: Person, opinion: number, age = ageAt(p, 0, p.clubs
 export function endedLoans(stays: LoanStay[], date: DayKey): LoanStay[] {
   const latest = new Map<string, LoanStay>();
   for (const stay of stays) {
-    if (!stay.world?.ended || stay.until >= date || (latest.get(stay.loan)?.until ?? '') >= stay.until) continue;
+    if (!stay.world?.ended || stay.until >= date || date > addDays(stay.until, 7)
+      || (latest.get(stay.loan)?.until ?? '') >= stay.until) continue;
     latest.set(stay.loan, stay);
   }
   return [...latest.values()];
@@ -197,7 +199,7 @@ export function retieRealPlayers(w: Pick<World, 'roster' | 'stories'>, date: Day
   for (const real of roster) {
     if (!real.realId || real.status === 'left') continue;
     const former = real.tiedHabit && w.roster.get(real.tiedHabit);
-    if (former && former.status !== 'left') continue;
+    if (former && former.status !== 'left' && !former.realId && former.unit === real.unit) continue;
     const candidates = roster.filter((p) => p.unit === real.unit && !p.realId && (p.status === 'squad' || p.status === 'reserve'));
     const ranked = candidates.map((p) => {
       let days = 0;

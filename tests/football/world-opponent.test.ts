@@ -1,20 +1,24 @@
 import 'fake-indexeddb/auto';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { db } from '../../src/db/db';
 import { addDays } from '../../src/domain/dates';
 import { chanceOf, chancePercents } from '../../src/football/chance';
 import { clubById } from '../../src/football/data/load';
 import { opponentFor } from '../../src/football/opponent';
+import * as engine from '../../src/football/engine';
 import { creditsFor } from '../../src/football/players/credit';
 import { loadChances } from '../../src/football/store/chance';
-import { kickOff, saveWorld, startWatching, tonightInput, waitingInput } from '../../src/football/store/play';
+import { loadTonight } from '../../src/football/store/hooks';
+import { finishPaused, kickOff, saveWorld, startWatching, tonightInput, waitingInput } from '../../src/football/store/play';
 import { OWN } from '../../src/football/store/season';
 import { waitingOf } from '../../src/football/store/waiting';
 import { allAxes, type ChanceEvent, type MatchEvents } from '../../src/football/types';
 import { personFromSnapshot, xiOf } from '../../src/football/world/people';
 import { axisAdjust, bandExpected } from '../../src/football/world/strength';
+import * as market from '../../src/football/world/market';
+import { visibleStories } from '../../src/football/world/stories';
 import { GoalView } from '../../src/screens/football/match/Live';
 import { sampleSnapshot, worldWithPeople } from './fixture3a';
 
@@ -72,6 +76,7 @@ describe('world opponents', () => {
     const shown = (await loadChances(date)).find((m) => m.comp === 'league')!;
     const preview = (await tonightInput(date))!.all.find((m) => m.comp === 'league')!;
     expect(preview.oppId).toBe(oppId);
+    expect((await loadTonight(date))?.oppTonight).toEqual(preview.input.opp);
     expect(preview.input.opp.rating).toBe(base + 6);
     await kickOff(date);
     const save = (await db.fbSave.get('save'))!;
@@ -84,8 +89,20 @@ describe('world opponents', () => {
     const kicked = (await startWatching(p.id))!;
     const used = (await waitingInput(kicked.id))!;
     expect(used.opp).toEqual(preview.input.opp);
+    expect((await loadTonight(date))?.oppTonight).toEqual(used.opp);
     expect(chancePercents(chanceOf(used))[0]).toBe(chancePercents(shown.now)[0]);
     expect(kicked.prep.oppXi?.map(({ name }) => name)).toEqual(xi.map(({ name }) => name));
+  });
+
+  it('tops up an XI of ten when a ban leaves no available youth', async () => {
+    const { oppId } = await fixture();
+    const rows = await db.fbPeople.where('clubId').equals(oppId).toArray();
+    await db.fbPeople.bulkDelete(rows.filter((p) => p.kind === 'youth').map((p) => p.id));
+    await kickOff(date);
+    const waiting = waitingOf(await db.fbSave.get('save')).find((m) => m.prep.comp === 'league')!;
+    expect(waiting.prep.oppXi).toHaveLength(11);
+    expect(waiting.prep.oppXi?.some((p) => p.position === 'GK')).toBe(true);
+    expect((await db.fbPeople.where('clubId').equals(oppId).toArray()).some((p) => p.invented && p.kind === 'youth')).toBe(true);
   });
 
   it('keeps a pre-switch opponent when the waiting match kicks off after the switch', async () => {
@@ -99,6 +116,40 @@ describe('world opponents', () => {
     expect(p.prep.oppXi).toBeUndefined();
     await kickOff(switchDate);
     expect((await startWatching(p.id))!.input.opp).toEqual(legacy);
+  });
+
+  it('tags result stories and manager input with the assistant-finished Brabo match id', async () => {
+    const { oppId } = await fixture();
+    await kickOff(date);
+    const save = (await db.fbSave.get('save'))!;
+    const waiting = waitingOf(save).find((m) => m.prep.comp === 'league')!;
+    const striker = waiting.prep.oppXi!.find((p) => p.position === 'FW')!;
+    const before = (await db.fbPeople.get(striker.id))!;
+    await db.fbPeople.put({ ...before, total: { ...before.total, goals: 49 } });
+    waiting.prep.oppXi = [striker];
+    await db.fbSave.put(save);
+    const simulate = vi.spyOn(engine, 'playMatch').mockReturnValue({
+      seed: 7, score: [0, 4], xg: [0, 4], moments: [],
+      chances: [15, 23, 55, 72].map((minute) => ({ ...goal, minute })),
+    });
+    const managers = vi.spyOn(market, 'managerCheck');
+    try {
+      const match = (await finishPaused({ how: 'assistant', id: waiting.id }))!;
+      expect(match.watched).toBe(false);
+      const stories = await db.fbStories.toArray();
+      const result = stories.find((s) => s.facts.kind === 'result' && s.facts.matchId === match.id)!;
+      expect(result).toMatchObject({ spoils: match.id });
+      const hatTrick = stories.find((s) => s.facts.kind === 'goals' && s.facts.matchId === match.id);
+      expect(hatTrick).toMatchObject({ spoils: match.id, facts: { personId: striker.id, count: 4, milestone: 50 } });
+      expect((await db.fbPeople.get(striker.id))?.total.goals).toBe(53);
+      expect(visibleStories(stories, () => false)).not.toContain(result);
+      expect(visibleStories(stories, () => false)).not.toContain(hatTrick);
+      await kickOff(addDays(date, 1));
+      expect(managers.mock.calls[0][1]).toContainEqual(expect.objectContaining({ id: oppId, spoils: match.id }));
+    } finally {
+      managers.mockRestore();
+      simulate.mockRestore();
+    }
   });
 
   it('names the opponent who scored or missed a big chance', async () => {

@@ -1,14 +1,17 @@
 ﻿import 'fake-indexeddb/auto';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { db } from '../../src/db/db';
 import { addDays, atOn } from '../../src/domain/dates';
 import { firstCard } from '../../src/football/players/cards';
 import type { FbPlayer } from '../../src/football/players/types';
 import { recallLoanOut } from '../../src/football/store/globe';
-import { playDue } from '../../src/football/store/play';
+import { kickOff, playDue, saveWorld } from '../../src/football/store/play';
 import { OWN } from '../../src/football/store/season';
+import { agentsAt, canBuyBack } from '../../src/football/rotation/freeAgents';
 import { facingNote, loanOutNight } from '../../src/football/world/former';
-import { personFromSnapshot, xiOf } from '../../src/football/world/people';
+import * as market from '../../src/football/world/market';
+import { changeClub, personFromSnapshot, xiOf } from '../../src/football/world/people';
+import { story } from '../../src/football/world/stories';
 import { worldWithPeople } from './fixture3a';
 
 const day = '2026-12-06';
@@ -44,6 +47,48 @@ it('warns when a habit player is in the opposition XI', async () => {
   w.people.set(person.id, person);
   expect(facingNote(w.people.values(), 'ars', w.roster)).toBe("Brabo may face Squats tonight — he's at Arsenal now.");
   expect(facingNote(w.people.values(), 'bay', w.roster)).toBeUndefined();
+});
+
+it('writes non-spoiling facing facts from the opponent XI at setup', async () => {
+  const w = await worldWithPeople(day);
+  const [home, away] = w.season.fixtures[w.season.tierOf[OWN]][0].find((pair) => pair.includes(OWN))!;
+  const opp = home === OWN ? away : home;
+  const former = { ...player('squats', 'left'), freeAgent: { club: opp, on: day } };
+  w.roster.set(former.id, former);
+  const person = { ...linked(former), former: true as const };
+  changeClub(person, opp, day);
+  w.people.set(person.id, person);
+  await saveWorld(w, w.save, () => true);
+  await kickOff(day);
+  expect(await db.fbStories.toArray()).toContainEqual(expect.objectContaining({
+    kind: 'facing', spoils: null, facts: { kind: 'facing', personId: person.id, habitId: former.id, clubId: opp, matchDate: day },
+  }));
+});
+
+it.each(['bay', null])('updates a moved former player and his buy-back clause the same night (%s)', async (destination) => {
+  const w = await worldWithPeople(day);
+  const former = { ...player('squats', 'left'), freeAgent: { club: 'ars', on: day, readded: true } };
+  const person = { ...linked(former), former: true as const };
+  w.roster.set(former.id, former);
+  w.people.set(person.id, person);
+  const window = vi.spyOn(market, 'windowDay').mockImplementation((people, _clubs, options) => {
+    const moved = people.get(person.id)!;
+    changeClub(moved, destination, options.date!);
+    people.set(moved.id, moved);
+    return [story(options.date!, { kind: 'transfer', personId: person.id, from: 'ars', to: destination ?? 'abroad', size: 'small', deadline: false },
+      { weight: 3, subjects: { clubs: ['ars'], people: [person.id], habits: [former.id] } })];
+  });
+  try {
+    await saveWorld(w, w.save, () => true);
+    await kickOff(day);
+    const stored = (await db.fbPlayers.get(former.id))!;
+    expect(stored.freeAgent).toMatchObject({ club: destination });
+    expect(agentsAt([stored], 'ars')).toEqual({});
+    if (destination) expect(agentsAt([stored], destination)).toEqual({ Pace: former.name });
+    expect(canBuyBack({ ...stored, freeAgent: { ...stored.freeAgent!, readded: true } }, 99, 6).ok).toBe(true);
+  } finally {
+    window.mockRestore();
+  }
 });
 
 it('never sends a reserve with No loans enabled', async () => {

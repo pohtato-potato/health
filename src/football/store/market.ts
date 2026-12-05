@@ -26,6 +26,7 @@ import { tablesFor } from './league';
 import { on2b } from './switch2b';
 import { on3a } from './switch3a';
 import { LOAN_DAYS } from '../globe/loans';
+import { realRatingShown } from '../players/cards';
 import { canLoan, endedLoans, loanSource, UNATTACHED, menteeOf, signForGood, signingFee, unitFor, unitNeed } from '../world/loans';
 import type { Person } from '../world/types';
 import type { Roster } from './players';
@@ -134,8 +135,12 @@ export function marketViewOf(save: FbSave, date: DayKey, tierOf: Record<string, 
       const key = `world:${on}:${source}:${p.id}`;
       if (leads.some((l) => l.key === key)) return;
       const unit = unitFor(p.position, need);
+      const knowledge = p.known ? 2 : scouting(source);
+      const uncertainty = 2 - knowledge;
+      const shown = realRatingShown(p.rating);
+      const shownRating = { lo: Math.max(1, shown - uncertainty), hi: Math.min(20, shown + uncertainty) };
       leads.push({ ...describe({ key, club: source, loan: p.id, day: on }),
-        world: { name: p.name, rating: p.rating, unit, mentee: menteeOf(roster, unit), days, scouting: scouting(source) } });
+        world: { name: p.name, rating: p.rating, shownRating, unit, mentee: menteeOf(roster, unit), days, scouting: knowledge } });
     };
     const week = save.weeklyLoans;
     if (week && week.date <= date) for (const id of week.ids) leadFor(id, week.date);
@@ -163,7 +168,10 @@ export function marketViewOf(save: FbSave, date: DayKey, tierOf: Record<string, 
       const p = people.get(stay.loan);
       if (!p || !canLoan(p) || pending.has(p.id)) continue;
       const on = addDays(stay.until, 1);
-      const lead = describe({ key: `sign:${stay.key}:${p.clubId}`, club: p.clubId, loan: p.id, day: on });
+      const key = `sign:${stay.key}`;
+      // Talks from existing saves used the source club as a suffix. Keep their history when the source changes.
+      const previousKey = talks.find(({ e }) => e.talk.startsWith(`${key}:`) && !e.talk.slice(key.length + 1).includes(':'))?.e.talk;
+      const lead = describe({ key: previousKey ?? key, club: p.clubId, loan: p.id, day: on });
       const age = ageAt(p, save.season - (origin.season ?? save.season), origin.seedDate ?? origin.on);
       leads.push({ ...lead,
         world: { name: p.name, rating: p.rating, unit: stay.unit, days, mentee: stay.world!.mentee, scouting: scouting(p.clubId) },

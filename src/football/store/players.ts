@@ -230,10 +230,10 @@ export function nightOptsFor(save: FbSave, roster: Roster, h: Health, date: DayK
     for (const p of roster.values()) {
       if (!p.realId || p.status !== 'squad') continue;
       const habit = p.tiedHabit ? roster.get(p.tiedHabit) : undefined;
-      const logged = habit && habit.status !== 'left' && !habit.realId && loggedOn(h, habit, date);
+      if (!habit || habit.status === 'left' || habit.realId || habit.unit !== p.unit) continue;
+      const logged = loggedOn(h, habit, date);
       const scale = 1 - TODAY_SHARE + (logged ? TODAY_SHARE * today[habit.unit] / 20 : 0);
       habitScales.set(p.id, scale);
-      if (habit) habitScales.set(habit.id, scale);
     }
   }
   // Captains need tonight's starters; a captain's own trait can lift its unit's chemistry.

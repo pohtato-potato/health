@@ -97,7 +97,7 @@ export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?
           const target = l.world ?? def;
           if (!target) return null;
           const st = studiedIn(v, l.key);
-          const r = def ? ratingShown(l.key, def.tier, st) : undefined;
+          const r = def ? ratingShown(l.key, def.tier, st) : l.world?.shownRating;
           const c = talkCtx(v, l.key);
           const mine = stays.find((s) => s.key.startsWith(`market:${l.key}:`));
           const taken = leadTaken(v, l.key);
@@ -115,7 +115,7 @@ export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?
                 <ClubBadge id={l.club} size={44} />
                 <span style={{ flex: 1, minWidth: 0 }}><b className="nm">{target.name}</b><br /><span className="k-q">{target.unit} · from {l.clubName}{c?.state.terms.kind === 'loan' ? ` · ${c.state.terms.days} days` : ''}</span></span>
               </div>
-              <div className="k-row"><span className="k-q">Rated</span><b className="k-num" style={{ fontSize: 18 }}>{r ? r.lo === r.hi ? r.lo : `${r.lo} to ${r.hi}` : l.world?.rating}</b></div>
+              <div className="k-row"><span className="k-q">Rated</span><b className="k-num" style={{ fontSize: 18 }}>{r ? r.lo === r.hi ? r.lo : `${r.lo} to ${r.hi}` : 'Unknown'}</b></div>
               {def && <Bar pct={targetKnown(st)} c={u} label={`You know ${targetKnown(st)}% of him`} />}
               <div className="k-row">{def && <span className="k-q">You know {targetKnown(st)}% of him</span>}{fee !== undefined && <span className="k-q">{fee === 0 ? 'Free loan' : `Fee about ${euros(fee)}`}</span>}</div>
               {status && <b style={{ color: u }}>{status}</b>}
