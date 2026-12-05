@@ -185,7 +185,7 @@ export function FormerPlayers({ players }: { players: FbPlayer[] }) {
           <PlayerListRow key={p.id} p={p} r={p.overall} starts={false} index={i} detail={
             <>
               {p.leftOn && <>Left <time dateTime={p.leftOn}>{new Date(`${p.leftOn}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</time> · </>}
-              {p.freeAgent ? clubById(p.freeAgent.club).name : 'Without a club'}
+              {p.freeAgent?.club ? clubById(p.freeAgent.club).name : 'Without a club'}
             </>
           } />
         ))}

@@ -16,6 +16,7 @@ import { talkAsk, talkDue, talkTarget, talkWindow, type TalkHabit, type TalkOutc
 import { loadHealth, type Health } from './gather';
 import type { Tonight } from './hooks';
 import { OWN } from './season';
+import { realRatingShown } from '../players/cards';
 import { morningReports } from './fog';
 import { isPending } from './known';
 import { headOf } from './waiting';
@@ -125,7 +126,7 @@ export async function loadParcel(t: Tonight): Promise<Parcel> {
   const reports = morningReports(t.save, date, (await db.fbSeasons.get(t.save.season))?.tierOf);
   const ids = [...new Set(reports.reports.flatMap((r) => r.people ?? []))];
   const people = ids.length ? await db.fbPeople.bulkGet(ids) : [];
-  const scouts = { ...reports, people: Object.fromEntries(people.flatMap((p) => p ? [[p.id, p]] : [])) };
+  const scouts = { ...reports, people: Object.fromEntries(people.flatMap((p) => p ? [[p.id, { name: p.name, rating: realRatingShown(p.rating), potential: realRatingShown(p.potential) }]] : [])) };
   const cast = castNote(t.save, date);
   const research = parcelResearch(t.save.tree?.gains ?? [], addDays(date, -1));
   const news = await db.fbNews.where('date').equals(addDays(date, -1)).toArray();

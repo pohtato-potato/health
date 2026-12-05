@@ -39,6 +39,18 @@ describe('world season turns', () => {
     expect(after).toMatchObject({ retired: null, rating: 80 });
   });
 
+  it('defers retirement until a season turn after the loan ends', async () => {
+    const { people } = await worldWithPeople(seedDate);
+    const player = people.get('p:ars:0')!;
+    Object.assign(player, { born: '1987-12-06', onLoanAt: 'brabo' });
+    const stories = seasonTurn(people, turnOptions(2));
+    expect(player).toMatchObject({ retired: null, onLoanAt: 'brabo', clubId: 'ars' });
+    expect(stories.some((s) => s.kind === 'retirement' && s.subjects.people.includes(player.id))).toBe(false);
+    delete player.onLoanAt;
+    seasonTurn(people, turnOptions(3));
+    expect(player.retired).toBe(3);
+  });
+
   it('club never below 11', async () => {
     const w = await worldWithPeople(seedDate);
     const clubs = [...new Set([...w.people.values()].flatMap((p) => p.clubId ? [p.clubId] : []))];

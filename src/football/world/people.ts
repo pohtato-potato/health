@@ -132,7 +132,12 @@ export function xiOf(people: Iterable<Person>, clubId: string): Person[] {
   const xi = available.slice(0, 11);
   if (!xi.some((p) => p.position === 'GK')) {
     const keeper = available.find((p) => p.position === 'GK');
-    if (keeper) xi[10] = keeper;
+    if (keeper) xi[xi.length - 1] = keeper;
+    else if (xi.length) {
+      const defender = xi.findLastIndex((p) => p.position === 'DF');
+      const place = defender >= 0 ? defender : xi.length - 1;
+      xi[place] = { ...xi[place], position: 'GK', standInKeeper: true };
+    }
   }
   return xi.sort(byRating);
 }

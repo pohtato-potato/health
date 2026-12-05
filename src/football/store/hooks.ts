@@ -144,8 +144,12 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
   const past = matches.filter((m) => m.date < date);
   const ahead = season ? fixturesFor(save, season) : [];
   // A fixture is only drawn as tonight's when it can still play tonight.
-  const used = !played.length && Boolean(save.lastPlayed && save.lastPlayed >= date);
-  const fixtures = used ? [] : ahead;
+  const waiting = on3a(save, date) ? waitingOf(save).filter((p) => p.date === date) : [];
+  const used = !waiting.length && !played.length && Boolean(save.lastPlayed && save.lastPlayed >= date);
+  const fixtures = waiting.length ? waiting.map(({ prep }) => ({
+    day: prep.day, comp: prep.comp, label: prep.round ?? `Day ${prep.day}`, round: prep.round,
+    home: prep.home, away: prep.away, opp: prep.oppId, braboHome: prep.braboHome,
+  })) : used ? [] : ahead;
   const next = used ? ahead[0] : undefined;
   const fixture = fixtures[0];
   const bundles = await db.fbBundles.toArray();
@@ -171,7 +175,7 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
     change: await pendingChange(save),
     morning: morningFor(save, await db.fbSquad.toArray(), [...roster.values()], bundles, h, date, fixture, past, season?.noBreaks),
     loansPlaying: team.loansPlayed ?? [], loanRested: team.loanRested ?? [],
-    oppTonight: opp ? opponentFor(opp, { rating: oppSaved?.rating ?? undefined }) : undefined,
+    oppTonight: preview?.date === date ? preview.input.opp : opp ? opponentFor(opp, { rating: oppSaved?.rating ?? undefined }) : undefined,
     oppTier: opp ? (oppSaved?.tier ?? opp.tier) as Tier : undefined,
     braboTier: season?.tierOf[OWN] as Tier | undefined,
     comeback: comebackOn(h, date),

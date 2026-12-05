@@ -11,7 +11,7 @@ import type { FbPlayer } from '../../src/football/players/types';
 import { loadLoanRound, loadMarketTalkView, marketViewOf, relationSourceOf, tapLoanReply } from '../../src/football/store/market';
 import { nightOptsFor, squadNight } from '../../src/football/store/players';
 import { playDue } from '../../src/football/store/play';
-import { xiOf } from '../../src/football/world/people';
+import { changeClub, xiOf } from '../../src/football/world/people';
 import { windowDay } from '../../src/football/world/market';
 import { endLoan, retieRealPlayers, signForGood, signingFee, startWorldLoan } from '../../src/football/world/loans';
 import { worldWithPeople } from './fixture3a';
@@ -159,7 +159,7 @@ describe('signing a loan player for good', () => {
     expect(placesOf(roster, [prospect], end).filled.Pace[0]?.youth).toBe(prospect.id);
   });
 
-  it('scales a real player and the tied habit equally when the habit is skipped', async () => {
+  it('scales only the real player when the tied habit is skipped', async () => {
     const { w, p, stay, mentee } = await loanFixture();
     endLoan(w, stay, end);
     const signed = signForGood(w, p.id, end);
@@ -172,7 +172,35 @@ describe('signing a loan player for good', () => {
     w.h.days.set(end, { date: end, steps: 9000 });
     const kept = xi();
     expect(rating(skipped, signed.id)).toBeLessThan(rating(kept, signed.id));
-    expect(rating(skipped, signed.id) / rating(kept, signed.id)).toBeCloseTo(rating(skipped, mentee.id) / rating(kept, mentee.id), 1);
+    expect(rating(skipped, mentee.id)).toBe(rating(kept, mentee.id));
+  });
+
+  it('plays at full rating without a tie and re-ties when a habit becomes available', async () => {
+    const { w, p, stay, mentee } = await loanFixture();
+    stay.world!.mentee = '';
+    w.roster.delete(mentee.id);
+    endLoan(w, stay, end);
+    const signed = signForGood(w, p.id, end);
+    const { opts } = nightOptsFor(w.save, w.roster, w.h, end, undefined, axes);
+    expect(opts.habitScales?.get(signed.id) ?? 1).toBe(1);
+    w.roster.set(mentee.id, mentee);
+    retieRealPlayers(w, end, () => true);
+    expect(w.roster.get(signed.id)?.tiedHabit).toBe(mentee.id);
+  });
+
+  it('keeps signing talks when the club changes and expires them after seven days', async () => {
+    const { w, p, stay } = await loanFixture();
+    endLoan(w, stay, end);
+    const view = viewOf(w, end);
+    const lead = view.market.leads.find((l) => l.sign)!;
+    tapLoanRound(w.save, view, lead.key, 'fee');
+    const player = w.people.get(p.id)!;
+    changeClub(player, 'bay', addDays(end, 1));
+    w.people.set(player.id, player);
+    const last = viewOf(w, addDays(end, 6));
+    expect(last.market.leads.find((l) => l.sign)).toMatchObject({ key: lead.key, club: 'bay' });
+    expect(loanRound(w.save, last, lead.key)).toMatchObject({ who: 'Bayern', state: { round: 2 } });
+    expect(loanRound(w.save, viewOf(w, addDays(end, 7)), lead.key)).toBeUndefined();
   });
 
   it('re-ties to the habit logged most often in the last four weeks when the mentee leaves', async () => {

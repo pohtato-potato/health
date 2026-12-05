@@ -65,7 +65,7 @@ export function serveBans(people: Map<string, Person>, clubId: string): void {
   }
 }
 
-export function applyMatch(people: Map<string, Person>, m: WorldMatch, xiH: Person[], xiA: Person[]): void {
+export function applyMatch(people: Map<string, Person>, m: WorldMatch, xiH: Person[], xiA: Person[]): Map<string, number> {
   // Serve bans already in force before assigning any reds from this match.
   serveBans(people, m.home);
   if (m.away !== m.home) serveBans(people, m.away);
@@ -98,4 +98,5 @@ export function applyMatch(people: Map<string, Person>, m: WorldMatch, xiH: Pers
     } else p.season.yellows++;
     people.set(p.id, p);
   }
+  return goals;
 }

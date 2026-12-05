@@ -188,7 +188,7 @@ export function story4Night(w: World, date: DayKey, staff: StaffEvent[], months:
     if (facts.kind === 'goals') {
       const person = w.people.get(facts.personId);
       if (person?.habitId && person.former) {
-        events.push({ kind: 'former-goal', name: person.name, club: clubById(facts.clubId).name, weight, spoils: null });
+        events.push({ kind: 'former-goal', name: person.name, club: clubById(facts.clubId).name, weight, spoils });
       }
     }
   }

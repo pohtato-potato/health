@@ -12,6 +12,7 @@ export interface Person {
   approxAge?: boolean;
   nation: string;
   position?: Position;
+  standInKeeper?: true; // Only on a match XI copy.
   rating: number;
   potential: number;
   form: number[]; // Last 5 marks, 1–10.
@@ -27,6 +28,7 @@ export interface Person {
   onLoanAt?: string; // Brabo, while loaned in.
   managerRisk?: { season: number; matchday: number; days: number };
   sackedSeason?: number;
+  sackingSpoils?: string;
 }
 
 export interface WorldMatch {

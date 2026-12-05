@@ -137,7 +137,7 @@ export interface FbPlayer {
   /** Past his best since this day: the overall slips 1 every 2 weeks toward its peak minus 8. */
   pastBest?: DayKey;
   /** A free agent: the club it signed for, and the day. Re-added and paid for, it comes home. */
-  freeAgent?: { club: string; on: DayKey; readded?: boolean };
+  freeAgent?: { club: string | null; on: DayKey; readded?: boolean };
   /** Exercises: every exercise id this player has been (see PlayerDef.refs). */
   refs?: string[];
   // ---- Layer 4: the world (spec §9.4) ----
@@ -153,6 +153,6 @@ export type Credit = {
   name: string;
   line: string;
 } & ({ kind: 'goal' | 'save'; unit: Unit } | { kind: 'opp-goal' | 'opp-miss'; unit?: never });
-export interface OppXiPlayer { id: string; name: string; position: Position; rating: number }
+export interface OppXiPlayer { id: string; name: string; position: Position; rating: number; standInKeeper?: true }
 /** One place in the eleven on a match night. */
 export interface XiPlace { player: string; unit: Unit; place: string; name: string; rating: number }
