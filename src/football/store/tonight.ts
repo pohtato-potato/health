@@ -84,6 +84,13 @@ export function fixturesFor(save: FbSave, season: FbSeason): Fixture[] {
   return out;
 }
 
+/** The next league fixture, including when tonight is a cup or event night. */
+export function nextLeagueTier(save: FbSave, season: FbSeason): Tier {
+  const day = daysOf(worldOf(season)).find((plan) => plan.day >= save.day && plan.kind === 'league');
+  const fixture = day && fixtureFor({ ...save, phase: 'season', day: day.day }, season);
+  return (fixture && season.tierOf[fixture.opp]) ?? season.tierOf[OWN] ?? 6;
+}
+
 export function fixtureFor(save: FbSave, season: FbSeason): Fixture | undefined {
   if (save.phase === 'event') {
     const ev = save.event ? EVENTS[save.event.id] : undefined;

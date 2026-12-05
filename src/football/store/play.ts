@@ -66,6 +66,9 @@ import { academyIds, creditMatch, nightOptsFor, playerCtx, playersDay, rebuildPl
 import { signFreeAgents } from '../rotation/freeAgents';
 import { departureNews } from '../players/departures';
 import { cleanSwitchPicks, dropYouthLinksOutsideFour, switchTo2a } from './switch2a';
+import { scoutNight, seedScouts } from '../scouts/scouts';
+import { scoutWorld } from './fog';
+import { nextLeagueTier } from './tonight';
 import { chemistryAfter, moraleAfter, type Tactic } from '../rotation/night';
 import { traitAbilities } from '../rotation/traits';
 import { breakStarts, globeAfterPlayers, globeDay, globeOf, globeMatch, globeNight, globeRules, globeSeasonEnd, isBreakDay, loanAbilities, restedForLeague, trialsOn } from './globe';
@@ -228,7 +231,9 @@ async function playThrough(until: DayKey, closed: DayKey | null, attempt = 0): P
   const started = waitingOf(save).map((p) => p.id);
   // Another tab played first, or the owner finished one of the waiting matches while the night played (its table row, morale
   // and money are in the stored world this copy would overwrite): then the night is played again from what is stored now.
-  const ok = await saveWorld(w, save, (cur) => !(cur?.lastPlayed && cur.lastPlayed >= until) && started.every((id) => waitingOf(cur).some((p) => p.id === id)));
+  const ok = await saveWorld(w, save, (cur) => !(cur?.lastPlayed && cur.lastPlayed >= until)
+    && started.every((id) => waitingOf(cur).some((p) => p.id === id))
+    && JSON.stringify(cur?.scouts) === JSON.stringify(save.scouts));
   if (!ok && attempt < 3) return playThrough(until, closed, attempt + 1);
   return ok ? w.matches : [];
 }
@@ -296,6 +301,9 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
     // Settings the player changed while the days were playing win over the copy read at the start.
     if (cur) for (const k of USER_KEYS) if (JSON.stringify(cur[k]) !== JSON.stringify(save[k])) (w.save as unknown as Record<string, unknown>)[k] = cur[k];
     if (cur) mergeOwnerChanges(w.save, save, cur);
+    // A write that never played a night must keep assignments and reports already on the phone.
+    if (cur && w.save.scouts === save.scouts) w.save.scouts = cur.scouts;
+    if (cur && w.save.scoutLog === save.scoutLog) w.save.scoutLog = cur.scoutLog;
     if (fell.length && w.save.desk) {
       const has = (s: { effects: Effect[] }, e: { talk: string; n: number }) => s.effects.some((x) => x.kind === 'deal-fell' && x.talk === e.talk && x.n === e.n);
       w.save.desk = { ...w.save.desk, spends: w.save.desk.spends.map((s) => { const add = fell.filter((f) => f.id === s.id && !has(s, f.e)).map((f) => f.e); return add.length ? { ...s, effects: [...s.effects, ...add] } : s; }) };
@@ -1121,6 +1129,15 @@ function benchFor(w: World, date: DayKey) {
 function clubDay(w: World, date: DayKey) {
   const switching = !w.save.switch2a;
   if (switching) switchTo2a(w, date);
+  if (w.save.switch2a && date >= w.save.switch2a.on) {
+    const scouts = w.save.scouts ?? seedScouts(w.save, nextLeagueTier(w.save, w.season));
+    // These are the raw habit scores feeding tomorrow's tray. Use the strongest logged score for the night.
+    const tray = diceFrozen(w.save, w.h, addDays(date, 1));
+    const score = tray.length ? Math.max(...tray.map((d) => d.score)) : undefined;
+    const result = scoutNight(scouts, scoutWorld(w.save, w.season.tierOf, addDays(date, 1)), score, date);
+    w.save.scouts = result.scouts;
+    if (result.log.length) w.save.scoutLog = [...(w.save.scoutLog ?? []), ...result.log];
+  }
   const input = axisInputFor(w.h, date);
   // A save from before contracts existed starts them now, for every habit still at the club.
   if (!w.save.contracts) w.save.contracts = contractsFor(date).filter((c) => !(w.save.sold ?? []).includes(c.habit));

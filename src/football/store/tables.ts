@@ -24,7 +24,8 @@ import type { TalkOutcome } from '../talks';
 import type { CallPick, MatchInput } from '../engine';
 import type { MatchdayPlan, PickTile } from '../matchday';
 import type { DeskState } from '../desk/types';
-import type { FogState } from '../fog/fog';
+import type { FogState, ScoutEffect } from '../fog/fog';
+import type { Scout } from '../scouts/scouts';
 import type { LeaguePace } from '../pace';
 import type { Redrawn } from '../pyramid/redraw';
 
@@ -33,6 +34,8 @@ export interface FbSave {
   id: 'save';
   founded: DayKey;
   switch2a?: { on: DayKey };
+  scouts?: Scout[];
+  scoutLog?: { day: DayKey; e: ScoutEffect }[];
   season: number;
   phase: 'season' | 'event';
   /** Next season day to play (1–42), or next event day (1–n). */

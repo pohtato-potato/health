@@ -271,7 +271,7 @@ function ScoutTile({ t, scouts, onNext, last }: { t: Tonight; scouts: Parcel['sc
   const y = t.date;
   return (
     <>
-      {scouts.reports.map((r) => <ScoutReportCard key={r.target} r={r} t={t} day={y} />)}
+      {scouts.reports.map((r, i) => <ScoutReportCard key={`${r.target}:${i}`} r={r} t={t} day={y} />)}
       {scouts.leads.map((l) => <p key={`${l.club}:${l.player}`} style={{ margin: 0 }}>Your scout also spotted {l.player} at {l.clubName}: a loan target, kept for the loan market.</p>)}
       {s && (
         <>

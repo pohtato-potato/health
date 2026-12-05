@@ -148,6 +148,7 @@ function ClubFront({ c }: { c: Club }) {
           <Door key="sheet" icon="sheet" name="Team sheet" value={sheet?.save.sheet ? 'Yours' : 'Auto'} family="people" onClick={() => go('/football/sheet')} />,
           <Door key="squad" icon="people" name="Squad" value={squad} family="people" onClick={() => go('/football/club', { view: 'squad' })} />,
           tree && <Door key="staff" icon="people" name="Staff" value={hired ? `${hired} hired` : 'None yet'} family="people" onClick={() => go('/football/staff')} />,
+          c.save.scouts && <Door key="scouts" icon="people" name="Scouts" value={c.save.scouts.length} family="people" onClick={() => go('/football/club/scouts')} />,
           <CastDoor key="cast" save={c.save} />,
           ...(world ?? []).filter((d) => d.family === 'people').map((d) => <Door key={d.to} icon={d.icon} name={d.label} value={d.sub} count={d.count} family="people" onClick={() => go(d.to)} />),
         ],

@@ -1,12 +1,15 @@
 import type { DayKey } from '../../domain/dates';
 import { placesOf } from '../players/places';
+import { seedScouts } from '../scouts/scouts';
 import { AXES } from '../types';
 import type { World } from './play';
 import { linkId, membersOf } from './players';
+import { nextLeagueTier } from './tonight';
 
 export function switchTo2a(w: World, date: DayKey): void {
   if (w.save.switch2a) return;
   w.save.switch2a = { on: date };
+  w.save.scouts ??= seedScouts(w.save, nextLeagueTier(w.save, w.season));
 }
 
 /** A link names a habit or exercise, whose player id is derived from that source. */

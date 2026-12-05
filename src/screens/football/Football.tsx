@@ -12,6 +12,7 @@ import { LEAGUE_VIEWS, LeagueHome } from './league/LeagueHome';
 import { ClubPage } from './league/ClubPage';
 import { RivalRoute, STORY_VIEWS, StoryHome, WrappedRoute } from './story/StoryHome';
 import { CLUB_HELP, CLUB_VIEWS, ClubHome, PlayerRoute } from './club/ClubHome';
+import { Scouts } from './club/Scouts';
 import { FullTime } from './FullTime';
 import { CardMomentRoute, PlayerPage, UnitRoute } from './players/Screens';
 import { BlendRoute, LimitBreakRoute, TeamSheetRoute } from './players/Rotation';
@@ -107,6 +108,7 @@ const INNER: Record<string, FbInner> = {
   '/football/eureka': { title: 'Eureka', ...TREE_BACK },
   '/football/projects': { title: 'Projects', ...CLUB_BACK, help: PROJECTS_HOW },
   '/football/staff': { title: 'Staff room', ...CLUB_BACK, help: STAFF_HOW },
+  '/football/club/scouts': { title: 'Scouts', ...CLUB_BACK, family: 'people' },
   '/football/board': { title: 'The board', ...CLUB_BACK, help: BOARD_HOW },
   '/football/boon': { title: 'Boons', ...TREE_BACK, help: BOON_HOW },
   '/football/packs': { title: 'Packs', ...CLUB_BACK, help: PACKS_HOW },
@@ -174,6 +176,7 @@ export function Football() {
     '/football/eureka': () => <EurekaMoment id={params.get('id') ?? ''} />,
     '/football/projects': () => <ProjectsPage />,
     '/football/staff': () => <StaffPage />,
+    '/football/club/scouts': () => <Scouts />,
     '/football/board': () => <BoardPage />,
     '/football/boon': () => <BoonPage />,
     '/football/packs': () => <PacksPage />,

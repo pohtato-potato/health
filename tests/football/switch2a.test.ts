@@ -2,15 +2,20 @@ import 'fake-indexeddb/auto';
 import { expect, it } from 'vitest';
 import { db, HealthDB, setDatabase } from '../../src/db/db';
 import { addDays, atOn } from '../../src/domain/dates';
+import { emptyDesk } from '../../src/football/desk/types';
+import { factsOf } from '../../src/football/fog/fog';
 import { TILE } from '../../src/football/parcel';
 import { placesOf } from '../../src/football/players/places';
 import { returnNews } from '../../src/football/players/departures';
 import { loadParcel } from '../../src/football/store/around';
 import { loadHealth } from '../../src/football/store/gather';
+import { morningReports } from '../../src/football/store/fog';
 import { loadTonight } from '../../src/football/store/hooks';
 import { finishPaused, playDue } from '../../src/football/store/play';
 import { membersOf, rebuildPlayers } from '../../src/football/store/players';
 import { foundClub } from '../../src/football/store/save';
+import { setAssignment } from '../../src/football/store/scouts';
+import { fixturesFor } from '../../src/football/store/tonight';
 import { AXES } from '../../src/football/types';
 import { fixture2a } from './fixture2a';
 
@@ -33,6 +38,42 @@ async function restoreFixture(name: string) {
 }
 
 const PICKS_NOTICE = 'The team sheet lost 2 picks to the new squad of 24; the highest ratings fill in.';
+
+it('runs scouts from the switch night and groups their reports in the next parcel', async () => {
+  const { date } = await restoreFixture('fb-switch-scouts');
+  const before = addDays(date, -1);
+  const morning = addDays(date, 1);
+  await db.fbSave.update('save', { switch2a: { on: date } });
+  await playDue(atOn(date, 240));
+  const legacy = (await db.fbSave.get('save'))!;
+  expect(legacy.scouts).toBeUndefined();
+  expect(legacy.scoutLog).toBeUndefined();
+  const season = (await db.fbSeasons.get(legacy.season))!;
+  const opp = fixturesFor(legacy, season).find((f) => f.comp === 'league')!.opp;
+  const tier = season.tierOf[opp];
+  const clubs = Object.keys(season.tierOf).filter((id) => id !== 'bra' && !legacy.met.includes(id)).slice(0, 2);
+  const desk = { ...emptyDesk(), dice: { [morning]: [{ axis: 'Pace' as const, score: 13, value: 5 as const, reason: 'Test steps' }] },
+    spends: clubs.map((target, i) => ({ id: String(i), day: before, axis: 'Pace' as const, value: 3 as const, job: 'scout' as const, target, effects: [] })) };
+  await db.fbSave.update('save', { switch2a: undefined, desk });
+
+  await playDue(atOn(morning, 240));
+  const save = (await db.fbSave.get('save'))!;
+  expect(save.switch2a).toEqual({ on: date });
+  expect(save.scouts?.map((s) => [s.target, s.filled])).toEqual([[clubs[1], 0], [clubs[0], 0], [`div:${tier}`, 2]]);
+  expect(save.scoutLog?.map(({ day, e }) => [day, e.kind])).toEqual([[date, 'scout'], [date, 'scout']]);
+  expect(factsOf(save, clubs[0], date).has('weak')).toBe(false);
+  expect(factsOf(save, clubs[0], morning).has('weak')).toBe(true);
+  expect(morningReports(save, date).reports).toEqual([]);
+  expect(morningReports(save, morning)).toMatchObject({ reports: [{ club: clubs[1] }, { club: clubs[0] }], leads: [] });
+  const parcel = await loadParcel((await loadTonight(morning))!);
+  expect(parcel.tiles.filter((kind) => kind === 'scout')).toEqual(['scout']);
+  expect(parcel.scouts.reports).toHaveLength(2);
+
+  await setAssignment('s3', clubs[1]);
+  expect((await db.fbSave.get('save'))?.scouts?.[2]).toMatchObject({ target: clubs[1], filled: 0 });
+  await playDue(atOn(morning, 240));
+  expect((await db.fbSave.get('save'))?.scoutLog).toEqual(save.scoutLog);
+});
 
 it('switches once, cleans up squad references, and preserves historic matches and replayed statuses', async () => {
   const { date, youth } = await restoreFixture('fb-switch-legacy');
