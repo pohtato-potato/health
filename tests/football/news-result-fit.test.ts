@@ -24,6 +24,21 @@ describe('lines fit the result', () => {
     }
   });
 
+  it('even when every line was used lately, the one taken longest ago still fits the night', () => {
+    for (const kind of KINDS) for (const fit of FITS) {
+      const facts: Facts = { ...FULL, situation: 'general', result: resultOf(fit), fit, date: '2030-03-10' };
+      // Every line of the kind used the day before.
+      const used: { id: string; date: string }[] = [];
+      for (let s = 0; s < 400; s++) {
+        const got = pickLine(kind, facts, used, rng(hashSeed('all', kind, fit, String(s))));
+        if (!used.some((u) => u.id === got.id)) used.push({ id: got.id, date: '2030-03-09' });
+      }
+      const got = pickLine(kind, facts, used, rng(hashSeed('last', kind, fit)));
+      const fits = lineFits(kind, got.id);
+      expect(!fits || fits.includes(fit), `${kind} ${fit}`).toBe(true);
+    }
+  });
+
   it('a derby lost never asks what beating the rival means', () => {
     for (let s = 0; s < 200; s++) {
       const facts: Facts = { ...FULL, situation: 'rival', result: 'loss', fit: 'loss', date: '2030-03-10' };

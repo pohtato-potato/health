@@ -9,7 +9,7 @@ import { addDays } from '../../src/domain/dates';
 import { clubById } from '../../src/football/data/load';
 import { scrapbook, summarise, upsets } from '../../src/football/seasonStory';
 import { loadClub } from '../../src/football/store/club';
-import { isPending, resultKnown } from '../../src/football/store/known';
+import { isPending } from '../../src/football/store/known';
 import { backPage, loadClubPage, loadLeague } from '../../src/football/store/league';
 import { loadParcel } from '../../src/football/store/around';
 import { loadTonight } from '../../src/football/store/hooks';
@@ -57,11 +57,8 @@ async function expectNothingStored(oppId: string) {
 }
 
 describe('a waiting match shows no result anywhere', () => {
-  it('resultKnown and isPending read the waiting list', async () => {
+  it('isPending reads the waiting list', async () => {
     const s = await save();
-    const p = headOf(s)!;
-    expect(resultKnown({ id: p.id }, s)).toBe(false);
-    expect(resultKnown({ id: 'other' }, s)).toBe(true);
     expect(isPending(s, DATE)).toBe(true);
     expect(isPending(s, addDays(DATE, 1))).toBe(false);
   });
@@ -140,7 +137,7 @@ describe('a waiting match shows no result anywhere', () => {
     const m = (await finishPaused({ how: 'watched' }))!;
     expect(m).toBeTruthy();
     expect(waitingOf(await save()).some((x) => x.id === p.id)).toBe(false);
-    expect(resultKnown({ id: p.id }, await save())).toBe(true);
+    expect(await db.fbMatches.get(p.id)).toBeTruthy(); // a result is known once the match is stored
     const ft = html(<FullTimeView m={m} save={await save()} />);
     expect(ft).toContain(`${m.score[0]}`);
     expect(ft).toContain('Full time');

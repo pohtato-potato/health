@@ -57,7 +57,7 @@ export function WaitingMatch({ save }: { save: FbSave }) {
   const skip = async () => {
     setBusy(true);
     const m = await finishPaused({ how: 'skipped', id: p.id });
-    if (m) go('/football/match', { id: m.id, ft: '1' });
+    if (m) go('/football/match', { id: m.id });
     else setBusy(false);
   };
   const skipAll = async () => {

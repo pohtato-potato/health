@@ -8,11 +8,13 @@ import { patchDay, setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { addDays, daysBetween } from '../../src/domain/dates';
 import { LEAGUE_MATCHDAYS, matchdayList, matchdaysBefore, matchIdFor, paceLine, paceNight, paceOn, paceWeekDone, titleSafe } from '../../src/football/pace';
-import { finishPaused, kickOff, pausedMatch } from '../../src/football/store/play';
+import { finishPaused, kickOff } from '../../src/football/store/play';
 import { foundClub, setLeaguePace } from '../../src/football/store/save';
 import { OWN } from '../../src/football/store/season';
 import { standings, type Row } from '../../src/football/table';
 import type { StoredMatch } from '../../src/football/store/tables';
+import { headOf } from '../../src/football/store/waiting';
+const pausedMatch = async () => headOf(await db.fbSave.get('save'));
 
 const T = { kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 };
 const START = '2026-10-10';

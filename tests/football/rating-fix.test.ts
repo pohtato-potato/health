@@ -6,9 +6,11 @@ import { addDays } from '../../src/domain/dates';
 import { matchup, PARITY, parityRating, playMatch, refFor, TYPICAL_WEIGHT, type MatchInput } from '../../src/football/engine';
 import type { Opponent } from '../../src/football/opponent';
 import { pausedInput } from '../../src/football/store/paused';
-import { kickOff, pausedMatch } from '../../src/football/store/play';
+import { kickOff } from '../../src/football/store/play';
 import { foundClub } from '../../src/football/store/save';
 import { allAxes, AXES, type AxisValues } from '../../src/football/types';
+import { headOf } from '../../src/football/store/waiting';
+const pausedMatch = async () => headOf(await db.fbSave.get('save'));
 
 // The 14 Nov rating fix (ledger O38, league spec §4 and decision 5a). Invented values only.
 const V = (Pace: number, Power: number, Fuel: number, Rest: number, Routine: number, Shape: number): AxisValues => ({ Pace, Power, Fuel, Rest, Routine, Shape });

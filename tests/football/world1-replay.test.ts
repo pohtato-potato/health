@@ -1,7 +1,9 @@
-// LG-3 (ledger O38): a version-1 save (no `world` on it, or world 1) must play exactly as it did before the new
-// league rules were added. This plays an invented season and a half from round, made-up logs and fingerprints every
-// stored match, season, club and the save. The fingerprint was recorded on 2d3182d, before any LG-3 change; if it
-// moves, something in the version-1 path changed.
+// LG-3 (ledger O38), guarding determinism: a version-1 save (no `world` on it, or world 1) plays the same way every time.
+// This plays an invented season and a half from round, made-up logs (a 75-day backlog finished night by night, with a
+// season end that waits one fold for the last matches) and fingerprints every stored match, season, club and the save.
+// It was re-recorded in football revamp part 1 (every Brabo match waits; the helpers finish them as the assistant), so it
+// guards the new flow's determinism, not that the pre-revamp version-1 path is unchanged. If it moves, the flow or the
+// dice changed: check the change is deliberate, then re-record.
 //   TZ=UTC npx vitest run tests/football/world1-replay.test.ts
 // Set WORLD1_PRINT=1 to print the fingerprint instead of checking it (only to re-record after a deliberate change).
 import 'fake-indexeddb/auto';

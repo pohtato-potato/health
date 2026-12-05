@@ -12,8 +12,6 @@ import type { FbSave, PausedMatch, StoredMatch } from './tables';
 export const matchGate = {
   /** The league match still waiting to be played out, if any. */
   waiting: (save: Pick<FbSave, 'waiting' | 'paused'> | undefined | null): PausedMatch | undefined => headOf(save),
-  /** How many matches wait to be watched or skipped. */
-  count: (save: Pick<FbSave, 'waiting' | 'paused'> | undefined | null): number => waitingOf(save).length,
   /** Watch the waiting match live (before kick-off first). */
   watch: (id: string) => go('/football/match', { live: '1', id }),
   /** The assistant finishes it; resolves with the stored match once the score can be shown. Only that match is marked seen. The id is the match on screen: if another tab finished it, the stored match comes back and no other is touched. */

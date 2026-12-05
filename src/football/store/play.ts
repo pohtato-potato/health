@@ -312,11 +312,7 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
   });
 }
 
-// ---- Matchday depth (spec 2026-11-12 §2.1): the league match that waits for you ----
-/** The league match waiting to be watched or skipped (Fork B's result tile reads this). */
-export async function pausedMatch(): Promise<PausedMatch | undefined> {
-  return headOf(await db.fbSave.get('save'));
-}
+// ---- The matches that wait for you (football revamp part 1, section 1) ----
 /**
  * Finishes the waiting match and stores it like any other: with the owner's calls made so far (a watched match ends
  * with all of them made) and the assistant taking the best odds on any call left. Skip in the live screen and
@@ -405,7 +401,7 @@ function finishPausedIn(w: World, how: 'watched' | 'skipped' | 'assistant', id?:
   const last = w.matches[w.matches.length - 1];
   if (p.setupAt != null) last.setupAt = p.setupAt;
   last.ended = how;
-  if (how !== 'assistant') last.watched = true; // seen, so it never returns in the catch-up reel
+  if (how !== 'assistant') last.watched = true; // seen by the owner (skipped or watched)
   settle(w, p, m);
   const stored = w.matches[w.matches.length - 1];
   // The matches still waiting are worked out again from what this result moved, so the screens show what will be used.

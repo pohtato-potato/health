@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { closeDay, patchDay, setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { addDays, atOn } from '../../src/domain/dates';
-import { CATCH_UP_CAP, finishPaused, kickOff, pausedMatch, playDue, recordLive } from '../../src/football/store/play';
+import { CATCH_UP_CAP, finishPaused, kickOff, playDue, recordLive } from '../../src/football/store/play';
 import { choosePick, setPlan } from '../../src/football/store/matchday';
 import { pausedInput } from '../../src/football/store/paused';
 import { finishMatch, nextChance, playMatch, startMatch } from '../../src/football/engine';
@@ -13,6 +13,8 @@ import { OWN } from '../../src/football/store/season';
 import { foundClub } from '../../src/football/store/save';
 import { waitingOf } from '../../src/football/store/waiting';
 import { kickOffDone, playDueDone } from './helpers/matchday';
+import { headOf } from '../../src/football/store/waiting';
+const pausedMatch = async () => headOf(await db.fbSave.get('save'));
 
 const T = { kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 };
 let n = 0;
