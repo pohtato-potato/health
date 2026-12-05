@@ -67,7 +67,7 @@ export async function saveImportedWorkout(w: ImportedWorkout, now = Date.now()):
   });
   const session: TrainingSession = {
     id, date: w.date, session: w.session, planName: w.planName, ...(w.planVersion ? { planVersion: w.planVersion } : {}),
-    startedAt, ...(endedAt ? { endedAt } : {}), status: 'done', short: false, exercises, place: w.place,
+    startedAt, ...(endedAt ? { endedAt } : {}), importedAt: now, status: 'done', short: false, exercises, place: w.place,
     ...(w.notes ? { notes: w.notes } : {}), source: w.source ?? 'app',
   };
   await db.transaction('rw', db.sessions, db.sets, async () => {

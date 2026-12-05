@@ -117,13 +117,13 @@ export function previousSetupMs(matches: { date: DayKey; setupAt?: number }[], b
 /** The Power rule for a match in season `seasonId`: the second from season 2. */
 export const powerRuleFor = (seasonId: number): 1 | 2 => (seasonId >= 2 ? 2 : 1);
 /**
- * Rule 2's inputs. A session counts as logged at its end (a Hevy import keeps no import time, so its `endedAt`, or its
- * start). Working sets are every set of every finished session, gym and home.
+ * Rule 2's inputs. A session counts as logged at its end, or when it was imported if later (`importedAt`; older imports fall
+ * back to `endedAt`, or the start). Working sets are every set of every finished session, gym and home.
  */
 function powerInputs(h: Health, date: DayKey, power?: PowerOpts): Pick<AxisInput, 'powerRule' | 'recordsSinceLastMatch' | 'weekSetsSoFar' | 'weekSetsAvg'> {
   if (power?.rule !== 2) return { powerRule: 1, recordsSinceLastMatch: 0, weekSetsSoFar: 0 };
   const since = power.sinceMs ?? 0, until = power.untilMs ?? Infinity;
-  const loggedAt = new Map(h.sessions.map((s) => [s.id, s.endedAt ?? s.startedAt]));
+  const loggedAt = new Map(h.sessions.map((s) => [s.id, Math.max(s.endedAt ?? s.startedAt, s.importedAt ?? 0)]));
   const records = new Set<string>();
   for (const x of h.sets) {
     const at = loggedAt.get(x.sessionId);

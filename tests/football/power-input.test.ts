@@ -33,6 +33,17 @@ describe('records since the last match was set up', () => {
   });
 });
 
+describe('a late import', () => {
+  // Dated 3 March, imported on 5 March after the 4 March match was set up.
+  const late = { ...session('s1', '2030-03-03', ms(2030, 3, 3, 19)), importedAt: ms(2030, 3, 5, 9) };
+  const h = health([late], [set('a', 's1', '2030-03-03', '!!')]);
+  it('counts for the first match set up after the import, not for the one before', () => {
+    expect(axisInputFor(h, '2030-03-04', { rule: 2, sinceMs: ms(2030, 3, 3, 4), untilMs: ms(2030, 3, 4, 4) }).recordsSinceLastMatch).toBe(0);
+    expect(axisInputFor(h, '2030-03-05', { rule: 2, sinceMs: ms(2030, 3, 4, 4), untilMs: ms(2030, 3, 6, 4) }).recordsSinceLastMatch).toBe(1);
+    expect(axisInputFor(h, '2030-03-06', { rule: 2, sinceMs: ms(2030, 3, 6, 4), untilMs: ms(2030, 3, 7, 4) }).recordsSinceLastMatch).toBe(0);
+  });
+});
+
 describe('the previous Brabo match', () => {
   it('uses setupAt, or the match date at 04:00 for a stored match', () => {
     expect(setupMsOf({ date: '2030-03-04', setupAt: 123 })).toBe(123);

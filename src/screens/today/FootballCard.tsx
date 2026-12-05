@@ -97,7 +97,7 @@ export function FootballCardView({ state, t, last, waiting, now = Date.now() }: 
     );
   }
   if (!body) return null;
-  return <Aurora className="fb-todaywrap">{body}</Aurora>;
+  return <Aurora className="fb-todaywrap">{body}{state === 'evening' && warn && <span className="fb-s">{warn}</span>}</Aurora>;
 }
 
 /** The live card: the latest match and tonight's fixture. */

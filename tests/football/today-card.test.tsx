@@ -55,6 +55,15 @@ describe('Today’s Football card', () => {
     expect(footballCardState(at('2026-11-06', '10:00'), { ...today, date: '2026-11-05', watched: true }, t.fixture)).toBe('none');
   });
 
+  it('shows the 10 pm Power line on the half-time and evening faces, and not before 22:00', async () => {
+    const { last, t } = await lastNight();
+    const quiet = { ...t, power: { today: [], weekDone: 2, perWeek: 4 } };
+    const late = at('2026-11-06', '22:00');
+    expect(html(<FootballCardView state="evening" t={quiet} last={last} now={late} />)).toContain('Power has nothing logged today.');
+    expect(html(<FootballCardView state="halftime" t={quiet} last={last} now={late} />)).toContain('Power has nothing logged today.');
+    expect(html(<FootballCardView state="evening" t={quiet} last={last} now={at('2026-11-06', '21:59')} />)).not.toContain('Power has nothing');
+  });
+
   it('before the club is founded it is none and renders nothing', async () => {
     expect(await loadTonight('2026-11-06')).toBeNull();
     expect(footballCardState(at('2026-11-06', '19:00'))).toBe('none');

@@ -466,6 +466,8 @@ export interface TrainingSession {
   planVersion?: string;
   startedAt: number;
   endedAt?: number;
+  /** When an imported session (Hevy, a past workout) was saved here, epoch ms. Absent on sessions logged live. */
+  importedAt?: number;
   status: 'active' | 'done';
   /** Where it came from: this app (default), or a Hevy screenshot. */
   source?: 'app' | 'hevy';
