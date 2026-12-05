@@ -21,7 +21,6 @@ import { loadRelations, marketViewOf } from './market';
 import { OWN } from './season';
 import { researchedOf } from './tree';
 import { takeBackable } from '../desk/jobs/negotiate';
-import { congressViewOf } from './congress';
 import { perksOfSave, castViewOf } from './cast';
 import { restDieBonus } from '../cast/bonds';
 import { dayMetrics } from '../tree/metrics';
@@ -136,7 +135,6 @@ export async function deskView(t: Pick<Tonight, 'save' | 'date' | 'fixture'>): P
     clocks: desk.clocks.map((c) => ({ ...c, filled: clockFilled(desk, c) })),
     world: worldView(save, season?.tierOf),
     market: marketViewOf(save, date, season?.tierOf, rel),
-    congress: await congressViewOf(save, rel),
     cast: castViewOf(save, date),
     perks: perksOfSave(save),
   };

@@ -2,7 +2,7 @@
 // world.json; "four up, four down" plays in eight divisions of 12; solidarity money counts the real division sizes;
 // the motions say what they do. World 1 reads exactly what it did. Rules only; made-up tables.
 import { describe, expect, it } from 'vitest';
-import { BALLOT_POOL, seatLean, solidarityMoney, sitCongress } from '../src/football/congress/congress';
+import { BALLOT_POOL, ballotFor, seatLean, solidarityMoney, sitCongress } from '../src/football/congress/congress';
 import { MOTIONS, REGIONS, SEATS, seatOf } from '../src/football/content/desk';
 import { WORLD, WORLD_CLUBS } from '../src/football/data/world';
 import { playoffPairs } from '../src/football/promotion';
@@ -48,8 +48,21 @@ describe('seats in world 2', () => {
 
   it('the congress seats world 2’s clubs and counts every one', () => {
     const clubs = WORLD_CLUBS.filter((c) => c.place === 'pyramid').map((c) => c.id);
-    const rec = sitCongress(3, '2030-06-01', ['bra', ...clubs], () => 0, {}, []);
+    const rec = sitCongress(3, '2030-06-01', ['bra', ...clubs], () => 0, {});
     for (const r of rec.motions) expect(r.for + r.against + r.abstain).toBe(clubs.length + 1);
+  });
+
+  it('keeps the seeded tally with club opinions and counts one vote for the owner', () => {
+    const clubs = WORLD_CLUBS.filter((c) => c.place === 'pyramid').map((c) => c.id);
+    const opinion = (id: string) => id === clubs[0] ? 50 : id === clubs[1] ? -50 : 0;
+    const first = ballotFor(3)[0];
+    const rec = sitCongress(3, '2030-06-01', ['bra', ...clubs], opinion, { [first.id]: 'for' });
+    expect(rec.motions.map(({ id, for: yes, against, abstain }) => [id, yes, against, abstain])).toEqual([
+      ['solidarity', 31, 51, 13],
+      ['loan-cap', 28, 38, 29],
+      ['away-win-four', 2, 10, 83],
+    ]);
+    expect(rec.motions[0]).toMatchObject({ brabo: 'for', votes: 1, pulled: ['ars', 'bay'] });
   });
 });
 

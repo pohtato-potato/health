@@ -63,10 +63,9 @@ import { formationFor } from '../tree/rotation';
 import { creditArrival, engineOf, healNow, rotationOf, rotationStaffEvents, staffAtWork, stageCapacity, treeAbilities, treeDay, treeLegends, treeMatch, treeSeasonEnd, type TreeCtx } from './tree';
 import { staffLineFor, type StaffEvent } from '../tree/staffLines';
 import { LEAGUE, TIER_BANDS, tierName } from '../data/load';
-import { braboVotes, motionById, seasonRules, sitCongress, solidarityMoney } from '../congress/congress';
+import { motionById, seasonRules, sitCongress, solidarityMoney } from '../congress/congress';
 import { CAST_IDS, bondDay, bondsOf, castById, closeResearch, emptyBonds, perkValue, perksHeld } from '../cast/bonds';
 import { perksOfSave } from './cast';
-import { lobbiesFor } from '../desk/jobs/lobby';
 import { opinionOf } from '../market/relations';
 import { relationSourceOf } from './market';
 import { academyIds, creditMatch, nightOptsFor, playerCtx, playersDay, rebuildPlayers, squadNight, type Roster } from './players';
@@ -1307,14 +1306,13 @@ function deskDay(w: World, date: DayKey) {
 }
 /** The season's rules: the usual, or the twists the congress passed before it (congress/congress.ts). */
 const rulesOf = (w: World) => seasonRules(w.save.congress, w.season.id);
-/** The congress sits as a new season begins: Brabo's ballot and the votes won by lobbying, counted (spec §6). */
+/** The congress sits as a new season begins, counting each club's vote. */
 function congressSits(w: World, season: number, on: DayKey) {
   if ((w.save.congress ?? []).some((c) => c.season === season)) return;
   const clubs = [...w.clubs.values()].filter((c) => !c.folded && !c.pool).map((c) => c.id);
   const rel = relationSourceOf(w.save, [...w.past, ...w.matches]);
   const opinion = (club: string) => opinionOf(rel, club);
-  const lobbies = on2b(w.save, on) ? [] : lobbiesFor(w.save.desk?.spends ?? [], season);
-  const rec = sitCongress(season, on, clubs, opinion, w.save.ballot?.[season] ?? {}, lobbies, braboVotes());
+  const rec = sitCongress(season, on, clubs, opinion, w.save.ballot?.[season] ?? {});
   w.save.congress = [...(w.save.congress ?? []), rec];
   const said = rec.motions.map((m) => { const def = motionById(m.id)!; return `${m.passed ? def.passed : def.fell} (${m.for}–${m.against}).`; }).join(' ');
   w.news.push({ id: `${on}:congress`, date: on, kind: 'club', text: `The federation congress: ${said}` });

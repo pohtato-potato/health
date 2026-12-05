@@ -3,19 +3,17 @@
 // League; the cast is a door on Club. Taps write only user keys (`save.ballot`, `save.castSeen`).
 import type { CSSProperties } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { LOBBY_DAYS, LOBBY_RISK, lobbyOpen, motionById, type Vote } from '../../../football/congress/congress';
-import { seasonLength } from '../../../football/calendar';
-import { worldOf } from '../../../football/pyramid/shape';
+import { motionById, type Vote } from '../../../football/congress/congress';
 import { askDef, askOpen, asksOf, castById, MAX_RANK, perksAt, RANK_AT } from '../../../football/cast/bonds';
 import type { CastId, CastMember, Motion } from '../../../football/content/desk/types';
-import { castVote, hallOf, lastCongress, type HallMotion } from '../../../football/store/congress';
+import { castVote, congressViewOf, lastCongress, type HallMotion } from '../../../football/store/congress';
 import { bondsOfSave, scenesWaiting, seeScene } from '../../../football/store/cast';
 import { loadDesk } from '../../../football/store/desk';
 import { useTonight } from '../../../football/store/hooks';
 import type { FbSave } from '../../../football/store/tables';
 import { go, useRoute } from '../../../router';
 import { Action, Door, Empty, Panel, Sect, Title, type HowThisWorks } from '../../../ui/kit/Kit';
-import { BLUE, CORAL, GOLD, GREEN, LAV, PINK } from '../club/Bits';
+import { BLUE, GOLD, GREEN, LAV, PINK } from '../club/Bits';
 import { FootballHome } from '../FootballHome';
 import '../../../styles/desk.css';
 
@@ -25,15 +23,12 @@ export const CONGRESS_HOW: HowThisWorks = {
   title: 'How the congress works',
   steps: [
     { icon: 'hall', ink: GOLD, head: 'Motions before each season', line: 'Two or three motions are drawn. The congress sits as the new season begins, and what passes is that season’s rule.' },
-    { icon: 'people', ink: LAV, head: 'Clubs lean by who owns them', line: 'Owners and home regions pull each club one way. A club with no seat votes neutral.' },
+    { icon: 'people', ink: LAV, head: 'Clubs lean by who owns them', line: 'Owners and home regions shape each club’s vote. Clubs with no seat start neutral.' },
     { icon: 'deal', ink: GREEN, head: 'Friends follow your vote', line: 'Clubs that like Brabo drift toward your vote, rivals away. Clubs that care strongly remember how you voted.' },
-    { icon: 'desk', ink: CORAL, head: 'Lobby in the last fortnight', line: 'At the desk, one die wins one club’s vote, at a risk you see first of annoying another club.' },
   ],
   chips: [
     { text: 'Brabo: 1 vote', ink: GOLD },
     { text: 'passes on more for than against', ink: GREEN },
-    { text: `lobbying: last ${LOBBY_DAYS} days`, ink: CORAL },
-    { text: `risk ${LOBBY_RISK.well}–${LOBBY_RISK.badly}%`, ink: CORAL },
     { text: 'never touches a match', ink: LAV },
   ],
 };
@@ -64,19 +59,17 @@ const NoClub = ({ title, section }: { title: string; section: 'league' | 'club' 
 /** /football/congress */
 export function CongressRoute() {
   const t = useTonight();
-  const m = useLiveQuery(async () => (t ? loadDesk(t) : null), [t]);
-  if (t === undefined || m === undefined) return null;
-  const c = m?.view.congress;
-  if (!t || !m || !c) return <NoClub title="The congress" section="league" />;
-  const hall = hallOf(c);
-  const voted = hall.some((h) => h.brabo !== 'abstain');
+  const save = t?.save;
+  const c = useLiveQuery(() => (save ? congressViewOf(save) : null), [save]);
+  if (t === undefined || c === undefined) return null;
+  if (!t || !c) return <NoClub title="The congress" section="league" />;
+  const hall = c.motions;
+  const first = hall[0];
   const last = lastCongress(t.save);
-  const when = c.open ? (c.daysLeft !== undefined ? `${c.daysLeft} ${c.daysLeft === 1 ? 'day' : 'days'} left to lobby` : 'lobbying until the new season') : `lobbying opens ${LOBBY_DAYS} days before the season ends`;
   return (
     <Page title="Congress" back="League" to="/football/league" help={CONGRESS_HOW} section="league">
-      <HallHead seats={hall[0] ? hall[0].for + hall[0].against + hall[0].abstain : c.clubs.length + 1} season={c.season} line={when} />
+      {first && <HallHead seats={first.for + first.against + first.abstain} season={c.season} />}
       {hall.map((h, i) => <MotionChalk key={h.id} h={h} def={motionById(h.id)!} i={i} n={hall.length} onVote={(v) => void castVote(c.season, h.id, v)} />)}
-      {c.open && voted && <Action wide onClick={() => go('/football/desk/job', { id: 'lobby' })}>Lobby a club · one die</Action>}
       {last && (
         <>
           <Sect>This season’s rules</Sect>
@@ -96,12 +89,12 @@ export function CongressRoute() {
   );
 }
 
-/** The hall's head (board 23, c23-congress): how many seats vote, and when lobbying runs. */
-export function HallHead({ seats, season, line }: { seats: number; season: number; line: string }) {
+/** The hall's head (board 23, c23-congress): how many seats vote before the next season. */
+export function HallHead({ seats, season }: { seats: number; season: number }) {
   return (
     <div className="cg23-hall">
       <b className="fb-num">{seats}</b>
-      <span><strong>seats vote before season {season}</strong>Yours is one of them. The count below is as things stand, {line}.</span>
+      <span><strong>seats vote before season {season}</strong>Your vote counts as one. You can change it until Congress sits.</span>
     </div>
   );
 }
@@ -124,7 +117,7 @@ export function MotionChalk({ h, def, i, n, onVote }: { h: HallMotion; def: Moti
         </div>
         <span className="rt"><b className="fb-num a">{h.against}</b><small>against</small></span>
       </div>
-      <p className="cg23-ab">{h.abstain} {h.abstain === 1 ? 'seat abstains' : 'seats abstain'} · it passes on more for than against{h.lobbied > 0 ? ` · ${h.lobbied} won by lobbying` : ''}</p>
+      <p className="cg23-ab">{h.abstain} {h.abstain === 1 ? 'seat abstains' : 'seats abstain'} · it passes on more for than against</p>
       <p className="cg23-if"><b>If it passes</b> {def.plays}</p>
       <div className="cg23-vt" role="radiogroup" aria-label={`Your vote on ${def.name}`}>
         {(['for', 'against', 'abstain'] as Vote[]).map((v) => (
@@ -135,11 +128,11 @@ export function MotionChalk({ h, def, i, n, onVote }: { h: HallMotion; def: Moti
   );
 }
 
-/** The congress door on League: lobbying while it is open, else the rules in force this season. */
-export function CongressDoor({ save }: { save: Pick<FbSave, 'congress' | 'season' | 'phase' | 'day' | 'world'> }) {
+/** The congress door on League shows the rules in force this season. */
+export function CongressDoor({ save }: { save: Pick<FbSave, 'congress' | 'season'> }) {
   const last = lastCongress(save);
   const n = last?.motions.filter((x) => x.passed).length ?? 0;
-  const value = lobbyOpen(save.phase, save.day, seasonLength(worldOf(save))) ? 'Lobbying' : last ? `${n} in force` : 'No rules yet';
+  const value = last ? `${n} in force` : 'No rules yet';
   return <Door icon="hall" name="The congress" value={value} family="world" onClick={() => go('/football/congress')} />;
 }
 
