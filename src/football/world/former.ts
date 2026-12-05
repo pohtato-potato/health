@@ -52,6 +52,7 @@ export function loanOutNight(w: LoanWorld, date: DayKey, o: { manager: boolean; 
         changeClub(person, stay.personId && stay.personId !== `habit:${stay.habitId}` ? 'brabo' : null, date);
         if (person.clubId === 'brabo') delete person.habitId;
         delete person.banned;
+        w.people.set(person.id, person);
       }
       const days = apps > 0 ? int(rng(hashSeed('loan-out-form', stay.habitId, stay.from)), 3, 5) : 0;
       const loanFormUntil = days ? addDays(date, days) : undefined;

@@ -86,6 +86,7 @@ export function windowDay(people: Map<string, Person>, clubs: MarketClub[], o: W
       buyersUsed.add(buyer.id);
     }
     changeClub(p, buyer?.id ?? null, date);
+    people.set(p.id, p);
     moved.add(p.id);
     stories.push(story(date, o.deadline ? { ...facts, kind: 'deadline', deadline: true } : { ...facts, kind: 'transfer', deadline: false }, {
       weight: big ? 8 : o.deadline ? 5 : 3,
@@ -169,11 +170,15 @@ export function managerCheck(people: Map<string, Person>, table: ManagerRow[], o
     if (previous?.season === o.season && previous.matchday >= o.matchday) continue;
     const days = reason ? 1 + (previous?.season === o.season && previous.matchday === o.matchday - 1 ? previous.days : 0) : 0;
     boss.managerRisk = { season: o.season, matchday: o.matchday, days };
-    if (!days || rng(hashSeed(String(o.seed), String(o.season), String(o.matchday), row.id, boss.id))() >= days / 10) continue;
+    if (!days || rng(hashSeed(String(o.seed), String(o.season), String(o.matchday), row.id, boss.id))() >= days / 10) {
+      people.set(boss.id, boss);
+      continue;
+    }
 
     boss.kind = 'free';
     boss.sackedSeason = o.season;
     changeClub(boss, null, date);
+    people.set(boss.id, boss);
     employed.delete(row.id);
     formerClubs.add(row.id);
     stories.push(story(date, { kind: 'sacking', clubId: row.id, managerId: boss.id, reason }, {
@@ -186,6 +191,7 @@ export function managerCheck(people: Map<string, Person>, table: ManagerRow[], o
     boss.kind = 'manager';
     boss.managerRisk = { season: o.season, matchday: o.matchday, days: 0 };
     changeClub(boss, row.id, date);
+    people.set(boss.id, boss);
     employed.set(row.id, boss);
     stories.push(story(date, { kind: 'hiring', clubId: row.id, managerId: boss.id }, {
       weight: 6, subjects: { clubs: [row.id], people: [boss.id], habits: [] },

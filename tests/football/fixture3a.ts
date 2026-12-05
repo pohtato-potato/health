@@ -10,12 +10,12 @@ import type { Snapshot } from '../../src/football/world/people';
 export const sampleSnapshot = (): Snapshot => structuredClone(samplePeople);
 
 let n = 0;
-export async function worldWithPeople(date: DayKey = '2026-12-06'): Promise<World> {
+export async function worldWithPeople(date: DayKey = '2026-12-06', snapshot: Snapshot = sampleSnapshot()): Promise<World> {
   setDatabase(new HealthDB(`fb-fixture3a-${++n}`));
   await foundClub(date, { shirt: 'H1', crest: 'a' });
   const w = await loadWorld((await db.fbSave.get('save'))!, date);
   w.save.switch2a = { on: date };
   w.save.switch2b = { on: date };
-  switchTo3a(w, date, sampleSnapshot());
+  switchTo3a(w, date, snapshot);
   return w;
 }

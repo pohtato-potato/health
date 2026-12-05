@@ -8,7 +8,7 @@ import { scoutWorld } from './fog';
 import type { World } from './play';
 import { OWN } from './season';
 import type { FbSave } from './tables';
-import { estimatedBirth, personFromSnapshot, xiOf } from '../world/people';
+import { estimatedBirth, peopleAt, personFromSnapshot, xiOf } from '../world/people';
 import { ageAt } from '../world/time';
 import type { Person } from '../world/types';
 
@@ -34,7 +34,7 @@ export function recordScoutPeople(w: Pick<World, 'save' | 'people' | 'season'>, 
     const scope = scopeOf(e.target);
     let found: Person[];
     if (scope.kind === 'club') {
-      found = xiOf(w.people.values(), scope.id);
+      found = xiOf(peopleAt(w.people, scope.id), scope.id);
     } else if (scope.kind === 'div') {
       found = [...w.people.values()].filter((p) => p.clubId && p.clubId !== OWN && p.clubId !== 'brabo'
         && w.season.tierOf[p.clubId] === scope.tier && p.retired === null && (p.kind === 'player' || p.kind === 'youth'))
@@ -58,7 +58,7 @@ export function recordScoutPeople(w: Pick<World, 'save' | 'people' | 'season'>, 
           nation, position, rating: int(r, 42, 56), potential: int(r, 59, 75), invented: true }, id, 'youth', null, day));
       }
     }
-    for (const p of found) w.people.set(p.id, { ...p, known: true });
+    for (const p of found) if (!p.known) w.people.set(p.id, { ...p, known: true });
     return { day, e: { ...e, people: found.map((p) => p.id) } };
   });
 }
