@@ -16,7 +16,7 @@ import { loadHealth } from '../store/gather';
 import { isScoutedBy } from '../fog/fog';
 import { fogToday } from '../store/fog';
 import { OWN } from '../store/season';
-import { engineOf } from '../store/tree';
+import { earnPack, engineOf, packPayText } from '../store/tree';
 import { emptyBook, payFor, record, type CupBook, type Pay } from './book';
 import { dealDeck, type Deal } from './deck';
 import { dealInputFor } from './gather';
@@ -100,7 +100,7 @@ export async function startCupRun(cup: number, now = Date.now()): Promise<CupRun
 
 /** Saves the run after every card and every stop; once it has ended, settles it once. */
 export async function saveRun(run: RunState, now = Date.now()): Promise<CupRun['end'] | undefined> {
-  return db.transaction('rw', [db.cupRuns, db.cupBook, db.cupDone, db.fbSave], async () => {
+  return db.transaction('rw', [db.cupRuns, db.cupBook, db.cupDone, db.fbSave, db.fbSeasons], async () => {
     const cur = await db.cupRuns.get('current');
     if (!cur) return undefined;
     if (cur.end) return cur.end;
@@ -118,7 +118,6 @@ async function settle(run: RunState, now: number): Promise<NonNullable<CupRun['e
   const pay = payFor(book0, s, today);
   const { book, news } = record(book0, s, today, pay.research > 0 || pay.album);
   await db.cupBook.put(book);
-  await db.cupDone.add({ ...s, paid: pay.research, album: pay.album, endedAt: now });
   if (pay.research > 0 || pay.album) {
     const save = await db.fbSave.get('save');
     if (save) {
@@ -127,10 +126,19 @@ async function settle(run: RunState, now: number): Promise<NonNullable<CupRun['e
         eng.earned += pay.research;
         eng.gains = [...eng.gains, { on: today, n: pay.research, why: 'cup' as const, note: 'A cup run' }].slice(-60);
       }
-      if (pay.album) eng.packs = [...eng.packs, { id: `cup-final:${today}:${eng.packs.length}`, on: today, source: 'cup-final', size: 'single', season: save.season }];
+      if (pay.album) {
+        const season = await db.fbSeasons.get(save.season);
+        const payout = earnPack({ save, season }, eng, today, 'cup-final', 'Reaching the cup final', 'single');
+        if (payout) {
+          pay.album = false;
+          pay.research += payout.research;
+          pay.why = `The first run to end today pays ${pay.research} research. ${packPayText('Reaching the cup final', payout)}`;
+        }
+      }
       await db.fbSave.put({ ...save, tree: eng });
     }
   }
+  await db.cupDone.add({ ...s, paid: pay.research, album: pay.album, endedAt: now });
   return { pay, news };
 }
 

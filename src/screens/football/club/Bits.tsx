@@ -197,21 +197,10 @@ export const TALK_HOW = (rounds: number): HowThisWorks => ({
   chips: [{ text: `${rounds} rounds`, ink: GOLD }, { text: 'never expire', ink: GREEN }],
 });
 
-export const PACKS_HOW: HowThisWorks = {
-  title: 'How packs work',
-  steps: [
-    { icon: 'calendar', ink: GREEN, head: 'Earned, never bought', line: 'Each week you finish, finals won, promotion, the season track and some bounties.' },
-    { icon: 'pack', ink: GOLD, head: 'Five things inside', line: 'Album cards, boosts for one match, research, and now and then a loan.' },
-    { icon: 'people', ink: CORAL, head: 'Never players', line: 'Your cards are your habits. Packs never hold players of your own.' },
-    { icon: 'tree', ink: LAV, head: 'Duplicates become research', line: 'From 1 for Bronze to 10 for Icon and 15 for Legend.' },
-  ],
-  chips: [{ text: '5 a pack', ink: GOLD }, { text: 'Bronze 1', ink: CORAL }, { text: 'Legend 15', ink: LAV }],
-};
-
 export const ALBUM_HOW = (sets: number, cards: number): HowThisWorks => ({
   title: 'How the album works',
   steps: [
-    { icon: 'pack', ink: GOLD, head: 'Cards come in packs', line: 'Each album card is a short true story in one of the sets.' },
+    { icon: 'pack', ink: GOLD, head: 'The collection', line: 'Each album card is a short true story in one of the sets.' },
     { icon: 'book', ink: GREEN, head: 'Each set its own colour', line: 'Tap a set to see its cards. Ones not found yet stay blank.' },
     { icon: 'win', ink: CORAL, head: 'Finish a set, win its prize', line: 'A kit trim, a stadium detail or a museum piece, kept for good.' },
     { icon: 'tree', ink: LAV, head: 'Doubles become research', line: 'A card you already have turns into research for the tree.' },

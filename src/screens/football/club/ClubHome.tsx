@@ -115,7 +115,6 @@ function ClubFront({ c }: { c: Club }) {
   const xi = sheet?.xi ?? elevenOf(membersOf(new Map(players.map((p) => [p.id, p]))));
   const card = players.find((p) => p.moments.some((m) => !m.seen));
   const lb = players.find((p) => p.limitBreaks.some((l) => !l.seen && l.why !== 'awakening'));
-  const packs = tree?.packsWaiting.length ?? 0;
   const building = tree ? tree.projectsOpen.filter((p) => !tree.states.get(p.id)?.done).length : 0;
   const squad = players.filter((p) => p.status === 'squad').length;
   const hired = tree?.staff.filter((s) => s.hired).length ?? 0;
@@ -135,11 +134,6 @@ function ClubFront({ c }: { c: Club }) {
         <Panel ink="#f2c46d" flat>
           <span style={{ flex: 1 }}><b>{card.name} has a new card</b><br /><span className="k-q">{players.filter((p) => p.moments.some((m) => !m.seen)).length > 1 ? 'More are waiting after it.' : 'It is waiting to be opened.'}</span></span>
           <Action sm onClick={() => go('/football/card', { id: card.id })}>See it</Action>
-        </Panel>
-      ) : packs > 0 ? (
-        <Panel ink="#f2c46d" flat>
-          <span style={{ flex: 1 }}><b>{packs === 1 ? 'A pack to open' : `${packs} packs to open`}</b><br /><span className="k-q">Cards for the album inside.</span></span>
-          <Action sm onClick={() => go('/football/packs')}>Open it</Action>
         </Panel>
       ) : null}
       <Sect>Around the club</Sect>
@@ -161,7 +155,7 @@ function ClubFront({ c }: { c: Club }) {
           <Door key="money" icon="money" name="Money" value={<span className="k-fig"><MoneyFigure value={c.save.budget} format={euros} id="club:money-door" /></span>} count={offers ? `${offers} ${offers === 1 ? 'offer' : 'offers'} to sign` : undefined} family="money" onClick={() => go('/football/club', { view: 'money' })} />,
           <Door key="deals" icon="deal" name="Deals" value={c.members.length} family="money" onClick={() => go('/football/club', { view: 'deals' })} />,
           ...(world ?? []).filter((d) => d.family === 'money').map((d) => <Door key={d.to} icon={d.icon} name={d.label} value={d.sub} count={d.count} family="money" onClick={() => go(d.to)} />),
-          <Door key="packs" icon="pack" name="Packs" value={packs} count={packs ? `${packs} to open` : undefined} locked={packs ? undefined : 'None to open yet'} family="money" onClick={() => go('/football/packs')} />,
+          <Door key="album" icon="book" name="The album" value={null} family="money" onClick={() => go('/football/album')} />,
         ],
         plans: [
           <Door key="tree" icon="tree" name="The tree" value={tree ? <><Roll value={tree.bank} format={fmtCount} id="club:tree-pts" /> pts</> : 'Research'} family="plans" onClick={() => go('/football/club', { view: 'tree' })} />,

@@ -6,10 +6,12 @@ import { AXES } from '../types';
 import type { World } from './play';
 import { linkId, membersOf } from './players';
 import { nextLeagueTier } from './tonight';
+import { openStoredPacks } from './tree';
 
 export function switchTo2a(w: World, date: DayKey): void {
   if (w.save.switch2a) return;
   w.save.switch2a = { on: date };
+  openStoredPacks(w.save, date, w.bundles.values(), w);
   carryTalks(w.save);
   w.save.scouts ??= seedScouts(w.save, nextLeagueTier(w.save, w.season));
 }

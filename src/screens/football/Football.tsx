@@ -19,7 +19,7 @@ import { BlendRoute, LimitBreakRoute, TeamSheetRoute } from './players/Rotation'
 import { FirstRun } from './FirstRun';
 import { BoardPage, EraMoment, EurekaMoment, ProjectsPage, StaffPage, TechPage } from './tree/TreeScreens';
 import { BoonPage, BountiesPage, TrackPage } from './tree/SeasonScreens';
-import { AlbumPage, PacksPage } from './tree/PackScreens';
+import { AlbumPage } from './tree/PackScreens';
 import { AcademyPage, DutyPage, LoanFarewell, LoanMoment, LoansPage, TiePage, TrialsPage } from './world/WorldScreens';
 import { CupRoute } from './cup/CupScreens';
 import { storyHow, TONIGHT_HOW } from './howDaily';
@@ -40,7 +40,7 @@ import type { StoredMatch } from '../../football/store/tables';
 import { techDoor } from '../../football/tree/research';
 import { Moved } from '../reports/Moved';
 import type { HowThisWorks } from '../../ui/kit/Kit';
-import { ACADEMY_HOW, ALBUM_HOW, BOARD_HOW, BOON_HOW, DEALS_HOW, DUTY_HOW, GROUND_HOW, KITS_HOW, LOANS_HOW, MEMBER_HOW, MONEY_HOW, PACKS_HOW, PLAYER_HOW, PROJECTS_HOW, SHEET_HOW, SQUAD_HOW, STAFF_HOW, TECH_HOW, TREE_HOW, TRIALS_HOW, UNIT_HOW } from './club/Bits';
+import { ACADEMY_HOW, ALBUM_HOW, BOARD_HOW, BOON_HOW, DEALS_HOW, DUTY_HOW, GROUND_HOW, KITS_HOW, LOANS_HOW, MEMBER_HOW, MONEY_HOW, PLAYER_HOW, PROJECTS_HOW, SHEET_HOW, SQUAD_HOW, STAFF_HOW, TECH_HOW, TREE_HOW, TRIALS_HOW, UNIT_HOW } from './club/Bits';
 import { ALBUM, ALBUM_CARDS } from '../../football/content/album';
 import { CHEM_MAX } from '../../football/rotation/night';
 import { BREAK_DAYS, DUTY_ATTR, DUTY_NEEDS } from '../../football/globe/duty';
@@ -112,8 +112,7 @@ const INNER: Record<string, FbInner> = {
   '/football/club/scouts': { title: 'Scouts', ...CLUB_BACK, family: 'people' },
   '/football/board': { title: 'The board', ...CLUB_BACK, help: BOARD_HOW },
   '/football/boon': { title: 'Boons', ...TREE_BACK, help: BOON_HOW },
-  '/football/packs': { title: 'Packs', ...CLUB_BACK, help: PACKS_HOW },
-  '/football/album': { title: 'The album', back: 'Packs', to: '/football/packs', help: ALBUM_HOW(ALBUM.length, ALBUM_CARDS.length) },
+  '/football/album': { title: 'The album', ...CLUB_BACK, help: ALBUM_HOW(ALBUM.length, ALBUM_CARDS.length) },
   '/football/loan': { title: 'A loan', back: 'Loans', to: '/football/loans' },
   '/football/loan-bye': { title: 'A loan goes home', back: 'Loans', to: '/football/loans' },
   '/football/loans': { title: 'Loans', ...CLUB_BACK, help: LOANS_HOW },
@@ -181,7 +180,6 @@ export function Football() {
     '/football/club/scouts': () => <Scouts />,
     '/football/board': () => <BoardPage />,
     '/football/boon': () => <BoonPage />,
-    '/football/packs': () => <PacksPage />,
     '/football/album': () => <AlbumPage />,
     // Layer 4: the world.
     '/football/loan': () => <LoanMoment k={params.get('key') ?? ''} />,

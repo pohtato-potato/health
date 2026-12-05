@@ -27,8 +27,8 @@ export const TILE: Record<TileKind, { ink: string; title: string }> = {
 /** What came in overnight. `cast` and `dice` arrive with the desk (step 4). */
 export type ParcelInput = Partial<Record<TileKind, boolean>>;
 
-export function parcelTiles(i: ParcelInput): TileKind[] {
-  return TILE_ORDER.filter((k) => i[k]).slice(0, PARCEL_MAX);
+export function parcelTiles(i: ParcelInput, day?: DayKey, switchOn?: DayKey): TileKind[] {
+  return TILE_ORDER.filter((k) => i[k] && (k !== 'pack' || !day || !switchOn || day < switchOn)).slice(0, PARCEL_MAX);
 }
 
 /**

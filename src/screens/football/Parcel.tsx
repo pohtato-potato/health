@@ -402,7 +402,7 @@ function PackTile({ n, date, onNext, last }: { n: number; date: string; onNext: 
         <b style={{ flex: 'none' }}>{n === 1 ? 'pack is waiting' : 'packs are waiting'}</b>
       </div>
       <div className="md-btns">
-        <Action wide onClick={() => { void openParcel(date).then(() => go('/football/packs')); }}>Open {n === 1 ? 'it' : 'them'}</Action>
+        <Action wide onClick={() => { void openParcel(date).then(() => go('/football/album')); }}>See the album</Action>
         <Next quiet onNext={onNext} last={last} />
       </div>
     </>

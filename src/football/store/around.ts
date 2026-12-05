@@ -145,7 +145,7 @@ export async function loadParcel(t: Tonight): Promise<Parcel> {
     dice: dice.length > 0,
     research: research.length > 0,
     pack: packs > 0,
-  });
+  }, date, t.save.switch2a?.on);
   return { tiles, due: parcelDue(aroundOf(t.save).parcel, date, shut, tiles), shut, waiting, result, others, club, squad, talks, packs, research, dice, scouts, cast, today: day, sealAt: day.seal?.at };
 }
 

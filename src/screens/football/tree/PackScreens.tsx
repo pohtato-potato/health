@@ -1,36 +1,27 @@
 // Packs and the album (spec §10, §16). Five items a pack, opened on a tap; album cards in the player frames plus
 // Legend; duplicates turn into research; a finished set gives its reward. The running-low notice shows once.
-import { useGroundShut } from '../../../football/store/around';
 import { useState, type CSSProperties } from 'react';
 import { ALBUM_CARDS, ALBUM } from '../../../football/content/album';
 import { BOOSTS } from '../../../football/content/packs';
 import type { Rarity } from '../../../football/content/types';
-import { openPackNow, seeRunningLow } from '../../../football/store/treeActions';
+import { seeRunningLow } from '../../../football/store/treeActions';
 import { albumProgress, collected, POOL_WORD, type PoolId } from '../../../football/tree/packs';
-import type { PackEarned, PackItem, TreeUser } from '../../../football/tree/types';
+import type { PackItem, TreeUser } from '../../../football/tree/types';
 import { RUNNING_LOW } from '../../../football/content/words';
-import { go } from '../../../router';
 import { useModel, type Model } from './model';
 import { PackLoan, loanView } from '../world/WorldScreens';
 import { loanById } from '../../../football/globe/loans';
 import { Walkout } from './Walkout';
 import { Gem, GlassCard, SimpleBack, Viewable, type CardView } from '../../../ui/CardViewer';
 import type { AlbumCard, AlbumSet } from '../../../football/content/types';
-import { Action, Door, Doors, Empty, Hero, Panel, Sect } from '../../../ui/kit/Kit';
-import { Bar, MarkRow, Note, PanelTop } from '../club/Bits';
+import { Action, Hero, Panel, Sect } from '../../../ui/kit/Kit';
+import { Bar, Note, PanelTop } from '../club/Bits';
 import { Icon, type IconName } from '../../../ui/Icon';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../../../db/db';
-import { leadsFrom } from '../../../football/market/market';
-import { loanLeads } from '../../../football/fog/fog';
-import { crestSvg } from '../../../football/art/crest';
-import { Art } from '../world/Fog';
-import { Painting, paintingUrl } from '../../../ui/Painting';
-import { albumPainting, cardBack, PACK_WRAP } from '../../../football/art/cardArt';
+import { Painting } from '../../../ui/Painting';
+import { albumPainting, cardBack } from '../../../football/art/cardArt';
 import { rarityClass } from '../../../football/players/cards';
 
 const RARITY_NAME: Record<Rarity, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', prism: 'Prism', icon: 'Icon', legend: 'Legend' };
-const SOURCE: Record<PackEarned['source'], string> = { 'week-finished': 'A week finished', 'final-won': 'A final won', promotion: 'Promotion', tech: 'From the tree', bounty: 'A bounty', track: 'The season track', testimonial: 'A testimonial', 'cup-final': 'A cup final reached' };
 /** An album card's face. A painted card shows its painting in its rarity's frame with the tier pill and the title band; the pill and band need 14px
  *  text, so they show only at the viewer (`fill`) or from 100px wide. An unpainted card is the glass card, as before. */
 export function AlbumCardFace({ card, size = 72, fill }: { card: AlbumCard; size?: number; fill?: boolean }) {
@@ -73,7 +64,6 @@ export function RunningLow({ pools }: { pools: PoolId[] }) {
   );
 }
 
-const PACK_WORD: Record<PackEarned['size'], string> = { big: 'Big pack', single: 'Album card', normal: 'Pack' };
 
 const RANK: Rarity[] = ['legend', 'icon', 'prism', 'gold', 'silver', 'bronze'];
 /** What the packs have brought (board 20, d20-packs): the last eight new album cards fanned out, the rarest in front,
@@ -110,62 +100,6 @@ export function PackHaul({ user }: { user: TreeUser }) {
         </div>
       )}
     </>
-  );
-}
-
-/** Packs (board two, "Packs"): a pack you can see, and one thing to do. Then the album and the market as doors. */
-export function PacksPage() {
-  const m = useModel();
-  const [showing, setShowing] = useState<string | null>(null);
-  const leads = useLiveQuery(async () => { const sv = await db.fbSave.get('save'); return leadsFrom(loanLeads(sv?.desk)).length; }, []);
-  // Matchday §4 (d-closed B): after Close the day, packs are held for the morning.
-  const shut = useGroundShut() ?? false;
-  if (!m) return null;
-  const shown = showing ? m.user.opened.find((o) => o.id === showing) : undefined;
-  const waiting = m.packsWaiting;
-  const first = waiting[0];
-  const open = (id: string) => { if (!shut) void openPackNow(id).then(() => setShowing(id)); };
-  const crest = crestSvg(m.t.save.crest.step, m.t.save.crest.opt, 70, 'The club crest on the pack');
-  const doors = (
-    <Doors two label="From packs">
-      <Door icon="pack" name="The album" value={`${collected(m.user).size} of ${ALBUM_CARDS.length}`} family="record" onClick={() => go('/football/album')} />
-      <Door icon="deal" name="Loan market" value={leads === undefined ? '–' : leads ? `${leads} ${leads === 1 ? 'name' : 'names'}` : 'No names yet'} family="money" onClick={() => go('/football/market')} />
-    </Doors>
-  );
-  return (
-    <div className="k-page">
-      <RunningLow pools={m.t.low} />
-      {shown ? <Walkout items={shown.items} onDone={() => setShowing(null)} /> : first ? (
-        <>
-          <button type="button" className={`kk-pack ${first.size}${paintingUrl(PACK_WRAP) ? ' cp-wrapped' : ''}`} disabled={shut} onClick={() => open(first.id)} aria-label={shut ? 'A pack, held for the morning' : 'Open the pack'}>
-            <Painting id={PACK_WRAP} className="cp-wrap-img" fallback={<Art svg={crest} className="crest-ground" />} eager />
-          </button>
-          <h2 className="kk-title">{waiting.length === 1 ? `One ${PACK_WORD[first.size].toLowerCase()} to open` : `${waiting.length} packs to open`}</h2>
-          <p className="k-q kk-sub">{SOURCE[first.source]}, {fmtDate(first.on)}. {first.size === 'single' ? 'One album card inside.' : 'Five things inside.'}</p>
-          {shut ? <Panel ink="#93c3dc"><b>The ground is shut for the night.</b><span className="k-q">Packs wait for the morning parcel.</span></Panel>
-            : <Action wide onClick={() => open(first.id)}>Open it</Action>}
-          {doors}
-          {waiting.length > 1 && (
-            <>
-              <Sect>Also waiting</Sect>
-              <div className="kb-rows">
-                {waiting.slice(1).map((p) => (
-                  <Panel key={p.id} ink={p.size === 'big' ? '#ffe27a' : p.size === 'single' ? '#93c3dc' : '#f2c46d'} onClick={shut ? undefined : () => open(p.id)} label={`Open: ${PACK_WORD[p.size]}, ${SOURCE[p.source]}`}>
-                    <MarkRow icon="pack" c={p.size === 'big' ? '#ffe27a' : p.size === 'single' ? '#93c3dc' : '#f2c46d'} name={`${PACK_WORD[p.size]} · ${SOURCE[p.source]}`} line={`${fmtDate(p.on)} · ${shut ? 'in the morning' : 'tap to open'}`} />
-                  </Panel>
-                ))}
-              </div>
-            </>
-          )}
-          {m.user.opened.length > 0 && <><Sect>From your packs</Sect><PackHaul user={m.user} /></>}
-        </>
-      ) : (
-        <>
-          {m.user.opened.length ? <PackHaul user={m.user} /> : <Empty icon="pack" ink="#f2c46d" title="No packs waiting" line="They come from each week you finish, finals won, promotion, the season track and some bounties." />}
-          {doors}
-        </>
-      )}
-    </div>
   );
 }
 
@@ -239,7 +173,10 @@ const SET_LOOK: [IconName, string][] = [['ground', '#ff9a76'], ['scope', '#8fdcb
 export function AlbumPage() {
   const m = useModel();
   const [open, setOpen] = useState<string | null>(null);
+  const [showing, setShowing] = useState(false);
   if (!m) return null;
+  const switchDay = m.t.save.switch2a?.on;
+  const finalPack = switchDay ? m.user.opened.findLast((pack) => pack.on === switchDay) : undefined;
   const sets = albumProgress(m.user);
   const have = collected(m.user);
   return (
@@ -274,6 +211,11 @@ export function AlbumPage() {
       </div>
       <Note>Each set has its own colour and emblem. Finishing one gives its prize.</Note>
       <SetRewards m={m} />
+      {finalPack && (
+        showing ? <Walkout items={finalPack.items} onDone={() => setShowing(false)} />
+          : <Action onClick={() => setShowing(true)}>See the final opening</Action>
+      )}
+      {m.user.opened.length > 0 && <><Sect>From your packs</Sect><PackHaul user={m.user} /></>}
     </div>
   );
 }

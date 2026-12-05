@@ -14,7 +14,8 @@
 // - Brabo's own players are habits: they are never bought or sold here.
 // - Relations (`relations.ts`) change the fee, their mood and the odds of talks. They never touch a match.
 import { addDays, type DayKey } from '../../domain/dates';
-import { wage } from '../content/money';
+import { FEE_UNITS, wage } from '../content/money';
+export { FEE_UNITS } from '../content/money';
 import type { LoanTier, Unit } from '../content/types';
 import { qualityOf } from '../desk/types';
 import { LOAN_RATING, loanById } from '../globe/loans';
@@ -40,8 +41,6 @@ export const OPEN_DAYS = 7;
 export const LONGER_DAYS = 3;
 /** A push on the fee takes this share off. */
 export const FEE_CUT = 0.7;
-/** The fee in wage units at Brabo's division, by the player's tier (content/money.ts `wage`). */
-export const FEE_UNITS: Record<LoanTier, number> = { gold: 1, prism: 2, icon: 4 };
 /** One market loan at a time, in a slot of its own (12.5 a). */
 export const MARKET_SLOTS = 1;
 /** After a walk-out, days before they take a call again. */

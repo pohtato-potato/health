@@ -105,7 +105,7 @@ describe('tapped sponsor talks', () => {
     delete s.switch2a;
     const spend = (id: string, e: TalkRound) => ({ id, day: '2026-12-04', axis: 'Pace' as const, value: 3 as const, job: 'negotiate' as const, effects: [e] });
     s.desk = { ...emptyDesk(), spends: [spend('first', row(1).e), spend('second', row(2).e)], backs: ['second'] };
-    switchTo2a({ save: s, season: { tierOf: {} } } as World, ON);
+    switchTo2a({ save: s, season: { tierOf: {} }, bundles: new Map() } as World, ON);
     expect(s.talks).toHaveLength(1);
     expect(s.desk.spends).toHaveLength(2);
     expect(sponsorRound(s, key, ON)!.state).toMatchObject({ round: 2, fails: { more: 1 } });

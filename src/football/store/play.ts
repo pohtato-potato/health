@@ -296,10 +296,12 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
     if (!ok(cur)) return false;
     // A sponsor reply changes the available offers and can change the budget during the fold.
     if (JSON.stringify(cur?.talks) !== JSON.stringify(save.talks)) return false;
+    // A cup run or completed tech can pay into the same research and budget while the night plays.
+    if (cur && (cur.budget !== save.budget || JSON.stringify(cur.tree) !== JSON.stringify(save.tree))) return false;
     // Replay the switch if the owner edited the sheet or armband while their new squad was being picked.
     if (!save.switch2a && w.save.switch2a && cur &&
       (cur.captain !== save.captain || JSON.stringify(cur.sheet) !== JSON.stringify(save.sheet)
-        || JSON.stringify(cur.desk) !== JSON.stringify(save.desk))) return false;
+        || JSON.stringify(cur.desk) !== JSON.stringify(save.desk) || JSON.stringify(cur.treeUser) !== JSON.stringify(save.treeUser))) return false;
     // What the fold wrote into the desk's log (a fallen deal) is kept even when the owner's desk wins below.
     const fell = fallenDeals(w.save.desk, save.desk);
     // Settings the player changed while the days were playing win over the copy read at the start.
