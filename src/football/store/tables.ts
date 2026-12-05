@@ -126,6 +126,8 @@ export interface FbSave {
   // ---- Matchday depth (spec 2026-11-12 §2, §6) ----
   /** The league matches waiting to be watched or skipped, oldest first: stored as data, rebuilt and replayed to resume. */
   waiting?: PausedMatch[];
+  /** The last season day was played on this date and matches of it still wait: the season ends at the next fold, after the assistant finishes any left unwatched. */
+  seasonOver?: DayKey;
   /** Before the list: one waiting match. Only read (as the list's first element); the next save removes it. */
   paused?: PausedMatch;
   /** Matches the assistant finished for the owner, to tell them about (written from Task 7, shown from Task 8). */
@@ -186,6 +188,8 @@ export interface PausedMatch {
   prep: PausedPrep;
   /** The owner's calls so far, a half-time change, and whether half-time has been seen. */
   picks: CallPick[]; half2?: Tactic; halfSeen?: boolean;
+  /** Kick-off has been pressed: its input was refreshed then and is never refreshed again. */
+  kicked?: boolean;
 }
 /** The morning parcel opened (by logging day) and the target talks held. */
 export interface AroundUser { parcel?: DayKey; talks?: TalkOutcome[] }

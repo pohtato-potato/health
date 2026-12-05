@@ -22,7 +22,7 @@ export const SINCE_4AM = 'since 4 am';
  * a continental night after an earlier one, a play-off (it needs the finished tables), and the last night of the
  * season. A league match is never needed on its own: other nights and other competitions go on without it.
  */
-export function needsFinished(w: World, date: DayKey, plan: DayPlan): string[] {
+export function needsFinished(w: Pick<World, 'save' | 'season'>, date: DayKey, plan: DayPlan): string[] {
   const before = waitingOf(w.save).filter((p) => p.date < date && p.season === w.season.id);
   if (!before.length) return [];
   const playoff = plan.kind === 'finals1' || plan.kind === 'finals2';

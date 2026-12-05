@@ -1,5 +1,5 @@
 // Live reads for the Football screens. Football never writes from here.
-import { lastDivision, stageIn } from '../pyramid/shape';
+import { lastDivision, stageIn, worldOf } from '../pyramid/shape';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { OWN } from './season';
 import { db } from '../../db/db';
@@ -9,6 +9,8 @@ import type { TrainingSession } from '../../domain/types';
 import type { Axis, AxisFlags, AxisValues, Mod, Tier } from '../types';
 import { comebackOn, loadHealth, nightFor, powerRuleFor, previousSetupMs, squadCondition, type PowerOpts } from './gather';
 import { waitingOf } from './waiting';
+import { daysOf, seasonLength } from '../calendar';
+import { needsFinished } from './dependents';
 import { dressingRoom, lowLogOn } from '../squadCare';
 import { opponentFor, type Opponent } from '../opponent';
 import type { FbSave, StoredMatch } from './tables';
@@ -95,11 +97,22 @@ export interface Tonight {
   lowLog?: Axis;
   /** What the assistant played for the owner, in words, to show once. */
   notices?: string[];
+  /** Tonight's fixture depends on a waiting tie: watch it before 4 am or the assistant plays it. */
+  tieNote?: string;
 }
 
 /** One line per match the assistant finished: why it had to (a cup, continental or play-off round needed it, or the season was ending). */
-export function noticeLines(ms: Pick<StoredMatch, 'comp' | 'opp'>[]): string[] {
-  return ms.map((m) => `The assistant played ${clubById(m.opp).name} so the ${m.comp === 'league' || m.comp === 'friendly' ? 'season could end' : 'cup draw could go ahead'}.`);
+export function noticeLines(ms: Pick<StoredMatch, 'comp' | 'opp' | 'round'>[]): string[] {
+  return ms.map((m) => `The assistant played ${clubById(m.opp).name} so ${m.comp === 'league' || m.comp === 'friendly' ? 'the season could end' : m.comp === 'playoff' && /semi/i.test(m.round ?? '') ? 'the play-off final could be set' : 'the cup draw could go ahead'}.`);
+}
+
+const TIE_WORD: Record<string, string> = { bigcup: 'Big Cup', tiercup: 'tier cup', continental: 'Continental Cup', playoff: 'play-off' };
+/** The line for a night whose fixture cannot be drawn until a waiting tie is finished (a later cup round, a play-off). */
+function tieNoteOf(save: FbSave, season: Parameters<typeof needsFinished>[0]['season'] | undefined, date: DayKey): string | undefined {
+  if (!season || save.phase !== 'season' || save.day > seasonLength(worldOf(season))) return undefined;
+  const ids = needsFinished({ save, season }, date, daysOf(worldOf(season))[save.day - 1]);
+  const tie = waitingOf(save).find((p) => ids.includes(p.id) && TIE_WORD[p.prep.comp]);
+  return tie ? `Watch the ${TIE_WORD[tie.prep.comp]} tie before 4 am, or your assistant plays it so the draw can go ahead.` : undefined;
 }
 
 /** The Power rule and record window a match set up now would use (the same as the night's own, so what is shown is what plays). */
@@ -150,6 +163,7 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
     condition: squadCondition(h, date),
     respond: dressingRoom((await db.fbMatches.where('date').below(date).sortBy('date')).pop())?.axis,
     lowLog: lowLogOn(save.lowLog, date) ? save.lowLog.axis : undefined,
+    tieNote: tieNoteOf(save, season, date),
     notices: save.notices?.length ? noticeLines((await db.fbMatches.bulkGet(save.notices.flatMap((x) => x.ids))).filter((m): m is StoredMatch => Boolean(m))) : undefined,
   };
 }

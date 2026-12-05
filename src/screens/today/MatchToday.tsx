@@ -95,7 +95,7 @@ export function WaitingToday({ p, save, today, more }: { p: PausedMatch; save: F
         <figure><span className="crest-ground"><Art svg={crest(save, away, 56)} /></span><figcaption style={{ color: inkOf(away) }}>{name(away)}</figcaption></figure>
       </div>
       <p className="tm-c">Waiting to be watched. The score stays hidden until you do.</p>
-      <button type="button" className="tm-watch" onClick={() => go('/football/match', { live: '1' })}>Watch the match</button>
+      <button type="button" className="tm-watch" onClick={() => go('/football/match', { live: '1', id: p.id })}>Watch the match</button>
       <button type="button" className="tm-more" onClick={() => void matchGate.skip(p.id)}>Skip to the result</button>
       {more > 0 && <button type="button" className="tm-more" onClick={() => go('/football')}>{more === 1 ? 'One more match waits on Football' : `${more} more matches wait on Football`}</button>}
     </section>

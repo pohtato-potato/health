@@ -122,6 +122,11 @@ export async function markNightWatched(date: DayKey) {
   await db.fbMatches.where('date').equals(date).modify((m) => { if (m.home === OWN || m.away === OWN) { m.watched = true; if (m.ended === undefined) m.ended = 'skipped'; } });
 }
 
+/** Skip on one match: only that match is marked seen (an unseen assistant-finished match of the same night stays unseen). How it ended is left alone. */
+export async function markMatchWatched(id: string) {
+  await db.fbMatches.where('id').equals(id).modify((m) => { m.watched = true; if (m.ended === undefined) m.ended = 'skipped'; });
+}
+
 /** The answer picked at the press conference becomes tomorrow's back page (one answer per match). */
 export async function answerPress(matchId: string, i: 0 | 1 | 2): Promise<string | undefined> {
   return db.transaction('rw', [db.fbNews, db.fbMatches, db.fbSeasons], async () => {

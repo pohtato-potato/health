@@ -54,7 +54,7 @@ function Sealed({ m, save, title, line }: { m: StoredMatch; save: FbSave; title:
 /** A match waiting to be watched (it is on the save, not yet stored): both crests, no score. */
 function WaitingCard({ p, save }: { p: PausedMatch; save: FbSave }) {
   return (
-    <button type="button" className="fb-todaycard" onClick={() => go('/football/match', { live: '1' })}>
+    <button type="button" className="fb-todaycard" onClick={() => go('/football/match', { live: '1', id: p.id })}>
       <span className="fb-lb">Last night</span>
       <span className="fb-duel sm">
         <Art svg={crest(save, p.prep.home, 40)} className="crest-ground sm" />

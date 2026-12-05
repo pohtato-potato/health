@@ -4,6 +4,7 @@
 import type { CastNote } from '../../football/store/cast';
 import { useEffect, useState } from 'react';
 import { answerPhysio } from '../../db/actions';
+import { addDays, type DayKey } from '../../domain/dates';
 import { PHYSIO_ANSWERS, physioLine, type PhysioAnswer } from '../../domain/treatment';
 import { clubCrestHtml, crestSvg } from '../../football/art/crest';
 import { clubById } from '../../football/data/load';
@@ -97,7 +98,7 @@ export function ParcelView({ t, p: live }: { t: Tonight; p: Parcel }) {
           <button type="button" className="md-nav-go md-q" onClick={next} style={{ minHeight: 44, minWidth: 64, textAlign: 'right', background: 'none', border: 0, color: 'inherit', font: 'inherit', cursor: 'pointer' }}>{last ? 'Done' : 'Tap to go on'}</button>
         </div>
         <div key={at} className="lt-unseal" style={{ '--ink': TILE[k].ink } as React.CSSProperties}>
-        {k === 'result' && (p.waiting || p.result) && <ResultTile waiting={p.waiting} m={p.result} save={t.save} onNext={next} last={last} />}
+        {k === 'result' && (p.waiting || p.result) && <ResultTile waiting={p.waiting} m={p.result} save={t.save} today={t.date} onNext={next} last={last} />}
         {k === 'result' && live.others.length > 0 && <NightResults ms={live.others} />}
         {k === 'club' && <ClubTile news={p.club} onNext={next} last={last} />}
         {k === 'table' && <TableTile date={t.date} onNext={next} last={last} />}
@@ -123,16 +124,18 @@ const Next = ({ onNext, last, label, quiet }: { onNext: () => void; last: boolea
 
 const WORD = { W: 'won', D: 'drew', L: 'lost' } as const;
 /** p3-result with the owner's change (11 Nov): Watch or Skip first, the score only after one of them. */
-export function ResultTile({ waiting, m, save, onNext, last }: { waiting?: PausedMatch; m?: StoredMatch; save: FbSave; onNext: () => void; last: boolean }) {
+/** "Last night" for yesterday's match, the weekday for an older one. */
+const nightOf = (date: DayKey, today: DayKey): string => (date === addDays(today, -1) ? 'Last night' : new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long' }));
+export function ResultTile({ waiting, m, save, today, onNext, last }: { waiting?: PausedMatch; m?: StoredMatch; save: FbSave; today?: DayKey; onNext: () => void; last: boolean }) {
   const [busy, setBusy] = useState(false);
   // Waiting on the save (Fork A's paused match), or finished by the assistant at 4 am and not seen yet.
   if (waiting || !m || !m.watched) {
     const f = waiting ? { home: waiting.prep.home, away: waiting.prep.away, round: waiting.prep.round } : m!;
-    const watch = () => (waiting ? matchGate.watch() : go('/football/match', { id: m!.id }));
-    const skip = async () => { setBusy(true); try { if (waiting) await matchGate.skip(); else await markNightWatched(m!.date); } finally { setBusy(false); } };
+    const watch = () => (waiting ? matchGate.watch(waiting.id) : go('/football/match', { id: m!.id }));
+    const skip = async () => { setBusy(true); try { if (waiting) await matchGate.skip(waiting.id); else await markNightWatched(m!.date); } finally { setBusy(false); } };
     return (
       <>
-        <h2 className="md-h">Last night: {shortName(f.home)} v {shortName(f.away)}</h2>
+        <h2 className="md-h">{today ? nightOf(waiting?.date ?? m!.date, today) : 'Last night'}: {shortName(f.home)} v {shortName(f.away)}</h2>
         <div className="md-tile col" style={{ '--ink': TILE.result.ink } as React.CSSProperties}>
           <div className="md-duel">
             <figure><Art svg={crest(save, f.home, 56)} className="crest-ground sm" /><figcaption>{shortName(f.home)}</figcaption></figure>

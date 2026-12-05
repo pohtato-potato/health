@@ -28,7 +28,7 @@ describe('Season end', { timeout: 180_000 }, () => {
     // Two international breaks pause the season for 3 days each (layer 4): day 42 is FOUNDED + 47; playDue plays
     // through yesterday, at most 42 days at a time (the catch-up cap), so it runs twice.
     await playDue(noon(addDays(FOUNDED, 30)));
-    await playDue(noon(addDays(FOUNDED, SEASON_REAL_DAYS)));
+    await playDue(noon(addDays(FOUNDED, SEASON_REAL_DAYS + 1))); // the season ends at the fold after its last day (finals wait to be watched)
   });
 
   it('a full season ends with every tier at 18, before and after the moves', async () => {

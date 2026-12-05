@@ -22,7 +22,7 @@ import { CrestLadder, endedOn, LeagueHead } from './LeagueHome';
 const S2 = shapeOf({ world: 2 });
 const set = (p: Record<string, string | undefined>) => go('/football/league', p, { replace: true });
 
-export const dayLine = (l: League) => (l.save.phase === 'season' ? `Day ${l.save.day} of ${seasonLength(2)}` : 'Between seasons');
+export const dayLine = (l: League) => (l.save.phase === 'season' ? `Day ${Math.min(l.save.day, seasonLength(2))} of ${seasonLength(2)}` : 'Between seasons');
 
 /** The League's first page in world 2. */
 export function LeagueHome2({ l, n }: { l: League; n?: { news: FbNews[]; matches: StoredMatch[]; today: string } }) {

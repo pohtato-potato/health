@@ -2,7 +2,7 @@
 // before the list kept one match in `save.paused`, which reads as the first element.
 import type { FbSave, PausedMatch } from './tables';
 
-const order = (a: PausedMatch, b: PausedMatch) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.prep.slot ?? 0) - (b.prep.slot ?? 0));
+const order = (a: PausedMatch, b: PausedMatch) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.prep.slot ?? 0) - (b.prep.slot ?? 0) || (a.prep.leg ?? 0) - (b.prep.leg ?? 0));
 
 /** The list, oldest first. A legacy `paused` becomes the first element. */
 export function waitingOf(save: Pick<FbSave, 'waiting' | 'paused'> | undefined | null): PausedMatch[] {
@@ -10,6 +10,8 @@ export function waitingOf(save: Pick<FbSave, 'waiting' | 'paused'> | undefined |
   const list = save.waiting ?? [];
   return save.paused && !list.some((p) => p.id === save.paused!.id) ? [save.paused, ...list].sort(order) : list;
 }
+/** Kick-off pressed, or a call or half-time already made: the input is frozen and never refreshed again. */
+export const isKickedOff = (p: Pick<PausedMatch, 'kicked' | 'picks' | 'halfSeen'>): boolean => Boolean(p.kicked || p.picks.length || p.halfSeen);
 /** The oldest waiting match. */
 export const headOf = (save: Pick<FbSave, 'waiting' | 'paused'> | undefined | null): PausedMatch | undefined => waitingOf(save)[0];
 /** The list with one more match, sorted by date, then kick-off slot. */

@@ -211,7 +211,8 @@ export function TonightView({ t }: { t: TonightData }) {
       )}
       {!f && t.next && !t.morning.intl && <NoMatchTonight t={t} next={t.next} />}
       {t.morning.intl && <Panel ink="#93c3dc"><b className="k-lb">No game tonight</b><span className="k-q">The season waits for the break. Next up, once it’s over:</span></Panel>}
-      {headOf(t.save) && <Action wide onClick={watchWaiting}>Watch last night’s match</Action>}
+      {headOf(t.save) && <Action wide onClick={() => watchWaiting(headOf(t.save)!.id)}>Watch last night’s match</Action>}
+      {t.tieNote && <Panel ink="#93c3dc"><span className="k-q">{t.tieNote}</span></Panel>}
       <AssistantNotes lines={t.notices} />
       {headOf(t.save) && <WaitingMatch save={t.save} />}
       <MorningCards m={t.morning} only="rest" />

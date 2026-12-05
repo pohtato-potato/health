@@ -46,7 +46,7 @@ import { backLine, cleanBill, dressingRoom, lowLogNight, lowLogOn, meetingDue, o
 import { comebackLift } from '../comeback';
 import { factsFor, matchLines, situationOf } from './lines';
 import { newSeason, newSeason2, OWN } from './season';
-import { headOf, waitingOf, withAdded, without, withWaiting } from './waiting';
+import { headOf, isKickedOff, waitingOf, withAdded, without, withWaiting } from './waiting';
 import { needsFinished, refreshInput } from './dependents';
 import { endedOf, type FbBundle, type FbClub, type FbNews, type FbSave, type FbSeason, type FbSquadRow, type PausedMatch, type PausedPrep, type StoredMatch } from './tables';
 import { creditsFor } from '../players/credit';
@@ -196,7 +196,7 @@ export async function repairPlaced(): Promise<boolean> {
   });
 }
 
-async function playThrough(until: DayKey, closed: DayKey | null): Promise<StoredMatch[]> {
+async function playThrough(until: DayKey, closed: DayKey | null, attempt = 0): Promise<StoredMatch[]> {
   await upgradeSave();
   await migrateSave();
   await repairPlaced();
@@ -211,8 +211,12 @@ async function playThrough(until: DayKey, closed: DayKey | null): Promise<Stored
   creditArrivalIn(w);
   for (let d = start; d <= until; d = addDays(d, 1)) { clubDay(w, d); playDate(w, d, d !== closed, d === until); }
   w.save.lastPlayed = until;
-  await saveWorld(w, save, (cur) => !(cur?.lastPlayed && cur.lastPlayed >= until)); // another tab played first
-  return w.matches;
+  const started = waitingOf(save).map((p) => p.id);
+  // Another tab played first, or the owner finished one of the waiting matches while the night played (its table row, morale
+  // and money are in the stored world this copy would overwrite): then the night is played again from what is stored now.
+  const ok = await saveWorld(w, save, (cur) => !(cur?.lastPlayed && cur.lastPlayed >= until) && started.every((id) => waitingOf(cur).some((p) => p.id === id)));
+  if (!ok && attempt < 3) return playThrough(until, closed, attempt + 1);
+  return ok ? w.matches : [];
 }
 
 async function loadWorld(save: FbSave, start: DayKey): Promise<World> {
@@ -230,6 +234,31 @@ async function loadWorld(save: FbSave, start: DayKey): Promise<World> {
   };
 }
 
+/**
+ * What the owner did to the waiting list and the notices while the night played wins over the night's copy: a match
+ * already finished (or let go) meanwhile is not put back, and the calls, half-time and kick-off made on a match are kept.
+ * The night's new matches stay.
+ */
+function mergeOwnerChanges(next: FbSave, snap: FbSave, cur: FbSave) {
+  const was = new Set(waitingOf(snap).map((p) => p.id));
+  const now = new Map(waitingOf(cur).map((p) => [p.id, p]));
+  const merged = waitingOf(next).flatMap((q): PausedMatch[] => {
+    const c = now.get(q.id);
+    if (!c) return was.has(q.id) ? [] : [q];
+    if (c.kicked) return [c];
+    const r: PausedMatch = { ...q, picks: c.picks };
+    if (c.half2) r.half2 = c.half2; else delete r.half2;
+    if (c.halfSeen) r.halfSeen = true;
+    return [r];
+  });
+  setWaiting({ save: next }, merged);
+  // Notices: the owner's clearing wins; the ones this night added stay.
+  const had = (snap.notices ?? []).map((x) => JSON.stringify(x));
+  const added = (next.notices ?? []).filter((x) => !had.includes(JSON.stringify(x)));
+  const notices = [...(cur.notices ?? []), ...added];
+  if (notices.length) next.notices = notices; else delete next.notices;
+}
+
 /** Writes the world back, unless `ok` says another tab got there first. */
 async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) => boolean): Promise<boolean> {
   return db.transaction('rw', [db.fbSave, db.fbSeasons, db.fbClubs, db.fbMatches, db.fbNews, db.fbSquad, db.fbBundles, db.fbPlayers], async () => {
@@ -237,6 +266,7 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
     if (!ok(cur)) return false;
     // Settings the player changed while the days were playing win over the copy read at the start.
     if (cur) for (const k of USER_KEYS) if (JSON.stringify(cur[k]) !== JSON.stringify(save[k])) (w.save as unknown as Record<string, unknown>)[k] = cur[k];
+    if (cur) mergeOwnerChanges(w.save, save, cur);
     await db.fbSave.put(w.save);
     await db.fbSeasons.bulkPut([...w.oldSeasons, w.season]);
     await db.fbClubs.bulkPut([...w.clubs.values()]);
@@ -274,6 +304,40 @@ export async function finishPaused(o: { how: 'watched' | 'skipped' | 'assistant'
   const ok = await saveWorld(w, save, (cur) => waitingOf(cur).some((x) => x.id === p.id));
   return ok ? m : (await db.fbMatches.get(p.id));
 }
+/**
+ * Kick-off: the waiting match's input is worked out again from the world as it is now and written into the list, and the
+ * match is marked kicked off. From then on neither the live screen nor the finish refreshes it, so the match that is
+ * watched is the match that is stored.
+ */
+export async function startWatching(id: string): Promise<PausedMatch | undefined> {
+  await upgradeSave();
+  const save = await db.fbSave.get('save');
+  const p = save && waitingOf(save).find((x) => x.id === id);
+  if (!save || !p) return undefined;
+  if (isKickedOff(p)) return p;
+  const input = refreshInput(await loadWorld(save, p.date), p);
+  return db.transaction('rw', db.fbSave, async () => {
+    const cur = await db.fbSave.get('save');
+    const list = waitingOf(cur);
+    const at = list.findIndex((x) => x.id === id);
+    if (!cur || at < 0) return undefined;
+    if (isKickedOff(list[at])) return list[at];
+    const q: PausedMatch = { ...list[at], input, kicked: true };
+    await db.fbSave.put(withWaiting(cur, list.map((x, i) => (i === at ? q : x))));
+    return q;
+  });
+}
+/** Finishes several waiting matches in one loaded world, in the order given, with one save (the stored matches, in that order). */
+export async function finishManyPaused(ids: string[], how: 'watched' | 'skipped' | 'assistant'): Promise<StoredMatch[]> {
+  await upgradeSave();
+  const save = await db.fbSave.get('save');
+  const mine = save ? waitingOf(save).filter((p) => ids.includes(p.id)) : [];
+  if (!save || !mine.length) return [];
+  const w = await loadWorld(save, mine[0].date);
+  const out = mine.map((p) => finishPausedIn(w, how, p.id)).filter((m): m is StoredMatch => Boolean(m));
+  const ok = await saveWorld(w, save, (cur) => mine.every((p) => waitingOf(cur).some((x) => x.id === p.id)));
+  return ok ? out : [];
+}
 /** Stores a call or the half-time plan as the owner makes it, so leaving mid-match resumes at the same point. */
 export async function recordLive(change: { pick?: CallPick; half2?: Tactic | null; halfSeen?: boolean }, id?: string): Promise<void> {
   await db.transaction('rw', db.fbSave, async () => {
@@ -285,12 +349,12 @@ export async function recordLive(change: { pick?: CallPick; half2?: Tactic | nul
     if (change.pick) p.picks = [...p.picks, change.pick];
     if (change.half2 !== undefined) { if (change.half2) p.half2 = change.half2; else delete p.half2; }
     if (change.halfSeen) p.halfSeen = true;
-    await db.fbSave.put(withWaiting(save, withAdded(without(list, p.id), p)));
+    await db.fbSave.put(withWaiting(save, list.map((x, i) => (i === at ? p : x)))); // in place: the order never changes under the live screen
   });
 }
 
 /** Writes the list into the world's save in place (the night's code holds `w.save`), dropping a legacy `paused`. */
-function setWaiting(w: World, list: PausedMatch[]) {
+function setWaiting(w: Pick<World, 'save'>, list: PausedMatch[]) {
   w.save.waiting = list.length ? list : undefined;
   delete w.save.paused;
   if (!w.save.waiting) delete w.save.waiting;
@@ -304,7 +368,8 @@ function finishPausedIn(w: World, how: 'watched' | 'skipped' | 'assistant', id?:
   const { comp, leg, round } = p.prep;
   const league = comp === 'league';
   // The habit part stays as set at 4 am; what earlier results moved (chemistry, morale, the dressing room) is worked out again now.
-  const input = pausedInput({ ...p, input: refreshInput(w, p) }, w.save, { watch: false });
+  // A match whose kick-off was pressed (or that has calls) plays with the input the owner watched; the rest are refreshed now.
+  const input = pausedInput(isKickedOff(p) ? p : { ...p, input: refreshInput(w, p) }, w.save, { watch: false });
   const events = playMatch(input);
   let pens: [number, number] | undefined;
   if (events.score[0] === events.score[1] && penaltyComps.has(comp) && !(comp === 'worldcup' && leg) && !(comp === 'continental' && round?.includes('league phase'))) pens = penalties(p.prep.values.Routine * 5, input.opp.rating, rng(hashSeed(String(input.seed), 'pens')));
@@ -316,7 +381,7 @@ function finishPausedIn(w: World, how: 'watched' | 'skipped' | 'assistant', id?:
   const stored = w.matches[w.matches.length - 1];
   // The matches still waiting are worked out again from what this result moved, so the screens show what will be used.
   const rest = waitingOf(w.save);
-  if (rest.length) setWaiting(w, rest.map((q) => { const input = refreshInput(w, q); return input === q.input ? q : { ...q, input }; }));
+  if (rest.length) setWaiting(w, rest.map((q) => { if (isKickedOff(q)) return q; const input = refreshInput(w, q); return input === q.input ? q : { ...q, input }; }));
   // League pace: the waiting match may be the one that makes the title safe; the season then ends on its day.
   if (league && w.season.id === p.season && paceOn(w.save, p.date) && titleSafeNow(w)) { w.slot = (p.prep.slot ?? 0) + 1; endLeague(w, p.date, p.prep.auto); w.slot = 0; }
   return stored;
@@ -396,7 +461,7 @@ const sd = (w: World, date: DayKey) => (w.slot ? `${date}#${w.slot}` : date);
 function playDate(w: World, date: DayKey, auto: boolean, last: boolean) {
   if (!paceOn(w.save, date)) { w.slot = 0; return playDay(w, date, auto, last); }
   let leagues = 0;
-  for (let k = 0; w.save.phase === 'season' && leagues < PACE_PER_DAY; k++) {
+  for (let k = 0; w.save.phase === 'season' && !w.save.seasonOver && leagues < PACE_PER_DAY; k++) {
     if (k > 0 && breakNext(w)) break;
     w.slot = k;
     const isLeague = seasonDays()[w.save.day - 1]?.kind === 'league' && !isBreakDay(w.save, date);
@@ -425,7 +490,7 @@ function endLeague(w: World, date: DayKey, auto: boolean) {
   w.season.leagueEnded = { matchday: md, date };
   const tier = w.season.tierOf[OWN];
   w.news.push({ id: `${date}:title-safe`, date, kind: 'club', text: `The title is safe. Nobody in ${tierName(tier)} can catch Brabo United now, with ${LEAGUE_MATCHDAYS - md} matchdays left. The league stops here for every division; the cups and the playoffs are played out tonight, and promotion comes with them. Next season is one match a day again.` });
-  while (w.save.phase === 'season') {
+  while (w.save.phase === 'season' && !w.save.seasonOver) {
     playDay(w, date, auto, false, true);
     w.slot++;
   }
@@ -433,6 +498,13 @@ function endLeague(w: World, date: DayKey, auto: boolean) {
 
 function playDay(w: World, date: DayKey, auto: boolean, _last = false, leagueOver = false) {
   const { save } = w;
+  // The last season day was played on an earlier date and its matches waited: the assistant finishes any still unwatched,
+  // then the season ends, and this date plays on into whatever follows (the season's event).
+  if (save.seasonOver) {
+    if (save.seasonOver >= date) return; // the same date (league pace plays several days in one)
+    delete save.seasonOver;
+    endSeason(w, date);
+  }
   if (save.phase === 'event') return playEventDay(w, date, auto);
   if (isBreakDay(save, date) && !leagueOver) return; // an international break: no matches, the season day waits
   const wv = worldOf(w.season);
@@ -445,7 +517,7 @@ function playDay(w: World, date: DayKey, auto: boolean, _last = false, leagueOve
     // League pace: the league has stopped; a continental night on this day is still played.
     if (plan.cont) continentalNight(w, date, plan, auto, 0);
     save.day++;
-    if (save.day > seasonLength(wv)) endSeason(w, date);
+    if (save.day > seasonLength(wv)) closeSeason(w, date);
     return;
   }
   const mine: { comp: Comp; round?: string; home: string; away: string; neutral?: boolean; onWin?: (s: [number, number], p?: [number, number]) => void }[] = [];
@@ -472,7 +544,15 @@ function playDay(w: World, date: DayKey, auto: boolean, _last = false, leagueOve
     if (!played && !leagueOver) friendly(w, date, plan, auto);
   }
   save.day++;
-  if (save.day > seasonLength(wv)) endSeason(w, date);
+  if (save.day > seasonLength(wv)) closeSeason(w, date);
+}
+/**
+ * The last season day has been played. Its matches wait to be watched like any other, so with any of this season's still
+ * waiting the season ends at the next fold instead (`seasonOver`); with none, it ends now.
+ */
+function closeSeason(w: World, date: DayKey) {
+  if (waitingOf(w.save).some((p) => p.season === w.season.id)) w.save.seasonOver = date;
+  else endSeason(w, date);
 }
 
 

@@ -19,12 +19,12 @@ import { creditsFor } from '../../../football/players/credit';
 import { TACTIC_NAME, TACTICS, type Tactic } from '../../../football/rotation/night';
 import { useBuiltIds, useSave } from '../../../football/store/hooks';
 import { pausedInput, planFor, readFor } from '../../../football/store/paused';
-import { finishPaused, recordLive } from '../../../football/store/play';
-import { cupLabel, headOf } from '../../../football/store/waiting';
+import { finishPaused, recordLive, startWatching } from '../../../football/store/play';
+import { cupLabel, headOf, isKickedOff, waitingOf } from '../../../football/store/waiting';
 import type { FbSave, PausedMatch, StoredMatch } from '../../../football/store/tables';
 import type { CallPick, ChanceEvent } from '../../../football/types';
 import { AXIS_INK } from '../../../ui/inks';
-import { go } from '../../../router';
+import { go, useRoute } from '../../../router';
 import { Painting } from '../../../ui/Painting';
 import { Aurora, FootballHome } from '../FootballHome';
 import { FullTime } from '../FullTime';
@@ -56,18 +56,22 @@ import { setFbSetting } from '../../../football/store/save';
 
 const run = (st: MatchState) => { while (nextChance(st)) { /* to the next stop */ } return st; };
 
-/** /football/match?live=1: the waiting match, from before kick-off to full time. */
+/** /football/match?live=1&id=…: the waiting match named by the link (else the oldest), from before kick-off to full time. */
 export function LiveRoute() {
   const save = useSave();
   const built = useBuiltIds();
-  const [stage, setStage] = useState<'pre' | 'play'>('pre');
   const [done, setDone] = useState<StoredMatch | null>(null);
+  const pinned = useRoute().params.get('id');
   if (save === undefined || built === undefined) return null; // the painting choice waits for the built list, so the plan never flashes before the walk-out
   if (done) return <FootballHome section="tonight"><FullTime m={done} save={save!} /></FootballHome>;
-  const p = headOf(save);
+  const p = pinned ? waitingOf(save).find((x) => x.id === pinned) : headOf(save);
   if (!save || !p) return <FootballHome section="tonight"><p className="fb-s">No match is waiting to be watched.</p><button type="button" className="fb-btn" onClick={() => go('/football')}>Back to Football</button></FootballHome>;
-  const end = async () => { const m = await finishPaused({ how: 'watched' }); if (m) { setDone(m); window.scrollTo(0, 0); } };
-  if (stage === 'pre' && !p.picks.length && !p.halfSeen) return <PreKickOff p={p} save={save} built={built} onKickOff={() => setStage('play')} onSkip={end} />;
+  const finish = async (how: 'watched' | 'skipped') => { const m = await finishPaused({ how, id: p.id }); if (m) { setDone(m); window.scrollTo(0, 0); } };
+  const end = () => finish('watched');
+  // Kick-off refreshes the match's input once and freezes it, so what plays here is what is stored.
+  // The screen moves on when the saved match shows as kicked off, so it never plays on the old input.
+  const kickOff = async () => { await startWatching(p.id); };
+  if (!isKickedOff(p)) return <PreKickOff p={p} save={save} built={built} onKickOff={() => void kickOff()} onSkip={() => void finish('skipped')} />;
   return <LivePlay p={p} save={save} onEnd={end} />;
 }
 
@@ -259,8 +263,8 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
   if (goal !== null && st.chances[goal].tag === 'WONDER SAVE') return <WonderSaveView c={st.chances[goal]} p={p} save={save} score={score} credit={credits.find((x) => x.i === goal)} onOn={() => { setGoal(null); setK(goal + 1); setPhase('enter'); }} />;
   if (goal !== null) return <GoalView c={st.chances[goal]} p={p} save={save} score={score} chances={st.chances.slice(0, goal + 1)} credit={credits.find((x) => x.i === goal)} mine={credits.filter((x) => x.kind === 'goal' && x.i <= goal && x.player === credits.find((y) => y.i === goal)?.player).map((x) => st.chances[x.i].minute)} onOn={() => { setGoal(null); setK(goal + 1); setPhase('enter'); }} />;
   if (!c) {
-    if (st.stop?.kind === 'call') return <CallView offer={st.stop.offer} p={p} save={save} chances={st.chances} onPick={(pick) => once(() => recordLive({ pick }))} />;
-    if (st.stop?.kind === 'half') return <HalfView p={p} save={save} chances={st.chances} score={score} onGo={(half2) => once(() => recordLive({ halfSeen: true, half2 }))} />;
+    if (st.stop?.kind === 'call') return <CallView offer={st.stop.offer} p={p} save={save} chances={st.chances} onPick={(pick) => once(() => recordLive({ pick }, p.id))} />;
+    if (st.stop?.kind === 'half') return <HalfView p={p} save={save} chances={st.chances} score={score} onGo={(half2) => once(() => recordLive({ halfSeen: true, half2 }, p.id))} />;
     // The final whistle (lg-full's first beat): the score, the ninety minutes as a strip and a map, then full time.
     const won = score[0] > score[1], lost = score[0] < score[1];
     return (

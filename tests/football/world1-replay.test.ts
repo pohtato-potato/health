@@ -48,7 +48,7 @@ describe('a version-1 save replays as before', { timeout: 300_000 }, () => {
     await foundClub(FOUNDED, { shirt: 'A1', crest: 'a', captain: 'Pace' });
     // Every match waits to be watched now; the assistant finishes them at the end of each fold, oldest first.
     await playDueDone(noon(addDays(FOUNDED, 40)));
-    await playDueDone(noon(addDays(FOUNDED, DAYS)));
+    await playDueDone(noon(addDays(FOUNDED, DAYS + 1))); // the season ends at the fold after its last day
     const matches = await db.fbMatches.orderBy('id').toArray();
     const seasons = await db.fbSeasons.toArray();
     const clubs = await db.fbClubs.orderBy('id').toArray();
@@ -79,11 +79,13 @@ describe('a version-1 save replays as before', { timeout: 300_000 }, () => {
 // Re-recorded in football revamp part 1, task 7 (a deliberate change: every match waits to be watched, and a result
 // moves the next waiting match when it is finished). `clubs` did not move; the stored match count is one higher
 // because the last match, which used to be left waiting and unstored, is now finished by the helper too.
+// Re-recorded again in fix wave A (C4): the season now ends at the fold after its last day, so the last day's match is
+// stored (one more) and the season-end news carries that date.
 const RECORDED: Record<string, string> = {
-  matches: 'bf400e286ef8b575',
-  events: 'a1f2ec08542d3dba',
-  seasons: '18cc5afd75dd7b04',
+  matches: 'cf7bb9163348c2f1',
+  events: 'c93c7ad59c046c2f',
+  seasons: '6870e1005a3b9e33',
   clubs: '45a2da2778054499',
-  save: 'ef9680165b34189c',
-  count: '68',
+  save: '196cb4fa0580b91b',
+  count: '69',
 };

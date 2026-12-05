@@ -15,7 +15,7 @@ import { clubName } from './MatchBits';
 import { Action, Panel } from '../../../ui/kit/Kit';
 
 /** Opens the waiting match to watch live (before kick-off first). */
-export const watchWaiting = () => go('/football/match', { live: '1' });
+export const watchWaiting = (id: string) => go('/football/match', { live: '1', id });
 
 /** What the assistant played for you, shown once: the lines are kept here while the notices are cleared from the save. */
 export function AssistantNotes({ lines }: { lines?: string[] }) {
@@ -45,7 +45,7 @@ export function WaitingMatch({ save }: { save: FbSave }) {
   const [l, r] = p.prep.braboHome ? [['Brabo', own], [clubName(opp.id), them]] as const : [[clubName(opp.id), them], ['Brabo', own]] as const;
   const skip = async () => {
     setBusy(true);
-    const m = await finishPaused({ how: 'skipped' });
+    const m = await finishPaused({ how: 'skipped', id: p.id });
     if (m) go('/football/match', { id: m.id, ft: '1' });
     else setBusy(false);
   };
@@ -60,7 +60,7 @@ export function WaitingMatch({ save }: { save: FbSave }) {
       <div className="md-wduel">{l[1]}<b>{l[0]}</b><span className="k-q">v</span><b>{r[0]}</b>{r[1]}</div>
       <span className="k-q">{label ? 'Watch it, or skip to the result. It waits for you.' : 'Watch it with your calls, or skip to the result. It waits for you.'}</span>
       <div className="lt-two">
-        <Action quiet sm onClick={watchWaiting} disabled={busy}>Watch</Action>
+        <Action quiet sm onClick={() => watchWaiting(p.id)} disabled={busy}>Watch</Action>
         <Action quiet sm onClick={() => void skip()} disabled={busy}>Skip</Action>
       </div>
       {count > 1 && <Action quiet sm onClick={() => void skipAll()} disabled={busy}>Skip to the latest</Action>}
