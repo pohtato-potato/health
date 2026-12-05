@@ -32,7 +32,7 @@ describe('how a match ended', () => {
   });
   it('a match the night loop finishes is assistant', async () => {
     await kickOff('2026-10-10');
-    await playDue(atOn('2026-10-12', 12 * 60));
+    await playDue(atOn('2026-10-13', 12 * 60)); // 11 is played closed; 12 waits
     const ms = await db.fbMatches.toArray();
     expect(ms.length).toBeGreaterThan(0);
     expect(ms.every((m) => m.ended === 'assistant')).toBe(true);

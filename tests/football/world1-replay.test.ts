@@ -30,7 +30,10 @@ async function logDays() {
 }
 /** The save without Fork 4's own records (congress, ballot, bonds, scenes seen) and the ended-migration flag, which a version-1 save now gains. */
 const withoutFork4 = (save: object) => {
-  const { congress: _c, ballot: _b, bonds: _o, castSeen: _s, endedMigrated: _e, ...rest } = save as Record<string, unknown>;
+  const { congress: _c, ballot: _b, bonds: _o, castSeen: _s, endedMigrated: _e, waiting, ...rest } = save as Record<string, unknown>;
+  // Football revamp part 1: the one waiting match was `paused`; it now sits in the list, stamped with the wall-clock `setupAt`.
+  const w = waiting as Record<string, unknown>[] | undefined;
+  if (w?.[0]) { const { setupAt: _t, ...p } = w[0]; rest.paused = p; }
   return rest;
 };
 const digest = (x: unknown) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);

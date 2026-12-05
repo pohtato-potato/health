@@ -160,7 +160,7 @@ export function redrawSave(save: FbSave, o: RedrawInput): { save: FbSave; gifts:
   const user = save.treeUser ?? (techs.length || eras.length > 1 ? emptyUser() : undefined);
   const out: FbSave = {
     ...save,
-    world: 2, season: o.season, phase: 'season', day: 1, event: undefined, lastPlayed: o.on, paused: undefined, pace: undefined,
+    world: 2, season: o.season, phase: 'season', day: 1, event: undefined, lastPlayed: o.on, paused: undefined, waiting: undefined, pace: undefined,
     rivals: [{ clubId: o.rival, how: 'legend', since: o.on }, ...earned],
     rivalMoments: (save.rivalMoments ?? []).filter(keep),
     met: save.met.filter(keep),

@@ -1,4 +1,5 @@
 // Phase 3, task 6: the frozen call, through the real live path (LivePlay), and what follows a pick.
+import { headOf } from '../../src/football/store/waiting';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { readFileSync } from 'node:fs';
@@ -29,7 +30,7 @@ beforeEach(async () => {
 async function waiting(seed: number, picks: ('take' | 'shoot' | 'keep')[] = []) {
   await kickOff('2026-11-06');
   const s = (await db.fbSave.get('save'))!;
-  const p = { ...s.paused!, input: { ...s.paused!.input, seed }, picks };
+  const p = { ...headOf(s)!, input: { ...headOf(s)!.input, seed }, picks };
   return { s, p };
 }
 

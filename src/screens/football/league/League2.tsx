@@ -7,6 +7,7 @@ import { pairOf } from '../../../football/pyramid/cups';
 import { shapeOf, type Division } from '../../../football/pyramid/shape';
 import type { League } from '../../../football/store/league';
 import { OWN } from '../../../football/store/season';
+import { waitingOf } from '../../../football/store/waiting';
 import type { FbNews, StoredMatch } from '../../../football/store/tables';
 import type { Tier } from '../../../football/types';
 import { go } from '../../../router';
@@ -37,7 +38,7 @@ export function LeagueHome2({ l, n }: { l: League; n?: { news: FbNews[]; matches
           <LeagueHead crest={crestSvg(l.save.crest.step, l.save.crest.opt, 76)} pos={pos} division={S2.name(mine)} line={`of ${rows.length} · ${dayLine(l)} · ${played} of ${leagueMatchdays(2)} played`} />
           <CrestLadder rows={rows} own={crestSvg(l.save.crest.step, l.save.crest.opt, 30)} up={mine > 1 ? 2 : 0} down={3} division={S2.name(mine)} />
           <Panel ink={`var(--fb-t${mine})`} onClick={() => set({ view: 'full' })} label={`${S2.name(mine)}: the full table of ${rows.length}`} className="fb-top4">
-            <Table tier={mine} rows={rows} world={2} limit={4} waiting={Boolean(l.save.paused)} own={crestSvg(l.save.crest.step, l.save.crest.opt, 30)} />
+            <Table tier={mine} rows={rows} world={2} limit={4} waiting={waitingOf(l.save).length > 0} own={crestSvg(l.save.crest.step, l.save.crest.opt, 30)} />
             <span className="fb-s fb-seeall-line">See all {rows.length}</span>
           </Panel>
         </>
@@ -69,7 +70,7 @@ export function FullTable2({ l }: { l: League }) {
   const mine = l.season.tierOf[OWN];
   const rows = l.tables[mine] ?? [];
   const played = rows.find((r) => r.id === OWN)?.p ?? 0;
-  return <Table tier={mine} rows={rows} world={2} form={l.form} waiting={Boolean(l.save.paused)} day={`${dayLine(l)} · ${played} played · points`} own={crestSvg(l.save.crest.step, l.save.crest.opt, 30)} />;
+  return <Table tier={mine} rows={rows} world={2} form={l.form} waiting={waitingOf(l.save).length > 0} day={`${dayLine(l)} · ${played} played · points`} own={crestSvg(l.save.crest.step, l.save.crest.opt, 30)} />;
 }
 
 /** Every division: the pyramid of eight, the chosen one's table under the fog, and a scout to send. */

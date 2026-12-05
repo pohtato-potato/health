@@ -1,4 +1,5 @@
 // The real live path (LivePlay): the way a chance is watched is picked through watchWay, and with no painting it is today's Pitch.
+import { headOf } from '../../src/football/store/waiting';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';
@@ -28,7 +29,7 @@ beforeEach(async () => {
 async function firstChance() {
   await kickOff('2026-11-06');
   const s = (await db.fbSave.get('save'))!;
-  const out = html(<LivePlay p={s.paused!} save={s} onEnd={() => {}} />);
+  const out = html(<LivePlay p={headOf(s)!} save={s} onEnd={() => {}} />);
   const side = / ms-live (atk|def)"/.exec(out)?.[1];
   return { out, side };
 }

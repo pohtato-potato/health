@@ -1,4 +1,5 @@
 // Matchday depth, the screens (spec 2026-11-12 §3): the waiting match, before kick-off, a call, half-time, full time.
+import { headOf } from '../../src/football/store/waiting';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';
@@ -51,14 +52,14 @@ describe('matchday screens', () => {
   it('before kick-off: the club, the plan, the eleven as dots and Kick off', async () => {
     await kickOff('2026-11-06');
     const s = await save();
-    const out = html(<PreKickOff p={s.paused!} save={s} onKickOff={() => {}} onSkip={() => {}} />);
+    const out = html(<PreKickOff p={headOf(s)!} save={s} onKickOff={() => {}} onSkip={() => {}} />);
     for (const x of ['Your plan', 'Press', 'Hold', 'Counter', 'Tempo', 'Width', 'Your eleven', 'Kick off', 'Skip to the result']) expect(out).toContain(x);
     expect(out).toContain('md-dots');
   });
   it('before kick-off with paintings: the walk-out plays first, then the line-up sits behind the plan; none, today\u2019s screen', async () => {
     await kickOff('2026-11-06');
     const s = { ...(await save()), moved: true } as never as Awaited<ReturnType<typeof save>>;
-    const p = { ...s.paused!, prep: { ...s.paused!.prep, braboHome: false } };
+    const p = { ...headOf(s)!, prep: { ...headOf(s)!.prep, braboHome: false } };
     const el = (extra: object) => <PreKickOff p={p} save={s} onKickOff={() => {}} onSkip={() => {}} {...extra} />;
     const walk = html(el({ built: ['roof'] }));
     expect(walk).toMatch(/fb-m-away-(wet|dry)-walkout/);
@@ -77,7 +78,7 @@ describe('matchday screens', () => {
   it('the walk-out plays once per match: a second mount goes straight to the line-up', async () => {
     await kickOff('2026-11-06');
     const s = { ...(await save()), moved: true } as never as Awaited<ReturnType<typeof save>>;
-    const p = { ...s.paused!, id: 'once-only', prep: { ...s.paused!.prep, braboHome: false } };
+    const p = { ...headOf(s)!, id: 'once-only', prep: { ...headOf(s)!.prep, braboHome: false } };
     const el = () => <PreKickOff p={p} save={s} built={['roof']} onKickOff={() => {}} onSkip={() => {}} />;
     expect(html(el())).toContain('lt-walk');
     const again = html(el());
@@ -87,11 +88,11 @@ describe('matchday screens', () => {
   it('a call: the minute, call n of m, three options with their odds, and the assistant takes the best odds', async () => {
     await kickOff('2026-11-06');
     const s = await save();
-    const st = startMatch(pausedInput(s.paused!, s, { watch: true, halfSeen: true }));
+    const st = startMatch(pausedInput(headOf(s)!, s, { watch: true, halfSeen: true }));
     while (nextChance(st)) { /* to the first call */ }
     expect(st.stop?.kind).toBe('call');
     const offer = st.stop!.kind === 'call' ? st.stop!.offer : undefined;
-    const out = html(<CallView offer={offer!} p={s.paused!} save={s} chances={st.chances} onPick={() => {}} />);
+    const out = html(<CallView offer={offer!} p={headOf(s)!} save={s} chances={st.chances} onPick={() => {}} />);
     expect(out).toContain(`Call 1 of ${offer!.of}`);
     expect(out).toContain('Shoot on sight');
     expect(out).toContain('Keep the ball');
@@ -108,9 +109,9 @@ describe('matchday screens', () => {
   it('half-time: the studio, the shot map so far, and Change the plan?', async () => {
     await kickOff('2026-11-06');
     const s = await save();
-    const st = startMatch(pausedInput(s.paused!, s, { watch: true, picks: ['take', 'take', 'take'] }));
+    const st = startMatch(pausedInput(headOf(s)!, s, { watch: true, picks: ['take', 'take', 'take'] }));
     while (nextChance(st)) { /* to half-time */ }
-    const out = html(<HalfView p={s.paused!} save={s} chances={st.chances} score={[0, 0]} onGo={() => {}} />);
+    const out = html(<HalfView p={headOf(s)!} save={s} chances={st.chances} score={[0, 0]} onGo={() => {}} />);
     for (const x of ['Half-time', 'The Gremlin', 'The pundit', 'Chances', 'Expected goals', 'Change the plan?', 'Second half']) expect(out).toContain(x);
   });
   it('full time: the strip, the shot map, the calls, and after a win the pick of three', async () => {
@@ -132,7 +133,7 @@ describe('matchday screens', () => {
     const setup = async (home: boolean) => {
       await kickOff('2026-11-06');
       const s = { ...(await save()), moved: true } as never as Awaited<ReturnType<typeof save>>;
-      const p = { ...s.paused!, prep: { ...s.paused!.prep, braboHome: home } };
+      const p = { ...headOf(s)!, prep: { ...headOf(s)!.prep, braboHome: home } };
       return { s, p };
     };
 

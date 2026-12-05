@@ -1,5 +1,6 @@
 // Phase 3, task 8: the half-time studio. HalfView sits on the faceless studio painting; the stored-match replay's
 // half-time bookend uses the home or away half-time moment painting. No painting is today's markup.
+import { headOf } from '../../src/football/store/waiting';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';
@@ -29,9 +30,9 @@ describe('the half-time studio', () => {
   it('HalfView sits on the studio painting, with the voices, shot map and plan change over it', async () => {
     await kickOff('2026-11-06');
     const s = await save();
-    const st = startMatch(pausedInput(s.paused!, s, { watch: true, picks: ['take', 'take', 'take'] }));
+    const st = startMatch(pausedInput(headOf(s)!, s, { watch: true, picks: ['take', 'take', 'take'] }));
     while (nextChance(st)) { /* to half-time */ }
-    const out = html(<HalfView p={s.paused!} save={s} chances={st.chances} score={[0, 0]} onGo={() => {}} />);
+    const out = html(<HalfView p={headOf(s)!} save={s} chances={st.chances} score={[0, 0]} onGo={() => {}} />);
     expect(out).toContain('fb-live-halftime-studio');
     expect(out).toContain('hs-plate');
     expect(out).toContain('lt-half-art');

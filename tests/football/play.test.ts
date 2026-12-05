@@ -11,6 +11,8 @@ import { pausedInput } from '../../src/football/store/paused';
 import { finishMatch, nextChance, playMatch, startMatch } from '../../src/football/engine';
 import { OWN } from '../../src/football/store/season';
 import { foundClub } from '../../src/football/store/save';
+import { waitingOf } from '../../src/football/store/waiting';
+import { kickOffDone } from './helpers/matchday';
 
 const T = { kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 };
 let n = 0;
@@ -97,7 +99,7 @@ describe('kick-off and the 4 am rule', () => {
   it('a whole season and an event roll into season 2 with every tier at 18', async () => {
     const save0 = (await db.fbSave.get('save'))!;
     let d = save0.founded;
-    for (let i = 0; i < 60; i++) { await kickOff(d); d = addDays(d, 1); }
+    for (let i = 0; i < 60; i++) { await kickOffDone(d); d = addDays(d, 1); }
     const save = (await db.fbSave.get('save'))!;
     expect(save.season).toBe(2);
     const s1 = (await db.fbSeasons.get(1))!;
@@ -128,13 +130,13 @@ describe('the league match that waits for you (matchday spec §2.1)', () => {
     expect(m.events.calls!.every((c) => c.by === 'assistant')).toBe(true);
     expect(m.watched).toBe(true); // skipped: seen, never back in the catch-up reel
   });
-  it('the next 4 am finishes a match nobody opened, with the assistant, before playing on', async () => {
+  it('the next 4 am no longer finishes a match nobody opened: it stays waiting beside the new one', async () => {
     await kickOff('2026-10-10');
     const played = await playDue(noon('2026-10-12'));
-    expect(played[0].date).toBe('2026-10-10');
-    expect(played[0].events.calls!.every((c) => c.by === 'assistant')).toBe(true);
-    expect(played[0].watched).toBe(false); // nobody opened it: it waits in the catch-up reel
-    expect((await pausedMatch())?.date ?? '2026-10-11').toBe('2026-10-11');
+    expect(played).toEqual([]); // the day just played waits too
+    expect(waitingOf((await db.fbSave.get('save'))!).map((p) => p.date)).toEqual(['2026-10-10', '2026-10-11']);
+    expect((await pausedMatch())?.date).toBe('2026-10-10'); // the head is the oldest
+    expect(await db.fbMatches.count()).toBe(0);
   });
   it('a watched match: the calls you made and the half-time change are kept, and resume where you left', async () => {
     await kickOff('2026-10-10');

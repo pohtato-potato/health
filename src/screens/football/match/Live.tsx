@@ -20,6 +20,7 @@ import { TACTIC_NAME, TACTICS, type Tactic } from '../../../football/rotation/ni
 import { useBuiltIds, useSave } from '../../../football/store/hooks';
 import { pausedInput, planFor, readFor } from '../../../football/store/paused';
 import { finishPaused, recordLive } from '../../../football/store/play';
+import { headOf } from '../../../football/store/waiting';
 import type { FbSave, PausedMatch, StoredMatch } from '../../../football/store/tables';
 import type { CallPick, ChanceEvent } from '../../../football/types';
 import { AXIS_INK } from '../../../ui/inks';
@@ -64,7 +65,7 @@ export function LiveRoute() {
   const [done, setDone] = useState<StoredMatch | null>(null);
   if (save === undefined || built === undefined) return null; // the painting choice waits for the built list, so the plan never flashes before the walk-out
   if (done) return <FootballHome section="tonight"><FullTime m={done} save={save!} /></FootballHome>;
-  const p = save?.paused;
+  const p = headOf(save);
   if (!save || !p) return <FootballHome section="tonight"><p className="fb-s">No match is waiting to be watched.</p><button type="button" className="fb-btn" onClick={() => go('/football')}>Back to Football</button></FootballHome>;
   const end = async () => { const m = await finishPaused({ how: 'watched' }); if (m) { setDone(m); window.scrollTo(0, 0); } };
   if (stage === 'pre' && !p.picks.length && !p.halfSeen) return <PreKickOff p={p} save={save} built={built} onKickOff={() => setStage('play')} onSkip={end} />;

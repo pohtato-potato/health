@@ -124,8 +124,12 @@ export interface FbSave {
   /** Matchday §4–§5 (Fork B): taps around the match (the parcel opened, target talks). A user key in play.ts. */
   around?: AroundUser;
   // ---- Matchday depth (spec 2026-11-12 §2, §6) ----
-  /** The league match waiting to be watched or skipped: stored as data, rebuilt and replayed to resume. */
+  /** The league matches waiting to be watched or skipped, oldest first: stored as data, rebuilt and replayed to resume. */
+  waiting?: PausedMatch[];
+  /** Before the list: one waiting match. Only read (as the list's first element); the next save removes it. */
   paused?: PausedMatch;
+  /** Matches the assistant finished for the owner, to tell them about (written from Task 7, shown from Task 8). */
+  notices?: { kind: 'assistant-finished'; ids: string[] }[];
   /** Tempo, width and a played tactic card, by the day whose match it is for (the tactic stays in `tactics`). */
   plans?: Record<DayKey, MatchdayPlan>;
   /** Clubs named by a scouting lead (clubs met before count as scouted too). */
@@ -170,6 +174,8 @@ export interface PausedPrep {
 }
 export interface PausedMatch {
   id: string; date: DayKey; season: number;
+  /** When the night set it up (epoch ms). */
+  setupAt?: number;
   /** The engine's input as set up at 4 am, without the rival's twist (rebuilt from the save), the plan or the calls. */
   input: Omit<MatchInput, 'rival' | 'plan' | 'calls' | 'watch' | 'halfSeen'>;
   rivalTwist?: 'rival' | 'antigoon';

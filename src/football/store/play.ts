@@ -47,6 +47,7 @@ import { backLine, cleanBill, dressingRoom, lowLogNight, lowLogOn, meetingDue, o
 import { comebackLift } from '../comeback';
 import { factsFor, matchLines, situationOf } from './lines';
 import { newSeason, newSeason2, OWN } from './season';
+import { headOf, waitingOf, withAdded, without, withWaiting } from './waiting';
 import { endedOf, type FbBundle, type FbClub, type FbNews, type FbSave, type FbSeason, type FbSquadRow, type PausedMatch, type PausedPrep, type StoredMatch } from './tables';
 import { creditsFor } from '../players/credit';
 import { linkedLogged } from '../players/youth';
@@ -141,17 +142,17 @@ export async function tonightInput(date: DayKey): Promise<{ input: MatchInput; u
   if (!save || save.engine !== 2) return undefined;
   const from = save.lastPlayed ? addDays(save.lastPlayed, 1) : save.founded;
   // Today closed already (Close the day, before 4 am): Tonight shows the next match, so the chance is for that one.
-  if (date < from && save.paused?.date !== date) date = from;
+  if (date < from && !waitingOf(save).some((p) => p.date === date)) date = from;
   const start = daysBetween(from, date) + 1 > CATCH_UP_CAP ? addDays(date, -(CATCH_UP_CAP - 1)) : from;
   const w = await loadWorld(save, start < date ? start : date);
   // A usual night (the placing's level night): the median of the real nights in the 28 days up to yesterday.
   const usual = levelNightIn(w, addDays(date, -1))?.values;
-  if (save.paused?.date === date) {
-    const p = save.paused, one = { input: pausedInput(p, save, { watch: false }), comp: p.prep.comp, oppId: p.prep.oppId, round: p.prep.round };
-    return { input: one.input, all: [one], ...(usual ? { usual } : {}) };
+  const waitingTonight = waitingOf(save).filter((p) => p.date === date);
+  if (waitingTonight.length) {
+    const all = waitingTonight.map((p) => ({ input: pausedInput(p, save, { watch: false }), comp: p.prep.comp, oppId: p.prep.oppId, round: p.prep.round }));
+    return { input: all[0].input, all, ...(usual ? { usual } : {}) };
   }
   w.probe = [];
-  if (w.save.paused) finishPausedIn(w, 'assistant');
   // As "Close the day" plays it: the days before tonight as the 4 am rule would, tonight as a closed day.
   for (let d = start; d <= date; d = addDays(d, 1)) { clubDay(w, d); playDate(w, d, d !== date, d === date); }
   const all = w.probe.filter((x) => x.date === date).map(({ input, comp, oppId, round }) => ({ input, comp, oppId, round }));
@@ -203,8 +204,7 @@ async function playThrough(until: DayKey, closed: DayKey | null): Promise<Stored
   let start = from;
   if (daysBetween(from, until) + 1 > CATCH_UP_CAP) start = addDays(until, -(CATCH_UP_CAP - 1));
   const w = await loadWorld(save, start);
-  // Matchday (decision 9.1 a): a match still waiting at the next 4 am is finished by the assistant first.
-  if (w.save.paused) finishPausedIn(w, 'assistant');
+  // Matches still waiting stay waiting (Task 7 adds the rule for those a later fixture depends on).
   creditArrivalIn(w);
   for (let d = start; d <= until; d = addDays(d, 1)) { clubDay(w, d); playDate(w, d, d !== closed, d === until); }
   w.save.lastPlayed = until;
@@ -254,40 +254,50 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
 // ---- Matchday depth (spec 2026-11-12 §2.1): the league match that waits for you ----
 /** The league match waiting to be watched or skipped (Fork B's result tile reads this). */
 export async function pausedMatch(): Promise<PausedMatch | undefined> {
-  return (await db.fbSave.get('save'))?.paused;
+  return headOf(await db.fbSave.get('save'));
 }
 /**
  * Finishes the waiting match and stores it like any other: with the owner's calls made so far (a watched match ends
  * with all of them made) and the assistant taking the best odds on any call left. Skip in the live screen and
  * the morning parcel's Skip both mark it seen (`how: 'skipped'`); `how` is also stored on the match as `ended`.
  */
-export async function finishPaused(o: { how: 'watched' | 'skipped' | 'assistant' }): Promise<StoredMatch | undefined> {
+export async function finishPaused(o: { how: 'watched' | 'skipped' | 'assistant'; id?: string }): Promise<StoredMatch | undefined> {
   await upgradeSave();
   const save = await db.fbSave.get('save');
-  const p = save?.paused;
-  if (!save || !p) return undefined;
+  const p = o.id ? waitingOf(save).find((x) => x.id === o.id) : headOf(save);
+  if (!save || !p) return o.id ? db.fbMatches.get(o.id) : undefined; // already finished: the stored match, nothing written
   const w = await loadWorld(save, p.date);
-  const m = finishPausedIn(w, o.how);
-  const ok = await saveWorld(w, save, (cur) => cur?.paused?.id === p.id);
+  const m = finishPausedIn(w, o.how, p.id);
+  const ok = await saveWorld(w, save, (cur) => waitingOf(cur).some((x) => x.id === p.id));
   return ok ? m : (await db.fbMatches.get(p.id));
 }
 /** Stores a call or the half-time plan as the owner makes it, so leaving mid-match resumes at the same point. */
-export async function recordLive(change: { pick?: CallPick; half2?: Tactic | null; halfSeen?: boolean }): Promise<void> {
+export async function recordLive(change: { pick?: CallPick; half2?: Tactic | null; halfSeen?: boolean }, id?: string): Promise<void> {
   await db.transaction('rw', db.fbSave, async () => {
     const save = await db.fbSave.get('save');
-    if (!save?.paused) return;
-    const p = { ...save.paused };
+    const list = waitingOf(save);
+    const at = id ? list.findIndex((x) => x.id === id) : 0;
+    if (!save || at < 0 || !list[at]) return;
+    const p = { ...list[at] };
     if (change.pick) p.picks = [...p.picks, change.pick];
     if (change.half2 !== undefined) { if (change.half2) p.half2 = change.half2; else delete p.half2; }
     if (change.halfSeen) p.halfSeen = true;
-    await db.fbSave.put({ ...save, paused: p });
+    await db.fbSave.put(withWaiting(save, withAdded(without(list, p.id), p)));
   });
 }
 
-function finishPausedIn(w: World, how: 'watched' | 'skipped' | 'assistant'): StoredMatch | undefined {
-  const p = w.save.paused;
-  if (!p) return undefined;
+/** Writes the list into the world's save in place (the night's code holds `w.save`), dropping a legacy `paused`. */
+function setWaiting(w: World, list: PausedMatch[]) {
+  w.save.waiting = list.length ? list : undefined;
   delete w.save.paused;
+  if (!w.save.waiting) delete w.save.waiting;
+}
+
+function finishPausedIn(w: World, how: 'watched' | 'skipped' | 'assistant', id?: string): StoredMatch | undefined {
+  const list = waitingOf(w.save);
+  const p = id ? list.find((x) => x.id === id) : list[0];
+  if (!p) return undefined;
+  setWaiting(w, without(list, p.id));
   const input = pausedInput(p, w.save, { watch: false });
   const events = playMatch(input);
   const m = braboTail(w, p.date, p.prep, events, input.plan, p.half2, readFor(p, w.save).line);
@@ -326,7 +336,7 @@ function playDate(w: World, date: DayKey, auto: boolean, last: boolean) {
     if (isLeague) leagues++;
     playDay(w, date, auto, last && leagues === PACE_PER_DAY);
     if (isBreakDay(w.save, date)) break;
-    if (isLeague && !w.save.paused && titleSafeNow(w)) { w.slot = k + 1; endLeague(w, date, auto); break; }
+    if (isLeague && !waitingOf(w.save).length && titleSafeNow(w)) { w.slot = k + 1; endLeague(w, date, auto); break; }
   }
   w.slot = 0;
 }
@@ -807,8 +817,8 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
     };
     w.probe?.push({ date, input: pausedInput(p, w.save, { watch: false }), comp, oppId, round });
     if (wait) {
-      // Set up and stopped: the owner watches or skips it; the next 4 am finishes it with the assistant.
-      w.save.paused = p;
+      // Set up and stopped: it waits on the save until the owner watches or skips it.
+      setWaiting(w, withAdded(waitingOf(w.save), { ...p, setupAt: Date.now() }));
       return null;
     }
     const full = pausedInput(p, w.save, { watch: false });

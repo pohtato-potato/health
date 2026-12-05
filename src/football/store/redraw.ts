@@ -111,7 +111,7 @@ async function plan(save: FbSave, on: DayKey, opts: RedrawOpts): Promise<RedrawP
 /** Plays the old world up to yesterday and finishes a waiting match (kept unwatched), so the founding weeks are whole. */
 export async function settleOldWorld(now: number) {
   await playDue(now);
-  await finishPaused({ how: 'assistant' });
+  while (await finishPaused({ how: 'assistant' })) { /* every waiting match, oldest first */ }
 }
 
 /**

@@ -1,6 +1,7 @@
 // LG-4 (ledger O38, league spec §9 and §11): a world-1 save moved into the new world. Invented logs only.
 // The founding weeks kept as season 0, Brabo placed and given its stage's unlocks, the resets, the kept things,
 // then two days played in world 2; the same save and logs give the same world, and a backup restores and moves alike.
+import { waitingOf } from '../../src/football/store/waiting';
 import 'fake-indexeddb/auto';
 import { createHash } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -60,7 +61,7 @@ describe('the world redrawn', { timeout: 600_000 }, () => {
     await db.fbSave.put(before);
     await db.cupRuns.put({ id: 'current', kind: 'run' } as never);
     // A match still waiting to be watched belongs to the founding weeks too; the move finishes it.
-    beforeMatches = (await db.fbMatches.count()) + ((await db.fbSave.get('save'))!.paused ? 1 : 0);
+    beforeMatches = (await db.fbMatches.count()) + (waitingOf((await db.fbSave.get('save'))!).length);
     await redrawWorld(noon(MOVE));
     after = (await db.fbSave.get('save'))!;
     moved = await digest();

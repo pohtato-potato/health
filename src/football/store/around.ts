@@ -18,6 +18,7 @@ import type { Tonight } from './hooks';
 import { OWN } from './season';
 import { diceFrozen } from './desk';
 import { morningReports } from './fog';
+import { headOf, waitingOf } from './waiting';
 import type { Die } from '../desk/types';
 import type { AroundUser, FbNews, FbSave, PausedMatch, StoredMatch } from './tables';
 
@@ -79,7 +80,7 @@ export interface Parcel {
   tiles: TileKind[];
   due: boolean;
   shut: boolean;
-  /** The league match still waiting for Watch or Skip (Fork A's `save.paused`). */
+  /** The league match still waiting for Watch or Skip (the head of `save.waiting`). */
   waiting?: PausedMatch;
   /** Last night's match once finished (Brabo's), for the result tile. */
   result?: StoredMatch;
@@ -102,7 +103,7 @@ export interface Parcel {
   sealAt?: number;
 }
 
-const waitingOn = (save: FbSave, date: DayKey) => save.paused?.date === date;
+const waitingOn = (save: FbSave, date: DayKey) => waitingOf(save).some((p) => p.date === date);
 
 /** Packs earned and not yet opened. */
 export function packsWaiting(save: FbSave): number {
@@ -123,7 +124,7 @@ export async function loadParcel(t: Tonight): Promise<Parcel> {
   const others = night.filter((m) => m !== result);
   const talks = talkOffers(h, t.save, date);
   const packs = packsWaiting(t.save);
-  const waiting = t.save.paused;
+  const waiting = headOf(t.save);
   const dice = diceFrozen(t.save, h, date);
   const scouts = morningReports(t.save, date, (await db.fbSeasons.get(t.save.season))?.tierOf);
   const cast = castNote(t.save, date);
