@@ -5,6 +5,7 @@ import { addDays, dayOfLogging, type DayKey } from '../../domain/dates';
 import { rememberClubs } from '../data/load';
 import { shownRating } from '../ratings';
 import { averageOf, HABITS, TRAIT, type HabitId } from '../squad';
+import { armbandOf } from '../story4/leaders';
 import { AXES, type Axis, type Tier } from '../types';
 import { loadHealth } from './gather';
 import { OWN } from './season';
@@ -42,7 +43,7 @@ export function membersOf(save: FbSave, matches: StoredMatch[], tier: Tier, toda
       form: played.slice(-5).map((m) => m.values[h.axis]),
       contract: h.contract,
       knock: h.axis === 'Rest' ? knock : undefined,
-      captain: save.slots.includes('armband') && save.captain === h.axis,
+      captain: save.slots.includes('armband') && armbandOf(save) === h.axis,
       awakened: done,
       trait: done.length ? TRAIT[h.axis] : undefined,
     };

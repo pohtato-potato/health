@@ -7,6 +7,7 @@ import { PLACES } from '../players/places';
 import { hashSeed } from '../rng';
 import { chatDay } from '../story4/chat';
 import { bestsOn, habitIndex } from '../story4/habits';
+import { pickLeaders } from '../story4/leaders';
 import { storylinesDay } from '../story4/storylines';
 import { emptyPart4, type ChatLine, type Speaker } from '../story4/types';
 import { staffLineFor, type StaffEvent } from '../tree/staffLines';
@@ -22,6 +23,42 @@ function indexForFold(w: World, date: DayKey) {
   // Include habits whose first log falls later in the fold, before their roster row exists.
   const projected = playersOn(w.h, through).map((p) => ({ ...p, on: through }));
   return habitIndex(w.h, [...w.roster.values(), ...projected]);
+}
+
+export function reviewLeaders(w: World, date: DayKey, quiet = false): void {
+  const part4 = { ...(w.save.part4 ?? emptyPart4()) };
+  const logged = w.habitIndex ??= indexForFold(w, date);
+  const { captain, leaders } = pickLeaders(w.roster.values(), logged, w.season.start, date);
+  const old = part4.captain;
+  const next = captain === undefined ? undefined : w.roster.get(captain);
+  const leadersChanged = AXES.some((unit) => leaders[unit] !== part4.leaders?.[unit]);
+  if (leadersChanged) part4.leaders = leaders;
+
+  if (next?.id !== old?.id) {
+    if (next) part4.captain = { id: next.id, unit: next.unit, since: date, season: w.season.id };
+    else delete part4.captain;
+  }
+  w.save.part4 = part4;
+
+  if (quiet) return;
+  if (next && next.id !== old?.id) {
+    const from = old && (w.roster.get(old.id)?.name ?? old.id);
+    const weight = 70;
+    pushStory(w, story(date, { kind: 'captain', habitId: next.id, unit: next.unit, ...(old && { from: old.id }) }, {
+      weight, subjects: { clubs: [], people: [], habits: old ? [next.id, old.id] : [next.id] },
+    }));
+    w.news.push({
+      id: `${date}:captain`, date, kind: 'club',
+      text: from ? `${next.name} takes the armband from ${from}.` : `${next.name} takes the armband.`,
+    });
+    (w.chatEvents ??= []).push({ kind: 'captain', new: next.name, old: from, oldId: old?.id, weight, spoils: null });
+  } else if (leadersChanged) {
+    const names = Object.values(leaders).map((id) => w.roster.get(id)!.name);
+    w.news.push({
+      id: `${date}:leaders`, date, kind: 'club',
+      text: names.length ? `The unit leaders are ${names.join(', ')}.` : 'There are no unit leaders this season.',
+    });
+  }
 }
 
 export function story4Night(w: World, date: DayKey, staff: StaffEvent[]): void {

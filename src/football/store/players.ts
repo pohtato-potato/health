@@ -20,6 +20,7 @@ import { agentsAt } from '../rotation/freeAgents';
 import { BASE_RULES, type RotationRules } from '../rotation/rules';
 import { NO_TREE, sheetFor, type TreeRotation } from '../tree/rotation';
 import { captainChemistry, freshnessScale, pickTrait } from '../rotation/traits';
+import { armbandOf } from '../story4/leaders';
 import { PROMOTED_START, youthDay, type YouthLink } from '../players/youth';
 import { dutyBonus, loggedOn } from '../globe/duty';
 import { mentorFor, withLoans } from '../globe/loans';
@@ -244,7 +245,7 @@ export function nightOptsFor(save: FbSave, roster: Roster, h: Health, date: DayK
   const chemistry = Object.fromEntries(AXES.map((u) => [u, Math.min(CHEM_MAX, (save.chem?.[u]?.level ?? 0) + (bonus[u] ?? 0))])) as Partial<Record<Unit, number>>;
   return {
     tactic, captains, setPiece: setPieceOf(pre.xi, sheet, inSquad),
-    opts: { sheet, latest, places, date, rules: rot.rules, wholeAxes, habitScales, ...(paceInFull(h.days.get(date)?.steps) ? { full: ['Pace'] as Axis[] } : {}), night: { tactic: tactic.pick, chemistry, morale: save.morale, captain: save.slots.includes('armband') ? save.captain : undefined, agents: oppId ? agentsAt(roster.values(), oppId) : {} } } as NightOpts,
+    opts: { sheet, latest, places, date, rules: rot.rules, wholeAxes, habitScales, ...(paceInFull(h.days.get(date)?.steps) ? { full: ['Pace'] as Axis[] } : {}), night: { tactic: tactic.pick, chemistry, morale: save.morale, captain: save.slots.includes('armband') ? armbandOf(save, date) : undefined, agents: oppId ? agentsAt(roster.values(), oppId) : {} } } as NightOpts,
   };
 }
 

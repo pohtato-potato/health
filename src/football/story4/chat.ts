@@ -8,7 +8,7 @@ export type ChatEvent = { weight: number; spoils: string | null } & (
   | { kind: 'beat'; beat: Beat; name: string }
   | { kind: 'mentor'; mentor: string; name: string; done: boolean }
   | { kind: 'staff'; id: string; name: string; role: string; text: string }
-  | { kind: 'captain'; new: string; old?: string | null }
+  | { kind: 'captain'; new: string; old?: string | null; oldId?: string }
   | { kind: 'near-legend'; name: string; what: string }
   | { kind: 'legend'; name: string; real: boolean }
   | { kind: 'former-goal'; name: string; club: string }
@@ -50,7 +50,7 @@ function factsOf(event: ChatEvent): Record<string, string | undefined> {
 }
 
 function sameSpeaker(a: Speaker, b: Speaker): boolean {
-  return a.name === b.name || (a.ref != null && a.ref === b.ref);
+  return a.ref != null && b.ref != null ? a.ref === b.ref : a.name === b.name;
 }
 
 function speakersFor(def: ChatLineDef, event: ChatEvent, cast: ChatOptions['cast']): Speaker[] {
@@ -63,6 +63,8 @@ function speakersFor(def: ChatLineDef, event: ChatEvent, cast: ChatOptions['cast
     case 'captain':
       if (event.kind === 'captain' && cast.captain?.name !== event.new) return [{ role: 'captain', name: event.new }];
       return cast.captain ? [cast.captain] : [];
+    case 'old-captain': return event.kind === 'captain' && event.old
+      ? [{ role: 'captain', name: event.old, ref: event.oldId }] : [];
     case 'staff':
       if (event.kind === 'staff') {
         return [cast.staff.find((p) => p.ref === event.id) ?? { role: 'staff', name: event.name, ref: event.id }];

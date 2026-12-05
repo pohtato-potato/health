@@ -24,8 +24,9 @@ import { deskDayScore, diceFrozen } from './desk';
 import { on2b, switchTo2b } from './switch2b';
 import { on3a, switchTo3a } from './switch3a';
 import { on4, switchTo4 } from './switch4';
-import { pruneChat, story4Night } from './story4';
+import { pruneChat, reviewLeaders, story4Night } from './story4';
 import type { ChatEvent } from '../story4/chat';
+import { armbandOf } from '../story4/leaders';
 import type { ChatLine } from '../story4/types';
 import { atClub } from '../globe/loans';
 import { loggedOn } from '../globe/duty';
@@ -802,6 +803,7 @@ function friendly(w: World, date: DayKey, plan: DayPlan, auto: boolean) {
  */
 function endSeason2(w: World, date: DayKey) {
   assistAll(w); // the tables, cups and playoffs need every result
+  if (on4(w.save, date)) reviewLeaders(w, date);
   if (on2b(w.save, date)) {
     const best = playerOfSeason([...w.past, ...w.matches], w.season.id);
     if (best) awardCard(w, date, best.event, best.note, String(w.season.id));
@@ -906,7 +908,7 @@ export function levelNightIn(w: Pick<World, 'h' | 'save' | 'bundles'>, date: Day
   const loans = globeOf(save).loans.map((l) => l.key);
   return {
     values, nights: nights.length,
-    captain: slots.has('armband') ? save.captain : undefined,
+    captain: slots.has('armband') ? armbandOf(save, date) : undefined,
     stack: slots.has('stack') ? save.earned.filter((e) => e.date > addDays(date, -7)).length : 0,
     abilities: [...braboAbilities(save.slots), ...groundAbilities(done), ...treeAbilities({ save, bundles: w.bundles }, ctx, true).abilities, ...loanAbilities(save, loans, date, globeRules(save, w.bundles.values()).loan)],
   };
@@ -1099,7 +1101,7 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
     parity: 2,
     fog: AXES.filter((a) => flags[a] === 'not-logged'),
     fuelSpread: rotation || flags.Fuel ? 0 : nightOutSpread(w.h, date, night.input.targets),
-    captain: slots.has('armband') ? w.save.captain : undefined,
+    captain: slots.has('armband') ? armbandOf(w.save, date) : undefined,
     stack: slots.has('stack') ? w.save.earned.filter((e) => e.date > addDays(date, -7)).length : 0,
     // Engine 2: a player's traits play while it starts (an Awakening's trait became its player's first limit break).
     abilities: [...braboAbilities(w.save.slots), ...(w.save.engine === 2 ? traitAbilities(team.xi, w.roster) : awakenedTraits(w.save)), ...groundAbilities(doneBundles(w)), ...tree.abilities, ...loanAbilities(w.save, team.loansPlayed, date, globeRules(w.save, w.bundles.values()).loan)],

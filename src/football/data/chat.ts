@@ -7,7 +7,7 @@ export interface ChatLineDef {
   on: ChatEvent['kind'];
   line?: Beat['line'];
   beat?: Beat['beat'];
-  who: 'subject' | 'teammate' | 'captain' | 'staff' | 'mentor' | 'former';
+  who: 'subject' | 'teammate' | 'captain' | 'old-captain' | 'staff' | 'mentor' | 'former';
   fits?: (event: ChatEvent) => boolean;
   text: string;
   reply?: string[];
@@ -24,7 +24,7 @@ function exchange(
   who: ChatLineDef['who'],
   openers: Words,
   replies: Replies,
-  opts: { second?: ChatLineDef['who']; extraReply?: string } = {},
+  opts: { first?: ChatLineDef['who']; second?: ChatLineDef['who']; extraReply?: string } = {},
 ): ChatLineDef[] {
   const reply = [`${id}-reply-1`, `${id}-reply-2`];
   return [
@@ -32,7 +32,7 @@ function exchange(
       ...event, id: `${id}-${n + 1}`, who, text,
       reply: opts.extraReply ? [opts.extraReply, ...reply] : reply,
     })),
-    { ...event, id: reply[0], who: 'teammate', text: replies[0] },
+    { ...event, id: reply[0], who: opts.first ?? 'teammate', text: replies[0] },
     { ...event, id: reply[1], who: opts.second ?? 'teammate', text: replies[1] },
   ];
 }
@@ -47,11 +47,17 @@ const match = (result: Result, openers: Words, replies: Replies) =>
   exchange(`match-${result.toLowerCase()}`, { on: 'match', fits: (e) => e.kind === 'match' && e.result === result },
     'teammate', openers, replies, { extraReply: 'match-callback' });
 
-const captain = exchange('captain', { on: 'captain' }, 'captain', [
+const captain = exchange('captain', { on: 'captain', fits: (e) => e.kind === 'captain' && !e.old }, 'captain', [
   'Right. Armband is on. Same peg as before.',
   'First night with the band. I will do the talking in the tunnel.',
   'Got the armband. Keeping the huddle short.',
 ], ['About time someone kept it short.', '{name} gets the first word, then we get on with it.']);
+
+const handover = exchange('captain-handover', { on: 'captain', fits: (e) => e.kind === 'captain' && Boolean(e.old) }, 'old-captain', [
+  'I left the armband on the bench for {name}. Good shift, everyone.',
+  'My turn is done. {name} leads the walk out from here.',
+  'The armband goes to {name}. That is a season well earned.',
+], ['I will carry it into the next one.', 'Same work tomorrow. I will lead the huddle.'], { first: 'captain', second: 'captain' });
 
 const staff = exchange('staff', { on: 'staff' }, 'staff', [
   '{report}', 'Fresh from the staff room. {report}', 'Just back in. {report}',
@@ -122,6 +128,7 @@ export const CHAT_BANK: ChatLineDef[] = [
   ], ['The cones can stay out.', 'I will leave a ball by the bibs.']),
   ...staff,
   ...captain,
+  ...handover,
   ...exchange('near-legend', { on: 'near-legend' }, 'teammate', [
     '{name} is getting close to a legend mark. Been a long shift.',
     'That legend mark is in sight for {name} now.',
