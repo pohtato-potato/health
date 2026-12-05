@@ -8,6 +8,7 @@ import { keptPledgeNight } from '../../domain/pledge';
 
 export const PROMOTE_SESSIONS = 12;
 export const PROMOTE_GROWTH = 12;
+export const NIGHTLY_GROWTH = 1;
 /** Growth per kept night: more with higher potential. */
 export const GROWTH_BY_STARS: Record<3 | 4 | 5, number> = { 3: 1, 4: 1.25, 5: 1.5 };
 
@@ -25,26 +26,32 @@ export function linkedLogged(h: Health, link: YouthLink | undefined, date: DayKe
 
 /**
  * One day for one youngster. A logged day of its habit is a session. The night's sleep (logged on this day) adds growth
- * when the bedtime was kept, doubled after a rest day. Growth pauses but never goes back. A sick day moves nothing.
+ * when the bedtime was kept, doubled after a rest day. Part 2a adds nightly growth, doubled after a kept bedtime.
+ * Growth pauses but never goes back. A sick day moves nothing.
  */
 /** Layer 4: a loan in the unit (×1.5), the sleep coach's extra growth, and the sessions promotion needs. */
-export interface YouthOpts { mult?: number; extra?: number; sessions?: number }
+export interface YouthOpts { mult?: number; extra?: number; sessions?: number; nightly?: boolean }
 export function youthDay(h: Health, y: FbSquadRow, date: DayKey, bedtime: number | undefined, o: YouthOpts = {}): FbSquadRow {
-  if (y.status !== 'growing' || !y.link || h.days.get(date)?.status === 'sick') return y;
+  if (y.status !== 'growing' || (!y.link && !o.nightly) || h.days.get(date)?.status === 'sick') return y;
   const next = { ...y, sessions: [...(y.sessions ?? [])], grown: [...(y.grown ?? [])], growth: y.growth ?? 0 };
   if (!next.sessions.includes(date) && linkedLogged(h, y.link, date)) next.sessions.push(date);
   const sleep = h.days.get(date)?.sleep;
   // A kept lights-out pledge (matchday §5) grows the academy too; a pledge never takes a kept bedtime away.
   const kept = sleep && ((bedtime !== undefined && bedtimeKept(sleep.asleep, bedtime)) || keptPledgeNight(h.days, date));
-  if (sleep && kept && !next.grown.includes(date)) {
-    const restDay = !h.sessions.some((s) => s.date === addDays(date, -1));
-    const n = Math.round((GROWTH_BY_STARS[y.potential] + (o.extra ?? 0)) * (restDay ? 2 : 1) * (o.mult ?? 1) * 100) / 100;
+  if (!next.grown.includes(date) && (o.nightly || (kept && y.link))) {
+    let n = o.nightly ? NIGHTLY_GROWTH * (kept ? 2 : 1) : 0;
+    if (kept && y.link) {
+      const restDay = !h.sessions.some((s) => s.date === addDays(date, -1));
+      n += Math.round((GROWTH_BY_STARS[y.potential] + (o.extra ?? 0)) * (restDay ? 2 : 1) * (o.mult ?? 1) * 100) / 100;
+    }
+    n = Math.round(n * 100) / 100;
     next.growth = Math.round((next.growth + n) * 100) / 100;
     next.grown.push(date);
     next.lastGrow = { on: date, n };
   }
   next.logged = next.sessions;
-  if (next.sessions.length >= (o.sessions ?? PROMOTE_SESSIONS) && next.growth >= PROMOTE_GROWTH) next.status = 'promoted';
+  const need = o.nightly ? PROMOTE_SESSIONS : (o.sessions ?? PROMOTE_SESSIONS);
+  if (y.link && next.sessions.length >= need && next.growth >= PROMOTE_GROWTH) next.status = 'promoted';
   return next;
 }
 

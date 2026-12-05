@@ -153,7 +153,7 @@ export async function loadWorld(now = Date.now()): Promise<WorldView | null> {
   const [bundles, squad, players, h] = [await db.fbBundles.toArray(), await db.fbSquad.toArray(), await db.fbPlayers.toArray(), await loadHealth()];
   const today = dayOfLogging(now);
   const g = globeOf(save);
-  const rules = globeRules(save, bundles);
+  const rules = globeRules(save, bundles, today);
   const here = loansOn(save, today, rules.loan).map((s) => ({ ...s, left: daysLeft(s, today) }));
   const filled = save.switch2a && today >= save.switch2a.on ? placesOf(new Map(players.map((p) => [p.id, p])), squad, today).filled : undefined;
   return {

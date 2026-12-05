@@ -41,7 +41,6 @@ export type CastId = 'chairman' | 'physio' | 'academy' | 'kitman' | 'scout' | 'c
  * - `watch-both`: watching tonight's opponent shows style and weak side on any die (value 1)
  * - `negotiate-reroll`: once a talk, one round's reply can be taken back (value 1)
  * - `lobby-risk`: the shown risk of annoying a club when lobbying, in points lower (value: points)
- * - `academy-growth`: an academy session grows the youngster one more on a 5 or 6 (value 1)
  * - `column-reach`: a column line also nudges the cast member's bond (value: bond points)
  * - `kit-pick`: one more kit or crest choice in the kit maker (value 1)
  * - `parcel-extra`: the morning parcel carries one more line or item from this member (value 1)
@@ -52,7 +51,7 @@ export type CastId = 'chairman' | 'physio' | 'academy' | 'kitman' | 'scout' | 'c
  */
 export type PerkKey =
   | 'return-ramp-days' | 'trials-extra-day' | 'research-close' | 'clock-head-start' | 'scout-known' | 'watch-both'
-  | 'negotiate-reroll' | 'lobby-risk' | 'academy-growth' | 'column-reach' | 'kit-pick' | 'parcel-extra'
+  | 'negotiate-reroll' | 'lobby-risk' | 'column-reach' | 'kit-pick' | 'parcel-extra'
   | 'rest-day-dice' | 'unspent-research' | 'meal-card' | 'heirloom';
 
 export interface CastPerk { key: PerkKey; value: number; text: string; job?: DeskJob; item?: string }

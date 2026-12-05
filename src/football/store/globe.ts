@@ -72,8 +72,9 @@ export function rulesFrom(a: Active): GlobeRules {
     researchDuty: ruleValue(a, 'research-duty', 0),
   };
 }
-export const globeRules = (save: FbSave, bundles: Iterable<FbBundle>): GlobeRules => {
+export const globeRules = (save: FbSave, bundles: Iterable<FbBundle>, date = save.lastPlayed): GlobeRules => {
   const r = rulesFrom(activeFor(save, bundles));
+  if (save.switch2a && date && date >= save.switch2a.on) r.promoteSessions = PROMOTE_SESSIONS;
   // The cast's `trials-extra-day` perk: a second trial day each week, as the tree's rule gives it.
   return perkValue(perksOfSave(save), 'trials-extra-day') > 0 ? { ...r, trials: { ...r.trials, extraDay: true } } : r;
 };
@@ -126,7 +127,7 @@ export function trialsOn(w: GlobeWorld, g: GlobeEngine, date: DayKey, season: nu
 /** Every day, after the tree: loans, trials, youngsters, nations and duty. Mutates the world it's given. */
 export function globeDay(w: GlobeWorld, date: DayKey, season: number) {
   const s = w.save;
-  const rules = globeRules(s, w.bundles.values());
+  const rules = globeRules(s, w.bundles.values(), date);
   let g: GlobeEngine = { ...globeOf(s) };
 
   // 1. Loans: yesterday's last day goes home; opened loans start while there's a slot.
@@ -156,10 +157,11 @@ export function globeDay(w: GlobeWorld, date: DayKey, season: number) {
   });
   if (!sick) g = trialsOn(w, g, date, season, rules);
 
-  // 3. Youngsters: sessions from their habit, growth from kept bedtimes (×1.5 with a loan in the unit).
+  // 3. Youngsters: sessions from their habit, growth from kept bedtimes and, from the switch, each night.
+  const nightly = s.switch2a !== undefined && date >= s.switch2a.on;
   w.squad = w.squad.map((y) => {
-    const next = youthDay(w.h, y, date, s.bedtime, { mult: mentorFor(g.loans, date, y.axis), extra: rules.growthExtra, sessions: rules.promoteSessions });
-    if (next.status === 'promoted' && y.status !== 'promoted') w.news.push({ id: `${date}:youth:${y.id}`, date, kind: 'club', text: `${y.name} joins the squad after ${next.sessions?.length ?? 0} sessions and a run of kept bedtimes.` });
+    const next = youthDay(w.h, y, date, s.bedtime, { mult: mentorFor(g.loans, date, y.axis), extra: rules.growthExtra, sessions: rules.promoteSessions, nightly });
+    if (next.status === 'promoted' && y.status !== 'promoted') w.news.push({ id: `${date}:youth:${y.id}`, date, kind: 'club', text: `${y.name} joins the squad after ${next.sessions?.length ?? 0} sessions${nightly ? '' : ' and a run of kept bedtimes'}.` });
     return next;
   });
 

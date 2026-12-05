@@ -280,9 +280,9 @@ export function rebuildPlayers(h: Health, save: FbSave, squad: FbSquadRow[], mat
   let chem: Chemistry = {};
   let morale: Morale = 0;
   for (let d = start; d <= until; d = addDays(d, 1)) {
-    youth = youth.map((y) => { const a = arrivedOn(y); return a && d >= a ? youthDay(h, y, d, save.bedtime ?? undefined) : y; });
+    const capped = save.switch2a !== undefined && d >= save.switch2a.on;
+    youth = youth.map((y) => { const a = arrivedOn(y); return a && d >= a ? youthDay(h, y, d, save.bedtime ?? undefined, { nightly: capped }) : y; });
     const c = ctxFor(h, save.bedtime, rampStarts(youth), save.around?.talks);
-    const capped = save.switch2a && d >= save.switch2a.on;
     const available = capped ? youth.filter((y) => (arrivedOn(y) ?? d) <= d) : youth;
     roster = playersDay(roster, h, c, d, academyIds(available), true, undefined, save.switch2a?.on, available, news);
     const places = capped ? placesOf(roster, available, d).filled : undefined;
