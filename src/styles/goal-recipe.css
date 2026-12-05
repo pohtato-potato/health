@@ -8,6 +8,10 @@
 .ws-page > .mp-back { z-index: -1; }
 .fb-takeover > .mp-back.mp-back { position: absolute; z-index: 0; }
 .lt-ft > .mp-back.mp-back { position: fixed; }
+/* Tonight with other cards above the full time (matches still waiting): the painting stays inside the full time,
+   or it covers the waiting card. */
+.lt-page > .lt-ft:not(:only-child) { position: relative; }
+.lt-page > .lt-ft:not(:only-child) > .mp-back.mp-back { position: absolute; }
 .lt-ft > :not(.mp-back):not(.ms-streamers) { position: relative; z-index: 1; }
 
 /* Before kick-off (call 8): the walk-out is a slow push with a light bloom (build10 pre-tunnel), then the line-up
