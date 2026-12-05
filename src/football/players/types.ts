@@ -88,7 +88,8 @@ export interface FbPlayer {
   art: string;
   signed: DayKey;
   /** squad: in the first team. academy: its habit belongs to a youngster still growing. left: no longer logged (layer 2 makes it a free agent). */
-  status: 'squad' | 'academy' | 'left';
+  status: 'squad' | 'reserve' | 'academy' | 'left';
+  leftReason?: 'unused' | 'inactive';
   leftOn?: DayKey;
   /** The overall on the last day worked out (it can drop with ageing; the card never does). */
   overall: number;

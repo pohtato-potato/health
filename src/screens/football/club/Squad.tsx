@@ -92,7 +92,7 @@ export function SquadView({ c, onCaptain, onEquip }: { c: Club; onCaptain?: (a: 
       <Sect>Defend</Sect>
       <div className="kb-rows">{def.map((m) => <Member key={m.axis} m={m} />)}</div>
       <Note>Each member is a habit. The number is its rating in this division, out of 20. A dashed ring is a knock. C is the armband. You are player-manager, shirt 42.</Note>
-      <Bench bench={c.bench} />
+      {(!c.save.switch2a || !c.today || c.today < c.save.switch2a.on) && <Bench bench={c.bench} />}
       <Panel ink={LAV}>
         <PanelTop name="The armband" c={LAV} right="this week" />
         <div className="kb-chiprow">

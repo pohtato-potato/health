@@ -48,7 +48,7 @@ const DR = 'Dressing room responds';
 export function refreshInput(w: World, p: PausedMatch): PausedMatch['input'] {
   const { prep } = p;
   const rot = rotationOf(w.save, w.bundles.values());
-  const night = nightOptsFor(w.save, w.roster, w.h, p.date, prep.oppId, prep.values, rot, prep.captains ? { captains: prep.captains, latest: prep.latest } : undefined).opts.night!;
+  const night = nightOptsFor(w.save, w.roster, w.h, p.date, prep.oppId, prep.values, rot, prep.captains ? { captains: prep.captains, latest: prep.latest } : undefined, w.squad).opts.night!;
   const fresh = feel(nudgesFor({ chemistry: prep.sick ? undefined : night.chemistry, morale: night.morale, captain: night.captain, rules: rot.rules }));
   const frozen = feel(prep.nudges ?? []);
   const sum = (ns: readonly Nudge[], a: string) => ns.filter((x) => x.axis === a).reduce((t, x) => t + x.d, 0);

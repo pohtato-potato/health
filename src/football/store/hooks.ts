@@ -137,7 +137,8 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
   const fixture = fixtures[0];
   const bundles = await db.fbBundles.toArray();
   const sick = h.days.get(date)?.status === 'sick';
-  const o = nightOptsFor(save, roster, h, date, fixture?.opp, night.values, rotationOf(save, bundles));
+  const youth = save.switch2a && date >= save.switch2a.on ? await db.fbSquad.toArray() : [];
+  const o = nightOptsFor(save, roster, h, date, fixture?.opp, night.values, rotationOf(save, bundles), undefined, youth);
   const team = squadNight(roster, night.values, sick, { ...o.opts, ...globeNight(save, bundles, date, night.flags, sick) });
   const liveValues = { ...team.values };
   for (const a of AXES) if (night.flags[a]) liveValues[a] = night.values[a];
@@ -218,8 +219,9 @@ export async function loadSheet(date: DayKey): Promise<SheetData | null> {
   const roster = new Map(players.map((p) => [p.id, p]));
   const h = await loadHealth();
   const rot = rotationOf(save, await db.fbBundles.toArray());
-  const o = nightOptsFor(save, roster, h, date, undefined, nightFor(h, date, await powerOptsNow(save)).values, rot);
-  const members = membersOf(roster);
+  const youth = save.switch2a && date >= save.switch2a.on ? await db.fbSquad.toArray() : [];
+  const o = nightOptsFor(save, roster, h, date, undefined, nightFor(h, date, await powerOptsNow(save)).values, rot, undefined, youth);
+  const members = membersOf(roster, o.opts.places);
   return { save, players, members, xi: sheetEleven(members, o.opts.sheet, o.opts.latest), captains: o.captains, setPiece: o.setPiece, latest: o.opts.latest, rot, formation: formationFor(save.sheet, rot) };
 }
 export function useSheet(now = Date.now()) {

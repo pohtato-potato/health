@@ -1,7 +1,7 @@
 // Around the squad on a match night (spec §7, §8, §9.1): the team sheet, captains and the set-piece taker, chemistry,
 // morale, the morning tactic and the nudges that together move an axis by 3 at most.
 import { AXES, clamp, type Axis, type AxisValues } from '../types';
-import { FORMATIONS, type Formation, type SquadMember } from '../players/eleven';
+import { FORMATIONS, isYouthId, type Formation, type SquadMember } from '../players/eleven';
 import type { Unit, XiPlace } from '../players/types';
 import type { RotationRules } from './rules';
 
@@ -25,7 +25,7 @@ export function defaultPool(members: SquadMember[], latest: string[] | undefined
   if (!latest?.length) return members;
   const fromLatest = members.filter((m) => m.unit === 'Power' && m.refs?.some((r) => latest.includes(r)));
   if (!fromLatest.length) return members;
-  return members.filter((m) => m.unit !== 'Power' || fromLatest.includes(m));
+  return members.filter((m) => m.unit !== 'Power' || m.youth || fromLatest.includes(m));
 }
 
 /** A unit's starters after a tap: a bench player comes in for the lowest starter; a starter makes way for the best of the bench. */
@@ -42,22 +42,22 @@ export function toggleStarter(unitMembers: SquadMember[], starters: string[], id
   return cur.map((s) => (s === lowest ? id : s));
 }
 
-/** Each unit's captain: your pick if it's still in the squad, else the starter with most appearances, then rating. */
+/** Each unit's captain: your pick if it's still in the squad, else the senior starter with most appearances, then rating. */
 export function captainsOf(xi: XiPlace[], sheet: TeamSheet | undefined, apps: (id: string) => number, inSquad: (id: string) => boolean): Partial<Record<Unit, string>> {
   const out: Partial<Record<Unit, string>> = {};
   for (const u of AXES) {
     const pick = sheet?.captains?.[u];
-    if (pick && inSquad(pick)) { out[u] = pick; continue; }
-    const xs = xi.filter((x) => x.unit === u);
-    const best = [...xs].sort((a, b) => apps(b.player) - apps(a.player) || b.rating - a.rating)[0];
+    if (pick && !isYouthId(pick) && inSquad(pick)) { out[u] = pick; continue; }
+    const xs = xi.filter((x) => x.unit === u && !isYouthId(x.player));
+    const best = xs.sort((a, b) => apps(b.player) - apps(a.player) || b.rating - a.rating)[0];
     if (best) out[u] = best.player;
   }
   return out;
 }
 /** The set-piece taker: your pick if still in the squad, else Power's best starter. */
 export function setPieceOf(xi: XiPlace[], sheet: TeamSheet | undefined, inSquad: (id: string) => boolean): string | undefined {
-  if (sheet?.setPiece && inSquad(sheet.setPiece)) return sheet.setPiece;
-  return [...xi.filter((x) => x.unit === 'Power')].sort((a, b) => b.rating - a.rating)[0]?.player;
+  if (sheet?.setPiece && !isYouthId(sheet.setPiece) && inSquad(sheet.setPiece)) return sheet.setPiece;
+  return xi.filter((x) => x.unit === 'Power' && !isYouthId(x.player)).sort((a, b) => b.rating - a.rating)[0]?.player;
 }
 
 // ---------- chemistry ----------

@@ -918,7 +918,7 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
   const raw = rotation ? rotationShape(recent.map((m) => m.values)) : night.values;
   // Engine 2: tonight = 70% today + 30% squad. A sick day plays the rotation squad (the bench) at 100% squad value.
   // An axis with no data tonight keeps its no-data value: the squad does not paper over a blank.
-  const tonight = nightOptsFor(w.save, w.roster, w.h, date, oppId, raw, rotationOf(w.save, w.bundles.values()));
+  const tonight = nightOptsFor(w.save, w.roster, w.h, date, oppId, raw, rotationOf(w.save, w.bundles.values()), undefined, w.squad);
   // Layer 4: tonight's loans (they play only if their unit was logged), False nine and Two fronts.
   const lastLeague = comp === 'continental' ? [...w.matches].reverse().find((x) => x.date === date && x.comp === 'league') ?? waitingOf(w.save).find((x) => x.date === date && x.prep.comp === 'league')?.prep : undefined;
   const world = globeNight(w.save, w.bundles.values(), date, rotation ? {} : night.flags, sick || rotation, restedForLeague(w.roster, lastLeague));
@@ -1109,6 +1109,7 @@ function braboTail(w: World, date: DayKey, prep: PausedPrep, events: MatchEvents
 const youthDone = (w: World, y: FbSquadRow, date: DayKey) => linkedLogged(w.h, y.link, date);
 /** Promoted youngsters whose habit was done that day come off the bench at 60'. */
 function benchFor(w: World, date: DayKey) {
+  if (w.save.switch2a && date >= w.save.switch2a.on) return [];
   return w.squad.filter((y) => y.status === 'promoted' && youthDone(w, y, date)).slice(0, 2).map((y) => ({ axis: y.axis, plus: 2 }));
 }
 /** Every day: contracts count kept days; youngsters count logged days and may reach the bench. */
@@ -1134,7 +1135,7 @@ function clubDay(w: World, date: DayKey) {
   globeDay(w, date, w.save.season);
   w.ctx = playerCtx(w.h, w.save, w.squad);
   const before = w.roster;
-  w.roster = playersDay(w.roster, w.h, w.ctx, date, academyIds(w.squad), false, rotationOf(w.save, w.bundles.values()).rules);
+  w.roster = playersDay(w.roster, w.h, w.ctx, date, academyIds(w.squad), false, rotationOf(w.save, w.bundles.values()).rules, w.save.switch2a?.on, w.squad, w.news);
   const legends = [...w.roster.values()].filter((p) => p.clubLegend && !before.get(p.id)?.clubLegend).map((p) => ({ id: p.id, name: p.name, why: p.clubLegend!.why }));
   if (legends.length) treeLegends(treeCtx(w), date, legends);
   // Departed players sign for a club in our division (spec §6).

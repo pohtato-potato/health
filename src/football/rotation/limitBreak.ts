@@ -209,7 +209,7 @@ export function switchOn(d: PlayerDef, date: DayKey): BreakFound | null {
 
 /** Whether a player limit breaks today, and why. Never on a sick day; once per tier except for a switch. */
 export function breakToday(c: Ctx, d: PlayerDef, p: FbPlayer, date: DayKey, rules: RotationRules): BreakFound | null {
-  if (c.sick.has(date) || p.status !== 'squad') return null;
+  if (c.sick.has(date) || (p.status !== 'squad' && p.status !== 'reserve')) return null;
   const sw = switchOn(d, date);
   if (sw) return sw;
   if (p.limitBreaks.some((l) => l.tier === p.card.tier)) return null;

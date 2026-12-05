@@ -135,7 +135,7 @@ export function UnitView({ u, rows, starters }: { u: Unit; rows: { p: FbPlayer; 
                 <button type="button" className={`ur19-r${st ? ' xi' : ''}`} onClick={() => openPlayer(p.id)} aria-label={`${p.name}, ${rowWords(p, st)}, rated ${r}`}>
                   <PlayerCard card={p.card} art={p.art} seed={p.id} player={p} noView />
                   <span className="nm"><b>{p.name}</b><small>{stepName(p.card)} · {rowWords(p, st)}{p.goals ? ` · ${p.goals} ${p.goals === 1 ? 'goal' : 'goals'}` : ''}</small>
-                    {p.kind === 'exercise' && p.status === 'squad' && <span className="fr"><i style={{ width: `${p.fresh ?? 100}%` }} /></span>}</span>
+                    {p.kind === 'exercise' && (p.status === 'squad' || p.status === 'reserve') && <span className="fr"><i style={{ width: `${p.fresh ?? 100}%` }} /></span>}</span>
                   <em className="tn">{r}</em>
                 </button>
               </li>
@@ -156,7 +156,7 @@ export function UnitRoute({ unit }: { unit: string }) {
   if (!u) return <p className="k-q">No such unit.</p>;
   const xiList = sheet?.xi ?? elevenOf(membersOf(new Map(players.map((p) => [p.id, p]))));
   const xi = new Set(xiList.map((x) => x.player));
-  const rows = players.filter((p) => p.unit === u).map((p) => ({ p, r: p.status === 'squad' ? matchRating(p) : p.overall }));
+  const rows = players.filter((p) => p.unit === u).map((p) => ({ p, r: p.status === 'squad' || p.status === 'reserve' ? matchRating(p) : p.overall }));
   return (
     <div className="k-page ur19-page" style={uc(u)}>
       <UnitView u={u} rows={rows} starters={xi} />

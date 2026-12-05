@@ -3,6 +3,7 @@ import { GOAL_LINES, SAVE_LINES } from '../content/words';
 import { TYPES } from '../engine';
 import { hashSeed, rng } from '../rng';
 import type { MatchEvents } from '../types';
+import { isYouthId } from './eleven';
 import type { Credit, Unit, XiPlace } from './types';
 
 /** A pick among starters, weighted by match rating (stronger players score more, everyone can). */
@@ -28,9 +29,11 @@ export function creditsFor(events: MatchEvents, xi: XiPlace[], opp: string, club
     const axis = TYPES[c.side].find(([t]) => t === c.type)?.[1] ?? null;
     if (c.side === 'atk' && c.ok) {
       let who: XiPlace | undefined;
-      if (axis === 'Power' && c.type === 'Set piece') who = xi.find((x) => x.player === setPieceTaker) ?? weighted(xi.filter((x) => x.unit === 'Power'), r);
-      else if (axis) who = weighted(xi.filter((x) => x.unit === axis), r);
-      who ??= weighted(xi.filter((x) => x !== keeper), r) ?? weighted(xi, r);
+      const setPiece = axis === 'Power' && c.type === 'Set piece';
+      const eligible = setPiece ? xi.filter((x) => !isYouthId(x.player)) : xi;
+      if (setPiece) who = eligible.find((x) => x.player === setPieceTaker) ?? weighted(eligible.filter((x) => x.unit === 'Power'), r);
+      else if (axis) who = weighted(eligible.filter((x) => x.unit === axis), r);
+      who ??= weighted(eligible.filter((x) => x !== keeper), r) ?? weighted(eligible, r);
       if (!who) return;
       const lines = GOAL_LINES[who.unit];
       out.push({ i, kind: 'goal', player: who.player, name: who.name, unit: who.unit, line: fill(lines[Math.floor(r() * lines.length)], { player: who.name, minute: String(c.minute), opp, club }) });

@@ -32,7 +32,8 @@ export const COVER = 0.9;
 /** Tonight = 70% today, 30% squad (spec §8). */
 export const TODAY_SHARE = 0.7;
 
-export interface SquadMember { id: string; unit: Unit; name: string; rating: number; /** Exercises: their exercise ids. */ refs?: string[] }
+export interface SquadMember { id: string; unit: Unit; name: string; rating: number; youth?: true; /** Exercises: their exercise ids. */ refs?: string[] }
+export const isYouthId = (id: string) => id.startsWith('youth:');
 
 /**
  * The starters of one unit: your team-sheet pick (layer 2) when it names players still in the squad, else the highest
@@ -43,7 +44,7 @@ export function startersOf(unit: Unit, members: SquadMember[], places: number, p
   const picked = [...new Set(pick ?? [])].map((id) => pool.find((m) => m.id === id)).filter((m): m is SquadMember => Boolean(m));
   const order = [...picked, ...pool.filter((m) => !picked.includes(m))].slice(0, places);
   const spots = PLACES_433[unit];
-  return order.map((m, i) => ({ player: m.id, unit, place: spots[i]?.place ?? spots[0].place, name: m.name, rating: Math.round(m.rating) }));
+  return order.map((m, i) => ({ player: m.id, unit, place: spots[i]?.place ?? spots[0].place, name: m.name, rating: m.youth ? m.rating : Math.round(m.rating) }));
 }
 export function elevenOf(members: SquadMember[], formation: Formation = '4-3-3', picks: Partial<Record<Unit, string[]>> = {}): XiPlace[] {
   return AXES.flatMap((u) => startersOf(u, members, FORMATIONS[formation][u], picks[u]));

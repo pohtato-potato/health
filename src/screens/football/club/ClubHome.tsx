@@ -67,6 +67,7 @@ function SquadPage({ c }: { c: Club }) {
   const players = usePlayers();
   const sheet = useSheet();
   const squad = players?.filter((p) => p.status === 'squad') ?? [];
+  const cards = players?.filter((p) => p.status === 'squad' || p.status === 'reserve') ?? [];
   const xi = players ? sheet?.xi ?? elevenOf(membersOf(new Map(players.map((p) => [p.id, p])))) : [];
   return (
     <div className="k-page bd19-page">
@@ -74,7 +75,7 @@ function SquadPage({ c }: { c: Club }) {
       {players && (
         <>
           <p className="bd19-n"><b className="tn">{squad.length}</b> {squad.length === 1 ? 'player in the squad' : 'players in the squad'}</p>
-          <Binder players={squad} starters={new Set(xi.map((x) => x.player))} />
+          <Binder players={cards} starters={new Set(xi.map((x) => x.player))} />
         </>
       )}
       <SquadView c={c} onCaptain={(a) => void setCaptain(a)} onEquip={(id, i) => void equipAbility(id, i)} />
