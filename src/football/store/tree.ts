@@ -15,6 +15,7 @@ import { STAFF, staffById } from '../content/staff';
 import type { Reward } from '../content/types';
 import { reachOf } from '../continental';
 import { legendId } from '../rivals';
+import { hashSeed, rng } from '../rng';
 import type { MatchCtx } from '../engine';
 import type { Ctx } from '../players/attributes';
 import { playersOn } from '../players/catalogue';
@@ -29,7 +30,7 @@ import { stageIn, worldOf, seasonMoneyScale } from '../pyramid/shape';
 import { projectDay, projectOpen, TREE_PROJECTS } from '../tree/projects';
 import { activeEffects, erasOpen, eurekasDue, lessonFor, LOGGED_DAY, ruleValue, settle, techById, type Active } from '../tree/research';
 import { boardDef, boardFor, boonsThisSeason, bountiesPicked, bountyProgress, objectiveMet, strengthOf, trackDue, type SeasonFacts } from '../tree/season';
-import { albumProgress, boostsWaiting } from '../tree/packs';
+import { albumProgress, boostsWaiting, collected, drawCard } from '../tree/packs';
 import { doctorLevel, healDays, payWages, treeIncome } from '../tree/staff';
 import type { StaffEvent } from '../tree/staffLines';
 import { emptyEngine, emptyUser, type PackSource, type ResearchWhy, type TreeEngine, type TreeUser } from '../tree/types';
@@ -59,6 +60,35 @@ export interface TreeCtx {
 export const engineOf = (s: FbSave): TreeEngine => s.tree ?? emptyEngine();
 export const userOf = (s: FbSave): TreeUser => s.treeUser ?? emptyUser();
 export const researchedOf = (s: FbSave) => userOf(s).researched.map((r) => r.id);
+
+const cardKey = (date: DayKey, why: string) => `${date}:card:${why}`;
+const grantKey = (date: DayKey, why: string, seed: string) => `${cardKey(date, why)}:${seed}`;
+
+/** Album ownership and duplicate research use the same record as an opened single card. */
+export function grantCard(save: FbSave, date: DayKey, why: string, seed: string): { card: string; dup: boolean } {
+  const user = userOf(save);
+  const id = grantKey(date, why, seed);
+  const prior = user.opened.find((o) => o.id === id);
+  const item = prior?.items[0] ?? drawCard(rng(hashSeed('card', date, why, seed)), collected(user));
+  if (!prior) {
+    const opened = [...user.opened, { id, on: date, items: [item] }];
+    save.treeUser = settle(engineOf(save), { ...user, opened }, date).user;
+  }
+  return { card: item.id!, dup: Boolean(item.duplicate) };
+}
+
+export function awardCard(c: Pick<TreeCtx, 'save' | 'news'>, date: DayKey, event: string, note: string, seed: string, matchId?: string) {
+  if (!on2b(c.save, date)) return;
+  const opened = userOf(c.save).opened;
+  const key = cardKey(date, event);
+  const record = grantKey(date, event, seed);
+  if (opened.some((o) => o.id === record)) return;
+  // A double-header can earn the same event twice on one date.
+  const id = opened.some((o) => o.id.startsWith(`${key}:`)) ? record : key;
+  grantCard(c.save, date, event, seed);
+  c.news.push({ id, date, kind: 'club', text: `${note}: a card for the album.`, ...(matchId ? { matchId } : {}) });
+}
+
 export function staffAtWork(save: FbSave, id: string): boolean {
   const staff = staffById(id);
   return Boolean(staff && researchedOf(save).includes(staff.tech) && !engineOf(save).leave.includes(id));
@@ -230,6 +260,7 @@ export function treeLegends(c: Pick<TreeCtx, 'save' | 'news'>, date: DayKey, leg
     if (eng.packs.some((x) => x.id === id)) continue;
     eng.packs = [...eng.packs, { id, on: date, source: 'testimonial', size: 'normal', season: s.season }];
     c.news.push({ id: `${date}:testimonial:${p.id}`, date, kind: 'club', text: `A testimonial night for ${p.name}: old teammates, a full stand and no league points. It brings a pack.` });
+    awardCard(c, date, 'testimonial', `A testimonial for ${p.name}`, p.id);
   }
   if (owned) s.tree = eng;
 }

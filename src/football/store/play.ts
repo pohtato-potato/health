@@ -60,7 +60,8 @@ import { creditsFor } from '../players/credit';
 import { linkedLogged } from '../players/youth';
 import type { Ctx } from '../players/attributes';
 import { formationFor } from '../tree/rotation';
-import { creditArrival, engineOf, healNow, rotationOf, rotationStaffEvents, staffAtWork, stageCapacity, treeAbilities, treeDay, treeLegends, treeMatch, treeSeasonEnd, type TreeCtx } from './tree';
+import { awardCard, creditArrival, engineOf, healNow, rotationOf, rotationStaffEvents, staffAtWork, stageCapacity, treeAbilities, treeDay, treeLegends, treeMatch, treeSeasonEnd, type TreeCtx } from './tree';
+import { cardEventsFor, cleanSheetCard, playerOfSeason } from '../tree/cardEvents';
 import { staffLineFor, type StaffEvent } from '../tree/staffLines';
 import { LEAGUE, TIER_BANDS, tierName } from '../data/load';
 import { motionById, seasonRules, sitCongress, solidarityMoney } from '../congress/congress';
@@ -301,6 +302,9 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
     if (cur?.videoLog && w.save.videoLog === save.videoLog) w.save.videoLog = cur.videoLog;
     // What the fold wrote into the desk's log (a fallen deal) is kept even when the owner's desk wins below.
     const fell = fallenDeals(w.save.desk, save.desk);
+    // Re-fold a card grant against any concurrent tree tap so duplicate research uses the current album.
+    if (cur && w.news.some((n) => n.id.startsWith(`${n.date}:card:`)) &&
+        JSON.stringify(cur.treeUser) !== JSON.stringify(save.treeUser)) return false;
     // Settings the player changed while the days were playing win over the copy read at the start.
     if (cur) for (const k of USER_KEYS) if (JSON.stringify(cur[k]) !== JSON.stringify(save[k])) (w.save as unknown as Record<string, unknown>)[k] = cur[k];
     if (cur) mergeOwnerChanges(w.save, save, cur);
@@ -332,14 +336,15 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
  * with all of them made) and the assistant taking the best odds on any call left. Skip in the live screen and
  * the morning parcel's Skip both mark it seen (`how: 'skipped'`); `how` is also stored on the match as `ended`.
  */
-export async function finishPaused(o: { how: 'watched' | 'skipped' | 'assistant'; id?: string }): Promise<StoredMatch | undefined> {
+export async function finishPaused(o: { how: 'watched' | 'skipped' | 'assistant'; id?: string }, attempt = 0): Promise<StoredMatch | undefined> {
   await upgradeSave();
   const save = await db.fbSave.get('save');
   const p = o.id ? waitingOf(save).find((x) => x.id === o.id) : headOf(save);
   if (!save || !p) return o.id ? db.fbMatches.get(o.id) : undefined; // already finished: the stored match, nothing written
   const w = await loadWorld(save, p.date);
   const m = finishPausedIn(w, o.how, p.id);
-  const ok = await saveWorld(w, save, (cur) => waitingOf(cur).some((x) => x.id === p.id));
+  const ok = await saveWorld(w, save, (cur) => sameWaitingWorld(save, cur));
+  if (!ok && attempt < 3) return finishPaused({ ...o, id: p.id }, attempt + 1);
   return ok ? m : (await db.fbMatches.get(p.id));
 }
 /**
@@ -366,15 +371,22 @@ export async function startWatching(id: string): Promise<PausedMatch | undefined
   });
 }
 /** Finishes several waiting matches in one loaded world, in the order given, with one save (the stored matches, in that order). */
-export async function finishManyPaused(ids: string[], how: 'watched' | 'skipped' | 'assistant'): Promise<StoredMatch[]> {
+export async function finishManyPaused(ids: string[], how: 'watched' | 'skipped' | 'assistant', attempt = 0): Promise<StoredMatch[]> {
   await upgradeSave();
   const save = await db.fbSave.get('save');
   const mine = save ? waitingOf(save).filter((p) => ids.includes(p.id)) : [];
   if (!save || !mine.length) return [];
   const w = await loadWorld(save, mine[0].date);
   const out = mine.map((p) => finishPausedIn(w, how, p.id)).filter((m): m is StoredMatch => Boolean(m));
-  const ok = await saveWorld(w, save, (cur) => mine.every((p) => waitingOf(cur).some((x) => x.id === p.id)));
+  const ok = await saveWorld(w, save, (cur) => sameWaitingWorld(save, cur));
+  if (!ok && attempt < 3) return finishManyPaused(ids, how, attempt + 1);
   return ok ? out : [];
+}
+
+/** A different finish or a new night can move the roster and album before this finish is saved. */
+function sameWaitingWorld(save: FbSave, current: FbSave | undefined): boolean {
+  const waiting = waitingOf(current);
+  return current?.lastPlayed === save.lastPlayed && waitingOf(save).every((p) => waiting.some((q) => q.id === p.id));
 }
 /** Stores a call or the half-time plan as the owner makes it, so leaving mid-match resumes at the same point. */
 export async function recordLive(change: { pick?: CallPick; half2?: Tactic | null; halfSeen?: boolean }, id?: string): Promise<void> {
@@ -728,6 +740,10 @@ function endSeason(w: World, date: DayKey) {
  * months join and retire. Then the same money, tree, ground and event as the old world, keyed to stages.
  */
 function endSeason2(w: World, date: DayKey) {
+  if (on2b(w.save, date)) {
+    const best = playerOfSeason([...w.past, ...w.matches], w.season.id);
+    if (best) awardCard(w, date, best.event, best.note, String(w.season.id));
+  }
   const tables = tablesNow(w);
   const shape = shapeOf(w.season);
   const winners: Partial<Record<Tier, string>> = {};
@@ -1121,6 +1137,7 @@ function braboTail(w: World, date: DayKey, prep: PausedPrep, events: MatchEvents
   w.roster = creditMatch(w.roster, m);
   globeMatch(w.save, m, team.loansPlayed);
   if (lessonDue) treeMatch(treeCtx(w), m);
+  if (on2b(w.save, date) || (comp === 'league' && w.save.switch2b)) matchCards(w, m, prep);
   afterNight(w, m, sick, def.name, braboTier);
   const run = [...w.past, ...w.matches].filter((x) => !x.rotation);
   let streak = 0;
@@ -1130,6 +1147,48 @@ function braboTail(w: World, date: DayKey, prep: PausedPrep, events: MatchEvents
   w.news.push(...lines);
   w.used.push(...lines.map((n) => ({ id: n.lineId!, date: m.date })));
   return { ...m, score: score, pens: pens && home !== OWN ? [pens[1], pens[0]] : pens };
+}
+
+/** An older waiting league match leaves a gap in the run until its result is settled. */
+function leagueCleanRuns(w: World, history: StoredMatch[], current: StoredMatch): Map<StoredMatch, number> {
+  const league = history.filter((m) => m.comp === 'league').map((m) => ({ date: m.date, day: m.day, match: m }));
+  const gaps = waitingOf(w.save).filter((p) => p.prep.comp === 'league').map((p) => ({ date: p.date, day: p.prep.day, match: undefined }));
+  const fixtures = [...league, ...gaps].sort((a, b) => a.date.localeCompare(b.date) || a.day - b.day);
+  const runs = new Map<StoredMatch, number>();
+  let run: number | undefined = 0;
+  let affected = false;
+  for (const { match: m } of fixtures) {
+    if (m === current) affected = true;
+    else if (affected && (!m || m.score[1] !== 0)) break;
+    if (!m) run = undefined;
+    else if (m.score[1] !== 0) run = 0;
+    else if (run !== undefined) {
+      run++;
+      if (affected) runs.set(m, run);
+    }
+  }
+  return runs;
+}
+
+function matchCards(w: World, m: StoredMatch, prep: PausedPrep) {
+  const history = [...w.past, ...w.matches];
+  const bestMargin = history.reduce((best, x) => x.id !== m.id && x.result === 'W' ? Math.max(best, x.score[0] - x.score[1]) : best, 0);
+  const cleanRuns = m.comp === 'league' ? leagueCleanRuns(w, history, m) : new Map<StoredMatch, number>();
+  const oppTier = w.season.tierOf[m.opp];
+  // Lower division numbers are higher in the pyramid.
+  const vsHigher = oppTier !== undefined && oppTier < prep.braboTier;
+  const fifties = [...new Set(m.xi?.map((x) => x.player))].flatMap((id) => {
+    const p = w.roster.get(id);
+    return p?.apps === 50 ? [{ id: p.id, name: p.name }] : [];
+  });
+  const events = cardEventsFor(m, { vsHigher, derby: prep.derby, bestMargin, cleanRun: cleanRuns.get(m) ?? 0, fifties });
+  for (const { event, note } of events) awardCard(w, m.date, event, note, m.id, m.id);
+  // A later result may have been seen before the owner filled this gap.
+  for (const [later, run] of cleanRuns) {
+    if (later === m) continue;
+    const card = cleanSheetCard(later, run);
+    if (card) awardCard(w, later.date, card.event, card.note, later.id, later.id);
+  }
 }
 
 // ---- The club between matches (Part 4) ----
