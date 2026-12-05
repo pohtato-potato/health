@@ -293,5 +293,5 @@ export interface FbSquadRow {
   /** Nights that added growth. */
   grown?: DayKey[];
 }
-export interface FbNews { id: string; date: DayKey; kind: 'back' | 'world' | 'roundup' | 'club' | 'press' | 'studio'; text: string; clubId?: string; lineId?: string; matchId?: string; answered?: number }
+export interface FbNews { id: string; date: DayKey; kind: 'back' | 'world' | 'roundup' | 'club' | 'press' | 'studio'; text: string; clubId?: string; lineId?: string; matchId?: string; answered?: number; parcel?: 'squad' }
 export interface FbBundle { id: string; progress: Record<string, number>; done?: DayKey; /** O42: the day it began counting, the latest days that counted (newest last, at most 12), and the 28 days before arrival credited once. */ from?: DayKey; counted?: DayKey[]; credit?: DayKey }

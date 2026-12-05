@@ -87,7 +87,7 @@ describe('four places per habit', () => {
     const old = nightOptsFor(save, oldRoster, h, before, undefined, today, undefined, undefined, youth);
     expect(membersOf(oldRoster, old.opts.places).some((p) => p.youth)).toBe(false);
     const next = playersDay(roster, h, ctx, date, academyIds(youth), false, undefined, date, youth);
-    expect([...next.values()].filter((p) => p.unit === 'Power' && p.status === 'reserve')).toHaveLength(29);
+    expect([...next.values()].filter((p) => p.unit === 'Power' && p.status === 'reserve')).toHaveLength(18);
     const opts = nightOptsFor(save, next, h, date, undefined, today, undefined, undefined, youth).opts;
     const members = membersOf(next, opts.places);
     const id = `youth:${youth[0].id}`;

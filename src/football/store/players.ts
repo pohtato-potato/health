@@ -59,7 +59,7 @@ export function playersDay(roster: Roster, h: Health, c: Ctx, date: DayKey, acad
   const next: Roster = new Map(roster);
   const sickToday = c.sick.has(date);
   const capped = Boolean(switchOn && date >= switchOn);
-  for (const d of playersOn(h, date)) {
+  for (const d of playersOn(h, date, { unusedFrom: switchOn })) {
     const old = next.get(d.id);
     const def = { ...d, signed: old?.signed ?? d.signed };
     // A free agent stays as it left; re-added, it waits for its clause to be paid.
@@ -72,11 +72,12 @@ export function playersDay(roster: Roster, h: Health, c: Ctx, date: DayKey, acad
     const base = old ?? newRow(def, computed, date);
     const inAcademy = academy.has(d.id) || (capped && d.refs?.some((ref) => academy.has(`ex:${ref}`)));
     // Keep the previous reserve status until the post-pass can compare the old and new four.
-    const activeStatus = capped && old?.status === 'reserve' ? 'reserve' : 'squad';
+    const activeStatus = capped && (old?.status === 'reserve' || old?.status === 'left') ? 'reserve' : 'squad';
     const status: FbPlayer['status'] = inAcademy ? 'academy' : d.active ? activeStatus : 'left';
     let row: FbPlayer = {
       ...base, name: d.name, art: d.art, overall: computed, on: date, status,
       leftOn: status === 'left' ? base.leftOn ?? date : undefined,
+      leftReason: status === 'left' ? (d.unused ? 'unused' : 'inactive') : undefined,
       ...(d.refs ? { refs: d.refs } : {}),
     };
     // Ageing (spec §3.3): exercises and walks, never a Club legend; the clock pauses on sick days.

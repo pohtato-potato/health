@@ -64,6 +64,7 @@ import { opinionOf } from '../market/relations';
 import { relationSourceOf } from './market';
 import { academyIds, creditMatch, nightOptsFor, playerCtx, playersDay, rebuildPlayers, squadNight, type Roster } from './players';
 import { signFreeAgents } from '../rotation/freeAgents';
+import { departureNews } from '../players/departures';
 import { chemistryAfter, moraleAfter, type Tactic } from '../rotation/night';
 import { traitAbilities } from '../rotation/traits';
 import { breakStarts, globeAfterPlayers, globeDay, globeOf, globeMatch, globeNight, globeRules, globeSeasonEnd, isBreakDay, loanAbilities, restedForLeague, trialsOn } from './globe';
@@ -1144,6 +1145,7 @@ function clubDay(w: World, date: DayKey) {
   const fa = signFreeAgents(w.roster, date, seats);
   w.roster = fa.roster;
   w.news.push(...fa.news);
+  if (w.save.switch2a && date >= w.save.switch2a.on) w.news.push(...departureNews(before, w.roster, date));
   // Layer 4: nations for new players, duty on break days.
   globeAfterPlayers(w, date);
 }

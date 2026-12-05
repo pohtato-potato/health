@@ -26,6 +26,8 @@ export interface PlayerDef {
   signed: DayKey;
   /** Still logged: in the coach's plan, an active checklist item, and so on. */
   active: boolean;
+  /** The exercise is still planned, but its last done set is outside the 28-day window. */
+  unused?: boolean;
   /**
    * Exercises only: every exercise id this player has been, oldest first. A plan entry that `replaces` or is a
    * `progressionOf` an earlier one is the same player on new kit or a new profile (calibration §12, §13.2).

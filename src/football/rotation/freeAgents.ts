@@ -51,7 +51,7 @@ export function canBuyBack(p: FbPlayer, budget: number, tier: Tier): { ok: boole
 }
 
 /** Pays the clause: the player returns with its history, card and attributes as they were. */
-export function bringHome(p: FbPlayer, date: DayKey): FbPlayer {
+export function bringHome(p: FbPlayer, date: DayKey, asReserve = true): FbPlayer {
   const { freeAgent: _gone, ...rest } = p;
-  return { ...rest, status: 'squad', leftOn: undefined, on: date };
+  return { ...rest, status: asReserve ? 'reserve' : 'squad', leftOn: undefined, leftReason: undefined, on: date };
 }
