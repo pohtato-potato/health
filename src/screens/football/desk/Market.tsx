@@ -66,9 +66,10 @@ export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?
 }) {
   const v = m.view, mk = v.market;
   const leads = mk?.leads ?? [];
+  const signing = leads.filter((l) => l.sign);
   const here = stays.filter((s) => s.market && s.until >= m.date);
   const live = liveTalk(v);
-  const help = MARKET_HOW(MARKET_SLOTS, OPEN_DAYS, ROUNDS, retired);
+  const help = MARKET_HOW(MARKET_SLOTS, mk?.worldLoans?.days ?? OPEN_DAYS, ROUNDS, retired, Boolean(mk?.worldLoans));
   const tiles = (
     <div className="kb-g2">
       <Stat label="Market slot" value={mk?.slot ? mk.slot.name : 'Free'} c={GREEN} under={mk?.slot ? `till ${untilWords(mk.slot.until)}` : undefined} />
@@ -80,19 +81,23 @@ export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?
   if (!leads.length && !live && !offers.length) {
     return (
       <Page {...MARKET} help={help}>
-        <Empty icon="scope" ink={GREEN} title="No loan leads" line="The market keeps the loan targets your scouts found before their standing assignments began." />
+        <Empty icon="scope" ink={GREEN} title="No loan leads" line={mk?.worldLoans
+          ? 'The loan manager refreshes the shortlist every seven days.'
+          : 'The market keeps the loan targets your scouts found before their standing assignments began.'} />
         {tiles}
       </Page>
     );
   }
   return (
     <Page {...MARKET} help={help}>
-      {live && !(retired && mk?.slot) && <a className="k-act wide" href={talksHref(live.talk)}>Back to talks with {live.who} · round {live.state.round} of {ROUNDS}</a>}
+      {live && (live.kind === 'sign' || !(retired && mk?.slot)) && <a className="k-act wide" href={talksHref(live.talk)}>Back to talks with {live.who} · round {live.state.round} of {ROUNDS}</a>}
       <div className="kb-rows">
-        {leads.map((l) => {
-          const def = loanById(l.loan)!;
+        {leads.filter((l) => !l.sign).map((l) => {
+          const def = l.world ? undefined : loanById(l.loan);
+          const target = l.world ?? def;
+          if (!target) return null;
           const st = studiedIn(v, l.key);
-          const r = ratingShown(l.key, def.tier, st);
+          const r = def ? ratingShown(l.key, def.tier, st) : undefined;
           const c = talkCtx(v, l.key);
           const mine = stays.find((s) => s.key.startsWith(`market:${l.key}:`));
           const taken = leadTaken(v, l.key);
@@ -102,19 +107,19 @@ export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?
             : c && coolingUntil(c.state) && m.date < coolingUntil(c.state)! ? `No calls till ${untilWords(coolingUntil(c.state)!)}`
             : undefined;
           const block = c ? (retired && mk?.slot ? `The market slot is taken until ${untilWords(mk.slot.until)}` : talkBlocked(v, c)) : 'Gone';
-          const u = AXIS_INK[def.unit];
+          const u = AXIS_INK[target.unit];
           const fee = c?.state.terms.kind === 'loan' ? c.state.terms.fee : undefined;
           return (
             <Panel key={l.key} ink={u}>
               <div className="km-who">
                 <ClubBadge id={l.club} size={44} />
-                <span style={{ flex: 1, minWidth: 0 }}><b className="nm">{def.name}</b><br /><span className="k-q">{def.unit} · from {l.clubName}{c?.state.terms.kind === 'loan' ? ` · ${c.state.terms.days} days` : ''}</span></span>
+                <span style={{ flex: 1, minWidth: 0 }}><b className="nm">{target.name}</b><br /><span className="k-q">{target.unit} · from {l.clubName}{c?.state.terms.kind === 'loan' ? ` · ${c.state.terms.days} days` : ''}</span></span>
               </div>
-              <div className="k-row"><span className="k-q">Rated</span><b className="k-num" style={{ fontSize: 18 }}>{r.lo === r.hi ? r.lo : `${r.lo} to ${r.hi}`}</b></div>
-              <Bar pct={targetKnown(st)} c={u} label={`You know ${targetKnown(st)}% of him`} />
-              <div className="k-row"><span className="k-q">You know {targetKnown(st)}% of him</span>{fee !== undefined && <span className="k-q">Fee about {euros(fee)}</span>}</div>
+              <div className="k-row"><span className="k-q">Rated</span><b className="k-num" style={{ fontSize: 18 }}>{r ? r.lo === r.hi ? r.lo : `${r.lo} to ${r.hi}` : l.world?.rating}</b></div>
+              {def && <Bar pct={targetKnown(st)} c={u} label={`You know ${targetKnown(st)}% of him`} />}
+              <div className="k-row">{def && <span className="k-q">You know {targetKnown(st)}% of him</span>}{fee !== undefined && <span className="k-q">{fee === 0 ? 'Free loan' : `Fee about ${euros(fee)}`}</span>}</div>
               {status && <b style={{ color: u }}>{status}</b>}
-              <span className="k-q">{st >= 1 ? `${def.trait.name}: ${def.trait.text} ` : ''}{LOAN_TIER_NAME[def.tier]}. {def.style}.</span>
+              {def && <span className="k-q">{st >= 1 ? `${def.trait.name}: ${def.trait.text} ` : ''}{LOAN_TIER_NAME[def.tier]}. {def.style}.</span>}
               {!taken && (
                 <div className="kb-btns">
                   {block ? <span className="k-q">{block}</span>
@@ -125,6 +130,28 @@ export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?
           );
         })}
       </div>
+      {signing.length > 0 && (
+        <>
+          <Sect>Sign for good</Sect>
+          <div className="kb-rows">
+            {signing.map((l) => {
+              const c = talkCtx(v, l.key);
+              if (!c || c.state.terms.kind !== 'sign') return null;
+              const block = talkBlocked(v, c);
+              const u = l.world?.unit;
+              return (
+                <Panel key={l.key} ink={u ? AXIS_INK[u] : GOLD}>
+                  <PanelTop name={c.name} c={u ? AXIS_INK[u] : GOLD} right={euros(c.state.terms.fee)} />
+                  <span className="k-q">{l.clubName} · {u}</span>
+                  <div className="kb-btns">
+                    {block ? <span className="k-q">{block}</span> : <a className="k-act quiet" href={talksHref(l.key)}>{c.state.live ? 'Back to talks' : 'Open signing talks'}</a>}
+                  </div>
+                </Panel>
+              );
+            })}
+          </div>
+        </>
+      )}
       {tiles}
       {clubs.length > 0 && (
         <>
@@ -157,7 +184,8 @@ export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?
         </>
       )}
       <Note>Existing market loans have a slot of their own. Your own players are your habits, never bought or sold.</Note>
-      {here.length > 0 && <Note>A market loan plays on days its unit’s habit is logged, taking the lowest starter’s place, and the unit’s youngsters grow half as fast again.</Note>}
+      {here.some((s) => s.world) && <Note>The loan player mentors a teammate in his unit on each day that teammate’s habit is done.</Note>}
+      {here.some((s) => !s.world) && <Note>A market loan plays on days its unit’s habit is logged, taking the lowest starter’s place, and the unit’s youngsters grow half as fast again.</Note>}
     </Page>
   );
 }
@@ -310,6 +338,7 @@ function TalkEnd({ c, round, line }: { c: TalkCtx; round: TalkRound; line: strin
 
 function termsText(t: TalkRound['terms'], name: string): string {
   if (t.kind === 'loan') return `${t.days} days · ${euros(t.fee)} · ${t.promise ? `${name} starts every match` : 'no promise of minutes'}`;
+  if (t.kind === 'sign') return `${euros(t.fee)} transfer fee`;
   return `${euros(t.perSeason)} a season · ${t.seasons} ${t.seasons === 1 ? 'season' : 'seasons'}${t.bonus ? ` · ${euros(t.bonus)} on signing` : ''}`;
 }
 function label(r: Reply, c: TalkCtx, words: Record<string, string | number>, o: ReplyOption): string {
@@ -323,6 +352,7 @@ function optionLine(o: ReplyOption, c: TalkCtx, unit: string): string {
   if (o.reply === 'agree') {
     if (!o.ok) return 'The club’s money doesn’t cover the fee yet.';
     if (n.kind === 'loan') return `Deal done: ${n.days} days, ${euros(n.fee)}. ${n.promise ? `A day without ${unit} logged breaks the promise.` : `Plays when your ${unit} is logged.`}`;
+    if (n.kind === 'sign') return `Sign for ${euros(n.fee)}.`;
     return `Signed: ${euros(n.perSeason)} a season for ${n.seasons}.`;
   }
   if (t.kind === 'loan' && n.kind === 'loan') {

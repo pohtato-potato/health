@@ -10,16 +10,23 @@ import { hasGoodWeek, loanRound, loanTalkRows, sponsorRound, stampSeenOffers, ta
   talkRows, type LoanRound, type SponsorRound, type TalkView } from '../market/talks';
 import { loanLeads } from '../fog/fog';
 import { loanById } from '../globe/loans';
-import { leadsFrom, marketSlot, type Lead } from '../market/market';
+import { leadsFrom, marketSlot, ROUNDS, talkState, openingWorldLoan, startMood, type Lead } from '../market/market';
 import { CUP_COMPS, opinionOf, type RelationSource } from '../market/relations';
 import type { FbNews, FbSave, StoredMatch } from './tables';
-import { globeOf } from './globe';
+import { globeOf, globeRules } from './globe';
 import { OWN } from './season';
 import { seasonRules, voteMoves } from '../congress/congress';
 import { deskDayScore } from './desk';
 import { loadHealth } from './gather';
 import { tablesFor } from './league';
 import { on2b } from './switch2b';
+import { on3a } from './switch3a';
+import { LOAN_DAYS } from '../globe/loans';
+import { canLoan, endedLoans, menteeOf, signForGood, signingFee, unitFor, unitNeed } from '../world/loans';
+import type { Person } from '../world/types';
+import type { Roster } from './players';
+import { ageAt } from '../world/time';
+import { scoutLevel } from './paused';
 
 export { talkRows };
 
@@ -80,6 +87,7 @@ export function marketLeads(save: LeadSave, date: DayKey): Lead[] {
 }
 
 export function lapseLoanLeads(save: FbSave, date: DayKey): FbNews[] {
+  if (on3a(save, date)) return [];
   const expired = expiredLoanLeads(save, date, foundLeads(save, date));
   if (!expired.length) return [];
   const status = { ...save.loanLeadStatus };
@@ -91,7 +99,7 @@ export function lapseLoanLeads(save: FbSave, date: DayKey): FbNews[] {
 export async function noteLoanLeadOpened(talk: string, date: DayKey): Promise<void> {
   await db.transaction('rw', db.fbSave, async () => {
     const save = await db.fbSave.get('save');
-    if (!save || !on2b(save, date) || save.loanLeadStatus?.[talk] || !marketLeads(save, date).some((l) => l.key === talk)) return;
+    if (!save || !on2b(save, date) || on3a(save, date) || save.loanLeadStatus?.[talk] || !marketLeads(save, date).some((l) => l.key === talk)) return;
     await db.fbSave.put({ ...save, loanLeadStatus: { ...save.loanLeadStatus, [talk]: 'opened' } });
   });
 }
@@ -100,24 +108,74 @@ export async function noteLoanLeadOpened(talk: string, date: DayKey): Promise<vo
  * The market as the desk's jobs see it. Targets show from the morning after the scout found them (the report comes
  * with the parcel), as Fork 2 tells them.
  */
-export function marketViewOf(save: FbSave, date: DayKey, tierOf: Record<string, number> | undefined, rel: RelationSource): MarketView {
+export function marketViewOf(save: FbSave, date: DayKey, tierOf: Record<string, number> | undefined, rel: RelationSource,
+  people: ReadonlyMap<string, Person> = new Map(), roster: Roster = new Map(), days = LOAN_DAYS): MarketView {
   const ownTier = tierOf?.[OWN] ?? 6;
-  const leads = marketLeads(save, date).map((l) => ({
+  const worldLoans = on3a(save, date);
+  const talks = on2b(save, date) ? loanTalkRows(save) : talkRows(save.desk);
+  const describe = (l: Lead) => ({
     ...l, clubName: nameOf(l.club), opinion: opinionOf(rel, l.club), poach: (tierOf?.[l.club] ?? -1) === ownTier,
-  }));
+  });
+  const leads: MarketView['leads'] = [];
+  if (worldLoans) {
+    const need = unitNeed(roster);
+    const scouting = (club: string) => {
+      const level = scoutLevel(save, club, date);
+      return level === 'full' ? 2 : level === 'style' ? 1 : 0;
+    };
+    const leadFor = (id: string, on: DayKey, club?: string) => {
+      const p = people.get(id);
+      if (!p || !canLoan(p) || (club && p.clubId !== club)) return;
+      const key = `world:${on}:${p.clubId}:${p.id}`;
+      if (leads.some((l) => l.key === key)) return;
+      const unit = unitFor(p.position, need);
+      leads.push({ ...describe({ key, club: p.clubId, loan: p.id, day: on }),
+        world: { name: p.name, rating: p.rating, unit, mentee: menteeOf(roster, unit), days, scouting: scouting(p.clubId) } });
+    };
+    const week = save.weeklyLoans;
+    if (week && week.date <= date) for (const id of week.ids) leadFor(id, week.date);
+    for (const key of new Set(talks.map(({ e }) => e.talk))) {
+      if (!key.startsWith('world:')) continue;
+      const state = talkState(talks, key, openingWorldLoan(days), startMood(0));
+      if (!state.live || state.round > ROUNDS) continue;
+      const [, on, club, ...id] = key.split(':');
+      leadFor(id.join(':'), on, club);
+    }
+    const stays = globeOf(save).loans;
+    const pending = new Set(stays.filter((s) => s.world && s.until >= date).map((s) => s.loan));
+    const origin = save.switch3a!;
+    for (const stay of endedLoans(stays, date)) {
+      const p = people.get(stay.loan);
+      if (!p || !canLoan(p) || pending.has(p.id)) continue;
+      const on = addDays(stay.until, 1);
+      const lead = describe({ key: `sign:${stay.key}:${p.clubId}`, club: p.clubId, loan: p.id, day: on });
+      const age = ageAt(p, save.season - (origin.season ?? save.season), origin.seedDate ?? origin.on);
+      leads.push({ ...lead,
+        world: { name: p.name, rating: p.rating, unit: stay.unit, days, mentee: stay.world!.mentee, scouting: scouting(p.clubId) },
+        sign: { fee: signingFee(p, lead.opinion, age) },
+      });
+    }
+  } else {
+    leads.push(...marketLeads(save, date).map(describe));
+  }
   return {
     ownTier, ownStage: stageIn(save, ownTier), budget: save.budget, leads,
-    talks: on2b(save, date) ? loanTalkRows(save) : talkRows(save.desk), fell: fellDeals(save.desk), feeShare: seasonRules(save.congress, save.season).loanFee,
+    ...(worldLoans ? { worldLoans: { days } } : {}),
+    talks, fell: fellDeals(save.desk), feeShare: seasonRules(save.congress, save.season).loanFee,
     slot: marketSlot(globeOf(save).loans, pendingDeals(save), date),
     offers: tappedTalksOn(save, date) ? [] : (save.offers ?? []).map((o) => ({ slot: o.slot, brand: o.brand, what: o.what, risk: o.risk, perSeason: o.perSeason, seasons: o.seasons })),
   };
 }
 
 export async function loadMarketTalkView(save: FbSave, date: DayKey): Promise<TalkView> {
+  const world = on3a(save, date);
+  const worldRows = world ? Promise.all([db.fbPeople.toArray(), db.fbPlayers.toArray(), db.fbBundles.toArray()]) : undefined;
   const [season, relations] = await Promise.all([db.fbSeasons.get(save.season), loadRelations(save)]);
+  const [people, players, bundles] = await worldRows ?? [[], [], []];
   const desk = save.desk;
   const clocks = desk?.clocks.map((c) => ({ ...c, filled: clockFilled(desk, c) })) ?? [];
-  return { date, clocks, market: marketViewOf(save, date, season?.tierOf, relations) };
+  return { date, clocks, market: marketViewOf(save, date, season?.tierOf, relations,
+    new Map(people.map((p) => [p.id, p])), new Map(players.map((p) => [p.id, p])), globeRules(save, bundles, date).loan.days) };
 }
 
 export async function loadLoanRound(talk: string, date: DayKey): Promise<LoanRound | undefined> {
@@ -187,7 +245,7 @@ export async function tapSponsorReply(shown: SponsorRound, reply: SponsorRound['
 }
 
 export async function tapLoanReply(shown: LoanRound, reply: LoanRound['options'][number]['reply'], date: DayKey) {
-  return db.transaction('rw', replyTables(), async () => {
+  return db.transaction('rw', [...replyTables(), db.fbPeople, db.fbPlayers, db.fbBundles, db.fbSquad, db.fbStories], async () => {
     const save = await db.fbSave.get('save');
     if (!save || !on2b(save, date)) return undefined;
     const [health, view] = await Promise.all([loadHealth(), loadMarketTalkView(save, date)]);
@@ -196,6 +254,23 @@ export async function tapLoanReply(shown: LoanRound, reply: LoanRound['options']
     const current = loanRound(save, view, talk, goodWeek);
     if (JSON.stringify(current) !== JSON.stringify(shown)) return undefined;
     const result = tapLoanRound(save, view, talk, reply, goodWeek);
+    if (result.signing) {
+      const { personId, fee } = result.signing;
+      const [person, players, squad, stories] = await Promise.all([
+        db.fbPeople.get(personId), db.fbPlayers.toArray(), db.fbSquad.toArray(), db.fbStories.where('date').equals(date).toArray(),
+      ]);
+      if (!person) throw new Error('This player is unavailable to sign.');
+      const roster: Roster = new Map(players.map((p) => [p.id, p]));
+      const w = { save, people: new Map([[personId, person]]), roster, squad, stories: [...stories], news: [] as FbNews[] };
+      const signed = signForGood(w, personId, date, fee);
+      await db.fbPeople.put(w.people.get(personId)!);
+      await db.fbPlayers.bulkPut([...w.roster.values()].filter((p) => roster.get(p.id) !== p));
+      const kept = new Set(w.stories.map((s) => s.id));
+      await db.fbStories.bulkDelete(stories.filter((s) => !kept.has(s.id)).map((s) => s.id));
+      await db.fbStories.bulkPut(w.stories);
+      await db.fbNews.bulkPut(w.news);
+      result.news = w.news.find((n) => n.id === `${date}:signed:${signed.realId}`);
+    }
     await db.fbSave.put(save);
     if (result.news) await db.fbNews.put(result.news);
     return result;

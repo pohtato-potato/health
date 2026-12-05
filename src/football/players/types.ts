@@ -7,7 +7,7 @@ export type { Unit };
 
 /** What a player is: the real thing logged. The id says it too (`ex:rdl`, `habit:<item id>`, `fuel:lunch`). */
 export type PlayerKind =
-  | 'exercise'
+  | 'exercise' | 'real'
   | 'steps' | 'big-days' | 'commuter' | 'long-walk' | 'route-walker'
   | 'calories' | 'protein' | 'meal'
   | 'habit'
@@ -114,6 +114,10 @@ export interface FbPlayer {
   at95Since?: DayKey;
   clubLegend?: { on: DayKey; why: 'apps' | 'record' | 'seasons' };
   limitBreaks: LimitBreak[];
+  mentorGain?: number;
+  realId?: string;
+  /** Roster id of the habit player whose day scales this player's match rating. */
+  tiedHabit?: string;
   // ---- Layer 2: rotation (spec §3.2, §3.3, §6) ----
   /** Freshness tonight, 60–100 (%); only exercises tire. */
   fresh?: number;

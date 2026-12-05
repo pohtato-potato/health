@@ -190,7 +190,12 @@ export interface MarketView {
   /** The club's money, in millions: a deal is only struck when it covers the fee. */
   budget: number;
   /** Loan targets the scouts found, with their club's opinion of Brabo and whether it is in Brabo's division. */
-  leads: { key: string; club: string; clubName: string; loan: string; day: DayKey; opinion: number; poach: boolean }[];
+  leads: {
+    key: string; club: string; clubName: string; loan: string; day: DayKey; opinion: number; poach: boolean;
+    world?: { name: string; rating: number; unit: Axis; mentee: string; days: number; scouting?: number };
+    sign?: { fee: number };
+  }[];
+  worldLoans?: { days: number };
   /** Every round of talks so far (the desk's `talk` effects, with their day). */
   talks: TalkRow[];
   /** Deals that fell through at the fold (`deal-fell`): their talks no longer take the target. */

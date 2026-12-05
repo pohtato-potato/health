@@ -10,6 +10,7 @@ import { LOANS } from '../content/loans';
 import { ICON_LOAN_BASE, ICON_LOAN_STEP, LOAN_RETURN_PCT, LOAN_TIER_ODDS } from '../content/packs';
 import type { LoanDef, LoanTier, Unit } from '../content/types';
 import type { XiPlace } from '../players/types';
+import { PLACES_433 } from '../players/eleven';
 import type { PackItem, PackOpened } from '../tree/types';
 import type { LoanStay } from './types';
 
@@ -89,16 +90,25 @@ export const loanPlayerId = (s: Pick<LoanStay, 'loan'>) => `loan:${s.loan}`;
  * Tonight's eleven with the loans in it (spec §16): a loan whose unit was logged today takes the place of the lowest
  * starter in its unit, who sits out and rests. A loan on a day its habit wasn't logged doesn't play.
  */
-export function withLoans(xi: XiPlace[], stays: LoanStay[], logged: (u: Unit) => boolean): { xi: XiPlace[]; played: string[]; rested: string[] } {
+export function withLoans(xi: XiPlace[], stays: LoanStay[], logged: (u: Unit) => boolean, places?: Record<Unit, number>): { xi: XiPlace[]; played: string[]; rested: string[] } {
   let out = xi;
   const played: string[] = [], rested: string[] = [];
   for (const s of stays) {
-    const def = loanById(s.loan);
-    if (!def || !logged(def.unit)) continue;
-    const mine = out.map((x, i) => ({ x, i })).filter(({ x }) => x.unit === def.unit && !x.player.startsWith('loan:'));
+    const def = s.world ? undefined : loanById(s.loan);
+    const name = s.world?.name ?? def?.name;
+    if (!name || (!s.world && !logged(s.unit))) continue;
+    const mine = out.map((x, i) => ({ x, i })).filter(({ x }) => x.unit === s.unit && !x.player.startsWith('loan:'));
+    const rating = s.world?.rating ?? LOAN_RATING[s.tier];
+    const occupied = out.filter((x) => x.unit === s.unit).length;
+    if (s.world && occupied < (places?.[s.unit] ?? 1)) {
+      const spots = PLACES_433[s.unit];
+      out = [...out, { player: loanPlayerId(s), unit: s.unit, place: (spots[occupied] ?? spots[0]).place, name, rating }];
+      played.push(s.key);
+      continue;
+    }
     if (!mine.length) continue;
     const low = mine.reduce((a, b) => (b.x.rating < a.x.rating ? b : a));
-    const place: XiPlace = { player: loanPlayerId(s), unit: def.unit, place: low.x.place, name: def.name, rating: LOAN_RATING[def.tier] };
+    const place: XiPlace = { player: loanPlayerId(s), unit: s.unit, place: low.x.place, name, rating };
     // A short unit's best covers two places; the loan takes one of them and the player still starts in the other.
     const stillIn = out.some((x, i) => i !== low.i && x.player === low.x.player);
     out = out.map((x, i) => (i === low.i ? place : x));
@@ -109,7 +119,10 @@ export function withLoans(xi: XiPlace[], stays: LoanStay[], logged: (u: Unit) =>
 }
 
 /** Growth multiplier for a youngster in this unit: ×1.5 while a loan is at the club. */
-export const mentorFor = (stays: LoanStay[], date: DayKey, unit: Unit) => (atClub(stays, date).some((s) => s.unit === unit) ? LOAN_MENTOR : 1);
+export function mentorFor(stays: LoanStay[], date: DayKey, unit: Unit, player?: string): number {
+  return atClub(stays, date).some((s) => s.unit === unit && (player === undefined
+    || (s.world?.mentee === player && s.world.done.includes(date)))) ? LOAN_MENTOR : 1;
+}
 
 /** Loans whose last day was yesterday: they go home today with their farewell line. */
 export const leavingOn = (stays: LoanStay[], date: DayKey) => stays.filter((s) => s.until === addDays(date, -1));

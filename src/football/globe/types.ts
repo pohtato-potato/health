@@ -27,6 +27,8 @@ export interface LoanStay {
   fee?: number;
   promise?: true;
   missed?: number;
+  /** World-market loans use the person's rating and keep a record of mentoring days. */
+  world?: { name: string; rating: number; mentee: string; menteeName?: string; done: DayKey[]; started?: true; ended?: true };
 }
 
 /** A linked habit player spending these days at a world club. */

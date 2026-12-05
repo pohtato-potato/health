@@ -144,7 +144,7 @@ export function globeDay(w: GlobeWorld, date: DayKey, season: number) {
   // Fork 3: a market loan with a promise of minutes goes home with the days the promise broke (relations read it).
   if (g.loans.some((st) => st.market && st.promise && st.missed === undefined && st.until < date)) {
     g = { ...g, loans: g.loans.map((st) => (st.market && st.promise && st.missed === undefined && st.until < date
-      ? { ...st, missed: missedDays(st.from, st.until, (d) => Boolean(nightFor(w.h, d).flags[st.unit]), (d) => (FORM_STATUSES as readonly string[]).includes(w.h.days.get(d)?.status ?? '')) }
+      ? { ...st, missed: st.world ? 0 : missedDays(st.from, st.until, (d) => Boolean(nightFor(w.h, d).flags[st.unit]), (d) => (FORM_STATUSES as readonly string[]).includes(w.h.days.get(d)?.status ?? '')) }
       : st)) };
   }
   const started = startLoans(g.loans, userOf(s).opened, g.met, date, rules.loan);

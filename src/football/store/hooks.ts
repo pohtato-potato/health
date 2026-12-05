@@ -192,7 +192,7 @@ export const usePlayer = (id: string | null) => useLiveQuery(async (): Promise<F
 /** A player's attributes today, worked out live from the logs (null: nothing in its window yet). */
 export async function loadPlayerRating(id: string) {
   const [save, p, squad] = [await db.fbSave.get('save'), await db.fbPlayers.get(id), await db.fbSquad.toArray()];
-  if (!save || !p) return null;
+  if (!save || !p || p.realId) return null;
   const h = await loadHealth();
   const date = dayOfLogging(Date.now());
   const def = playersOn(h, date).find((d) => d.id === id) ?? { ...p, active: p.status !== 'left' };

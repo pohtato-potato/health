@@ -32,7 +32,7 @@ export const COVER = 0.9;
 /** Tonight = 70% today, 30% squad (spec §8). */
 export const TODAY_SHARE = 0.7;
 
-export interface SquadMember { id: string; unit: Unit; name: string; rating: number; youth?: true; /** Exercises: their exercise ids. */ refs?: string[] }
+export interface SquadMember { id: string; unit: Unit; name: string; rating: number; youth?: true; real?: true; /** Exercises: their exercise ids. */ refs?: string[] }
 export const isYouthId = (id: string) => id.startsWith('youth:');
 
 /**

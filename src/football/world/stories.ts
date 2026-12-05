@@ -12,7 +12,7 @@ export function story(
   return { id: `${date}:${facts.kind}:${key}`, date, kind: facts.kind, facts, weight, subjects, spoils };
 }
 
-export function pushStory(w: World, s: Story): void {
+export function pushStory(w: Pick<World, 'stories'>, s: Story): void {
   const existing = w.stories.findIndex((other) => other.id === s.id);
   if (existing === -1) w.stories.push(s);
   else w.stories[existing] = s;

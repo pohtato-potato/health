@@ -155,6 +155,7 @@ export interface FbSave {
   desk?: DeskState;
   switch2b?: { on: DayKey };
   switch3a?: { on: DayKey; season?: number; seedDate?: DayKey };
+  weeklyLoans?: { date: DayKey; ids: string[] };
   builds?: BuildState;
   videoLog?: { day: DayKey; club: string }[];
   /** Reports from nights that still have fixtures waiting to be settled. */
@@ -313,6 +314,7 @@ export interface FbSquadRow {
   link?: YouthLink;
   sessions?: DayKey[];
   growth?: number;
+  realId?: string;
   /** Nights that added growth. */
   grown?: DayKey[];
 }

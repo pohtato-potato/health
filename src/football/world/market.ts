@@ -17,7 +17,7 @@ interface ManagerOptions { season: number; matchday: number; seed: number; date?
 type Mood = 'buying' | 'selling' | 'standing' | 'rebuilding';
 
 const isWorldClub = (id: string) => id !== OWN && id !== 'brabo';
-const canMove = (p: Person) => !p.habitId && !p.onLoanAt && (p.clubId === null || isWorldClub(p.clubId));
+const canMove = (p: Person) => !p.habitId && (p.clubId === null || isWorldClub(p.clubId));
 export const byClubRating = (a: { id: string; rating: number }, b: { id: string; rating: number }) =>
   b.rating - a.rating || a.id.localeCompare(b.id);
 const positionOf = (p: Person) => p.position ?? 'MF';
@@ -51,7 +51,8 @@ export function windowDay(people: Map<string, Person>, clubs: MarketClub[], o: W
   const date = o.date ?? `${2000 + o.season}-01-${String(o.day).padStart(2, '0')}`;
   const squads = new Map<string, Person[]>();
   for (const p of people.values()) {
-    if (!p.clubId || !isWorldClub(p.clubId) || !availablePlayer(p)) continue;
+    const loaned = p.onLoanAt === 'brabo' && p.retired === null && (p.kind === 'player' || p.kind === 'youth');
+    if (!p.clubId || !isWorldClub(p.clubId) || (!availablePlayer(p) && !loaned)) continue;
     const squad = squads.get(p.clubId) ?? [];
     if (!squads.has(p.clubId)) squads.set(p.clubId, squad);
     squad.push(p);
@@ -93,22 +94,23 @@ export function windowDay(people: Map<string, Person>, clubs: MarketClub[], o: W
   }
 
   function offerings(club: Club) {
-    if (club.squad.length <= 11) return [];
-    const keepers = club.squad.filter((p) => p.position === 'GK').length;
-    return club.squad.filter((p) => canMove(p) && !moved.has(p.id) && (p.position !== 'GK' || keepers > 1));
+    const available = club.squad.filter(availablePlayer);
+    const keepers = available.filter((p) => p.position === 'GK').length;
+    return club.squad.filter((p) => canMove(p) && !moved.has(p.id)
+      && (p.onLoanAt === 'brabo' || (available.length > 11 && (p.position !== 'GK' || keepers > 1))));
   }
 
   for (let i = 0; i < moves; i++) {
     if (i === 0) {
-      const seller = shuffle(r, sellers.filter((c) => c.mood !== 'buying')).find((c) => offerings(c).length);
+      const seller = shuffle(r, sellers.filter((c) => c.mood !== 'buying')).find((c) => offerings(c).some((p) => !p.onLoanAt));
       if (seller) {
-        deal(offerings(seller).sort((a, b) => a.rating - b.rating || a.id.localeCompare(b.id))[0], seller, null);
+        deal(offerings(seller).filter((p) => !p.onLoanAt).sort((a, b) => a.rating - b.rating || a.id.localeCompare(b.id))[0], seller, null);
         continue;
       }
     }
     if (i === 1 && buyers.length) {
       const buyer = buyers.find((c) => !buyersUsed.has(c.id)) ?? buyers[0];
-      const position = needsOf(buyer.squad)[0];
+      const position = needsOf(buyer.squad.filter(availablePlayer))[0];
       const id = `abroad:${o.season}:${o.day}:${buyer.id}`;
       const nation = worldClub(buyer.id)?.country ?? buyer.squad[0].nation;
       const age = int(r, 17, 20);
@@ -129,7 +131,7 @@ export function windowDay(people: Map<string, Person>, clubs: MarketClub[], o: W
       const candidates = offers.filter(({ p, seller }) => seller.id !== buyer.id
         && (upward || seller.rating >= buyer.rating - 2) && p.rating >= buyer.rating - 12);
       if (!candidates.length) continue;
-      const needs = needsOf(buyer.squad);
+      const needs = needsOf(buyer.squad.filter(availablePlayer));
       candidates.sort((a, b) => needs.indexOf(positionOf(a.p)) - needs.indexOf(positionOf(b.p))
         || Number(b.seller.mood === 'selling') - Number(a.seller.mood === 'selling')
         || (upward ? a.seller.rating - b.seller.rating : Math.abs(a.seller.rating - buyer.rating) - Math.abs(b.seller.rating - buyer.rating))

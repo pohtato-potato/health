@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import { abilityById, BUILT_INS } from '../../../football/data/abilities';
 import { UNIT_COLOUR, UNIT_WHERE } from '../../../football/players/eleven';
 import type { FbPlayer } from '../../../football/players/types';
+import { realRatingShown } from '../../../football/players/cards';
 import { AXES } from '../../../football/types';
 import { PlayerCard } from '../players/Card';
 import { FormerPlayers, SquadPlaces } from '../players/Screens';
@@ -50,11 +51,12 @@ export function Binder({ players, starters }: { players: FbPlayer[]; starters: S
                 <div className="gr">
                   {show.map((p) => {
                     const xi = starters.has(p.id);
+                    const shown = p.realId ? `${realRatingShown(p.overall)}/20` : p.overall;
                     return (
                       <button key={p.id} type="button" className={`bd19-c${xi ? ' xi' : ''}`} style={{ '--d': `${0.1 + k++ * 0.03}s` } as CSSProperties}
-                        aria-label={`${p.name}, ${p.overall}${xi ? ', starts tonight' : ''}`} onClick={() => go('/football/player', { id: p.id })}>
+                        aria-label={`${p.name}, ${shown}${xi ? ', starts tonight' : ''}`} onClick={() => go('/football/player', { id: p.id })}>
                         <PlayerCard card={p.card} art={p.art} seed={p.id} player={p} noView />
-                        <b className={p.overall < p.best ? 'tn cp-down' : 'tn'} aria-hidden="true">{p.overall}</b>
+                        <b className={p.overall < p.best ? 'tn cp-down' : 'tn'} aria-hidden="true">{shown}</b>
                       </button>
                     );
                   })}

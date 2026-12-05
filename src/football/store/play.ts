@@ -23,6 +23,9 @@ import { strongDay } from '../habitDay';
 import { deskDayScore, diceFrozen } from './desk';
 import { on2b, switchTo2b } from './switch2b';
 import { on3a, switchTo3a } from './switch3a';
+import { atClub } from '../globe/loans';
+import { loggedOn } from '../globe/duty';
+import { mentorDay, refreshRealPlayers, refreshWeeklyLoans, retieRealPlayers, rollWorldLoans } from '../world/loans';
 import { byClubRating, managerCheck, windowDay } from '../world/market';
 import { pushStory } from '../world/stories';
 import { seasonTurn } from '../world/time';
@@ -934,6 +937,7 @@ function playEventDay(w: World, date: DayKey, auto: boolean) {
         seedDate: activation.seedDate ?? activation.on, date, seed: hashSeed('season-turn', String(next)),
         names: inventedName, clubs,
       })) pushStory(w, s);
+      refreshRealPlayers(w, date);
     }
     congressSits(w, next, addDays(date, 1));
     w.save.season = next;
@@ -1178,6 +1182,20 @@ function braboTail(w: World, date: DayKey, prep: PausedPrep, events: MatchEvents
   // Engine 2 has no new Awakenings: a player's limit breaks take their place (layer 2).
   w.matches.push(m);
   w.roster = creditMatch(w.roster, m);
+  if (on3a(w.save, date)) {
+    const goals = new Map<string, number>();
+    for (const credit of m.credits ?? []) if (credit.kind === 'goal') goals.set(credit.player, (goals.get(credit.player) ?? 0) + 1);
+    for (const id of new Set((m.xi ?? []).map((place) => place.player))) {
+      const personId = w.roster.get(id)?.realId;
+      const p = personId ? w.people.get(personId) : undefined;
+      if (!p) continue;
+      const scored = goals.get(id) ?? 0;
+      w.people.set(p.id, {
+        ...p, season: { ...p.season, apps: p.season.apps + 1, goals: p.season.goals + scored },
+        total: { apps: p.total.apps + 1, goals: p.total.goals + scored },
+      });
+    }
+  }
   globeMatch(w.save, m, team.loansPlayed);
   if (lessonDue) treeMatch(treeCtx(w), m);
   if (on2b(w.save, date) || (comp === 'league' && w.save.switch2b)) matchCards(w, m, prep);
@@ -1288,6 +1306,11 @@ function saveStaffReports(w: World, pending: FbSave['pendingStaffEvents']) {
 /** After the night's matches, send the staff report and prepare the next opponent's report. */
 function nightAfter(w: World, date: DayKey) {
   if (!on2b(w.save, date)) return;
+  if (on3a(w.save, date)) {
+    const tomorrow = addDays(date, 1);
+    rollWorldLoans(w, tomorrow);
+    refreshWeeklyLoans(w, tomorrow);
+  }
   if (w.staffEvents?.[date] && !waitingOf(w.save).some((p) => p.date === date)) {
     staffReport(w, date, w.staffEvents[date]);
     delete w.staffEvents[date];
@@ -1327,6 +1350,15 @@ function clubDay(w: World, date: DayKey) {
   // The cast (step 4): bond points from the day's habits, asks met, and research from perks at Close the day.
   castDay(w, date);
   // Layer 4: loans come and go, trials, youngsters grow (sessions from the linked habit, growth from kept bedtimes).
+  const part3a = on3a(w.save, date);
+  if (part3a) {
+    rollWorldLoans(w, date);
+    const globe = globeOf(w.save);
+    const loans = globe.loans.map((stay) => stay.world && stay.from <= date && stay.until >= date
+      ? { ...stay, world: { ...stay.world } } : stay);
+    w.save.globe = { ...globe, loans };
+    for (const stay of atClub(loans, date)) mentorDay(w, stay, date, (p) => loggedOn(w.h, p, date));
+  }
   globeDay(w, date, w.save.season);
   const before = w.roster;
   const rules = rotationOf(w.save, w.bundles.values()).rules;
@@ -1334,10 +1366,11 @@ function clubDay(w: World, date: DayKey) {
   do {
     w.ctx = playerCtx(w.h, w.save, w.squad);
     playerNews.length = 0;
-    w.roster = playersDay(before, w.h, w.ctx, date, academyIds(w.squad), false, rules, w.save.switch2a?.on, w.squad, playerNews);
+    w.roster = playersDay(before, w.h, w.ctx, date, academyIds(w.squad), false, rules, w.save.switch2a?.on, w.squad, playerNews, part3a ? globeOf(w.save).loans : []);
     // Removing a link can free a senior from the academy or change a promoted player's rating.
   } while (switching && dropDepartedYouthLinks(w));
   w.news.push(...playerNews);
+  if (part3a) retieRealPlayers(w, date, (p, day) => loggedOn(w.h, p, day));
   if (w.save.switch2a && date >= w.save.switch2a.on) cleanSquadPicks(w, date, switching);
   if (on2b(w.save, date)) rotationStaffEvents(treeCtx(w), date, w.ctx, before, w.roster, rules);
   const legends = [...w.roster.values()].filter((p) => p.clubLegend && !before.get(p.id)?.clubLegend).map((p) => ({ id: p.id, name: p.name, why: p.clubLegend!.why }));
@@ -1349,6 +1382,7 @@ function clubDay(w: World, date: DayKey) {
   w.roster = fa.roster;
   w.news.push(...fa.news);
   if (w.save.switch2a && date >= w.save.switch2a.on) w.news.push(...departureNews(before, w.roster, date));
+  if (part3a) refreshWeeklyLoans(w, date);
   // Layer 4: nations for new players, duty on break days.
   globeAfterPlayers(w, date);
 }

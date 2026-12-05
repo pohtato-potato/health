@@ -1,7 +1,7 @@
 // Engine 2's player screens: the eleven on the pitch, a unit, a player, and the card moment (tap to break, reissue).
 import { useState } from 'react';
 import { clubById } from '../../../football/data/load';
-import { rankOf, stepName, stepOf, stepRange, TIER_FLOOR, TIER_NAME } from '../../../football/players/cards';
+import { rankOf, realRatingShown, stepName, stepOf, stepRange, TIER_FLOOR, TIER_NAME } from '../../../football/players/cards';
 import { elevenOf, PLACES_433, UNIT_COLOUR, UNIT_WHERE, type SquadMember } from '../../../football/players/eleven';
 import { PLACES } from '../../../football/players/places';
 import type { FbPlayer, Unit, XiPlace } from '../../../football/players/types';
@@ -119,13 +119,14 @@ export function ElevenView({ xi, players, members, formation = '4-3-3' }: { xi: 
 type PlayerRow = { p: FbPlayer; r: number };
 
 function PlayerListRow({ p, r, starts, index, detail }: PlayerRow & { starts: boolean; index: number; detail?: ReactNode }) {
+  const shown = p.realId ? realRatingShown(p.overall) : r;
   return (
     <li style={{ '--d': `${0.1 + index * 0.05}s` } as CSSProperties}>
-      <button type="button" className={`ur19-r${starts ? ' xi' : ''}`} onClick={() => openPlayer(p.id)} aria-label={detail ? undefined : `${p.name}, ${rowWords(p, starts)}, rated ${r}`}>
+      <button type="button" className={`ur19-r${starts ? ' xi' : ''}`} onClick={() => openPlayer(p.id)} aria-label={detail ? undefined : `${p.name}, ${rowWords(p, starts)}, rated ${shown}${p.realId ? ' of 20' : ''}`}>
         <PlayerCard card={p.card} art={p.art} seed={p.id} player={p} noView />
-        <span className="nm"><b>{p.name}</b><small>{detail ?? <>{stepName(p.card)} · {rowWords(p, starts)}{p.goals ? ` · ${p.goals} ${p.goals === 1 ? 'goal' : 'goals'}` : ''}</>}</small>
+        <span className="nm"><b>{p.name}</b><small>{detail ?? <>{p.realId ? '' : `${stepName(p.card)} · `}{rowWords(p, starts)}{p.goals ? ` · ${p.goals} ${p.goals === 1 ? 'goal' : 'goals'}` : ''}</>}</small>
           {p.kind === 'exercise' && (p.status === 'squad' || p.status === 'reserve') && <span className="fr"><i style={{ width: `${p.fresh ?? 100}%` }} /></span>}</span>
-        <em className="tn">{r}</em>
+        <em className="tn">{shown}{p.realId && <small>/20</small>}</em>
       </button>
     </li>
   );
@@ -305,6 +306,16 @@ export function PlayerPage({ id }: { id: string }) {
   const r = usePlayerRating(id);
   if (p === undefined) return null;
   if (!p) return <p className="k-q">No such player.</p>;
+  if (p.realId) return (
+    <div className="k-page" style={uc(p.unit)}>
+      <div className="pc19"><PlayerCard card={p.card} art={p.art} seed={p.id} player={p} /></div>
+      <h2 className="k-title">{p.name}</h2>
+      <Panel ink={UNIT_COLOUR[p.unit]}>
+        <PanelTop name={p.unit} c={UNIT_COLOUR[p.unit]} right={`${realRatingShown(p.overall)} / 20`} />
+        <span className="k-q">{p.status === 'left' ? 'Retired' : rowWords(p, false)} · {p.apps} {p.apps === 1 ? 'appearance' : 'appearances'}</span>
+      </Panel>
+    </div>
+  );
   const c = UNIT_COLOUR[p.unit];
   const mv = moved(p);
   const nt = nextTier(p.overall);

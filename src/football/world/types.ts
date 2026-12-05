@@ -60,6 +60,7 @@ export type StoryFacts =
   | { kind: 'breakthrough'; habitId: string; mentorId: string; gain: '+1' | 'trait' }
   | { kind: 'loan-out'; habitId: string; clubId: string; apps: number; goals: number; brought?: string }
   | { kind: 'signed'; personId: string; habitId: string; fee: number }
+  | { kind: 're-tied'; personId: string; habitId: string; from?: string }
   | { kind: 'facing'; personId: string; habitId: string; clubId: string; matchDate: DayKey }
   | { kind: 'mentor'; mentorId: string; habitId: string; day: number; done: boolean };
 

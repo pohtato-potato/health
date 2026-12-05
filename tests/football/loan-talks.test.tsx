@@ -94,6 +94,7 @@ describe('tapped loan talks', () => {
     await db.fbSave.update('save', { desk, switch2a, switch2b, budget, lastPlayed: BEFORE });
     const shown = (await loadLoanRound(TALK, ON))!;
     const terms = shown.state.terms;
+    if (terms.kind !== 'loan') throw new Error('Expected a loan offer');
     const accepted = await Promise.all([tapLoanReply(shown, 'agree', ON), tapLoanReply(shown, 'agree', ON)]);
     expect(accepted.filter(Boolean)).toHaveLength(1);
     expect(await tapLoanReply(shown, 'agree', ON)).toBeUndefined();
@@ -125,7 +126,7 @@ describe('tapped loan talks', () => {
     setDatabase(new HealthDB('fb-loan-lapse'));
     await foundClub(BEFORE, { shirt: 'H1', crest: 'a' });
     const { switch2a, switch2b } = saveWith();
-    await db.fbSave.update('save', { desk: deskWith(CLUB, expiry), switch2a, switch2b, lastPlayed: BEFORE });
+    await db.fbSave.update('save', { desk: deskWith(CLUB, expiry), switch2a, switch2b, switch3a: { on: addDays(expiry, 2) }, lastPlayed: BEFORE });
     await playDue(atOn(expiry, 240));
     const news = () => db.fbNews.filter((n) => n.text === `${loan.name}'s loan went elsewhere.`).toArray();
     expect(await news()).toMatchObject([{ date: expiry }]);
