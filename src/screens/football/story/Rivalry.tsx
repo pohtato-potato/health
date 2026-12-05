@@ -5,6 +5,7 @@ import { clubById } from '../../../football/data/load';
 import { howText, twistOf, type Rival } from '../../../football/rivals';
 import { headToHead } from '../../../football/store/league';
 import type { StoredMatch } from '../../../football/store/tables';
+import { rivalMemory } from '../../../football/story4/memory';
 import { Panel, Sect } from '../../../ui/kit/Kit';
 import { ResultMark } from '../league/Table';
 import { Art, scoreLine } from '../Tonight';
@@ -14,9 +15,12 @@ const dayShort = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en
 
 export function RivalryView({ r, matches, own = { step: 1, opt: 'a' } }: { r: Rival; matches: StoredMatch[]; own?: Own }) {
   const c = clubById(r.clubId);
-  const h = headToHead(matches, r.clubId);
+  const watched = matches.filter((m) => m.watched === true);
+  const { meetings } = headToHead(watched, r.clubId);
+  const { record, biggest } = rivalMemory(watched, r.clubId);
+  const biggestMatch = biggest && meetings.find((m) => m.id === biggest.id);
   const tw = twistOf(r);
-  const moments = h.meetings.flatMap((m) => m.events.moments.map((x) => ({ date: m.date, text: x })));
+  const moments = meetings.flatMap((m) => m.events.moments.map((x) => ({ date: m.date, text: x })));
   return (
     <div className="lt-story">
       <section className="rv20" aria-label={`The rival: ${c.name}`}>
@@ -29,18 +33,24 @@ export function RivalryView({ r, matches, own = { step: 1, opt: 'a' } }: { r: Ri
         <p className="rv20-how">{howText(r)}</p>
       </section>
       <div className="sb20" aria-label="The record between you">
-        <span className="sb20-t"><b className="k-num">{h.w}</b><span className="k-q">won</span></span>
-        <span className="sb20-t"><b className="k-num">{h.d}</b><span className="k-q">drawn</span></span>
-        <span className="sb20-t"><b className="k-num">{h.l}</b><span className="k-q">lost</span></span>
+        <span className="sb20-t"><b className="k-num">{record.w}</b><span className="k-q">won</span></span>
+        <span className="sb20-t"><b className="k-num">{record.d}</b><span className="k-q">drawn</span></span>
+        <span className="sb20-t"><b className="k-num">{record.l}</b><span className="k-q">lost</span></span>
       </div>
+      {biggest && biggestMatch && (
+        <Panel>
+          <b className="k-lb">Biggest night</b>
+          <span className="k-q">Brabo {biggest.score.join('–')} {c.name} · {biggest.date} · {biggestMatch.round ?? biggestMatch.comp}</span>
+        </Panel>
+      )}
       <div className="rv20-mod" style={{ '--c': '#e30613' } as React.CSSProperties}>
         <i aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg></i>
         <span><b>The rivalry’s modifier</b><small><strong>{tw.name}:</strong> {tw.text}</small></span>
       </div>
       <Sect>Meetings</Sect>
       <Panel>
-        {h.meetings.length === 0 && <span className="k-q">You haven’t met yet.</span>}
-        {[...h.meetings].reverse().map((m) => (
+        {meetings.length === 0 && <span className="k-q">You haven’t met yet.</span>}
+        {[...meetings].reverse().map((m) => (
           <div key={m.id} className="lt-meet">
             <ResultMark r={m.result} />
             <span className="k-col"><span>{scoreLine(m)}</span><span className="k-q">{m.date} · {m.round ?? m.comp}</span></span>

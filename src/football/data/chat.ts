@@ -165,8 +165,8 @@ export const CHAT_BANK: ChatLineDef[] = [
     id: 'match-callback', on: 'match', who: 'teammate', text: '{callback}',
     fits: (e) => e.kind === 'match' && Boolean(e.callback),
   },
-  ...exchange('old-self', { on: 'old-self' }, 'teammate', [
-    '{month} has an Old Self now. Feels like opening an old kit bag.',
+  ...exchange('old-self', { on: 'old-self' }, 'captain', [
+    '{month}’s lot are a proper side.',
     'That {month} side is on the board. I remember those shirts.',
     '{month} got a team of its own. Good to see that lot together again.',
   ], ['Feels like yesterday from this end of the bench.', 'Save that shirt. It has earned a peg.']),

@@ -68,6 +68,7 @@ function speakersFor(def: ChatLineDef, event: ChatEvent, cast: ChatOptions['cast
       if (event.kind === 'legend' && (!cast.captain || cast.captain.ref === event.id)) {
         return cast.teammates.filter((p) => p.ref !== event.id).map((p) => ({ ...p, role: 'captain' }));
       }
+      if (event.kind === 'old-self' && !cast.captain) return cast.teammates;
       return cast.captain ? [cast.captain] : [];
     case 'old-captain': return event.kind === 'captain' && event.old
       ? [{ role: 'captain', name: event.old, ref: event.oldId }] : [];

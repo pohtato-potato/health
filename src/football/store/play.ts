@@ -1341,7 +1341,7 @@ function nightAfter(w: World, date: DayKey) {
     outboundLoans(w, date, true);
     refreshWeeklyLoans(w, tomorrow);
   }
-  if (on4(w.save, date)) story4Night(w, date, staffToday);
+  if (on4(w.save, date)) story4Night(w, date, staffToday, date.endsWith('-01') ? monthsFromHealth2(w.h, date) : []);
   if (w.staffEvents?.[date] && !waitingOf(w.save).some((p) => p.date === date)) {
     staffReport(w, date, w.staffEvents[date]);
     delete w.staffEvents[date];

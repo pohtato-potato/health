@@ -4,11 +4,14 @@ import { STAFF, staffById } from '../content/staff';
 import { clubById } from '../data/load';
 import { playersOn } from '../players/catalogue';
 import { PLACES } from '../players/places';
+import { monthName, type MonthData } from '../pyramid/oldSelves';
 import { hashSeed } from '../rng';
 import { chatDay } from '../story4/chat';
+import { foundingOn } from '../story4/founding';
 import { bestsOn, habitIndex } from '../story4/habits';
 import { pickLeaders } from '../story4/leaders';
 import { legendMark, legendStart, sessionsFor } from '../story4/legends';
+import { braboScore, callbackLine, isMemoryRival, meetingOrder, rivalMemory } from '../story4/memory';
 import { storylinesDay } from '../story4/storylines';
 import { emptyPart4, type ChatLine, type Speaker } from '../story4/types';
 import { staffLineFor, type StaffEvent } from '../tree/staffLines';
@@ -102,8 +105,20 @@ export function markLegends4(w: World, date: DayKey): void {
   w.save.part4 = { ...part4, honours, near, sessions };
 }
 
-export function story4Night(w: World, date: DayKey, staff: StaffEvent[]): void {
+export function story4Night(w: World, date: DayKey, staff: StaffEvent[], months: MonthData[] = []): void {
   const part4 = w.save.part4 ?? emptyPart4();
+  const oldSelf = foundingOn(date, months, part4.founded);
+  if (oldSelf?.month) {
+    const { month, name, rating } = oldSelf;
+    const weight = 60;
+    part4.founded.push(month);
+    w.news.push({
+      id: `${date}:founded:${month}`, date, kind: 'club',
+      text: `${name} are founded: a month of your nights, rated ${rating}. They join a division at the season's turn.`,
+    });
+    pushStory(w, story(date, { kind: 'old-self', month }, { weight, subjects: { clubs: [], people: [], habits: [] } }));
+    (w.chatEvents ??= []).push({ kind: 'old-self', month: monthName(month).split(' ')[0], weight, spoils: null });
+  }
   const players = [...w.roster.values()].filter((p) => p.status === 'squad' || p.status === 'reserve');
   const squad = players.filter((p) => p.status === 'squad');
   const fourNow = new Set(squad.map((p) => p.id));
@@ -155,17 +170,19 @@ export function story4Night(w: World, date: DayKey, staff: StaffEvent[]): void {
 
   const chatted = new Set(part4.chatted);
   const yesterday = addDays(date, -1);
-  for (const matches of [w.past, w.matches]) {
-    for (const match of matches) {
-      if (match.date < yesterday || match.date > date || chatted.has(match.id)) continue;
-      if (match.home !== OWN && match.away !== OWN) continue;
-      events.push({
-        kind: 'match', matchId: match.id, opp: clubById(match.opp).name,
-        score: match.braboHome ? match.score : [match.score[1], match.score[0]], result: match.result, comp: match.comp,
-        weight: match.derby || match.comp !== 'league' ? 80 : 60, spoils: match.id,
-      });
-      chatted.add(match.id);
-    }
+  const matches = [...w.past, ...w.matches];
+  for (const match of matches) {
+    if (match.date < yesterday || match.date > date || chatted.has(match.id)) continue;
+    if (match.home !== OWN && match.away !== OWN) continue;
+    const callback = isMemoryRival(w.save, match.opp) ? callbackLine(rivalMemory(
+      matches.filter((m) => m.id !== match.id && meetingOrder(m, match) < 0), match.opp,
+    )) : undefined;
+    events.push({
+      kind: 'match', matchId: match.id, opp: clubById(match.opp).name,
+      score: braboScore(match), result: match.result, comp: match.comp,
+      weight: match.derby || match.comp !== 'league' ? 80 : 60, spoils: match.id, callback,
+    });
+    chatted.add(match.id);
   }
   w.save.part4 = { ...part4, lines, four: [...fourNow], chatted: [...chatted].slice(-20) };
   if (!events.length) return;
