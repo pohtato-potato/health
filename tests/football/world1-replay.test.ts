@@ -10,8 +10,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { addDays } from '../../src/domain/dates';
-import { playDue } from '../../src/football/store/play';
 import { foundClub } from '../../src/football/store/save';
+import { playDueDone } from './helpers/matchday';
 
 const noon = (d: string) => new Date(`${d}T12:00:00`).getTime();
 const FOUNDED = '2026-06-01';
@@ -46,8 +46,9 @@ describe('a version-1 save replays as before', { timeout: 300_000 }, () => {
     await setTargets({ kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 }, '2026-01-01');
     await logDays();
     await foundClub(FOUNDED, { shirt: 'A1', crest: 'a', captain: 'Pace' });
-    await playDue(noon(addDays(FOUNDED, 40)));
-    await playDue(noon(addDays(FOUNDED, DAYS)));
+    // Every match waits to be watched now; the assistant finishes them at the end of each fold, oldest first.
+    await playDueDone(noon(addDays(FOUNDED, 40)));
+    await playDueDone(noon(addDays(FOUNDED, DAYS)));
     const matches = await db.fbMatches.orderBy('id').toArray();
     const seasons = await db.fbSeasons.toArray();
     const clubs = await db.fbClubs.orderBy('id').toArray();
@@ -75,11 +76,14 @@ describe('a version-1 save replays as before', { timeout: 300_000 }, () => {
   });
 });
 
+// Re-recorded in football revamp part 1, task 7 (a deliberate change: every match waits to be watched, and a result
+// moves the next waiting match when it is finished). `clubs` did not move; the stored match count is one higher
+// because the last match, which used to be left waiting and unstored, is now finished by the helper too.
 const RECORDED: Record<string, string> = {
-  matches: 'e0ed3fe4243fb47c',
-  events: 'aae846d882e93dce',
-  seasons: 'bd449d66e9bfa770',
+  matches: 'bf400e286ef8b575',
+  events: 'a1f2ec08542d3dba',
+  seasons: '18cc5afd75dd7b04',
   clubs: '45a2da2778054499',
-  save: 'a46136559346e313',
-  count: '67',
+  save: 'ef9680165b34189c',
+  count: '68',
 };

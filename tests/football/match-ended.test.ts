@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { addDays } from '../../src/domain/dates';
-import { finishPaused, kickOff, migrateSave, playDue } from '../../src/football/store/play';
+import { finishPaused, kickOff, migrateSave } from '../../src/football/store/play';
+import { playDueDone } from './helpers/matchday';
 import { foundClub } from '../../src/football/store/save';
 import { endedOf, type StoredMatch } from '../../src/football/store/tables';
 import { atOn } from '../../src/domain/dates';
@@ -30,9 +31,9 @@ describe('how a match ended', () => {
     const a = (await finishPaused({ how: 'assistant' }))!;
     expect(a.ended).toBe('assistant'); expect(a.watched).toBe(false);
   });
-  it('a match the night loop finishes is assistant', async () => {
+  it('a match the assistant finishes (a later fixture needs it, or the helper) is assistant', async () => {
     await kickOff('2026-10-10');
-    await playDue(atOn('2026-10-13', 12 * 60)); // 11 is played closed; 12 waits
+    await playDueDone(atOn('2026-10-13', 12 * 60)); // every night's match waits; the assistant finishes them
     const ms = await db.fbMatches.toArray();
     expect(ms.length).toBeGreaterThan(0);
     expect(ms.every((m) => m.ended === 'assistant')).toBe(true);

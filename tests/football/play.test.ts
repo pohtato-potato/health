@@ -12,7 +12,7 @@ import { finishMatch, nextChance, playMatch, startMatch } from '../../src/footba
 import { OWN } from '../../src/football/store/season';
 import { foundClub } from '../../src/football/store/save';
 import { waitingOf } from '../../src/football/store/waiting';
-import { kickOffDone } from './helpers/matchday';
+import { kickOffDone, playDueDone } from './helpers/matchday';
 
 const T = { kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 };
 let n = 0;
@@ -45,13 +45,13 @@ describe('kick-off and the 4 am rule', () => {
     expect((await pausedMatch())?.date).toBe('2026-10-10');
   });
   it('plays missed days once each at 4 am, and running it again adds nothing', async () => {
-    const played = await playDue(noon('2026-10-13'));
-    // the last one waits to be watched
-    expect(played.map((m) => m.date)).toEqual(['2026-10-10', '2026-10-11']);
-    expect(played.every((m) => m.auto)).toBe(true);
-    expect((await pausedMatch())?.date).toBe('2026-10-12');
+    // Every match waits to be watched; none is stored until it is finished.
+    expect(await playDue(noon('2026-10-13'))).toEqual([]);
+    const list = waitingOf((await db.fbSave.get('save'))!);
+    expect(list.map((p) => p.date)).toEqual(['2026-10-10', '2026-10-11', '2026-10-12']);
     expect(await playDue(noon('2026-10-13'))).toHaveLength(0);
-    expect(await db.fbMatches.count()).toBe(2);
+    expect(waitingOf((await db.fbSave.get('save'))!)).toHaveLength(3); // running it again adds nothing
+    expect(await db.fbMatches.count()).toBe(0);
   });
   it('a clock that goes backwards plays nothing', async () => {
     await kickOff('2026-10-12');
@@ -59,13 +59,12 @@ describe('kick-off and the 4 am rule', () => {
     expect(await playDue(noon('2026-10-11'))).toHaveLength(0);
   });
   it('caps catch-up at 42 days', async () => {
-    const played = await playDue(noon(addDays('2026-10-10', 80)));
+    const played = await playDueDone(noon(addDays('2026-10-10', 80)));
     // Only the last 42 days are played; break days inside them (layer 4) have no matches.
     const first = addDays('2026-10-10', 80 - CATCH_UP_CAP);
     const breaks = ((await db.fbSave.get('save'))!.globe?.breaks ?? []).flatMap((b) => b.days).filter((d) => d >= first);
     expect(played.every((m) => m.date >= first)).toBe(true);
-    const waiting = await pausedMatch();
-    expect(new Set([...played.map((m) => m.date), ...(waiting ? [waiting.date] : [])]).size).toBe(CATCH_UP_CAP - breaks.length);
+    expect(new Set(played.map((m) => m.date)).size).toBe(CATCH_UP_CAP - breaks.length);
   });
   it('a later edit never changes a played match', async () => {
     await kickOff('2026-10-12');

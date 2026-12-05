@@ -7,6 +7,7 @@ import { CONT } from '../../src/football/continental';
 import { WORLD_CHAMPS } from '../../src/football/data/continental';
 import { crownSwap } from '../../src/football/store/dev';
 import { kickOff } from '../../src/football/store/play';
+import { kickOffDone } from './helpers/matchday';
 import { foundClub } from '../../src/football/store/save';
 
 const START = '2026-06-01';
@@ -27,7 +28,7 @@ async function intoCrown() {
 // days 14 and 30, so a season day is not always START + day - 1.
 const playTo = async (day: number) => {
   for (let i = 0; i < day + 6; i++) {
-    await kickOff(addDays(START, i));
+    await kickOffDone(addDays(START, i)); // every match waits now: finish it, as the owner would
     const s = (await db.fbSave.get('save'))!;
     if (s.phase !== 'season' || s.day > day) return;
   }

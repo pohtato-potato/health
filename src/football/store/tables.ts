@@ -171,6 +171,8 @@ export interface PausedPrep {
   derby: boolean; vsHigher: boolean; rival: boolean; oldSelf: boolean; braboTier: Tier; pens?: boolean;
   /** League pace (O36): the match's place in its day when more than one league matchday is played (1 or more). */
   slot?: number;
+  /** A cup, continental or play-off match: its leg or place in the night (1 or 2), part of its id. */
+  leg?: 1 | 2;
 }
 export interface PausedMatch {
   id: string; date: DayKey; season: number;

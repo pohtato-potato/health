@@ -41,6 +41,11 @@ export function readFor(p: PausedMatch, save: FbSave): Read {
  * plays as a change from the one in the night's numbers), the owner's calls and the half-time change.
  */
 export function pausedInput(p: PausedMatch, save: FbSave, o: { watch: boolean; picks?: CallPick[]; half2?: Tactic; halfSeen?: boolean }): MatchInput {
+  if (p.prep.comp !== 'league') {
+    // A cup, continental, play-off or friendly match has no calls and no plan: the night as set at 4 am, the rival as the save has it.
+    const rival = p.rivalTwist === 'rival' ? save.rivals.find((r) => r.clubId === p.prep.oppId) : undefined;
+    return { ...p.input, parity: p.input.parity ?? 1, rival: rival ? twistOf(rival) : p.rivalTwist === 'antigoon' ? rivalTwist(legendId(), 'legend') : undefined, watch: o.watch, halfSeen: o.halfSeen ?? p.halfSeen };
+  }
   const plan = planFor(save, p.date, p.prep.tactic.pick);
   const card = plan.card && (save.tacticCards ?? []).includes(plan.card) ? plan.card : undefined;
   const rival = p.rivalTwist === 'rival' ? save.rivals.find((r) => r.clubId === p.prep.oppId) : undefined;

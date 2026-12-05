@@ -8,7 +8,7 @@ import { CLUBS, clubById } from '../../src/football/data/load';
 import { groundFor, LUCKY_TWELVE } from '../../src/football/grounds';
 import { ANTIGOON } from '../../src/football/rivals';
 import { backPage, headToHead, loadClubPage } from '../../src/football/store/league';
-import { playDue } from '../../src/football/store/play';
+import { playDueDone } from './helpers/matchday';
 import { foundClub } from '../../src/football/store/save';
 import { ClubPageView } from '../../src/screens/football/league/ClubPage';
 import { BackPageCard } from '../../src/screens/football/league/News';
@@ -19,7 +19,7 @@ beforeEach(async () => {
   await db.open();
   await setTargets({ kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 }, '2026-01-01');
   await foundClub('2026-11-01', { shirt: 'A1', crest: 'a' });
-  await playDue(new Date('2026-11-07T12:00:00').getTime());
+  await playDueDone(new Date('2026-11-07T12:00:00').getTime());
 });
 
 describe('Club page', () => {

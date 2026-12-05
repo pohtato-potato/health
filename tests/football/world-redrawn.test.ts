@@ -16,7 +16,8 @@ import { TECHS } from '../../src/football/content/tree';
 import { crestStepFor, slotsOpen } from '../../src/football/kits';
 import { eraForStage, FOUNDING_SEASON, giftedBuildings, seasonName, startingBudget } from '../../src/football/pyramid/redraw';
 import { POOL, stageOf } from '../../src/football/pyramid/shape';
-import { finishPaused, playDue } from '../../src/football/store/play';
+import { playDue } from '../../src/football/store/play';
+import { playDueDone } from './helpers/matchday';
 import { planRedraw, redrawWorld } from '../../src/football/store/redraw';
 import { foundClub } from '../../src/football/store/save';
 import { OWN } from '../../src/football/store/season';
@@ -153,9 +154,8 @@ describe('the world redrawn', { timeout: 600_000 }, () => {
   });
 
   it('plays two days of Season 1 in the new world', async () => {
-    await playDue(noon(addDays(MOVE, 3)));
-    // The second night's match waits to be watched (a continental night Brabo has no part in); Skip stores it.
-    await finishPaused({ how: 'skipped' });
+    // Every night's match waits to be watched; the assistant finishes them so they are stored.
+    await playDueDone(noon(addDays(MOVE, 3)));
     const ms = await db.fbMatches.where('season').equals(1).toArray();
     expect(ms.filter((m) => m.comp === 'league')).toHaveLength(2);
     const s1 = (await db.fbSeasons.get(1))!;
