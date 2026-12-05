@@ -38,7 +38,7 @@ async function logDays(from: number, to: number) {
 }
 const digest = async () => createHash('sha256').update(JSON.stringify([
   await db.fbSave.get('save'), await db.fbSeasons.toArray(), await db.fbClubs.orderBy('id').toArray(), await db.fbMatches.orderBy('id').toArray(), await db.fbBundles.toArray(),
-])).digest('hex');
+], (k, v) => (k === 'setupAt' ? undefined : v))).digest('hex'); // setupAt is the wall clock at setup, not part of the world
 
 async function freshSave(name: string) {
   setDatabase(new HealthDB(name));
