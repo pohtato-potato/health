@@ -12,6 +12,7 @@ import { clubById, LANDLORDS_2, rememberClubs } from '../data/load';
 import { cards, physio, redCardMod, rotationShape, usesRotation } from '../discipline';
 import { playMatch, typicalFor, type MatchCtx, type MatchInput, type MatchPlan } from '../engine';
 import { deskFold, type ClubWorld } from '../desk/fold';
+import type { Effect } from '../desk/types';
 import { PROJECTS } from '../content/projects';
 import { diceFrozen } from './desk';
 import { isScouted, pausedInput, readFor, readScouted, scoutLevel } from './paused';
@@ -239,7 +240,8 @@ async function loadWorld(save: FbSave, start: DayKey): Promise<World> {
   return {
     slot: 0, squad, roster, ctx: playerCtx(h, save, squad),
     bundles: new Map((await db.fbBundles.toArray()).map((b) => [b.id, b])),
-    save: { ...save, rivals: migrateRivals(save.rivals) }, season: (await db.fbSeasons.get(save.season))!, oldSeasons: [], clubs: new Map(stored.map((c) => [c.id, c])),
+    // The desk is copied: the fold writes `deal-fell` into its spends, and the snapshot the save compares against must stay as read.
+    save: { ...save, rivals: migrateRivals(save.rivals), ...(save.desk ? { desk: structuredClone(save.desk) } : {}) }, season: (await db.fbSeasons.get(save.season))!, oldSeasons: [], clubs: new Map(stored.map((c) => [c.id, c])),
     matches: [], news: [], h, past: await db.fbMatches.orderBy('date').toArray(),
     used: (await db.fbNews.where('date').aboveOrEqual(addDays(start, -31)).toArray()).filter((n) => n.lineId).map((n) => ({ id: n.lineId!, date: n.date })),
   };
@@ -270,14 +272,29 @@ function mergeOwnerChanges(next: FbSave, snap: FbSave, cur: FbSave) {
   if (notices.length) next.notices = notices; else delete next.notices;
 }
 
+/** The `deal-fell` effects the fold added to the desk's spends (by spend id), against the desk as it was read. */
+function fallenDeals(now: FbSave['desk'], was: FbSave['desk']): { id: string; e: Extract<Effect, { kind: 'deal-fell' }> }[] {
+  const fell = (s: { effects: Effect[] }) => s.effects.filter((x): x is Extract<Effect, { kind: 'deal-fell' }> => x.kind === 'deal-fell');
+  return (now?.spends ?? []).flatMap((s) => {
+    const old = was?.spends.find((x) => x.id === s.id);
+    return fell(s).filter((e) => !old || !fell(old).some((o) => o.talk === e.talk && o.n === e.n)).map((e) => ({ id: s.id, e }));
+  });
+}
+
 /** Writes the world back, unless `ok` says another tab got there first. */
 async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) => boolean): Promise<boolean> {
   return db.transaction('rw', [db.fbSave, db.fbSeasons, db.fbClubs, db.fbMatches, db.fbNews, db.fbSquad, db.fbBundles, db.fbPlayers], async () => {
     const cur = await db.fbSave.get('save');
     if (!ok(cur)) return false;
+    // What the fold wrote into the desk's log (a fallen deal) is kept even when the owner's desk wins below.
+    const fell = fallenDeals(w.save.desk, save.desk);
     // Settings the player changed while the days were playing win over the copy read at the start.
     if (cur) for (const k of USER_KEYS) if (JSON.stringify(cur[k]) !== JSON.stringify(save[k])) (w.save as unknown as Record<string, unknown>)[k] = cur[k];
     if (cur) mergeOwnerChanges(w.save, save, cur);
+    if (fell.length && w.save.desk) {
+      const has = (s: { effects: Effect[] }, e: { talk: string; n: number }) => s.effects.some((x) => x.kind === 'deal-fell' && x.talk === e.talk && x.n === e.n);
+      w.save.desk = { ...w.save.desk, spends: w.save.desk.spends.map((s) => { const add = fell.filter((f) => f.id === s.id && !has(s, f.e)).map((f) => f.e); return add.length ? { ...s, effects: [...s.effects, ...add] } : s; }) };
+    }
     await db.fbSave.put(w.save);
     await db.fbSeasons.bulkPut([...w.oldSeasons, w.season]);
     await db.fbClubs.bulkPut([...w.clubs.values()]);
