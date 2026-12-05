@@ -9,7 +9,7 @@ import { standings } from '../../src/football/table';
 import { CONT } from '../../src/football/continental';
 import { crownSwap } from '../../src/football/store/dev';
 import { SINCE_4AM } from '../../src/football/store/dependents';
-import { finishPaused, kickOff, tonightInput } from '../../src/football/store/play';
+import { finishPaused, kickOff, tonightInput, waitingInput } from '../../src/football/store/play';
 import { pausedInput } from '../../src/football/store/paused';
 import { OWN } from '../../src/football/store/season';
 import { foundClub } from '../../src/football/store/save';
@@ -83,14 +83,17 @@ describe('every Brabo match waits', () => {
     expect(standings((await db.fbSeasons.get(1))!.results[tier], ids).find((r) => r.id === OWN)!.p).toBe(1);
   });
 
-  it('(e) closing the day before 4 am with two waiting: Tonight is the head’s; the next fold appends the closed day’s match', async () => {
+  it('(e) two waiting: Tonight is tonight’s own fixture, not the head’s; the next fold appends it with that input', async () => {
     await kickOff('2026-10-11');
     const [head] = await list();
     const t = (await tonightInput('2026-10-12'))!;
-    expect(t.input.seed).toBe(head.input.seed);
-    expect(t.all[0].oppId).toBe(head.prep.oppId);
+    expect(t.input.seed).not.toBe(head.input.seed);
+    expect(t.all[0].oppId).not.toBe(head.prep.oppId);
     await kickOff('2026-10-12');
-    expect((await list()).map((p) => p.date)).toEqual(['2026-10-10', '2026-10-11', '2026-10-12']);
+    const l = await list();
+    expect(l.map((p) => p.date)).toEqual(['2026-10-10', '2026-10-11', '2026-10-12']);
+    expect(l[2].input.seed).toBe(t.input.seed);
+    expect(l[2].prep.oppId).toBe(t.all[0].oppId);
   });
 });
 
@@ -101,11 +104,11 @@ describe('what carries between waiting matches', () => {
     await kickOff('2026-10-11');
     const [first, second] = await list();
     // Nothing moved: the refresh changes nothing at all.
-    const w0 = (await tonightInput('2026-10-12'))!;
-    expect(w0.input.pre).toEqual(pausedInput(first, await save(), { watch: false }).pre);
+    const w0 = (await waitingInput(first.id))!;
+    expect(w0.pre).toEqual(pausedInput(first, await save(), { watch: false }).pre);
     // A win lifts morale to High before the next kick-off: the captain's axis gets the lift, as a mod.
     await db.fbSave.put({ ...(await save()), morale: 2 });
-    const t = (await tonightInput('2026-10-12'))!;
+    const t = { input: (await waitingInput(first.id))! };
     expect(t.input.values).toEqual(first.input.values);
     expect(t.input.pre.filter((m) => m.why === SINCE_4AM)).toEqual([{ axis: 'Pace', d: 1, why: SINCE_4AM, kind: 'ability' }]);
     // It is the very input the match is finished with.
@@ -119,8 +122,8 @@ describe('what carries between waiting matches', () => {
     expect(next.input.values).toEqual(second.input.values);
     const s2 = await save();
     expect(next.input.pre.filter((x) => x.why === SINCE_4AM).length).toBe(s2.morale === 2 ? 1 : 0);
-    const again = (await tonightInput('2026-10-12'))!;
-    expect(again.input.pre).toEqual(pausedInput(next, s2, { watch: false }).pre);
+    const again = (await waitingInput(next.id))!;
+    expect(again.pre).toEqual(pausedInput(next, s2, { watch: false }).pre);
     expect(headOf(s2)!.id).toBe(second.id);
   });
 });

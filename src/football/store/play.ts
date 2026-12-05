@@ -147,12 +147,10 @@ export async function tonightInput(date: DayKey): Promise<{ input: MatchInput; u
   const w = await loadWorld(save, start < date ? start : date);
   // A usual night (the placing's level night): the median of the real nights in the 28 days up to yesterday.
   const usual = levelNightIn(w, addDays(date, -1))?.values;
-  // Tonight leads with the oldest waiting match: its chance is that match's, worked out again from the world as it is now
-  // (`refreshInput`), the very input it will be finished with.
-  const head = headOf(save);
-  if (head) {
-    const sameNight = waitingOf(save).filter((p) => p.date === head.date);
-    const all = sameNight.map((p) => ({ input: pausedInput({ ...p, input: refreshInput(w, p) }, save, { watch: false }), comp: p.prep.comp, oppId: p.prep.oppId, round: p.prep.round }));
+  // Tonight's own fixture already set up and waiting (the day was closed): its chance is that match's, as it will play.
+  const own = waitingOf(save).filter((p) => p.date === date);
+  if (own.length) {
+    const all = own.map((p) => ({ input: pausedInput(isKickedOff(p) ? p : { ...p, input: refreshInput(w, p) }, save, { watch: false }), comp: p.prep.comp, oppId: p.prep.oppId, round: p.prep.round }));
     return { input: all[0].input, all, ...(usual ? { usual } : {}) };
   }
   w.probe = [];
@@ -160,6 +158,19 @@ export async function tonightInput(date: DayKey): Promise<{ input: MatchInput; u
   for (let d = start; d <= date; d = addDays(d, 1)) { clubDay(w, d); playDate(w, d, d !== date, d === date); }
   const all = w.probe.filter((x) => x.date === date).map(({ input, comp, oppId, round }) => ({ input, comp, oppId, round }));
   return all.length ? { input: all[0].input, all, ...(usual ? { usual } : {}) } : undefined;
+}
+
+/**
+ * The input a waiting match will be finished with, as it stands now: the stored one once kicked off (it never changes
+ * again), otherwise worked out again from the world (`refreshInput`). This is the chance on the waiting card and
+ * before kick-off; Tonight's own chance is `tonightInput`'s, for tonight's fixture.
+ */
+export async function waitingInput(id: string): Promise<MatchInput | undefined> {
+  const save = await db.fbSave.get('save');
+  const p = save && save.engine === 2 ? waitingOf(save).find((x) => x.id === id) : undefined;
+  if (!save || !p) return undefined;
+  const input = isKickedOff(p) ? p.input : refreshInput(await loadWorld(save, p.date), p);
+  return pausedInput({ ...p, input }, save, { watch: false });
 }
 
 /**

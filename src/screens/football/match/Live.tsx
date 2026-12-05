@@ -6,6 +6,7 @@ import { CornerBug } from './Corner';
 import { GoalDark } from './GoalDark';
 import { BRABO_INK } from '../../../ui/inks';
 import { lossInkOf } from '../Chance';
+import { WaitingOdds } from './Waiting';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { db } from '../../../db/db';
@@ -149,6 +150,7 @@ export function PreKickOff({ p, save, onKickOff, onSkip, built, skipWalkout }: {
         {style?.say && <Chip ink="#93c3dc">{style.say}</Chip>}
         {read.weakKnown && <Chip ink="#8fdcb6">{WEAK_CHIP[weakSide(p.prep.oppId)]}</Chip>}
       </div>
+      <WaitingOdds id={p.id} />
       {!cup && <PlanPanel date={p.date} tactic={tactic} plan={plan} read={read} xi={[]} cards={save.tacticCards ?? []} compact />}
       <div className="lt-eleven"><span className="lt-cap">Your eleven</span><ElevenDots xi={p.prep.xi} /></div>
       <div className="lt-foot">

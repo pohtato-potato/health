@@ -2,6 +2,9 @@
 // one of them. Fork B's morning parcel shows its own result tile and calls the same two actions. Several can wait (football
 // revamp part 1): the count shows, and Skip to the latest clears all but the newest.
 import { useEffect, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { chancePercents } from '../../../football/chance';
+import { waitingChance } from '../../../football/store/chance';
 import { clubCrestHtml, crestSvg } from '../../../football/art/crest';
 import { clubById } from '../../../football/data/load';
 import { finishPaused } from '../../../football/store/play';
@@ -34,6 +37,14 @@ export function AssistantNotes({ lines }: { lines?: string[] }) {
   );
 }
 
+/** The waiting match's own chance to win, as it will play when finished: shown on its card and before kick-off, never on Tonight. */
+export function WaitingOdds({ id }: { id: string }) {
+  const c = useLiveQuery(() => waitingChance(id), [id]);
+  if (!c) return null;
+  const [w] = chancePercents(c);
+  return <span className="k-q">{w} in 100 to win, as it stands</span>;
+}
+
 export function WaitingMatch({ save }: { save: FbSave }) {
   const [busy, setBusy] = useState(false);
   const p = headOf(save);
@@ -58,6 +69,7 @@ export function WaitingMatch({ save }: { save: FbSave }) {
       <b className="k-lb">{count > 1 ? `${count} matches waiting` : 'Last night’s match is waiting'}</b>
       {label && <span className="k-q">{label}</span>}
       <div className="md-wduel">{l[1]}<b>{l[0]}</b><span className="k-q">v</span><b>{r[0]}</b>{r[1]}</div>
+      <WaitingOdds id={p.id} />
       <span className="k-q">{label ? 'Watch it, or skip to the result. It waits for you.' : 'Watch it with your calls, or skip to the result. It waits for you.'}</span>
       <div className="lt-two">
         <Action quiet sm onClick={() => watchWaiting(p.id)} disabled={busy}>Watch</Action>

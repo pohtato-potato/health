@@ -8,7 +8,7 @@ import { activeFor } from './tree';
 import type { MatchInput } from '../engine';
 import type { Axis, Comp } from '../types';
 import { DAILY_AXES } from '../matchup';
-import { tonightInput } from './play';
+import { tonightInput, waitingInput } from './play';
 
 const kept = new Map<string, Chance>();
 function played(input: MatchInput): Chance {
@@ -37,6 +37,14 @@ export async function loadChances(date: DayKey): Promise<NightChance[]> {
     const usual = t.usual ? played({ ...input, values: t.usual, fog: [] }) : undefined;
     return { now: played(input), ...(usual ? { usual } : {}), nothingYet: fog.length === DAILY_AXES.length, fog, comp, oppId, round };
   });
+}
+/**
+ * The chance of a waiting match, as it will play when finished (before kick-off it follows the world as it is now, from
+ * kick-off it is frozen). Shown on the waiting card and before kick-off, never as Tonight's chance.
+ */
+export async function waitingChance(id: string): Promise<Chance | undefined> {
+  const input = await waitingInput(id);
+  return input ? played(input) : undefined;
 }
 export async function loadChance(date: DayKey): Promise<TonightChance | null> {
   return (await loadChances(date))[0] ?? null;

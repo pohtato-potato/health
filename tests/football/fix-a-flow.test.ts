@@ -13,7 +13,7 @@ import { SINCE_4AM } from '../../src/football/store/dependents';
 import { matchGate, skipToLatest } from '../../src/football/store/matchGate';
 import { pausedInput } from '../../src/football/store/paused';
 import * as play from '../../src/football/store/play';
-import { finishPaused, kickOff, recordLive, startWatching, tonightInput } from '../../src/football/store/play';
+import { finishPaused, kickOff, recordLive, startWatching, tonightInput, waitingInput } from '../../src/football/store/play';
 import { foundClub } from '../../src/football/store/save';
 import { headOf, waitingOf } from '../../src/football/store/waiting';
 
@@ -52,9 +52,9 @@ describe('C3: what is watched is what is stored', () => {
     await kickOff('2026-10-11');
     const [first] = await list();
     await db.fbSave.put({ ...(await save()), morale: 2 });
-    const t = (await tonightInput('2026-10-12'))!;
+    const input = (await waitingInput(first.id))!;
     const m = (await finishPaused({ how: 'assistant', id: first.id }))!;
-    expect(m.events.score).toEqual(playMatch(t.input).score);
+    expect(m.events.score).toEqual(playMatch(input).score);
   });
 });
 
