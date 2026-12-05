@@ -8,6 +8,9 @@ import { markWatched } from '../../football/store/save';
 import { LiveRoute } from './match/Live';
 import { useRoute } from '../../router';
 import { Aurora, FootballHome, SECTIONS, type FbInner, type FbSection } from './FootballHome';
+import { WdHome } from './world/WdHome';
+import { WdRoundup } from './world/WdRoundup';
+import { WdClubs } from './world/WdClubs';
 import { TonightView } from './Tonight';
 import { LEAGUE_VIEWS, LeagueHome } from './league/LeagueHome';
 import { ClubPage } from './league/ClubPage';
@@ -172,8 +175,15 @@ export function Football() {
       : <TalkRoute key={talk} talk={talk} />;
   }
   if (path === '/football/redrawn') return <FootballHome section="tonight" inner={{ title: 'New world', back: 'Tonight', to: '/football' }}><Redrawn /></FootballHome>;
+  if (path === '/football/world') return <FootballHome section="world"><WdHome /></FootballHome>;
+  if (path === '/football/world/roundup') return <FootballHome section="world" inner={{ title: 'Round-up', back: 'World', to: '/football/world' }}><WdRoundup /></FootballHome>;
+  if (path === '/football/world/clubs') return <FootballHome section="world" inner={{ title: 'Clubs', back: 'World', to: '/football/world' }}><WdClubs /></FootballHome>;
   if (path === '/football/atlas') return <FootballHome section="league" inner={{ title: 'The atlas', back: 'League', to: '/football/league' }}><Atlas /></FootballHome>;
-  if (path === '/football/club-page') return <FootballHome section="league" inner={{ title: 'A club', back: 'League', to: '/football/league' }}><ClubPage id={params.get('id') ?? ''} wiki={params.get('wiki') === '1'} /></FootballHome>;
+  if (path === '/football/club-page') {
+    const world = params.get('from') === 'world';
+    const inner = { title: 'A club', back: world ? 'Clubs' : 'League', to: world ? '/football/world/clubs' : '/football/league' };
+    return <FootballHome section={world ? 'world' : 'league'} inner={inner}><ClubPage id={params.get('id') ?? ''} wiki={params.get('wiki') === '1'} /></FootballHome>;
+  }
   if (path === '/football/congress') return <CongressRoute />;
   if (path === '/football/cast') return <CastRoute />;
   if (path === '/football/wrapped') return <WrappedRoute season={Number(params.get('season') ?? 1)} />;

@@ -1,0 +1,188 @@
+import { db } from '../../db/db';
+import { addDays, dayOfLogging, daysBetween, type DayKey } from '../../domain/dates';
+import { loanById } from '../content/loans';
+import { clubById, rememberClubs } from '../data/load';
+import { peopleSnapshot } from '../data/people';
+import { shapeOf } from '../pyramid/shape';
+import type { World } from '../store/play';
+import { OWN } from '../store/season';
+import { on3a } from '../store/switch3a';
+import type { WorldDesk, WorldIssue } from '../store/tables';
+import { fixtureFor } from '../store/tonight';
+import { braboMatchVisibility } from './spoilers';
+import { visibleStories } from './stories';
+import { lineFor, rank, subjectsOf, type NearnessContext } from './storyteller';
+import type { Person, Story } from './types';
+
+export const ROUNDUP_GROUPS = [
+  { id: 'results', label: 'Results that mattered' },
+  { id: 'moves', label: 'Moves' },
+  { id: 'managers', label: 'Managers' },
+  { id: 'youth', label: 'Rising youth' },
+  { id: 'former', label: 'Your former players' },
+] as const;
+
+type Group = (typeof ROUNDUP_GROUPS)[number]['id'];
+
+function isFormer(person: Person | undefined): boolean {
+  return Boolean(person && (person.former || (person.habitId && person.clubId && person.clubId !== OWN && person.clubId !== 'brabo')));
+}
+
+export function roundupGroup(s: Story, former: (id: string) => boolean = () => false): Group {
+  if (s.kind === 'loan-out' || s.kind === 'facing' || s.subjects.people.some(former)) return 'former';
+  switch (s.kind) {
+    case 'transfer': case 'deadline': case 'loan-in': case 'signed': return 'moves';
+    case 'hiring': case 'sacking': return 'managers';
+    case 'debut': case 'mentor': case 'breakthrough': case 're-tied': return 'youth';
+    default: return 'results';
+  }
+}
+
+function namesFor(people: ReadonlyMap<string, Person>, habits: ReadonlyMap<string, { name: string }>) {
+  return (id: string) => {
+    const name = people.get(id)?.name ?? habits.get(id)?.name ?? loanById(id)?.name;
+    if (name) return name;
+    if (id === 'brabo') return 'Brabo United';
+    try { return clubById(id).name; } catch { return id; }
+  };
+}
+
+function candidates(w: World, from: DayKey, until: DayKey): Story[] {
+  const rows = new Map<string, Story>();
+  for (const s of [...(w.worldDeskHistory?.stories ?? []), ...w.stories]) {
+    if (s.date >= from && s.date <= until) rows.set(s.id, s);
+  }
+  // A 3a spoiler reference is an explicit dependency on a Brabo match.
+  const watched = new Set([...w.past, ...w.matches].filter((m) => m.watched).map((m) => m.id));
+  return visibleStories([...rows.values()], (id) => watched.has(id));
+}
+
+function ranked(w: World, rows: Story[], desk: WorldDesk): Story[] {
+  const formerPeople = new Set<string>();
+  for (const id of new Set(rows.flatMap((s) => s.subjects.people))) {
+    if (isFormer(w.people.get(id))) formerPeople.add(id);
+  }
+  const ctx: NearnessContext = {
+    braboTier: w.season.tierOf[OWN], nextOpp: fixtureFor(w.save, w.season)?.opp,
+    rivals: w.save.rivals.map((r) => r.clubId), tierOf: w.season.tierOf,
+    habitPeople: new Set([...w.roster.keys(), ...w.squad.map((p) => p.id)]), formerPeople,
+  };
+  return rank(rows, ctx, desk.headlines ?? []);
+}
+
+function deskFor(w: World): WorldDesk {
+  return w.save.worldDesk ?? { front: { date: '', ids: [] }, roundups: [], used: [] };
+}
+
+function publish(w: World, desk: WorldDesk, date: DayKey, stories: Story[]): WorldIssue {
+  const names = namesFor(w.people, new Map<string, { name: string }>([...w.roster, ...w.squad.map((p) => [p.id, p] as const)]));
+  const lines: Record<string, string> = {};
+  for (const s of stories) {
+    // Use the publication date for the cooldown, including a story reprinted in a later round-up.
+    const line = lineFor({ ...s, date }, desk.used, names);
+    lines[s.id] = line.text;
+    if (line.lineId) desk.used.push({ id: line.lineId, date });
+  }
+  return { date, ids: stories.map((s) => s.id), lines };
+}
+
+export function buildFront(w: World, date: DayKey): void {
+  if (!on3a(w.save, date)) return;
+  const prior = deskFor(w);
+  if (prior.front.date >= date) return;
+  const since = addDays(date, -3);
+  const headlines = (prior.headlines ?? []).filter((h) => h.date >= since);
+  const desk = { ...prior, used: [...prior.used], headlines };
+  const rows = ranked(w, candidates(w, date, date), desk);
+  const headline = rows.find((s) => !headlines.some((h) => h.date > since && h.kind === s.kind));
+  const stories = headline ? [headline, ...rows.filter((s) => s !== headline).slice(0, 4)] : rows.slice(0, 5);
+  desk.front = { ...publish(w, desk, date, stories), ...(headline ? {} : { headline: false }) };
+  if (headline) headlines.push({ id: headline.id, date, kind: headline.kind, subjects: subjectsOf(headline) });
+  w.save.worldDesk = desk;
+}
+
+export function buildRoundup(w: World, date: DayKey): void {
+  const on = w.save.switch3a?.on;
+  if (!on || date < on) return;
+  const prior = deskFor(w);
+  const oldest = w.oldSeasons.find((s) => s.id === w.season.id - 1)?.start ?? w.worldDeskHistory?.previousStart;
+  const keep = (d: DayKey) => !oldest || d >= oldest;
+  const cooldown = addDays(date, -30);
+  const desk = { ...prior, roundups: prior.roundups.filter((r) => keep(r.date)), used: prior.used.filter((line) => line.date > cooldown) };
+  if ((daysBetween(on, date) + 1) % 3 === 0 && !desk.roundups.some((r) => r.date === date)) {
+    const stories = ranked(w, candidates(w, addDays(date, -2), date), desk);
+    const groups = ROUNDUP_GROUPS.map(({ id }) => stories.filter((s) => roundupGroup(s, (person) => isFormer(w.people.get(person))) === id));
+    const selected = new Set(groups.flatMap((g) => g.slice(0, 1)));
+    for (const s of stories) {
+      if (selected.size === 20) break;
+      selected.add(s);
+    }
+    desk.roundups.push(publish(w, desk, date, groups.flatMap((g) => g.filter((s) => selected.has(s)))));
+  }
+  if (w.save.worldDesk || desk.roundups.length) w.save.worldDesk = desk;
+}
+
+export interface PrintedIssue {
+  date: DayKey;
+  items: { id: string; text: string; group: Group }[];
+  headline?: boolean;
+}
+
+export async function loadWorldDesk(today = dayOfLogging(Date.now())) {
+  return db.transaction('r', [db.fbSave, db.fbStories, db.fbMatches, db.fbPeople, db.fbPlayers, db.fbSquad, db.fbClubs], async () => {
+    const save = await db.fbSave.get('save');
+    const desk = save?.worldDesk;
+    const taken = save && on3a(save, today) ? save.switch3a?.seedDate ?? peopleSnapshot.taken : undefined;
+    if (!desk || !taken) return { front: null, roundups: [], taken };
+
+    const front = desk.front.date >= addDays(today, -1) && desk.front.date <= today ? desk.front : null;
+    const roundups = desk.roundups.filter((r) => r.date <= today);
+    const issues = front ? [front, ...roundups] : roundups;
+    const ids = [...new Set(issues.flatMap((issue) => issue.ids))];
+    const rows = (await db.fbStories.bulkGet(ids)).filter((s): s is Story => s !== undefined);
+    const ownMatches = await db.fbMatches.bulkGet([...new Set(rows.flatMap((s) => s.spoils ? [s.spoils] : []))]);
+    const known = ownMatches.filter((m) => m !== undefined);
+    const watched = braboMatchVisibility(known, save);
+    const knownIds = new Set(known.map((m) => m.id));
+    const visible = visibleStories(rows, (id) => knownIds.has(id) && watched(id));
+    const byId = new Map(visible.map((s) => [s.id, s]));
+    const people = (await db.fbPeople.bulkGet([...new Set(visible.flatMap((s) => s.subjects.people))])).filter((p) => p !== undefined);
+    const peopleById = new Map(people.map((p) => [p.id, p]));
+    rememberClubs(await db.fbClubs.toArray());
+    const habits = new Map<string, { name: string }>();
+    const habitIds = [...new Set(visible.flatMap((s) => s.subjects.habits))];
+    for (const p of await db.fbPlayers.bulkGet(habitIds)) if (p) habits.set(p.id, p);
+    for (const p of await db.fbSquad.bulkGet(habitIds)) if (p) habits.set(p.id, p);
+    const names = namesFor(peopleById, habits);
+    const print = (issue: WorldIssue): PrintedIssue => ({
+      date: issue.date,
+      headline: issue.headline !== false && byId.has(issue.ids[0]),
+      items: issue.ids.flatMap((id) => {
+        const s = byId.get(id);
+        return s ? [{ id, text: issue.lines?.[id] ?? lineFor(s, desk.used, names).text, group: roundupGroup(s, (person) => isFormer(peopleById.get(person))) }] : [];
+      }),
+    });
+    return { front: front && print(front), roundups: roundups.map(print).reverse(), taken };
+  });
+}
+
+export interface WorldDivision {
+  tier: number;
+  name: string;
+  clubs: { id: string; name: string }[];
+}
+
+export async function loadWorldDivisions(): Promise<WorldDivision[]> {
+  return db.transaction('r', [db.fbSave, db.fbSeasons, db.fbClubs], async () => {
+    const save = await db.fbSave.get('save');
+    const season = save && await db.fbSeasons.get(save.season);
+    if (!season) return [];
+    rememberClubs(await db.fbClubs.toArray());
+    const shape = shapeOf(season);
+    return shape.divisions.map((tier) => ({
+      tier, name: shape.name(tier),
+      clubs: Object.keys(season.tierOf).filter((id) => season.tierOf[id] === tier)
+        .map((id) => ({ id, name: clubById(id).name })).sort((a, b) => a.name.localeCompare(b.name)),
+    }));
+  });
+}

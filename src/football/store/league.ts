@@ -1,11 +1,14 @@
 // The League section's read: the current season, tables for every tier, and Brabo's rating for the pyramid.
 import { db } from '../../db/db';
+import { dayOfLogging } from '../../domain/dates';
+import { seasonRules } from '../congress/congress';
 import { clubById, rememberClubs } from '../data/load';
 import { parityRating } from '../engine';
 import { monthAverage } from '../pyramid/oldSelves';
-import { standings, type Row } from '../table';
+import { standings, type Played, type Row } from '../table';
 import type { Tier } from '../types';
 import { shapeOf } from '../pyramid/shape';
+import { braboMatchVisibility, hideUnwatched } from '../world/spoilers';
 import { OWN } from './season';
 import type { DayKey } from '../../domain/dates';
 import type { FbClub, FbNews, FbSave, FbSeason, StoredMatch } from './tables';
@@ -20,9 +23,34 @@ export interface League {
   matches: StoredMatch[];
 }
 
-export function tablesFor(season: FbSeason): Record<Tier, Row[]> {
+export function tablesFor(season: FbSeason, matches?: StoredMatch[], save?: FbSave): Record<Tier, Row[]> {
+  const key = (m: Played) => JSON.stringify([m.home, m.away, m.score]);
+  const legacyIds = new Map<string, string[]>();
+  const watched = matches && braboMatchVisibility(matches, save);
+  const awayWin = season.final && save ? seasonRules(save.congress, season.id).awayWin : 3;
+  if (matches) for (const m of matches) {
+    if (m.season !== season.id || m.comp !== 'league') continue;
+    const [gf, ga] = m.score;
+    const fixture = m.braboHome ? { home: OWN, away: m.opp, score: [gf, ga] as [number, number] }
+      : { home: m.opp, away: OWN, score: [ga, gf] as [number, number] };
+    const k = key(fixture);
+    const ids = legacyIds.get(k) ?? [];
+    ids.push(m.id);
+    legacyIds.set(k, ids);
+  }
   const out = {} as Record<Tier, Row[]>;
-  for (const t of shapeOf(season).divisions) out[t] = standings(season.results[t] ?? [], Object.keys(season.tierOf).filter((id) => season.tierOf[id] === t), season.deductions);
+  for (const t of shapeOf(season).divisions) {
+    const results = season.results[t] ?? [];
+    // New rows carry their match ID. Old rows are paired by venue and the home-first score.
+    const visible = watched ? hideUnwatched(results, (m) => {
+      const ids = legacyIds.get(key(m));
+      if (!m.matchId) return ids?.shift();
+      const index = ids?.indexOf(m.matchId) ?? -1;
+      if (index >= 0) ids?.splice(index, 1);
+      return m.matchId;
+    }, watched) : results;
+    out[t] = standings(visible, Object.keys(season.tierOf).filter((id) => season.tierOf[id] === t), season.deductions, awayWin);
+  }
   return out;
 }
 
@@ -38,9 +66,13 @@ export async function loadLeague(): Promise<League | null> {
   if (!season) return null;
   const list = await db.fbClubs.toArray();
   rememberClubs(list);
-  const matches = await db.fbMatches.where('season').equals(save.season).toArray();
   const all = await db.fbMatches.orderBy('date').toArray();
-  return { save, season, clubs: new Map(list.map((c) => [c.id, c])), tables: tablesFor(season), rating: braboRating(all), matches };
+  const matches = all.filter((m) => m.season === save.season);
+  const tables = tablesFor(season, matches, save);
+  const shownSeason = season.final && matches.some((m) => m.comp === 'league' && !m.watched)
+    ? { ...season, final: { ...season.final, tables } }
+    : season;
+  return { save, season: shownSeason, clubs: new Map(list.map((c) => [c.id, c])), tables, rating: braboRating(all), matches };
 }
 
 export type Gap = 'gap-up' | 'gap-even' | 'gap-down';
@@ -61,11 +93,35 @@ export function headToHead(matches: StoredMatch[], id: string): H2H {
 }
 
 export interface ClubPageData { league: League; id: string; all: StoredMatch[]; news: FbNews[]; seasons: FbSeason[] }
+
+export function visibleNews(news: FbNews[], matches: StoredMatch[], save?: FbSave | null): FbNews[] {
+  const watched = braboMatchVisibility(matches, save);
+  // Result lines from saves written before every match-dependent row carried a match ID.
+  const legacyIds = new Map<string, string>();
+  for (const m of matches) if (!watched(m.id)) {
+    legacyIds.set(`${m.date}:rival:${m.opp}`, m.id);
+    legacyIds.set(`${m.date}:fade:${m.opp}`, m.id);
+    legacyIds.set(`${m.date}:meeting`, m.id);
+  }
+  return hideUnwatched(news, (n) => n.matchIds?.find((id) => !watched(id)) ?? n.matchId ?? legacyIds.get(n.id), watched);
+}
+
+export async function loadLeagueNews(today = dayOfLogging(Date.now())) {
+  return db.transaction('r', [db.fbNews, db.fbMatches, db.fbSave], async () => {
+    const save = await db.fbSave.get('save');
+    const matches = await db.fbMatches.orderBy('date').toArray();
+    const news = visibleNews(await db.fbNews.orderBy('date').reverse().toArray(), matches, save);
+    return { news, matches, today };
+  });
+}
+
 export async function loadClubPage(id: string): Promise<ClubPageData | null> {
   const league = await loadLeague();
   if (!league) return null;
-  const all = await db.fbMatches.orderBy('date').toArray();
-  const news = (await db.fbNews.orderBy('date').reverse().toArray()).filter((n) => n.clubId === id || (n.matchId && all.find((m) => m.id === n.matchId)?.opp === id));
+  const { news: visible, matches } = await loadLeagueNews();
+  const all = hideUnwatched(matches, (m) => m.id, braboMatchVisibility(matches, league.save));
+  const meetings = new Set(all.filter((m) => m.opp === id).map((m) => m.id));
+  const news = visible.filter((n) => n.clubId === id || (n.matchId && meetings.has(n.matchId)));
   const seasons = await db.fbSeasons.toArray();
   return { league, id, all, news, seasons };
 }
@@ -73,6 +129,8 @@ export async function loadClubPage(id: string): Promise<ClubPageData | null> {
 /** The back page: the newest headline up to today, and a call-back to an earlier result. */
 export interface BackPage { headline?: FbNews; callback?: string }
 export function backPage(news: FbNews[], matches: StoredMatch[], today: DayKey): BackPage {
+  news = visibleNews(news, matches);
+  matches = hideUnwatched(matches, (m) => m.id, braboMatchVisibility(matches));
   // Finding 11 (O40): the arrival in the new world is the news on its day, and callbacks stay inside the new world.
   const arrival = news.find((n) => n.id.endsWith(':redrawn') && n.date <= today);
   const isArrival = (n: FbNews) => n === arrival;

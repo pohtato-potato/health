@@ -2,7 +2,7 @@
 import type { Result } from './types';
 
 export interface Row { id: string; p: number; w: number; d: number; l: number; gf: number; ga: number; pts: number; form: Result[]; deduct?: number }
-export interface Played { home: string; away: string; score: [number, number] }
+export interface Played { home: string; away: string; score: [number, number]; matchId?: string }
 
 /**
  * Standings sorted by points, goal difference, goals for, then id. `deduct` takes points off (financial trouble).

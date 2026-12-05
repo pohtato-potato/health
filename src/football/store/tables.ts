@@ -4,6 +4,7 @@ import type { BondState } from '../cast/bonds';
 import type { CastId } from '../content/desk/types';
 import type { LevelMove } from '../pyramid/movement';
 import type { DayKey } from '../../domain/dates';
+import type { Headline } from '../world/storyteller';
 import type { Bracket } from '../pyramid/cups';
 import type { EventId, EventState } from '../events';
 import type { OldSelf } from '../pyramid/oldSelves';
@@ -156,6 +157,7 @@ export interface FbSave {
   desk?: DeskState;
   switch2b?: { on: DayKey };
   switch3a?: { on: DayKey; season?: number; seedDate?: DayKey };
+  worldDesk?: WorldDesk;
   weeklyLoans?: { date: DayKey; ids: string[] };
   builds?: BuildState;
   videoLog?: { day: DayKey; club: string }[];
@@ -323,5 +325,22 @@ export interface FbSquadRow {
   /** Nights that added growth. */
   grown?: DayKey[];
 }
-export interface FbNews { id: string; date: DayKey; kind: 'back' | 'world' | 'roundup' | 'club' | 'press' | 'studio'; text: string; clubId?: string; lineId?: string; matchId?: string; answered?: number; parcel?: 'squad' }
+export interface WorldIssue {
+  date: DayKey;
+  ids: string[];
+  /** Freeze the typeset lines. Older issue records can still render from their story IDs. */
+  lines?: Record<string, string>;
+  /** No eligible headline kind today; the items still run as briefs. */
+  headline?: boolean;
+}
+
+export interface WorldDesk {
+  front: WorldIssue;
+  roundups: WorldIssue[];
+  used: { id: string; date: DayKey }[];
+  dotSeen?: DayKey;
+  headlines?: Headline[];
+}
+
+export interface FbNews { id: string; date: DayKey; kind: 'back' | 'world' | 'roundup' | 'club' | 'press' | 'studio'; text: string; clubId?: string; lineId?: string; matchId?: string; answered?: number; parcel?: 'squad'; matchIds?: string[] }
 export type FbBundle = BundleState;

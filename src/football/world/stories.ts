@@ -1,6 +1,9 @@
 import type { DayKey } from '../../domain/dates';
 import type { World } from '../store/play';
+import { hideUnwatched } from './spoilers';
 import type { Story, StoryFacts } from './types';
+
+export const STORIES_PER_DAY = 40;
 
 export function story(
   date: DayKey,
@@ -24,9 +27,9 @@ export function pushStory(w: Pick<World, 'stories'>, s: Story): void {
     count++;
     if (lowest === -1 || other.weight <= w.stories[lowest].weight) lowest = index;
   }
-  if (count > 40) w.stories.splice(lowest, 1);
+  if (count > STORIES_PER_DAY) w.stories.splice(lowest, 1);
 }
 
 export function visibleStories(stories: Story[], watched: (matchId: string) => boolean): Story[] {
-  return stories.filter((s) => s.spoils === null || watched(s.spoils));
+  return hideUnwatched(stories, (s) => s.spoils, watched);
 }

@@ -27,7 +27,8 @@ import { atClub } from '../globe/loans';
 import { loggedOn } from '../globe/duty';
 import { mentorDay, refreshRealPlayers, refreshWeeklyLoans, retieRealPlayers, rollWorldLoans } from '../world/loans';
 import { byClubRating, managerCheck, windowDay } from '../world/market';
-import { pushStory } from '../world/stories';
+import { pushStory, STORIES_PER_DAY, story } from '../world/stories';
+import { buildFront, buildRoundup } from '../world/desk';
 import { prune } from '../world/retention';
 import { seasonTurn } from '../world/time';
 import { isScouted, pausedInput, readFor, readScouted, scoutLevel } from './paused';
@@ -106,7 +107,34 @@ export const CATCH_UP_CAP = 42;
 export const penaltyComps: ReadonlySet<Comp> = new Set<Comp>(['bigcup', 'tiercup', 'playoff', 'worldcup', 'continental', 'clubworld']);
 const resultOf = (s: [number, number], pens?: [number, number]): Result => (s[0] > s[1] || (pens && pens[0] > pens[1]) ? 'W' : s[0] < s[1] || (pens && pens[0] < pens[1]) ? 'L' : 'D');
 
-export interface World { recordingDay?: DayKey; /** Power rule 2: when the last Brabo match was set up in this run (epoch ms), so a catch-up never counts a record twice. */ lastSetup?: number; /** League pace (O36): the match's place in its day; 0 is the one-a-day match. */ slot: number; /** The chance (O40): a dry run collects each Brabo match's engine input here, by date. */ probe?: { date: DayKey; input: MatchInput; comp?: Comp; oppId?: string; round?: string }[]; bundles: Map<string, FbBundle>; squad: FbSquadRow[]; save: FbSave; season: FbSeason; oldSeasons: FbSeason[]; clubs: Map<string, FbClub>; matches: StoredMatch[]; news: FbNews[]; people: Map<string, Person>; worldMatches: WorldMatch[]; stories: Story[]; staffEvents?: Record<DayKey, StaffEvent[]>; h: Health; past: StoredMatch[]; used: { id: string; date: DayKey }[]; roster: Roster; ctx: Ctx }
+export interface World {
+  recordingDay?: DayKey;
+  /** Power rule 2: when Brabo's last match was set up in this run (epoch ms). */
+  lastSetup?: number;
+  /** League pace (O36): the match's place in its day; 0 is the one-a-day match. */
+  slot: number;
+  /** The chance (O40): a dry run collects each Brabo match's engine input here, by date. */
+  probe?: { date: DayKey; input: MatchInput; comp?: Comp; oppId?: string; round?: string }[];
+  bundles: Map<string, FbBundle>;
+  squad: FbSquadRow[];
+  save: FbSave;
+  season: FbSeason;
+  oldSeasons: FbSeason[];
+  clubs: Map<string, FbClub>;
+  matches: StoredMatch[];
+  news: FbNews[];
+  people: Map<string, Person>;
+  worldMatches: WorldMatch[];
+  stories: Story[];
+  /** Recent stored stories are read for editions without putting them back in the write queue. */
+  worldDeskHistory?: { stories: Story[]; previousStart?: DayKey };
+  staffEvents?: Record<DayKey, StaffEvent[]>;
+  h: Health;
+  past: StoredMatch[];
+  used: { id: string; date: DayKey }[];
+  roster: Roster;
+  ctx: Ctx;
+}
 
 /** Plays every unplayed day up to and including `date`, in order. Days before `date` count as auto-played. */
 export async function kickOff(date: DayKey): Promise<StoredMatch[]> {
@@ -285,6 +313,10 @@ export async function loadWorld(save: FbSave, start: DayKey, peopleScope: 'all' 
   const linked = peopleScope === 'roster' ? [...new Set([...roster.values()].flatMap((p) => p.realId ? [p.realId] : []))] : [];
   const people = peopleScope === 'all' ? await db.fbPeople.toArray()
     : linked.length ? (await db.fbPeople.bulkGet(linked)).filter((p): p is Person => p !== undefined) : [];
+  const worldDeskHistory = peopleScope === 'all' && switch3a ? {
+    stories: await db.fbStories.where('date').between(addDays(start, -2), start, true, true).toArray(),
+    previousStart: (await db.fbSeasons.get(season.id - 1))?.start,
+  } : undefined;
   return {
     slot: 0, squad, roster, ctx: playerCtx(h, save, squad),
     bundles: new Map((await db.fbBundles.toArray()).map((b) => [b.id, b])),
@@ -292,7 +324,7 @@ export async function loadWorld(save: FbSave, start: DayKey, peopleScope: 'all' 
     save: { ...save, ...(switch3a ? { switch3a } : {}), rivals: migrateRivals(save.rivals), ...(save.desk ? { desk: structuredClone(save.desk) } : {}) }, season, oldSeasons: [], clubs: new Map(stored.map((c) => [c.id, c])),
     matches: [], news: [], h, past: await db.fbMatches.orderBy('date').toArray(),
     people: new WorldPeople(people),
-    worldMatches: [], stories: [],
+    worldMatches: [], stories: [], worldDeskHistory,
     used: (await db.fbNews.where('date').aboveOrEqual(addDays(start, -31)).toArray()).filter((n) => n.lineId).map((n) => ({ id: n.lineId!, date: n.date })),
   };
 }
@@ -358,6 +390,11 @@ export async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undef
     }
     // A match can finish while another tab folds the night. Keep its newer reports.
     if (cur?.videoLog && w.save.videoLog === save.videoLog) w.save.videoLog = cur.videoLog;
+    if (cur?.worldDesk && w.save.worldDesk === save.worldDesk) w.save.worldDesk = cur.worldDesk;
+    else if (cur?.worldDesk?.dotSeen && w.save.worldDesk) {
+      const latest = cur.worldDesk.dotSeen;
+      if (!w.save.worldDesk.dotSeen || latest > w.save.worldDesk.dotSeen) w.save.worldDesk.dotSeen = latest;
+    }
     // What the fold wrote into the desk's log (a fallen deal) is kept even when the owner's desk wins below.
     const fell = fallenDeals(w.save.desk, save.desk);
     // Re-fold a card grant against any concurrent tree tap so duplicate research uses the current album.
@@ -512,7 +549,7 @@ function settle(w: World, p: PausedMatch, m: StoredMatch) {
   const { comp, home, away, round, braboTier } = p.prep;
   const tier = w.season.id === p.season ? w.season : w.oldSeasons.find((x) => x.id === p.season);
   if (!tier) return;
-  if (comp === 'league') { tier.results[braboTier].push({ home, away, score: m.score }); return; }
+  if (comp === 'league') { tier.results[braboTier].push({ home, away, score: m.score, matchId: m.id }); return; }
   if (tier !== w.season) return;
   const res = { [`${home}-${away}`]: { score: m.score, pens: m.pens } };
   const open = (b: Bracket) => b.rounds.findIndex((r) => r.ties.some((t) => t.home === home && t.away === away && !t.winner));
@@ -587,6 +624,39 @@ function otherResult(w: World, date: DayKey, comp: Comp, home: string, away: str
   w.worldMatches.push(match);
   return score;
 }
+
+function worldMatchStories(w: World, date: DayKey, matches: WorldMatch[]) {
+  const available = STORIES_PER_DAY - w.stories.filter((s) => s.date === date).length;
+  if (available <= 0) return;
+  const reports: Story[] = [];
+  const ownTier = w.season.tierOf[OWN];
+  for (const { home, away, score, id: matchId, comp, scorers, season } of matches) {
+    const league = w.oldSeasons.find((s) => s.id === season) ?? w.season;
+    const margin = score[0] - score[1];
+    const tierGap = (league.tierOf[home] ?? 0) - (league.tierOf[away] ?? 0);
+    const upset = margin * tierGap > 0 && Math.abs(tierGap) >= 2;
+    const tiers = [league.tierOf[home], league.tierOf[away]];
+    const nearby = tiers.includes(ownTier) || tiers.includes(1);
+    // A tied cup score does not tell us who went through.
+    if ((comp === 'league' || margin !== 0) && (nearby || upset || Math.abs(margin) >= 3)) {
+      reports.push(story(date, { kind: 'result', matchId, home, away, score, upset }, {
+        weight: (upset ? 7 : 3) + Math.min(Math.abs(margin), 5),
+        subjects: { clubs: [home, away], people: [], habits: [] },
+      }));
+    }
+    const goals = new Map<string, number>();
+    for (const g of scorers) if (!g.own) goals.set(g.personId, (goals.get(g.personId) ?? 0) + 1);
+    for (const [personId, count] of goals) {
+      const p = w.people.get(personId);
+      if (!p?.clubId || (p.clubId !== home && p.clubId !== away) || (count < 3 && !p.habitId)) continue;
+      reports.push(story(date, { kind: 'goals', personId, clubId: p.clubId, matchId, count }, {
+        weight: 5 + count, subjects: { clubs: [p.clubId], people: [personId], habits: p.habitId ? [p.habitId] : [] },
+      }));
+    }
+  }
+  // These reports fill the remaining space in the 3a feed after its original writers have run.
+  for (const s of reports.sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id)).slice(0, available)) pushStory(w, s);
+}
 /** A seed's day part: the date itself for the one-a-day match, the date and its slot for the extra matchdays. */
 const sd = (w: World, date: DayKey) => (w.slot ? `${date}#${w.slot}` : date);
 
@@ -621,7 +691,7 @@ function playDay(w: World, date: DayKey, auto: boolean) {
     // Every Brabo match waits to be watched; only a later fixture that needs its result finishes it (dependents.ts).
     for (const m of mine) {
       const s = braboMaybe(w, date, plan, m.comp, m.home, m.away, auto, m.round, undefined, false, true);
-      if (s) w.season.results[braboTier].push({ home: m.home, away: m.away, score: s.score });
+      if (s) w.season.results[braboTier].push({ home: m.home, away: m.away, score: s.score, matchId: s.id });
     }
     if (worldActive) checkWorldManagers(w, date, plan.matchday!);
     if (plan.cont) continentalNight(w, date, plan, auto, mine.length);
@@ -1174,9 +1244,9 @@ function braboTail(w: World, date: DayKey, prep: PausedPrep, events: MatchEvents
     if (r.rivals !== w.save.rivals) w.save.rivals = r.rivals;
     if (r.born) {
       w.save.rivalMoments = [...(w.save.rivalMoments ?? []), r.born.clubId];
-      w.news.push({ id: `${date}:rival:${r.born.clubId}`, date, kind: 'back', clubId: r.born.clubId, text: `A rival is born. ${clubById(r.born.clubId).name}: ${howText(r.born).toLowerCase()}` });
+      w.news.push({ id: `${date}:rival:${r.born.clubId}`, date, kind: 'back', clubId: r.born.clubId, matchId: m.id, text: `A rival is born. ${clubById(r.born.clubId).name}: ${howText(r.born).toLowerCase()}` });
     }
-    if (r.faded) w.news.push({ id: `${date}:fade:${r.faded}`, date, kind: 'club', clubId: r.faded, text: `Five wins in a row: the rivalry with ${clubById(r.faded).name} fades.` });
+    if (r.faded) w.news.push({ id: `${date}:fade:${r.faded}`, date, kind: 'club', clubId: r.faded, matchId: m.id, text: `Five wins in a row: the rivalry with ${clubById(r.faded).name} fades.` });
   }
   // Release 1 (C6): the first match back after Rotation XI nights reports how they did while you were away.
   if (!rotation) {
@@ -1184,7 +1254,7 @@ function braboTail(w: World, date: DayKey, prep: PausedPrep, events: MatchEvents
     const away: StoredMatch[] = [];
     for (let k = before.length - 1; k >= 0 && before[k].rotation; k--) away.unshift(before[k]);
     const line = backLine(away);
-    if (line && !w.news.some((n) => n.id === `${date}:back`)) w.news.push({ id: `${date}:back`, date, kind: 'club', text: line });
+    if (line && !w.news.some((n) => n.id === `${date}:back`)) w.news.push({ id: `${date}:back`, date, kind: 'club', matchIds: away.map((x) => x.id), text: line });
   }
   // League pace: research from league matches comes once a day, from the day's first league match.
   const lessonDue = comp !== 'league' || ![...w.past, ...w.matches].some((x) => x.date === date && x.comp === 'league');
@@ -1314,9 +1384,15 @@ function saveStaffReports(w: World, pending: FbSave['pendingStaffEvents']) {
 
 /** Run one night in memory. The caller decides whether to save it or use it as a preview. */
 export function foldNight(w: World, date: DayKey, auto: boolean): void {
+  const firstMatch = w.worldMatches.length;
   clubDay(w, date);
   playDay(w, date, auto);
   nightAfter(w, date);
+  if (!w.probe && on3a(w.save, date)) {
+    worldMatchStories(w, date, w.worldMatches.slice(firstMatch));
+    buildFront(w, date);
+    buildRoundup(w, date);
+  }
 }
 
 /** After the night's matches, send the staff report and prepare the next opponent's report. */
@@ -1440,8 +1516,9 @@ function afterNight(w: World, m: StoredMatch, sick: boolean, oppName: string, ti
   if (on2b(w.save, m.date)) matchStaffEvents(w, m, tier);
   w.save.morale = moraleAfter(w.save.morale, m.result);
   // Release 1 (R3 b-morale): two defeats in a row bring a dressing-room meeting. A scene, never a penalty.
-  if (meetingDue([...w.past, ...w.matches].filter((x) => x.date <= m.date).map((x) => x.result)) && !w.news.some((n) => n.id === `${m.date}:meeting`))
-    w.news.push({ id: `${m.date}:meeting`, date: m.date, kind: 'club', text: 'Dressing-room meeting after two defeats. The captain speaks first: no blame, one job each for the next match. Nothing is taken off anyone.' });
+  const played = [...w.past, ...w.matches].filter((x) => x.date <= m.date);
+  if (meetingDue(played.map((x) => x.result)) && !w.news.some((n) => n.id === `${m.date}:meeting`))
+    w.news.push({ id: `${m.date}:meeting`, date: m.date, kind: 'club', matchId: m.id, matchIds: played.slice(-2).map((x) => x.id), text: 'Dressing-room meeting after two defeats. The captain speaks first: no blame, one job each for the next match. Nothing is taken off anyone.' });
   if (!sick && !m.rotation && w.save.chemOn !== m.date && m.xi?.length) {
     const rot = rotationOf(w.save, w.bundles.values());
     w.save.chem = chemistryAfter(w.save.chem ?? {}, m.xi, rot.rules, formationFor(w.save.sheet, rot));

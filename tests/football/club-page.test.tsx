@@ -20,6 +20,7 @@ beforeEach(async () => {
   await setTargets({ kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 }, '2026-01-01');
   await foundClub('2026-11-01', { shirt: 'A1', crest: 'a' });
   await playDueDone(new Date('2026-11-07T12:00:00').getTime());
+  await db.fbMatches.toCollection().modify({ watched: true });
 });
 
 describe('Club page', () => {
