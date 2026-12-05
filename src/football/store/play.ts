@@ -14,6 +14,7 @@ import { playMatch, typicalFor, type MatchCtx, type MatchInput, type MatchPlan }
 import { deskFold, type ClubWorld } from '../desk/fold';
 import type { Effect } from '../desk/types';
 import { PROJECTS, projectById } from '../content/projects';
+import { staffById } from '../content/staff';
 import { buildNight, buildPrice, buildShortfall } from '../build/build';
 import { videoNight } from '../globe/video';
 import { strongDay } from '../habitDay';
@@ -32,7 +33,8 @@ import { afterMatch, isDerby, legendId, howText, migrateRivals, rivalTwist, twis
 import { hashSeed, rng, pick } from '../rng';
 import { contractDay, keptOn, intake, newContract } from '../contracts';
 import { nationId, YOUTH_POOL } from '../data/load';
-import { crestStepFor } from '../kits';
+import { crestStepFor, slotsOpen } from '../kits';
+import { kitsBySeason, slotFor } from './kitWall';
 import { BUNDLES, bundleDay, capacityOf, dayCounts, groundAbilities, homeGround, isOpen, TENANT_CAPACITY } from '../ground';
 import { dodgyCollapse, incomeFor, KIT_SPONSOR_TECH, openOffers } from '../money';
 import { HABITS, habitById, armbandHarmony, averageOf, momentsOf, TRAIT } from '../squad';
@@ -58,7 +60,8 @@ import { creditsFor } from '../players/credit';
 import { linkedLogged } from '../players/youth';
 import type { Ctx } from '../players/attributes';
 import { formationFor } from '../tree/rotation';
-import { creditArrival, engineOf, healNow, rotationOf, stageCapacity, treeAbilities, treeDay, treeLegends, treeMatch, treeSeasonEnd, type TreeCtx } from './tree';
+import { creditArrival, engineOf, healNow, rotationOf, rotationStaffEvents, staffAtWork, stageCapacity, treeAbilities, treeDay, treeLegends, treeMatch, treeSeasonEnd, type TreeCtx } from './tree';
+import { staffLineFor, type StaffEvent } from '../tree/staffLines';
 import { LEAGUE, TIER_BANDS, tierName } from '../data/load';
 import { braboVotes, motionById, seasonRules, sitCongress, solidarityMoney } from '../congress/congress';
 import { CAST_IDS, bondDay, bondsOf, castById, closeResearch, emptyBonds, perkValue, perksHeld } from '../cast/bonds';
@@ -82,7 +85,7 @@ export const CATCH_UP_CAP = 42;
 export const penaltyComps: ReadonlySet<Comp> = new Set<Comp>(['bigcup', 'tiercup', 'playoff', 'worldcup', 'continental', 'clubworld']);
 const resultOf = (s: [number, number], pens?: [number, number]): Result => (s[0] > s[1] || (pens && pens[0] > pens[1]) ? 'W' : s[0] < s[1] || (pens && pens[0] < pens[1]) ? 'L' : 'D');
 
-export interface World { /** Power rule 2: when the last Brabo match was set up in this run (epoch ms), so a catch-up never counts a record twice. */ lastSetup?: number; /** League pace (O36): the match's place in its day; 0 is the one-a-day match. */ slot: number; /** The chance (O40): a dry run collects each Brabo match's engine input here, by date. */ probe?: { date: DayKey; input: MatchInput; comp?: Comp; oppId?: string; round?: string }[]; bundles: Map<string, FbBundle>; squad: FbSquadRow[]; save: FbSave; season: FbSeason; oldSeasons: FbSeason[]; clubs: Map<string, FbClub>; matches: StoredMatch[]; news: FbNews[]; h: Health; past: StoredMatch[]; used: { id: string; date: DayKey }[]; roster: Roster; ctx: Ctx }
+export interface World { /** Power rule 2: when the last Brabo match was set up in this run (epoch ms), so a catch-up never counts a record twice. */ lastSetup?: number; /** League pace (O36): the match's place in its day; 0 is the one-a-day match. */ slot: number; /** The chance (O40): a dry run collects each Brabo match's engine input here, by date. */ probe?: { date: DayKey; input: MatchInput; comp?: Comp; oppId?: string; round?: string }[]; bundles: Map<string, FbBundle>; squad: FbSquadRow[]; save: FbSave; season: FbSeason; oldSeasons: FbSeason[]; clubs: Map<string, FbClub>; matches: StoredMatch[]; news: FbNews[]; staffEvents?: Record<DayKey, StaffEvent[]>; h: Health; past: StoredMatch[]; used: { id: string; date: DayKey }[]; roster: Roster; ctx: Ctx }
 
 /** Plays every unplayed day up to and including `date`, in order. Days before `date` count as auto-played. */
 export async function kickOff(date: DayKey): Promise<StoredMatch[]> {
@@ -302,6 +305,7 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
     // Settings the player changed while the days were playing win over the copy read at the start.
     if (cur) for (const k of USER_KEYS) if (JSON.stringify(cur[k]) !== JSON.stringify(save[k])) (w.save as unknown as Record<string, unknown>)[k] = cur[k];
     if (cur) mergeOwnerChanges(w.save, save, cur);
+    saveStaffReports(w, cur?.pendingStaffEvents);
     if (fell.length && w.save.desk) {
       const has = (s: { effects: Effect[] }, e: { talk: string; n: number }) => s.effects.some((x) => x.kind === 'deal-fell' && x.talk === e.talk && x.n === e.n);
       w.save.desk = { ...w.save.desk, spends: w.save.desk.spends.map((s) => { const add = fell.filter((f) => f.id === s.id && !has(s, f.e)).map((f) => f.e); return add.length ? { ...s, effects: [...s.effects, ...add] } : s; }) };
@@ -415,6 +419,7 @@ function finishPausedIn(w: World, how: 'watched' | 'skipped' | 'assistant', id?:
   if (how !== 'assistant') last.watched = true; // seen by the owner (skipped or watched)
   settle(w, p, m);
   const stored = w.matches[w.matches.length - 1];
+  if (on2b(w.save, p.date)) staffEventsOn(w, p.date);
   // The matches still waiting are worked out again from what this result moved, so the screens show what will be used.
   const rest = waitingOf(w.save);
   if (rest.length) setWaiting(w, rest.map((q) => { if (isKickedOff(q)) return q; const input = refreshInput(w, q); return input === q.input ? q : { ...q, input }; }));
@@ -917,6 +922,23 @@ const brabo = (w: World, date: DayKey, plan: DayPlan, comp: Comp, home: string, 
 const braboW = (w: World, date: DayKey, plan: DayPlan, comp: Comp, home: string, away: string, auto: boolean, round?: string, leg?: 1 | 2, neutral = false): StoredMatch | null =>
   braboMaybe(w, date, plan, comp, home, away, auto, round, leg, neutral, WAITS.has(comp));
 /** Brabo's match; with `wait`, it is set up and left waiting for the owner (null). */
+function healingStaffEvents(w: World, date: DayKey, meds: MedDay[], actual: ReturnType<typeof physio>) {
+  const penalty = (result: ReturnType<typeof physio>) => result.mods[0]?.d ?? 0;
+  for (const staff of ['physio', 'club-doctor', 'hydrotherapist']) {
+    if (!staffAtWork(w.save, staff)) continue;
+    // The pool's healing is a building effect. Its hydrotherapist reports it only while at work.
+    const eng = engineOf(w.save);
+    const save = staff === 'hydrotherapist' ? w.save : { ...w.save, tree: { ...eng, leave: [...eng.leave, staff] } };
+    const bundles = staff === 'hydrotherapist' ? new Map(w.bundles) : w.bundles;
+    if (staff === 'hydrotherapist' && !bundles.delete('training-pool')) continue;
+    const without = physio(meds, date, w.save.physioRoom, healNow(save, bundles));
+    if (penalty(actual) > penalty(without)) {
+      staffEvent(w, date, { staff, weight: 2, vars: { report: staff === 'hydrotherapist'
+        ? 'The pool eased the knock before kick-off.' : 'Rest is moving more freely before kick-off.' } });
+    }
+  }
+}
+
 function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: string, away: string, auto: boolean, round?: string, leg?: 1 | 2, neutral = false, wait = false): StoredMatch | null {
   const oppId = home === OWN ? away : home;
   // Power rule 2 (season 2 on): records logged since the previous Brabo match was set up count once, for this one.
@@ -952,6 +974,7 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
   const heal = healNow(w.save, w.bundles);
   const doc = physio(meds, date, w.save.physioRoom, heal);
   pre.push(...doc.mods);
+  if (on2b(w.save, date) && heal > 0) healingStaffEvents(w, date, meds, doc);
   physioNews(w, meds, date, doc.state, heal);
   const nightOuts = [...w.h.days.values()].filter((d) => d.nightOut).map((d) => d.date);
   if (cards(nightOuts, date).red) pre.push(redCardMod(values.Rest));
@@ -1098,8 +1121,8 @@ function braboTail(w: World, date: DayKey, prep: PausedPrep, events: MatchEvents
   w.matches.push(m);
   w.roster = creditMatch(w.roster, m);
   globeMatch(w.save, m, team.loansPlayed);
-  if (lessonDue) treeMatch(w, m);
-  afterNight(w, m, sick, def.name);
+  if (lessonDue) treeMatch(treeCtx(w), m);
+  afterNight(w, m, sick, def.name, braboTier);
   const run = [...w.past, ...w.matches].filter((x) => !x.rotation);
   let streak = 0;
   for (let k = run.length - 1; k >= 0 && run[k].result === m.result; k--) streak++;
@@ -1117,9 +1140,43 @@ const youthDone = (w: World, y: FbSquadRow, date: DayKey) => linkedLogged(w.h, y
 function benchFor(w: World, date: DayKey) {
   return w.squad.filter((y) => y.status === 'promoted' && youthDone(w, y, date)).slice(0, 2).map((y) => ({ axis: y.axis, plus: 2 }));
 }
-/** Part 2b: after the night's matches, the video room prepares the next morning's opponent report. */
+function staffEventsOn(w: World, date: DayKey): StaffEvent[] {
+  return ((w.staffEvents ??= {})[date] ??= []);
+}
+
+function staffEvent(w: World, date: DayKey, event: StaffEvent) {
+  if (on2b(w.save, date) && staffAtWork(w.save, event.staff)) staffEventsOn(w, date).push(event);
+}
+
+function staffReport(w: World, date: DayKey, events: StaffEvent[]) {
+  const line = staffLineFor(events, date);
+  if (line) w.news.push(line);
+}
+
+/** Settle pending reports with the fixtures, including when another tab finished one of them. */
+function saveStaffReports(w: World, pending: FbSave['pendingStaffEvents']) {
+  const next = { ...pending };
+  const waitingDates = new Set(waitingOf(w.save).map((p) => p.date));
+  for (const [date, fresh] of Object.entries(w.staffEvents ?? {})) {
+    const events = [...(next[date] ?? []), ...fresh];
+    if (waitingDates.has(date) && events.length) next[date] = events;
+    else {
+      staffReport(w, date, events);
+      delete next[date];
+    }
+  }
+  if (Object.keys(next).length) w.save.pendingStaffEvents = next;
+  else delete w.save.pendingStaffEvents;
+}
+
+/** After the night's matches, send the staff report and prepare the next opponent's report. */
 function nightAfter(w: World, date: DayKey) {
-  if (on2b(w.save, date)) videoNight(w, date);
+  if (!on2b(w.save, date)) return;
+  if (w.staffEvents?.[date] && !waitingOf(w.save).some((p) => p.date === date)) {
+    staffReport(w, date, w.staffEvents[date]);
+    delete w.staffEvents[date];
+  }
+  videoNight(w, date);
 }
 /** Every day: contracts count kept days; youngsters count logged days and may reach the bench. */
 function clubDay(w: World, date: DayKey) {
@@ -1145,7 +1202,9 @@ function clubDay(w: World, date: DayKey) {
   globeDay(w, date, w.save.season);
   w.ctx = playerCtx(w.h, w.save, w.squad);
   const before = w.roster;
-  w.roster = playersDay(w.roster, w.h, w.ctx, date, academyIds(w.squad), false, rotationOf(w.save, w.bundles.values()).rules);
+  const rules = rotationOf(w.save, w.bundles.values()).rules;
+  w.roster = playersDay(w.roster, w.h, w.ctx, date, academyIds(w.squad), false, rules);
+  if (on2b(w.save, date)) rotationStaffEvents(treeCtx(w), date, w.ctx, before, w.roster, rules);
   const legends = [...w.roster.values()].filter((p) => p.clubLegend && !before.get(p.id)?.clubLegend).map((p) => ({ id: p.id, name: p.name, why: p.clubLegend!.why }));
   if (legends.length) treeLegends(treeCtx(w), date, legends);
   // Departed players sign for a club in our division (spec §6).
@@ -1158,8 +1217,23 @@ function clubDay(w: World, date: DayKey) {
   globeAfterPlayers(w, date);
 }
 
+function matchStaffEvents(w: World, m: StoredMatch, tier: Tier) {
+  for (const staff of ['groundsman', 'set-piece-coach']) {
+    const name = staffById(staff)!.name;
+    const fired = m.events.chances.some((c) => c.side === 'atk' && !c.kept
+      && (staff !== 'set-piece-coach' || c.ok)
+      && c.mods.some((mod) => mod.kind === 'ability' && mod.why === name && mod.d > 0));
+    if (fired) staffEvent(w, m.date, { staff, weight: 3, vars: {} });
+  }
+  if (staffAtWork(w.save, 'kit-man') && !slotsOpen(stageIn(w.season, tier)).includes('third')) {
+    const third = kitsBySeason(w.save, m.season)[m.season]?.third;
+    if (slotFor(m, Boolean(third)) === 'third') staffEvent(w, m.date, { staff: 'kit-man', weight: 3, vars: {} });
+  }
+}
+
 /** After a match: morale moves with the result; chemistry counts the night (not a sick night); a former player may score. */
-function afterNight(w: World, m: StoredMatch, sick: boolean, oppName: string) {
+function afterNight(w: World, m: StoredMatch, sick: boolean, oppName: string, tier: Tier) {
+  if (on2b(w.save, m.date)) matchStaffEvents(w, m, tier);
   w.save.morale = moraleAfter(w.save.morale, m.result);
   // Release 1 (R3 b-morale): two defeats in a row bring a dressing-room meeting. A scene, never a penalty.
   if (meetingDue([...w.past, ...w.matches].filter((x) => x.date <= m.date).map((x) => x.result)) && !w.news.some((n) => n.id === `${m.date}:meeting`))
@@ -1266,7 +1340,7 @@ function castDay(w: World, date: DayKey) {
   }
 }
 /** The world as the tree's hooks see it (store/tree.ts). */
-const treeCtx = (w: World): TreeCtx => ({ h: w.h, save: w.save, season: w.season, bundles: w.bundles, news: w.news, clubs: w.clubs, matches: () => [...w.past, ...w.matches] });
+const treeCtx = (w: World): TreeCtx => ({ h: w.h, save: w.save, season: w.season, bundles: w.bundles, news: w.news, clubs: w.clubs, matches: () => [...w.past, ...w.matches], staffEvent: (date, event) => staffEvent(w, date, event) });
 export const contractsFor = (date: DayKey) => HABITS.map((h) => newContract(h.id, date));
 
 // ---- The ground (Task 4.4) ----

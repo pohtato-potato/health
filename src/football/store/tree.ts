@@ -11,11 +11,17 @@ import { paceOn, paceWeekDone } from '../pace';
 import { BOUNTIES, BOARD_RESEARCH, TRACK_KIT_PIECES, TRACK_THEMES } from '../content/season';
 import { BOOSTS } from '../content/packs';
 import { ERAS } from '../content/tree';
-import { STAFF } from '../content/staff';
+import { STAFF, staffById } from '../content/staff';
 import type { Reward } from '../content/types';
 import { reachOf } from '../continental';
 import { legendId } from '../rivals';
 import type { MatchCtx } from '../engine';
+import type { Ctx } from '../players/attributes';
+import { playersOn } from '../players/catalogue';
+import { freshnessOn } from '../rotation/condition';
+import { breakToday } from '../rotation/limitBreak';
+import { BASE_RULES, type RotationRules } from '../rotation/rules';
+import { freshnessScale } from '../rotation/traits';
 import type { Row } from '../table';
 import type { BraboAbility, Tier } from '../types';
 import { addMetrics, dayMetrics } from '../tree/metrics';
@@ -25,10 +31,12 @@ import { activeEffects, erasOpen, eurekasDue, lessonFor, LOGGED_DAY, ruleValue, 
 import { boardDef, boardFor, boonsThisSeason, bountiesPicked, bountyProgress, objectiveMet, strengthOf, trackDue, type SeasonFacts } from '../tree/season';
 import { albumProgress, boostsWaiting } from '../tree/packs';
 import { doctorLevel, healDays, payWages, treeIncome } from '../tree/staff';
+import type { StaffEvent } from '../tree/staffLines';
 import { emptyEngine, emptyUser, type PackSource, type ResearchWhy, type TreeEngine, type TreeUser } from '../tree/types';
 import type { Health } from './gather';
 import { OWN } from './season';
 import { on2b } from './switch2b';
+import type { Roster } from './players';
 import type { FbBundle, FbNews, FbSave, FbSeason, StoredMatch } from './tables';
 
 /** Days of habit counts kept (eureka windows are at most 30 days, bounty weeks 7). */
@@ -42,6 +50,7 @@ export interface TreeCtx {
   season: FbSeason;
   bundles: Map<string, FbBundle>;
   news: FbNews[];
+  staffEvent?: (date: DayKey, event: StaffEvent) => void;
   /** Every Brabo match so far, oldest first (stored and this play's). */
   matches: () => StoredMatch[];
   clubs: Map<string, { id: string; tier: Tier; rating: number }>;
@@ -50,6 +59,10 @@ export interface TreeCtx {
 export const engineOf = (s: FbSave): TreeEngine => s.tree ?? emptyEngine();
 export const userOf = (s: FbSave): TreeUser => s.treeUser ?? emptyUser();
 export const researchedOf = (s: FbSave) => userOf(s).researched.map((r) => r.id);
+export function staffAtWork(save: FbSave, id: string): boolean {
+  const staff = staffById(id);
+  return Boolean(staff && researchedOf(save).includes(staff.tech) && !engineOf(save).leave.includes(id));
+}
 /** Every built project and ground bundle. */
 export const builtOf = (bundles: Iterable<FbBundle>) => [...bundles].filter((b) => b.done).map((b) => b.id);
 
@@ -100,11 +113,17 @@ export function treeDay(c: TreeCtx, date: DayKey, youthDays: number) {
   // season's day 1) is a day on tour and pays the tech's research. From the day the tech is owned; no back-pay.
   const on = activeFor(s, c.bundles.values());
   const tour = ruleValue(on, 'research-tour', 0);
-  if (tour > 0 && s.phase === 'event' && m.logged) gain(eng, date, tour, 'tour', 'A day on tour');
+  if (tour > 0 && s.phase === 'event' && m.logged) {
+    gain(eng, date, tour, 'tour', 'A day on tour');
+    c.staffEvent?.(date, { staff: 'tour-manager', weight: 1, vars: {} });
+  }
   // The museum (ledger O40): each finished album set pays its research once a week, on the week's first day.
   const museum = ruleValue(on, 'museum-research', 0);
   const sets = museum > 0 && weekStart(date) === date ? albumProgress(user).filter((p) => p.done).length : 0;
-  if (sets) gain(eng, date, sets * museum, 'museum', sets === 1 ? 'One finished album set' : `${sets} finished album sets`);
+  if (sets) {
+    gain(eng, date, sets * museum, 'museum', sets === 1 ? 'One finished album set' : `${sets} finished album sets`);
+    c.staffEvent?.(date, { staff: 'curator', weight: 1, vars: {} });
+  }
 
   // 2. The season track and the week's pack.
   if (s.phase === 'season') {
@@ -136,7 +155,14 @@ export function treeDay(c: TreeCtx, date: DayKey, youthDays: number) {
   if (researched().includes('p-physioroom') && !eng.leave.includes('club-doctor') && m.meds) {
     const before = doctorLevel(eng.doctorXp);
     eng.doctorXp++;
-    if (doctorLevel(eng.doctorXp) > before) c.news.push({ id: `${date}:doctor`, date, kind: 'club', text: `The club doctor reaches level ${doctorLevel(eng.doctorXp)}. Knocks heal a day sooner.` });
+    const level = doctorLevel(eng.doctorXp);
+    if (level > before) {
+      if (c.staffEvent && on2b(s, date)) {
+        c.staffEvent(date, { staff: 'club-doctor', weight: 2, vars: { report: `Level ${level}. Knocks heal a day sooner.` } });
+      } else {
+        c.news.push({ id: `${date}:doctor`, date, kind: 'club', text: `The club doctor reaches level ${level}. Knocks heal a day sooner.` });
+      }
+    }
   }
 
   // 5. Projects from the tree: new stages and journeys.
@@ -237,11 +263,13 @@ export function treeAbilities(c: Pick<TreeCtx, 'save' | 'bundles'>, ctx: MatchCt
 }
 
 /** After a match: lesson points (losses teach the most), and a pack for a final won. */
-export function treeMatch(c: Pick<TreeCtx, 'save' | 'bundles'>, m: StoredMatch) {
+export function treeMatch(c: Pick<TreeCtx, 'save' | 'bundles' | 'staffEvent'>, m: StoredMatch) {
   const eng = structuredClone(engineOf(c.save));
   const a = activeFor(c.save, c.bundles.values());
   const l = lessonFor(m.result, a);
   gain(eng, m.date, l.n, l.why);
+  if (m.result === 'L') c.staffEvent?.(m.date, { staff: 'press-officer', weight: 1, vars: {} });
+  if (m.result === 'D') c.staffEvent?.(m.date, { staff: 'tour-manager', weight: 1, vars: {} });
   if (m.result === 'W' && /(^|, )Final$|Playoff final/.test(m.round ?? '')) earnPack(eng, m.date, 'final-won', c.save.season);
   c.save.tree = eng;
 }
@@ -326,6 +354,40 @@ export const stageCapacity = (done: string[]) => TREE_PROJECTS.filter((p) => p.c
 
 /** The tree's hand on tonight's rotation: rules, open formations, unit captains (see tree/rotation.ts). */
 export const rotationOf = (save: FbSave, bundles: Iterable<FbBundle>) => treeRotation(activeFor(save, bundles));
+
+/** Read the just-recorded player changes against the same calculation with each staff rule removed. */
+export function rotationStaffEvents(c: Pick<TreeCtx, 'h' | 'save' | 'staffEvent'>, date: DayKey, ctx: Ctx, before: Roster, after: Roster, rules: RotationRules) {
+  if (!c.staffEvent) return;
+  if (rules.fuelBreakDays < BASE_RULES.fuelBreakDays && staffAtWork(c.save, 'nutritionist')) {
+    const fuelBreaks = [...after.values()].filter((p) => p.limitBreaks.length > (before.get(p.id)?.limitBreaks.length ?? 0)
+      && p.limitBreaks.some((b) => b.on === date && (b.why === 'calories' || b.why === 'protein')));
+    if (fuelBreaks.length) {
+      const defs = playersOn(c.h, date);
+      const base = { ...rules, fuelBreakDays: BASE_RULES.fuelBreakDays };
+      const helped = fuelBreaks.find((p) => {
+        const old = before.get(p.id);
+        const def = defs.find((d) => d.id === p.id);
+        return old && def && !breakToday(ctx, { ...def, signed: old.signed }, { ...old, status: p.status }, date, base);
+      });
+      if (helped) c.staffEvent(date, { staff: 'nutritionist', weight: 2, vars: { player: helped.name } });
+    }
+  }
+
+  const strength = rules.freshnessReturn > BASE_RULES.freshnessReturn && staffAtWork(c.save, 'strength-coach');
+  const hydro = rules.freshnessCost < BASE_RULES.freshnessCost && staffAtWork(c.save, 'hydrotherapist');
+  if (!strength && !hydro) return;
+  const exercises = [...after.values()].filter((p) => p.on === date && p.kind === 'exercise' && p.status === 'squad' && p.fresh != null);
+  const helped = (restDay: boolean, base: RotationRules) => exercises.find((p) => {
+    const refs = p.refs ?? [p.ref!];
+    const trained = (day: DayKey) => !ctx.sick.has(day) && refs.some((id) => ctx.setsBy.get(id)?.some((s) => s.date === day && !s.drop));
+    return (restDay ? !trained(date) : trained(date) && trained(addDays(date, -1)))
+      && p.fresh! > freshnessOn(trained, date, base, freshnessScale(p));
+  });
+  const rested = strength && helped(true, { ...rules, freshnessReturn: BASE_RULES.freshnessReturn });
+  if (rested) c.staffEvent(date, { staff: 'strength-coach', weight: 2, vars: { player: rested.name } });
+  const trained = hydro && helped(false, { ...rules, freshnessCost: BASE_RULES.freshnessCost });
+  if (trained) c.staffEvent(date, { staff: 'hydrotherapist', weight: 2, vars: { report: `${trained.name} came through two training days with fresher legs.` } });
+}
 
 /**
  * Past days count toward what the club was given on arrival (owner's letter A, O41; finding 12, O42): once per placed

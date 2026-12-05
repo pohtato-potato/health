@@ -8,7 +8,7 @@ import { addDays, type DayKey } from '../../domain/dates';
 import { PHYSIO_ANSWERS, physioLine, type PhysioAnswer } from '../../domain/treatment';
 import { clubCrestHtml, crestSvg } from '../../football/art/crest';
 import { clubById } from '../../football/data/load';
-import { cameIn, forTheMorning, TILE, type TileKind } from '../../football/parcel';
+import { cameIn, forTheMorning, PARCEL_MAX, TILE, type TileKind } from '../../football/parcel';
 import { holdTalk, openParcel, type Parcel, type TalkOffer } from '../../football/store/around';
 import type { Tonight } from '../../football/store/hooks';
 import { matchGate } from '../../football/store/matchGate';
@@ -64,10 +64,17 @@ function Sealed({ tiles, small, from = 0 }: { tiles: TileKind[]; small?: boolean
 
 /** The parcel, from the sealed view through each tile to the last. */
 export function ParcelView({ t, p: live }: { t: Tonight; p: Parcel }) {
-  // The tiles stay as they came in while the parcel is open: answering the physio or a talk must not reshuffle them.
+  // Keep the original tiles while the parcel is open. Watching or skipping can deliver the night's staff report.
   const [fixed] = useState(live);
-  const p = { ...fixed, result: live.result ?? fixed.result, waiting: live.waiting };
   const [at, setAt] = useState(() => readAt(t.date));
+  const [clubAt, setClubAt] = useState<number>();
+  const staff = live.club.filter((line) => line.id.includes(':staff:') && !fixed.club.some((n) => n.id === line.id));
+  if (staff.length && clubAt === undefined && at < PARCEL_MAX - 1 && !fixed.tiles.includes('club')) {
+    setClubAt(Math.max(at + 1, fixed.tiles[0] === 'result' ? 1 : 0));
+  }
+  const tiles = [...fixed.tiles];
+  if (clubAt !== undefined) tiles.splice(clubAt, 0, 'club');
+  const p = { ...fixed, tiles: tiles.slice(0, PARCEL_MAX), club: [...fixed.club, ...staff], result: live.result ?? fixed.result, waiting: live.waiting };
   useEffect(() => keepAt(t.date, at), [t.date, at]);
   const n = p.tiles.length;
   const next = () => {

@@ -32,9 +32,9 @@ export function parcelTiles(i: ParcelInput): TileKind[] {
 /**
  * O41 11 (O42): what arrived at the club overnight is never silent. These news lines lead the parcel's "New at the
  * club" tile: trialists, a building or project finished, research done (and the staff it hires), a loan in, a new
- * era, the doctor's level.
+ * era, the doctor's level, or a staff report.
  */
-export const ARRIVAL_NEWS = /:(trials|built:|tech:|loan-in:|market-in:|era:|doctor)/;
+export const ARRIVAL_NEWS = /:(trials|built:|tech:|loan-in:|market-in:|era:|doctor|staff:)/;
 
 /** The parcel shows once a logging day, on the first open after 4 am, and never while the ground is shut. */
 export function parcelDue(opened: DayKey | undefined, today: DayKey, shut: boolean, tiles: TileKind[]): boolean {

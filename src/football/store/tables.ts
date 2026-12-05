@@ -18,6 +18,7 @@ import type { Continental } from '../continental';
 import type { Credit, XiPlace } from '../players/types';
 import type { YouthLink } from '../players/youth';
 import type { TreeEngine, TreeUser } from '../tree/types';
+import type { StaffEvent } from '../tree/staffLines';
 import type { GlobeEngine, GlobeUser } from '../globe/types';
 import type { Chemistry, Morale, Tactic, TeamSheet } from '../rotation/night';
 import type { TalkOutcome } from '../talks';
@@ -145,6 +146,8 @@ export interface FbSave {
   switch2b?: { on: DayKey };
   builds?: BuildState;
   videoLog?: { day: DayKey; club: string }[];
+  /** Reports from nights that still have fixtures waiting to be settled. */
+  pendingStaffEvents?: Record<DayKey, StaffEvent[]>;
   /** The world in fog (desk spec §4, Fork 2): stamped once with the clubs met before the fog came (12.8 a). */
   fog?: FogState;
   /** Set once the `ended` of every match stored before it existed has been written (migrateSave). */

@@ -26,7 +26,7 @@ export function kitsBySeason(save: FbSave, upTo: number): Record<number, Partial
   }
   return out;
 }
-const slotFor = (m: StoredMatch, has3: boolean): KitSlot => (m.braboHome ? 'home' : has3 && /Final/.test(m.round ?? '') ? 'third' : 'away');
+export const slotFor = (m: StoredMatch, has3: boolean): KitSlot => (m.braboHome ? 'home' : has3 && /Final/.test(m.round ?? '') ? 'third' : 'away');
 
 export function kitWall(save: FbSave, matches: StoredMatch[]): WallKit[] {
   const by = kitsBySeason(save, save.season);
