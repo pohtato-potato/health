@@ -322,7 +322,7 @@ const SITUATION: Record<string, string> = {
   'Through ball': 'A gap opens between their lines.',
   'Tap-in': 'The ball drops loose in their box.',
 };
-const TAKE_LABEL: Record<string, string> = { 'Counter-attack': 'Run at them', 'Set piece': 'Go for the set piece', 'Through ball': 'Thread it through', 'Tap-in': 'Get bodies in the box' };
+const CALL_LABEL: Record<CallPick, string> = { high: 'Win it high', work: 'Work it', break: 'Break', take: 'Take it on', shoot: 'Shoot', keep: 'Keep the ball' };
 const fair = (pct: number) => (pct >= 55 ? 'A good chance.' : pct >= 30 ? 'A fair chance.' : 'A long way out.');
 
 function Failed({ on }: { on: () => void }) {
@@ -351,12 +351,20 @@ export function CallView({ offer, p, save, onPick }: { offer: CallOffer; p: Paus
   // The frozen painting (board 11). One that will not load is left out, and the frame holds the shapes on the pitch instead.
   const [bad, setBad] = useState(false);
   const frozen = bad ? undefined : liveArt('freeze');
-  const take = offer.options[0], shoot = offer.options[1], keep = offer.options[2];
-  const slabs: { pick: CallPick; ink: string; name: string; line: string; fig: string; key: ReactNode }[] = [
-    { pick: 'take', ink: AXIS_INK[take.axis!], name: TAKE_LABEL[take.type!] ?? 'Take it on', line: `${take.axis} takes it on. ${fair(take.pct)}`, fig: `${take.pct}%`, key: <ShapeKey ink={AXIS_INK[take.axis!]} /> },
-    { pick: 'shoot', ink: AXIS_INK.Power, name: 'Shoot on sight', line: 'From range. A screamer if it lands.', fig: `${shoot.pct}%`, key: <ShapeKey ink={AXIS_INK.Power} dashed /> },
-    { pick: 'keep', ink: AXIS_INK.Routine, name: 'Keep the ball', line: keep.pct ? `No shot. Their next attack is ${keep.pct} points easier to stop.` : 'No shot. They have no attack left to stop.', fig: 'Safe', key: <ShapeKey ink={AXIS_INK.Routine} none /> },
-  ];
+  const slabs = offer.options.map(({ pick, axis, pct }) => {
+    const ink = AXIS_INK[axis ?? (pick === 'keep' ? 'Routine' : 'Power')];
+    const dashed = pick === 'shoot';
+    const line = {
+      high: `Win it back and shoot. ${fair(pct)}`,
+      work: 'Play a through ball on your next attack.',
+      break: `Hit them on the counter. ${fair(pct)}`,
+      take: `${axis} takes it on. ${fair(pct)}`,
+      shoot: 'From range. A screamer if it lands.',
+      keep: pct ? `No shot. Their next attack is ${pct} points easier to stop.` : 'No shot. They have no attack left to stop.',
+    }[pick];
+    return { pick, ink, pct, dashed, line, fig: pick === 'keep' ? 'Safe' : `${pct}%` };
+  });
+  const situation = offer.options.find((o) => o.axis)?.type;
   const own: BugSide = { name: 'Brabo', short: 'BRA', crest: crestSvg(save.crest.step, save.crest.opt, 30), n: offer.score[0], ours: true };
   const them: BugSide = { name: clubName(opp.id), short: bugShort(clubName(opp.id)), crest: clubCrestHtml(opp, 30), n: offer.score[1], ours: false };
   return (
@@ -367,18 +375,18 @@ export function CallView({ offer, p, save, onPick }: { offer: CallOffer; p: Paus
       </div>
       <figure className={`mx-frame${frozen ? ' lt-frozen' : ''}`}>
         {frozen ? <FrozenBack id={frozen} onFail={() => setBad(true)} /> : (
-          <div className="mx-callstage"><CallPitch shapes={[{ pct: take.pct, ink: AXIS_INK[take.axis!], dashed: false }, { pct: shoot.pct, ink: AXIS_INK.Power, dashed: true }]} /></div>
+          <div className="mx-callstage"><CallPitch shapes={slabs.filter((o) => o.pick !== 'keep')} /></div>
         )}
         <figcaption className="mx-ask">
-          <h2 className="mx-q">{(SITUATION[take.type!] ?? 'A chance is on.').replace('{opp}', clubName(opp.id))} What do you shout?</h2>
+          <h2 className="mx-q">{(SITUATION[situation ?? ''] ?? 'A chance is on.').replace('{opp}', clubName(opp.id))} What do you shout?</h2>
           <HelpButton how={CALL_HOW} />
         </figcaption>
       </figure>
       <div className="mx-slabs">
         {slabs.map((o, i) => (
           <button key={o.pick} type="button" className="mx-slab" style={{ ['--ink' as string]: o.ink, ['--i' as string]: i } as CSSProperties} onClick={() => onPick(o.pick)}>
-            <b className={`mx-pct fig${o.fig === 'Safe' ? ' mx-word' : ''}`}>{!frozen && o.key}{o.fig}</b>
-            <span><b>{o.name}</b><small>{o.line}</small></span>
+            <b className={`mx-pct fig${o.fig === 'Safe' ? ' mx-word' : ''}`}>{!frozen && <ShapeKey ink={o.ink} dashed={o.dashed} none={o.pick === 'keep'} />}{o.fig}</b>
+            <span><b>{CALL_LABEL[o.pick]}</b><small>{o.line}</small></span>
           </button>
         ))}
       </div>

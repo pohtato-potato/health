@@ -7,7 +7,7 @@ import { setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { addDays } from '../../src/domain/dates';
 import { NATIONS } from '../../src/football/events';
-import { kickOff } from '../../src/football/store/play';
+import { kickOffDone } from './helpers/matchday';
 import { foundClub } from '../../src/football/store/save';
 import { AXES, type AxisValues } from '../../src/football/types';
 import { buzz } from '../../src/screens/football/match/MatchBits';
@@ -24,13 +24,13 @@ beforeEach(async () => {
 
 /** Plays 5 nights, sets their shapes to `v` on every axis, then turns the save to World Cup day 1. */
 async function worldCupEve(v: number, country?: string) {
-  for (let i = 0; i < 5; i++) await kickOff(addDays(START, i));
+  for (let i = 0; i < 5; i++) await kickOffDone(addDays(START, i));
   const values = Object.fromEntries(AXES.map((a) => [a, v])) as AxisValues;
   await db.fbMatches.toCollection().modify({ values });
   const s = (await db.fbSave.get('save'))!;
   await db.fbSave.put({ ...s, phase: 'event', event: { id: 'worldcup', days: 7 }, day: 1, wcCountry: country });
   const date = addDays(START, 5);
-  const played = await kickOff(date);
+  const played = await kickOffDone(date);
   const news = (await db.fbNews.toArray()).filter((x) => x.date === date && x.kind === 'world');
   return { played, news };
 }

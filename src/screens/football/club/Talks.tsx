@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { dayOfLogging } from '../../../domain/dates';
-import { SPONSOR_HIT, SPONSOR_LABEL, SPONSOR_MISS, SPONSOR_OPEN } from '../../../football/content/desk';
-import { ROUNDS, type SponsorPush } from '../../../football/market/market';
-import type { SponsorRound } from '../../../football/market/talks';
+import { REPLY_LABEL, SPONSOR_HIT, SPONSOR_LABEL, SPONSOR_MISS, SPONSOR_OPEN } from '../../../football/content/desk';
+import { MOOD_NAME, ROUNDS, type LoanPush, type LoanTerms, type SponsorPush } from '../../../football/market/market';
+import { SPONSOR_PREFIX, type LoanRound, type SponsorRound } from '../../../football/market/talks';
 import { euros } from '../../../football/money';
-import { loadSponsorRound, tapSponsorReply, useSponsorOffersSeen } from '../../../football/store/market';
+import { loadLoanRound, loadSponsorRound, noteLoanLeadOpened, tapLoanReply, tapSponsorReply, useSponsorOffersSeen } from '../../../football/store/market';
 import { useSave } from '../../../football/store/hooks';
 import { Panel } from '../../../ui/kit/Kit';
 import { FootballHome } from '../FootballHome';
@@ -49,12 +49,49 @@ export function TalksView({ model, onReply, busy, last }: { model: SponsorRound;
   );
 }
 
+const loanTerms = (t: LoanTerms) => `${t.days} days · ${euros(t.fee)} · ${t.promise ? 'Starts every match' : 'No promise of minutes'}`;
+
+export function LoanTalksView({ model, onReply, busy, last }: { model: LoanRound; onReply: (reply: Reply) => void; busy: boolean; last?: LastRound }) {
+  const { name, who, state, options } = model;
+  return (
+    <>
+      <h2 className="k-title">Round {state.round} of {ROUNDS}</h2>
+      <Panel ink={GOLD}>
+        <b>{name} on loan from {who}</b>
+        <p className="km-say">{loanTerms(state.terms)}</p>
+        <span className="k-q">{who}’s mood · {state.mood ? MOOD_NAME[state.mood] : 'Frustrated'}</span>
+      </Panel>
+      {last && <Note>{last.row.e.hit ? 'They agreed to your push.' : 'They turned down your push. The terms stand.'}</Note>}
+      <div className="kb-rows" role="group" aria-label="Your reply">
+        {options.map((o) => {
+          const push = o.reply !== 'agree' && o.reply !== 'walk';
+          const label = o.reply === 'walk' ? 'Walk away' : o.reply === 'agree' ? 'Accept loan'
+            : REPLY_LABEL[o.reply as LoanPush].replace('{days}', String(o.terms.kind === 'loan' ? o.terms.days : state.terms.days));
+          return (
+            <button key={o.reply} type="button" className="k-panel k-tap" disabled={busy || !o.ok} onClick={() => onReply(o.reply)}>
+              <span className="k-row"><b>{label}</b>{push && <b className="k-num">{o.pct}%</b>}</span>
+              {o.reply === 'agree' && <span className="k-q">{o.why ?? 'Pay the fee now. The player arrives at the next 4 am.'}</span>}
+              {push && o.terms.kind === 'loan' && <span className="k-q">{loanTerms(o.terms)}</span>}
+              {o.edges.length > 0 && <span className="k-q">{o.edges.map(({ why, d }) => `${why} ${d > 0 ? '+' : '−'}${Math.abs(d)}`).join(' · ')}</span>}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 export function TalksRoute({ talk }: { talk: string }) {
   const date = dayOfLogging(Date.now());
   const save = useSave();
-  useSponsorOffersSeen(save, date, talk);
-  const loaded = useLiveQuery(async () => ({ model: await loadSponsorRound(talk, date) }), [talk, date]);
+  const sponsor = talk.startsWith(SPONSOR_PREFIX);
+  useSponsorOffersSeen(sponsor ? save : undefined, date, talk);
+  const loaded = useLiveQuery(async () => ({ model: await (sponsor ? loadSponsorRound(talk, date) : loadLoanRound(talk, date)) }), [sponsor, talk, date]);
   const model = loaded?.model;
+  const loanOpen = !sponsor && Boolean(model);
+  useEffect(() => {
+    if (loanOpen) void noteLoanLeadOpened(talk, date);
+  }, [loanOpen, talk, date]);
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<LastRound>();
   const [error, setError] = useState('');
@@ -64,7 +101,8 @@ export function TalksRoute({ talk }: { talk: string }) {
     setBusy(true);
     setError('');
     try {
-      const played = await tapSponsorReply(model, reply, dayOfLogging(Date.now()));
+      const today = dayOfLogging(Date.now());
+      const played = await ('offer' in model ? tapSponsorReply(model, reply, today) : tapLoanReply(model, reply, today));
       if (played) setLast(played);
       else setError('The offer changed. Check the terms and try again.');
     } catch {
@@ -74,11 +112,14 @@ export function TalksRoute({ talk }: { talk: string }) {
     }
   };
   return (
-    <FootballHome section="club" inner={{ title: 'Sponsor talks', back: 'Deals', to: '/football/club', params: { view: 'deals' } }}>
+    <FootballHome section="club" inner={sponsor ? { title: 'Sponsor talks', back: 'Deals', to: '/football/club', params: { view: 'deals' } }
+      : { title: 'Loan talks', back: 'Market', to: '/football/market' }}>
       <div className="k-page">
-        {result?.end === 'deal' && save?.signed && <SigningView save={save} />}
-        {result?.end ? <Note>{last?.news?.text ?? 'You walked away.'}</Note>
-          : model ? <TalksView model={model} last={last} busy={busy} onReply={(reply) => void replyTo(reply)} />
+        {sponsor && result?.end === 'deal' && save?.signed && <SigningView save={save} />}
+        {result?.end ? <Note>{!sponsor && result.end === 'deal' ? 'Loan agreed. The fee is paid and the player arrives at the next 4 am.' : last?.news?.text ?? 'You walked away.'}</Note>
+          : model ? ('offer' in model
+            ? <TalksView model={model} last={last} busy={busy} onReply={(reply) => void replyTo(reply)} />
+            : <LoanTalksView model={model} last={last} busy={busy} onReply={(reply) => void replyTo(reply)} />)
           : loaded && <Note>This offer is closed.</Note>}
         {error && <p role="status">{error}</p>}
       </div>

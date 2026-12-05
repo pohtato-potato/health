@@ -32,7 +32,7 @@ const deskWithDeal = () => {
 
 describe('I3: the fallen deal is kept by the night’s save', () => {
   it('after a fall-through night the saved desk records it and the target is free again', async () => {
-    await db.fbSave.put({ ...(await db.fbSave.get('save'))!, desk: deskWithDeal(), budget: 0.1 });
+    await db.fbSave.put({ ...(await db.fbSave.get('save'))!, desk: deskWithDeal(), budget: 0.1, switch2b: { on: addDays(DAY, 1) } });
     await kickOff(DAY);
     const save = (await db.fbSave.get('save'))!;
     const fell = save.desk!.spends.flatMap((s) => s.effects).some((e) => e.kind === 'deal-fell' && e.talk === KEY && e.n === 1);

@@ -172,13 +172,14 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/football/blend': { el: () => <Football />, tab: 'football' },
   '/football/cup': { el: () => <Football />, tab: 'football' },
   '/football/cup/run': { el: () => <Football />, tab: 'football' },
-  '/football/desk': { el: () => <Football />, tab: 'football' },
   '/football/congress': { el: () => <Football />, tab: 'football' },
   '/football/cast': { el: () => <Football />, tab: 'football' },
+  '/football/desk/talk': { el: () => <Football />, tab: 'football' },
+  // Old Desk hashes resolve through Football's redirect to the Club page.
+  '/football/desk': { el: () => <Football />, tab: 'football' },
   '/football/desk/job': { el: () => <Football />, tab: 'football' },
   '/football/desk/course': { el: () => <Football />, tab: 'football' },
   '/football/desk/questions': { el: () => <Football />, tab: 'football' },
-  '/football/desk/talk': { el: () => <Football />, tab: 'football' },
   '/arrival': { el: () => <ArrivalRedirect /> },
   // Retired pages: old links and home-screen shortcuts land on the live page that took their place.
   '/departures': { el: () => <Moved to="/walk" /> },

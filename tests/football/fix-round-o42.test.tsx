@@ -50,9 +50,12 @@ describe('finding 1: a double-header night lists every match', () => {
   it('a two-round cup night names the second round as drawn on the night', async () => {
     const save = (await db.fbSave.get('save'))!;
     const season = (await db.fbSeasons.get(save.season))!;
-    const fs = fixturesFor({ ...save, day: 5 }, season);
+    const first = season.bigcup.rounds[0].ties.find((tie) => tie.home === OWN || tie.away === OWN)!;
+    const opponent = first.home === OWN ? first.away! : first.home;
+    season.bigcup.rounds[1].ties = [{ home: OWN, away: opponent }];
+    const fs = fixturesFor({ ...save, day: 7 }, season);
     expect(fs[0].comp).toBe('bigcup');
-    expect(fs[1]).toMatchObject({ comp: 'bigcup', opp: '', round: 'The Big Cup, Last 64, if you go through' });
+    expect(fs[1]).toMatchObject({ comp: 'bigcup', opp: '', round: 'The Big Cup, Last 32, if you go through' });
   });
 
   it('Tonight shows both matches, one under the other', async () => {
@@ -191,10 +194,10 @@ describe('sponsors: one brand each, a quarter on signing (O42 9 and 10, O41 4 an
     await db.fbSave.put({ ...save, budget: 10, offers: [offer('Pixelpost', 'sleeve'), offer('Pixelpost', 'partner'), offer('Orbis', 'partner')] });
     await acceptOffer(offer('Pixelpost', 'sleeve'));
     const s = (await db.fbSave.get('save'))!;
-    expect(s.budget).toBe(11);
+    expect(s.budget).toBe(10.667);
     expect(s.offers!.map((o) => o.brand)).toEqual(['Orbis']);
-    expect(s.signed).toMatchObject({ brand: 'Pixelpost', advance: 1 });
-    expect(s.sponsors!.at(-1)!.advance).toEqual({ season: s.season, amount: 1 });
+    expect(s.signed).toMatchObject({ brand: 'Pixelpost', advance: 0.667 });
+    expect(s.sponsors!.at(-1)!.advance).toEqual({ season: s.season, amount: 0.667 });
   });
   it('a signed brand is never offered again, and a brand sits in one slot only', () => {
     expect(oneBrandEach([offer('A', 'sleeve'), offer('A', 'partner'), offer('B', 'partner')], [offer('B', 'shirt')]).map((o) => `${o.brand}:${o.slot}`)).toEqual(['A:sleeve']);

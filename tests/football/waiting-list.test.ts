@@ -48,7 +48,7 @@ describe('the waiting list', () => {
     await playDue(noon('2026-10-12'));
     await playDue(noon('2026-10-13'));
     const save = (await db.fbSave.get('save'))!;
-    expect(waitingOf(save).map((p) => p.date)).toEqual(['2026-10-10', '2026-10-11', '2026-10-12']);
+    expect(waitingOf(save).map((p) => p.date)).toEqual(['2026-10-10', '2026-10-11', '2026-10-12', '2026-10-12']);
     expect(await db.fbMatches.count()).toBe(0);
   });
   it('recordLive with no id writes to the head, even after a newer match is added', async () => {

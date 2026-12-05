@@ -2,7 +2,7 @@
 // Selves Cup, where retired selves play on.
 import { kitCrest, kitParts } from '../../../football/art/crest';
 import { clubById, tierName } from '../../../football/data/load';
-import type { OldSelf } from '../../../football/oldSelves';
+import type { OldSelf } from '../../../football/pyramid/oldSelves';
 import type { FbClub } from '../../../football/store/tables';
 import { Radar } from '../Radar';
 import { Art } from '../Tonight';

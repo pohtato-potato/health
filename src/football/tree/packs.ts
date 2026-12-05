@@ -43,6 +43,14 @@ function albumCard(r: () => number): AlbumCard {
   return from[Math.floor(r() * from.length)];
 }
 
+/** One album draw, using the same odds and duplicate research as a single-card pack. */
+export function drawCard(r: () => number, have: Set<string>): PackItem {
+  const c = albumCard(r);
+  return have.has(c.id)
+    ? { kind: 'album', id: c.id, rarity: c.rarity, duplicate: true, n: DUPLICATE_RESEARCH[c.rarity] }
+    : { kind: 'album', id: c.id, rarity: c.rarity };
+}
+
 /** Opens a pack: `items` is how many (5, or 6 with the Bigger packs boon). */
 export function openPack(pack: Pick<PackEarned, 'id' | 'size'>, user: TreeUser, items = PACK_ITEMS, loans?: LoanDraw): PackItem[] {
   const r = rng(hashSeed('pack', pack.id));
@@ -52,10 +60,9 @@ export function openPack(pack: Pick<PackEarned, 'id' | 'size'>, user: TreeUser, 
   const have = collected(user);
   const out: PackItem[] = [];
   const album = (): PackItem => {
-    const c = albumCard(r);
-    const dup = have.has(c.id);
-    have.add(c.id);
-    return dup ? { kind: 'album', id: c.id, rarity: c.rarity, duplicate: true, n: DUPLICATE_RESEARCH[c.rarity] } : { kind: 'album', id: c.id, rarity: c.rarity };
+    const item = drawCard(r, have);
+    have.add(item.id!);
+    return item;
   };
   if (pack.size === 'single') return [album()];
   const slots: Slot[] = Array.from({ length: items }, (_, i) => PACK_SLOTS[Math.min(i, PACK_SLOTS.length - 1)]);

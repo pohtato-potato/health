@@ -1,20 +1,16 @@
-// The manager's desk (desk spec §2–3, §8, §13), read and written. Taps write only `save.desk` (a user key in
-// play.ts) and the owner's own questions (`deskQuestions`, on the phone only). Everything that changes the world is
-// folded in when the day plays at 4 am (`desk/fold.ts`, called from play.ts).
+// Legacy Desk reads and the dice model used by market talks. Old spends fold in play.ts.
 import { lastDivision, stageIn } from '../pyramid/shape';
-import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { addDays, type DayKey } from '../../domain/dates';
 import { BUNDLES, isOpen as bundleOpen } from '../ground';
 import { PROJECTS } from '../content/projects';
 import { clubById } from '../data/load';
-import { diceFor, FORM_DAYS } from '../desk/dice';
-import { COURSE_SIZE, grade, importQuestions, lifelineStrikes, type ImportResult } from '../desk/course';
+import { checklistShare } from '../axes';
+import { diceFor, formDay, FORM_DAYS } from '../desk/dice';
 import type { ColumnLine, Question } from '../desk/content';
-import { jobById, JOBS } from '../desk/jobs';
 import { clockFilled, diceLeft, spendsOn } from '../desk/rules';
-import { spendDie, spendSeed, type SpendError } from '../desk/spend';
-import { emptyDesk, type CourseDraft, type CourseResult, type DeskState, type DeskView, type Die, type JobId } from '../desk/types';
+import { spendDie, type SpendError } from '../desk/spend';
+import { emptyDesk, type DeskState, type DeskView, type Die, type JobId } from '../desk/types';
 import { DESK_COLUMN, DESK_FAN_MAIL, DESK_QUESTIONS, fillLine, type LineNames } from '../desk/words';
 import { hashSeed, rng, shuffle } from '../rng';
 import { projectOpen } from '../tree/projects';
@@ -26,13 +22,13 @@ import { loadRelations, marketViewOf } from './market';
 import { OWN } from './season';
 import { researchedOf } from './tree';
 import { SPONSOR_PREFIX, takeBackable, tappedTalksOn } from '../market/talks';
-import { congressViewOf } from './congress';
 import { perksOfSave, castViewOf } from './cast';
 import { restDieBonus } from '../cast/bonds';
 import { dayMetrics } from '../tree/metrics';
 import type { FbSave } from './tables';
 import type { Tonight } from './hooks';
 import { fixtureFor } from './tonight';
+import { on2b } from './switch2b';
 
 export const deskOf = (s: Pick<FbSave, 'desk'> | undefined | null): DeskState => ({ ...emptyDesk(), ...s?.desk });
 
@@ -54,11 +50,19 @@ export function diceOn(h: Health, date: DayKey): Die[] {
 /** The dice a day hands over: frozen in the save once seen, so a later edit to yesterday never reshuffles them. */
 export const diceFrozen = (save: FbSave, h: Health, date: DayKey): Die[] => save.desk?.dice[date] ?? withPerks(diceOn(h, date), save, h, date);
 
-/** The mean of the day's logged axis scores, on the same raw scale as the Desk dice. */
+/** Mean of the logged axis scores, honoring scores already frozen by the legacy Desk. */
 export function deskDayScore(save: FbSave, h: Health, day: DayKey): number | undefined {
-  const dice = diceFrozen(save, h, addDays(day, 1)).filter((die) => !die.form);
-  if (dice.length) return dice.reduce((total, die) => total + die.score, 0) / dice.length;
+  const frozen = save.desk?.dice[addDays(day, 1)];
+  if (!frozen && formDay(h.days.get(day)?.status)) return undefined;
+  const scores = frozen ? frozen.filter((die) => !die.form).map((die) => die.score) : loggedAxisScores(h, day);
+  if (scores.length) return scores.reduce((total, score) => total + score, 0) / scores.length;
 }
+function loggedAxisScores(h: Health, day: DayKey): number[] {
+  const { values, flags, input } = nightFor(h, day);
+  return AXES.filter((axis) => !flags[axis] && (axis !== 'Routine' || checklistShare(input.checklist, input.day) !== 'none'))
+    .map((axis) => values[axis]);
+}
+
 /**
  * The cast's `rest-day-dice` perk: on a planned rest day kept as rest (yesterday), the Rest die counts one higher for
  * each holder whose condition held, up to 6. A die, never a rating.
@@ -146,7 +150,6 @@ export async function deskView(t: Pick<Tonight, 'save' | 'date' | 'fixture'>): P
     clocks: desk.clocks.map((c) => ({ ...c, filled: clockFilled(desk, c) })),
     world: worldView(save, season?.tierOf),
     market: marketViewOf(save, date, season?.tierOf, rel),
-    congress: await congressViewOf(save, rel),
     cast: castViewOf(save, date),
     perks: perksOfSave(save),
   };
@@ -171,8 +174,6 @@ export interface DeskModel {
   left: Die[];
   /** Closed for the day: Close the day has run (the dice became research) or the day has played. */
   shut: boolean;
-  /** A course spent today and not finished yet. */
-  courseOpen?: string;
 }
 
 export async function loadDesk(t: Pick<Tonight, 'save' | 'date' | 'fixture'>): Promise<DeskModel> {
@@ -181,15 +182,14 @@ export async function loadDesk(t: Pick<Tonight, 'save' | 'date' | 'fixture'>): P
   const dice = diceFrozen(t.save, h, t.date);
   const view = await deskView(t);
   const shut = Boolean(h.days.get(t.date)?.seal) || (t.save.lastPlayed !== undefined && t.save.lastPlayed >= t.date);
-  const open = spendsOn(desk, t.date).find((s) => s.job === 'course' && !desk.courses.some((c) => c.spend === s.id));
-  return { date: t.date, view, desk, dice, left: diceLeft(dice, spendsOn(desk, t.date)), shut, courseOpen: open?.id };
+  return { date: t.date, view, desk, dice, left: diceLeft(dice, spendsOn(desk, t.date)), shut };
 }
 
-/** Freezes the day's dice in the save the first time they are seen (the parcel tile or the desk). */
+/** Freezes the day's dice for a pre-switch Desk day. */
 export async function freezeDice(date: DayKey, dice: Die[]): Promise<void> {
   await db.transaction('rw', db.fbSave, async () => {
     const s = await db.fbSave.get('save');
-    if (!s || s.desk?.dice[date]) return;
+    if (!s || on2b(s, date) || s.desk?.dice[date]) return;
     const d = deskOf(s);
     // Only the last fortnight of dice is kept; spends stay for good (they are the record of what the desk did).
     const keep = Object.fromEntries(Object.entries(d.dice).filter(([k]) => k >= addDays(date, -14)));
@@ -201,6 +201,7 @@ export async function freezeDice(date: DayKey, dice: Die[]): Promise<void> {
 export async function spendAt(date: DayKey, die: Die, job: JobId, target?: string): Promise<SpendError | 'shut' | undefined> {
   const save = await db.fbSave.get('save');
   if (!save) return 'no-job';
+  if (on2b(save, date)) return 'shut';
   const day = await db.days.get(date);
   if (day?.seal || (save.lastPlayed !== undefined && save.lastPlayed >= date)) return 'shut';
   const h = await loadHealth();
@@ -213,6 +214,7 @@ export async function spendAt(date: DayKey, die: Die, job: JobId, target?: strin
   return db.transaction('rw', db.fbSave, async () => {
     const s = await db.fbSave.get('save');
     if (!s) return 'no-job' as const;
+    if (on2b(s, date) || (s.lastPlayed && s.lastPlayed >= date)) return 'shut' as const;
     if (job === 'negotiate' && target?.startsWith(SPONSOR_PREFIX) && tappedTalksOn(s, date)) return 'no-target' as const;
     const cur = deskOf(s);
     if (cur.spends.some((x) => x.id === r.spend.id)) return 'no-die' as const;
@@ -220,67 +222,6 @@ export async function spendAt(date: DayKey, die: Die, job: JobId, target?: strin
     return undefined;
   });
 }
-
-// ---------- the coaching course ----------
-export interface CourseSheet { spend: string; questions: Question[]; lifeline: boolean; strikes: Record<string, string[]>; done?: CourseResult; draft?: CourseDraft }
-
-/** The five questions of a course spent at the desk, and the lifeline's strikes (seeded, so always the same two). */
-export async function courseSheet(desk: DeskState, spendId: string): Promise<CourseSheet | undefined> {
-  const s = desk.spends.find((x) => x.id === spendId);
-  const e = s?.effects.find((x) => x.kind === 'course');
-  if (!s || !e || e.kind !== 'course') return undefined;
-  const pool = new Map((await questionPool()).map((q) => [q.id, q]));
-  const questions = e.ids.map((id) => pool.get(id)).filter((q): q is Question => !!q).slice(0, COURSE_SIZE);
-  const strikes: Record<string, string[]> = {};
-  if (e.lifeline) for (const q of questions) strikes[q.id] = lifelineStrikes(q, rng(hashSeed('lifeline', spendId, q.id)));
-  return { spend: spendId, questions, lifeline: e.lifeline, strikes, done: desk.courses.find((c) => c.spend === spendId), draft: desk.drafts?.[spendId] };
-}
-
-/** Hands in a course once: 3 right is a pass, and a pass levels up the manager's eye. */
-export async function finishCourse(spendId: string, answers: (string | null)[], date: DayKey): Promise<CourseResult | undefined> {
-  const save = await db.fbSave.get('save');
-  const sheet = save && (await courseSheet(deskOf(save), spendId));
-  if (!sheet) return undefined;
-  if (sheet.done) return sheet.done;
-  const g = grade(sheet.questions, answers);
-  const res: CourseResult = { spend: spendId, on: date, answers, right: g.right, passed: g.passed };
-  await db.transaction('rw', db.fbSave, async () => {
-    const s = await db.fbSave.get('save');
-    if (!s) return;
-    const d = deskOf(s);
-    if (d.courses.some((c) => c.spend === spendId)) return;
-    const drafts = { ...d.drafts };
-    delete drafts[spendId];
-    await db.fbSave.put({ ...s, desk: { ...d, courses: [...d.courses, res], drafts } });
-  });
-  return res;
-}
-
-/** Keeps a course's answers and a used lifeline when you leave it halfway. The lifeline, once used, stays used. */
-export async function saveDraft(spendId: string, draft: CourseDraft): Promise<void> {
-  await db.transaction('rw', db.fbSave, async () => {
-    const s = await db.fbSave.get('save');
-    if (!s) return;
-    const d = deskOf(s);
-    if (d.courses.some((c) => c.spend === spendId)) return;
-    const helped = d.drafts?.[spendId]?.helped ?? draft.helped;
-    await db.fbSave.put({ ...s, desk: { ...d, drafts: { ...d.drafts, [spendId]: { answers: draft.answers, ...(helped ? { helped } : {}) } } } });
-  });
-}
-
-// ---------- the owner's own questions (on the phone only) ----------
-export async function importMine(text: string, name: string): Promise<ImportResult & { added: number }> {
-  const r = importQuestions(text, name);
-  const have = new Set((await db.deskQuestions.toArray()).map((q) => q.id));
-  const fresh = r.questions.filter((q) => !have.has(q.id));
-  if (fresh.length) await db.deskQuestions.bulkPut(fresh);
-  return { ...r, added: fresh.length };
-}
-export const clearMine = () => db.deskQuestions.clear();
-export const useMineCount = () => useLiveQuery(() => db.deskQuestions.count(), []);
-
-export const jobsForDesk = (v: DeskView) => JOBS.filter((j) => j.open(v));
-export { jobById, spendSeed };
 
 /** The cast's `negotiate-reroll`: take the last failed reply of a talk back, once a talk (market/talks.ts). */
 export async function takeBack(spendId: string): Promise<boolean> {

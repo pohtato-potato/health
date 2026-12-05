@@ -44,6 +44,8 @@ beforeEach(async () => {
   await kickOff(DATE);
 });
 const save = async () => (await db.fbSave.get('save'))!;
+// Keep the score check out of SVG paths and clip IDs embedded in the crests.
+const withoutCrests = (markup: string) => markup.replace(/<svg\b[\s\S]*?<\/svg>/g, '');
 const SCORE = '\\d+\\s*(?:–|-|&#x2013;|&ndash;)\\s*\\d+';
 /** The whole database says nothing about Brabo's match yet: no stored match, no table result, no news row. */
 async function expectNothingStored(oppId: string) {
@@ -92,9 +94,9 @@ describe('a waiting match shows no result anywhere', () => {
       expect(out).not.toMatch(new RegExp(`${opp}[^<]{0,30}${SCORE}|${SCORE}[^<]{0,30}${opp}`));
       expect(out).not.toMatch(/class="fb-score"/);
     }
-    expect(card).not.toMatch(new RegExp(SCORE));
-    expect(today).not.toMatch(new RegExp(SCORE));
-    expect(parcel).not.toMatch(new RegExp(SCORE));
+    expect(withoutCrests(card)).not.toMatch(new RegExp(SCORE));
+    expect(withoutCrests(today)).not.toMatch(new RegExp(SCORE));
+    expect(withoutCrests(parcel)).not.toMatch(new RegExp(SCORE));
   });
 
   it('League home (every view), the table, the club page, the back page and news', async () => {

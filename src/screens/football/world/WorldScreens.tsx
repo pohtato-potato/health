@@ -10,7 +10,7 @@ import { linkOptions, PROMOTE_GROWTH, type YouthLink } from '../../../football/p
 import { loanById, LOAN_DAYS, LOAN_MENTOR, LOAN_TIER_NAME } from '../../../football/globe/loans';
 import { loanSvg } from '../../../football/globe/art';
 import { STYLE_WORDS } from '../../../football/globe/trials';
-import { BREAK_DAYS, DUTY_ATTR, DUTY_NEEDS } from '../../../football/globe/duty';
+import { BREAK_DAYS, DUTY_ATTR, DUTY_NEEDS, DUTY_STORY_DAYS } from '../../../football/globe/duty';
 import { fromName, nationName } from '../../../football/globe/nations';
 import { UNIT_HABIT } from '../../../football/globe/scout';
 import { UNIT_COLOUR } from '../../../football/players/eleven';
@@ -413,9 +413,13 @@ export function DutyPage() {
         <>
           <div className="kb-lead">
             <Hero value={nations.length} ink="#ff7d9c" label={nations.length === 1 ? 'nation in the squad' : 'nations in the squad'} />
-            <span className="k-r k-q">no break on now</span>
+            {!w.noBreaks && <span className="k-r k-q">no break on now</span>}
           </div>
-          <Note>Two breaks a season, before days 14 and 30: three days with no league games. Players called up play for their nation; log their habit on {DUTY_NEEDS} of the {BREAK_DAYS} days and they come back with a trait or +{DUTY_ATTR} to an attribute.</Note>
+          {w.noBreaks ? (
+            <Note>International duty appears in club news on season days {DUTY_STORY_DAYS.join(' and ')}. A strong week for a called-up player’s habit can earn a trait or +1 to an attribute.</Note>
+          ) : (
+            <Note>Two breaks a season, before days 14 and 30: three days with no league games. Players called up play for their nation; log their habit on {DUTY_NEEDS} of the {BREAK_DAYS} days and they come back with a trait or +{DUTY_ATTR} to an attribute.</Note>
+          )}
         </>
       )}
       <Sect>Nations</Sect>

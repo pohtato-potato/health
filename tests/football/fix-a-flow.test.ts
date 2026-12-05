@@ -158,14 +158,14 @@ describe('Minor 5: skip to the latest', () => {
   it('finishes all but the newest, oldest first, in one save', async () => {
     await kickOff('2026-10-13');
     const ids = (await list()).map((p) => p.id);
-    expect(ids.length).toBe(4);
+    expect(ids.length).toBe(5);
     const put = vi.spyOn(db.fbSave, 'put');
     await skipToLatest();
     expect(put).toHaveBeenCalledTimes(1);
     put.mockRestore();
-    expect((await list()).map((p) => p.id)).toEqual([ids[3]]);
+    expect((await list()).map((p) => p.id)).toEqual([ids[4]]);
     const stored = (await db.fbMatches.toArray()).sort((a, b) => a.date.localeCompare(b.date));
-    expect(stored.map((m) => m.id)).toEqual(ids.slice(0, 3));
+    expect(stored.map((m) => m.id)).toEqual(ids.slice(0, 4));
     expect(stored.every((m) => m.ended === 'skipped' && m.watched)).toBe(true);
   });
 });

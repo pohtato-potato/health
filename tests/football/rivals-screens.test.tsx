@@ -16,11 +16,11 @@ const match = (id: string, opp: string, result: 'W' | 'D' | 'L', score: [number,
 });
 
 describe('Rivals', () => {
-  it('Antigoon is always listed, even with no rivals stored', () => {
-    expect(rivalList([]).map((r) => r.clubId)).toEqual(['ant']);
+  it('Royal Antwerp is always listed, even with no rivals stored', () => {
+    expect(rivalList([]).map((r) => r.clubId)).toEqual(['rafc']);
     const out = html(<RivalsView rivals={[]} matches={[]} />);
-    expect(out).toContain('Antigoon');
-    expect(out).toContain('Giant');
+    expect(out).toContain('Royal Antwerp');
+    expect(out).toContain('The Great Old');
   });
   it('a cup loss creates a rival with "Bad blood"', () => {
     const r = afterMatch([], [], loss('zur', { comp: 'bigcup' }), '2026-11-06');
@@ -39,18 +39,18 @@ describe('Rivals', () => {
     }
   });
   it('the list never goes past 1 + 3', () => {
-    let rivals: Rival[] = [{ clubId: 'ant', how: 'legend', since: '' }];
+    let rivals: Rival[] = [{ clubId: 'rafc', how: 'legend', since: '' }];
     for (const id of ['c1', 'c2', 'c3', 'c4', 'c5']) rivals = afterMatch(rivals, [], loss(id, { comp: 'bigcup' }), 'd').rivals;
     expect(rivals).toHaveLength(4);
     expect(rivalList(rivals)).toHaveLength(4);
     expect(rivalList([...rivals, { clubId: 'c9', how: 'cup', since: '' }])).toHaveLength(4);
   });
-  it('five wins running fade a rival; Antigoon never fades', () => {
+  it('five wins running fade a rival; Royal Antwerp never fades', () => {
     const rivals: Rival[] = [{ clubId: 'zur', how: 'cup', since: '' }];
     const wins = Array.from({ length: 4 }, (): Meeting => ({ clubId: 'zur', result: 'W', comp: 'league' }));
     expect(afterMatch(rivals, wins, { clubId: 'zur', result: 'W', comp: 'league' }, 'd').faded).toBe('zur');
-    const antWins = Array.from({ length: 9 }, (): Meeting => ({ clubId: 'ant', result: 'W', comp: 'league' }));
-    expect(afterMatch([{ clubId: 'ant', how: 'legend', since: '' }], antWins, { clubId: 'ant', result: 'W', comp: 'league' }, 'd').faded).toBeUndefined();
+    const legendWins = Array.from({ length: 9 }, (): Meeting => ({ clubId: 'rafc', result: 'W', comp: 'league' }));
+    expect(afterMatch([{ clubId: 'rafc', how: 'legend', since: '' }], legendWins, { clubId: 'rafc', result: 'W', comp: 'league' }, 'd').faded).toBeUndefined();
   });
   it('the rivalry page shows the record and the meetings', () => {
     const ms = [match('2026-10-01', 'zur', 'W', [2, 0]), match('2026-10-08', 'zur', 'L', [0, 1]), match('2026-10-15', 'zur', 'W', [3, 1]), match('2026-10-20', 'ant', 'D', [1, 1])];

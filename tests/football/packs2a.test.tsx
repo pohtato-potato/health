@@ -17,7 +17,7 @@ import { pausedInput } from '../../src/football/store/paused';
 import { finishPaused, playDue } from '../../src/football/store/play';
 import { loadParcel } from '../../src/football/store/around';
 import { loadTonight } from '../../src/football/store/hooks';
-import type { FbSave, StoredMatch } from '../../src/football/store/tables';
+import type { FbSave, FbSeason, StoredMatch } from '../../src/football/store/tables';
 import { engineOf, treeDay, treeLegends, treeMatch, treeSeasonEnd, type TreeCtx } from '../../src/football/store/tree';
 import { headOf, waitingOf, withWaiting } from '../../src/football/store/waiting';
 import { researchTech } from '../../src/football/store/treeActions';
@@ -45,7 +45,7 @@ beforeEach(async () => {
 async function context(): Promise<TreeCtx> {
   const save = (await db.fbSave.get('save'))!;
   const season = (await db.fbSeasons.get(save.season))!;
-  season.tierOf.bra = 6;
+  season.tierOf.bra = 7 as FbSeason['tierOf'][string]; // World 2 division seven maps to club stage six.
   return { save, season, h: { ...h, days: new Map(h.days) }, bundles: new Map(), news: [], matches: () => [], clubs: new Map() };
 }
 
@@ -84,7 +84,7 @@ const grant: Record<PackSource, (c: TreeCtx, day: DayKey) => number | Promise<nu
     return engineOf(c.save).gains.filter((g) => g.why === 'logged').reduce((n, g) => n + g.n, 0);
   },
   track: (c, day) => {
-    c.save.tree = { ...engineOf(c.save), track: { season: c.save.season, steps: Array.from({ length: 7 }, (_, i) => addDays(day, i)), catchups: 0 }, trackPaid: [`${c.save.season}:4`] };
+    c.save.tree = { ...engineOf(c.save), track: { season: c.save.season, steps: [day], catchups: 4 }, trackPaid: [`${c.save.season}:3`] };
     treeDay(c, day, 0);
     return engineOf(c.save).gains.filter((g) => g.why === 'logged').reduce((n, g) => n + g.n, 0);
   },
@@ -165,17 +165,17 @@ it('opens every stored pack once at the switch with the existing opener and pres
 it('values the big track pack at the season stage and pays only once', async () => {
   const c = await context();
   c.save.switch2a = { on: date };
-  c.season.tierOf.bra = 5;
+  c.season.tierOf.bra = 6; // World 2 division six maps to club stage five.
   c.save.tree = {
     ...engineOf(c.save),
-    track: { season: 1, steps: [], catchups: 27 },
-    trackPaid: Array.from({ length: 27 }, (_, i) => `1:${i + 1}`),
+    track: { season: 1, steps: [date], catchups: 18 },
+    trackPaid: Array.from({ length: 18 }, (_, i) => `1:${i + 1}`),
   };
   const budget = c.save.budget;
   treeDay(c, date, 0);
-  expect(engineOf(c.save).gains.find((gain) => gain.note === 'Track day 28')?.n).toBeCloseTo(32 / 15);
+  expect(engineOf(c.save).gains.find((gain) => gain.note === 'Track day 19')?.n).toBeCloseTo(32 / 15);
   expect(c.save.budget - budget).toBeCloseTo(0.120, 5);
-  expect(c.news).toContainEqual(expect.objectContaining({ text: 'Track day 28 pays 2.133 research and 0.12m.' }));
+  expect(c.news).toContainEqual(expect.objectContaining({ text: 'Track day 19 pays 2.133 research and 0.12m.' }));
   treeDay(c, date, 0);
   expect(c.save.budget - budget).toBeCloseTo(0.120, 5);
 });

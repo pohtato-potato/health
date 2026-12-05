@@ -55,8 +55,7 @@ export const ABROAD: ClubDef[] = [...CONT_REAL, ...CONT_INVENTED, ...WORLD_CHAMP
 
 /**
  * World 2 (LG-4, owner 15 Nov): the Club World Cup's field is real champions of the other continents, in place of the
- * seven invented ones. Facts are true; ratings sit on world 2's scale, near the Crown League's band. The invented seven
- * stay for world 1, which is unchanged.
+ * seven invented ones. Ratings sit near the Crown League's band. The old clubs are available for archived matches.
  */
 type Champ = [id: string, name: string, short: string, nickname: string, city: string, country: string, founded: number, rating: number, style: string, colours: [string, string], ground: string, lore: string];
 export const WORLD_CHAMPS_2: ClubDef[] = ([
@@ -71,5 +70,3 @@ export const WORLD_CHAMPS_2: ClubDef[] = ([
   id, name, short, nickname, city, country, founded, ground, colours, crest: '', tier: 1, rating, elite: false, style, kind: 'real' as const, lore,
   sponsor: '', kitMaker: '', sponsorReal: false, kitReal: false, known: [], shrinks: {}, presses: {},
 }));
-/** The Club World Cup's champions in a world. */
-export const worldChamps = (world: 1 | 2) => (world === 2 ? WORLD_CHAMPS_2 : WORLD_CHAMPS);

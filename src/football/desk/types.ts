@@ -61,7 +61,7 @@ export type Effect =
   /** Fork 2: a scout is back (the trip's clock is full). What each club gave up; known % before and after. Read from the log. */
   | { kind: 'scout'; target: string; reveal: Record<string, Fact[]>; before: number; after: number; thin?: boolean }
   /** Fork 2: a scout's 6 turned up a loan target, kept for the loan market (Fork 3). Read from the log. */
-  | { kind: 'lead'; club: string; loan: string }
+  | { kind: 'lead'; club: string; loan: string; expiresOn?: DayKey }
   /** Fork 3: one round of loan or sponsor talks (market/market.ts). Talks are worked out from these. Read from the log. */
   | TalkRound
   /** Fork 3: a loan deal, folded at 4 am: the fee leaves the budget and the loan arrives the next day. */
@@ -70,7 +70,7 @@ export type Effect =
   | { kind: 'deal-fell'; talk: string; n: number }
   /** Fork 3: a sponsor deal from talks, folded at 4 am: signed on the terms reached, bonus paid. */
   | { kind: 'sponsor'; slot: string; brand: string; perSeason: number; seasons: number; bonus: number }
-  /** Fork 3: a club's opinion of Brabo moves (market/relations.ts). Read from the log. Fork 4's lobbying can use it too. */
+  /** A club's opinion of Brabo moves (market/relations.ts). Read from the log. */
   | { kind: 'opinion'; club: string; d: number; why: string; move: MoveKind }
   /** Fork 4: a club's vote won for the congress before `season` (congress/congress.ts). Read from the log. */
   | { kind: 'lobby'; season: number; motion: string; side: 'for' | 'against'; club: string }
@@ -173,26 +173,10 @@ export interface DeskView {
   world?: WorldView;
   /** Fork 3: the loan market and sponsor offers, for studying a target and negotiating. */
   market?: MarketView;
-  /** Fork 4: the congress ahead, for lobbying (only in the fortnight before it). */
-  congress?: CongressView;
   /** Fork 4: the cast's bonds, for time with the cast. */
   cast?: CastView;
   /** Fork 4: the cast's perks held today. None touches a rating or a match's odds. */
   perks?: HeldPerk[];
-}
-/** Fork 4: what the lobby job sees. */
-export interface CongressView {
-  /** The season the congress sets the twists for. */
-  season: number;
-  open: boolean;
-  /** Days left of the season's fortnight, while the season runs. */
-  daysLeft?: number;
-  /** The ballot, with Brabo's vote on each so far. */
-  motions: { id: string; name: string; brabo: 'for' | 'against' | 'abstain' }[];
-  /** Every league club with a seat, and its opinion of Brabo. */
-  clubs: { id: string; name: string; opinion: number }[];
-  /** Votes already won by lobbying for this congress. */
-  lobbied: { club: string; motion: string; side: 'for' | 'against' }[];
 }
 /** Fork 4: what the cast job sees. */
 export interface CastView {
@@ -225,7 +209,7 @@ export interface JobDef {
   id: JobId;
   /** Its colour on the desk. */
   ink: string;
-  /** False: hidden from the desk today (a lobby outside the fortnight before a congress). */
+  /** False when the job is hidden from the desk today. */
   open(v: DeskView): boolean;
   card(v: DeskView): JobCard;
   /** Jobs that work on one of several things ask first. */

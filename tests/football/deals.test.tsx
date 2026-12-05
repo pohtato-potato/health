@@ -9,7 +9,7 @@ import { YOUTH_POOL, type YouthDef } from '../../src/football/data/load';
 import { offers, type Offer } from '../../src/football/money';
 import { rng } from '../../src/football/rng';
 import { loadClub } from '../../src/football/store/club';
-import { kickOffDone as kickOff } from './helpers/matchday';
+import { kickOffDone } from './helpers/matchday';
 import { foundClub, sellHabit, setOwnSponsor } from '../../src/football/store/save';
 import { TIERS } from '../../src/football/types';
 import { MoneyView } from '../../src/screens/football/club/Money';
@@ -58,7 +58,7 @@ describe('Contracts', () => {
 
 describe('Trading a habit', () => {
   it('removes it from the squad, keeps its history, and leaves Health untouched', async () => {
-    await kickOff('2026-11-02');
+    await kickOffDone('2026-11-02');
     const before = await db.fbMatches.count();
     const settings = JSON.stringify(await db.settings.get('app'));
     const s = (await db.fbSave.get('save'))!;
@@ -73,7 +73,7 @@ describe('Trading a habit', () => {
     expect(c.save.sold).toEqual(['sleep']);
     expect(await db.fbMatches.count()).toBe(before);
     expect(JSON.stringify(await db.settings.get('app'))).toBe(settings);
-    await kickOff('2026-11-03');
+    await kickOffDone('2026-11-03');
     const m = (await db.fbMatches.where('date').equals('2026-11-03').first())!;
     expect(m.flags.Rest).toBe('no-data');
   });

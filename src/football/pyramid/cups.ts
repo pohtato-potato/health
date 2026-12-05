@@ -4,9 +4,61 @@
 // outside pool, with byes for the highest-rated when the pool is short. The pair cup replaces the tier cups: Brabo's
 // division and the one above, 24 clubs, the top eight by rating given byes. Neither pays league points.
 import { BIGCUP_DAYS_2, PAIRCUP_DAYS } from '../calendar';
-import { draw, type Bracket, type CupClub, type Tie } from '../cups';
 import { shuffle } from '../rng';
+import type { Tier } from '../types';
 import { shapeOf, type Division } from './shape';
+
+export interface Tie { home: string; away: string | null; score?: [number, number]; pens?: [number, number]; winner?: string }
+export interface Round { name: string; day: number; ties: Tie[] }
+export interface Bracket { id: string; name: string; size: number; rounds: Round[]; winner?: string }
+export interface CupClub { id: string; tier: Tier; rating: number }
+
+/**
+ * Draw a bracket of `size` slots. The strongest get the byes; everyone else is drawn at random.
+ * A bye is a tie with `away: null`, already won.
+ */
+export function draw(id: string, name: string, clubs: CupClub[], size: number, schedule: readonly (readonly [string, number])[], r: () => number): Bracket {
+  const byes = Math.max(0, size - clubs.length);
+  const ranked = [...clubs].sort((a, b) => b.rating - a.rating || a.id.localeCompare(b.id));
+  const seeded = ranked.slice(0, byes);
+  const rest = shuffle(r, ranked.slice(byes));
+  const ties: Tie[] = [];
+  for (const s of seeded) ties.push({ home: s.id, away: null, winner: s.id });
+  for (let i = 0; i + 1 < rest.length; i += 2) ties.push({ home: rest[i].id, away: rest[i + 1].id });
+  const order = shuffle(r, ties);
+  return { id, name, size, rounds: [{ name: schedule[0][0], day: schedule[0][1], ties: order }, ...schedule.slice(1).map(([n, d]) => ({ name: n, day: d, ties: [] }))] };
+}
+/** Record results for the current round and fill the next round with its winners, in order. */
+export function advance(b: Bracket, roundIdx: number, results: Record<string, { score: [number, number]; pens?: [number, number] }>): Bracket {
+  const rounds = b.rounds.map((x) => ({ ...x, ties: x.ties.map((t) => ({ ...t })) }));
+  const cur = rounds[roundIdx];
+  for (const t of cur.ties) {
+    if (!t.away || t.winner) continue;
+    const res = results[`${t.home}-${t.away}`];
+    if (!res) continue;
+    t.score = res.score; t.pens = res.pens;
+    const [a, c] = res.score, [pa, pc] = res.pens ?? [0, 0];
+    t.winner = a > c || (a === c && pa > pc) ? t.home : t.away;
+  }
+  const winners = cur.ties.map((t) => t.winner).filter(Boolean) as string[];
+  const out: Bracket = { ...b, rounds };
+  if (winners.length === cur.ties.length) {
+    if (roundIdx + 1 < rounds.length) {
+      const next: Tie[] = [];
+      for (let i = 0; i + 1 < winners.length; i += 2) next.push({ home: winners[i], away: winners[i + 1] });
+      rounds[roundIdx + 1].ties = next;
+    } else out.winner = winners[0];
+  }
+  return out;
+}
+/** The rounds from the last 16 on, the part drawn as a bracket. */
+export const bracketFrom16 = (b: Bracket) => b.rounds.slice(Math.max(0, b.rounds.findIndex((x) => x.name === 'Last 16')));
+/** A drawn tie goes to penalties; the stronger side is a little likelier to win them. */
+export function penalties(ra: number, rb: number, r: () => number): [number, number] {
+  const a = 3 + Math.floor(r() * 3), b = 3 + Math.floor(r() * 3);
+  if (a !== b) return [a, b];
+  return r() < 0.5 + (ra - rb) / 400 ? [a + 1, b] : [a, b + 1];
+}
 
 export const BIGCUP_SIZE = 128;
 export const PAIRCUP_ID = 'paircup';

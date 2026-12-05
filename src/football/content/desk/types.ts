@@ -6,9 +6,9 @@ import type { Metric, Trigger } from '../types';
 
 // ---------------------------------------------------------------- the desk
 
-/** The ten desk jobs (spec §3), in the order the desk lists them. */
-export type DeskJob = 'scout' | 'study' | 'watch' | 'academy' | 'cast' | 'column' | 'build' | 'negotiate' | 'lobby' | 'course';
-export const DESK_JOBS: DeskJob[] = ['scout', 'study', 'watch', 'academy', 'cast', 'column', 'build', 'negotiate', 'lobby', 'course'];
+/** Desk jobs with written voice lines. */
+export const DESK_JOBS = ['scout', 'study', 'watch', 'academy', 'cast', 'column', 'build', 'negotiate', 'course'] as const;
+export type DeskJob = typeof DESK_JOBS[number];
 
 /**
  * Yesterday's value for an axis, by the die it made (decision 12.1 a):
@@ -40,7 +40,6 @@ export type CastId = 'chairman' | 'physio' | 'academy' | 'kitman' | 'scout' | 'c
  * - `scout-known`: extra known % from every scout report (value: points)
  * - `watch-both`: watching tonight's opponent shows style and weak side on any die (value 1)
  * - `negotiate-reroll`: once a talk, one round's reply can be taken back (value 1)
- * - `lobby-risk`: the shown risk of annoying a club when lobbying, in points lower (value: points)
  * - `column-reach`: a column line also nudges the cast member's bond (value: bond points)
  * - `kit-pick`: one more kit or crest choice in the kit maker (value 1)
  * - `parcel-extra`: the morning parcel carries one more line or item from this member (value 1)
@@ -51,7 +50,7 @@ export type CastId = 'chairman' | 'physio' | 'academy' | 'kitman' | 'scout' | 'c
  */
 export type PerkKey =
   | 'return-ramp-days' | 'trials-extra-day' | 'research-close' | 'clock-head-start' | 'scout-known' | 'watch-both'
-  | 'negotiate-reroll' | 'lobby-risk' | 'column-reach' | 'kit-pick' | 'parcel-extra'
+  | 'negotiate-reroll' | 'column-reach' | 'kit-pick' | 'parcel-extra'
   | 'rest-day-dice' | 'unspent-research' | 'meal-card' | 'heirloom';
 
 export interface CastPerk { key: PerkKey; value: number; text: string; job?: DeskJob; item?: string }

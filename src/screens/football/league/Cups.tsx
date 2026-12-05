@@ -1,11 +1,11 @@
 // The cups (board 10): the round list, then the bracket from the last 16 in club colours. A winner carries its colour
 // into the next round; after the final the whole bracket opens.
 import { clubById, tierName } from '../../../football/data/load';
-import { bracketFrom16, type Bracket, type Round, type Tie } from '../../../football/cups';
+import { bracketFrom16, type Bracket, type Round, type Tie } from '../../../football/pyramid/cups';
 import { clubColour } from '../../../football/store/league';
 import { OWN } from '../../../football/store/season';
 import type { Tier } from '../../../football/types';
-import { CONT, CONT2, CONT_NAME, phaseTable, type Continental } from '../../../football/continental';
+import { CONT2, CONT_NAME, phaseTable, type Continental } from '../../../football/continental';
 import { ordinal } from '../../../football/habitLines';
 import { clubCrestHtml, crestSvg } from '../../../football/art/crest';
 import { Art } from '../world/Fog';
@@ -152,8 +152,8 @@ export function Cup({ b, tierOf, own }: { b: Bracket; tierOf: Record<string, Tie
 }
 
 /** The Continental Cup: Brabo's eight phase nights and the phase table while it runs, then the knockout bracket. */
-export function ContinentalView({ c, tierOf, world = 1 }: { c: Continental; tierOf: Record<string, Tier>; world?: 1 | 2 }) {
-  const phase = world === 2 ? CONT2.phase : CONT.phase;
+export function ContinentalView({ c, tierOf }: { c: Continental; tierOf: Record<string, Tier>; world?: 1 | 2 }) {
+  const phase = CONT2.phase;
   const mine = c.field.includes(OWN);
   const table = phaseTable(c);
   const played = c.results.length;

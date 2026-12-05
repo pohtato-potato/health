@@ -12,13 +12,15 @@ import { sleepWeek, academyFull, type SleepWeek } from '../globe/trials';
 import { emptyGlobeUser, type DutyRow, type GlobeEngine, type GlobeUser, type LoanStay } from '../globe/types';
 import { opponentFor } from '../opponent';
 import type { ScoutLine } from '../globe/scout';
+import type { VideoReport } from '../globe/video';
 import { academyList, placesOf } from '../players/places';
 import type { YouthLink } from '../players/youth';
 import type { FbPlayer } from '../players/types';
 import { loadHealth, type Health } from './gather';
-import { globeOf, globeRules, globeUserOf, loansOn, scoutFor, type GlobeRules } from './globe';
+import { globeOf, globeRules, globeUserOf, loansOn, scoutFor, videoFor, type GlobeRules } from './globe';
+import { on2b } from './switch2b';
 import { userOf } from './tree';
-import type { FbBundle, FbSave, FbSquadRow } from './tables';
+import type { FbBundle, FbSave, FbSquadRow, StoredMatch } from './tables';
 import type { Fixture } from './tonight';
 
 async function editUser(f: (u: GlobeUser, s: FbSave) => GlobeUser | undefined) {
@@ -78,9 +80,9 @@ export async function letTrialistGo(id: string, on: DayKey = dayOfLogging(Date.n
 
 export interface BreakView { n: 1 | 2; day: number; rows: (Pick<DutyRow, 'player' | 'name' | 'nation' | 'days'> & { today: boolean })[] }
 /** The international break the next day to play belongs to, with its call-ups and the days each was logged. */
-export function breakView(save: FbSave, players: FbPlayer[], h: Health, today: DayKey): BreakView | undefined {
+export function breakView(save: FbSave, players: FbPlayer[], h: Health, today: DayKey, noBreaks?: true): BreakView | undefined {
   const g = globeOf(save);
-  const due = breakDue(save.phase, save.season, save.day, g.breaks, worldOf(save));
+  const due = breakDue(save.phase, save.season, save.day, g.breaks, worldOf(save), noBreaks);
   if (!due) return undefined;
   const rows = g.duty.filter((d) => d.season === save.season && d.n === due.n);
   const list = rows.length ? rows : callUps(players, g.nations).map(({ player, nation }) => ({ player: player.id, name: player.name, nation, days: [] as DayKey[] }));
@@ -99,6 +101,7 @@ export interface Morning {
   /** A trial day whose reveal hasn't been seen. */
   newTrials?: DayKey;
   scout?: ScoutLine;
+  video?: VideoReport;
   /** Loans at the club today whose arrival hasn't been seen. */
   arrivals: LoanStay[];
   /** Icon loans that have gone home and whose farewell hasn't been seen. */
@@ -106,29 +109,34 @@ export interface Morning {
   intl?: BreakView;
 }
 /** The morning (spec §13): who grew overnight, who came to the trials, the scout line, loans arriving, the break. */
-export function morningFor(save: FbSave, squad: FbSquadRow[], players: FbPlayer[], bundles: FbBundle[], h: Health, date: DayKey, fixture?: Fixture): Morning {
+export function morningFor(save: FbSave, squad: FbSquadRow[], players: FbPlayer[], bundles: FbBundle[], h: Health, date: DayKey, fixture?: Fixture, past: StoredMatch[] = [], noBreaks?: true): Morning {
   const g = globeOf(save), u = globeUserOf(save);
   const last = save.lastPlayed;
   const grew = squad.filter((y) => y.status === 'growing' && y.lastGrow && y.lastGrow.on === last).map((y) => ({ name: y.name, n: y.lastGrow!.n }));
   const trials = squad.filter((y) => y.status === 'trial');
   const lastTrial = g.trials[g.trials.length - 1];
   const rules = globeRules(save, bundles);
-  const opp = fixture?.opp ? clubById(fixture.opp) : undefined;
-  let scout = opp ? scoutFor(save, bundles, opponentFor(opp), opp.name, date) : undefined;
+  const club = fixture?.opp ? clubById(fixture.opp) : undefined;
+  const opp = club && opponentFor(club);
+  const videoOn = on2b(save, date);
+  const video = videoOn && opp ? videoFor(save, bundles, opp, club.name, date, fixture?.comp === 'continental', past) : undefined;
+  const scout = !videoOn && opp ? scoutFor(save, bundles, opp, club.name, date) : undefined;
   // The lines were written for the night before; on the day itself they say today.
-  if (scout) scout = { ...scout, line: scout.line.replace(/Tomorrow(’|')s/g, 'Today$1s').replace(/tomorrow(’|')s/g, 'today$1s').replace(/\btomorrow\b/g, 'today') };
-  if (scout?.weak) scout = { ...scout, weak: { ...scout.weak, line: scout.weak.line.replace('tomorrow', 'today') } };
+  const today = (line: string) => line.replace(/\bTomorrow\b/g, 'Today').replace(/\btomorrow\b/g, 'today');
   return {
-    grew, trials, scout,
+    grew, trials,
+    ...(scout ? { scout: { ...scout, line: today(scout.line), weak: scout.weak && { ...scout.weak, line: today(scout.weak.line) } } } : {}),
+    ...(video ? { video: { ...video, lines: video.lines.map(today) } } : {}),
     ...(lastTrial && lastTrial.came.length && (!u.seenTrials || u.seenTrials < lastTrial.on) && trials.length ? { newTrials: lastTrial.on } : {}),
     arrivals: loansOn(save, date, rules.loan).filter((s) => !u.seenLoans.includes(s.key)),
     farewells: farewellsFor(g.loans, u, date),
-    intl: breakView(save, players, h, date),
+    intl: breakView(save, players, h, date, noBreaks),
   };
 }
 
 export interface WorldView {
   save: FbSave;
+  noBreaks?: true;
   g: GlobeEngine;
   rules: GlobeRules;
   today: DayKey;
@@ -150,14 +158,14 @@ export async function loadWorld(now = Date.now()): Promise<WorldView | null> {
   const save = await db.fbSave.get('save');
   if (!save) return null;
   rememberClubs(await db.fbClubs.toArray());
-  const [bundles, squad, players, h] = [await db.fbBundles.toArray(), await db.fbSquad.toArray(), await db.fbPlayers.toArray(), await loadHealth()];
+  const [bundles, squad, players, h, season] = await Promise.all([db.fbBundles.toArray(), db.fbSquad.toArray(), db.fbPlayers.toArray(), loadHealth(), db.fbSeasons.get(save.season)]);
   const today = dayOfLogging(now);
   const g = globeOf(save);
   const rules = globeRules(save, bundles, today);
   const here = loansOn(save, today, rules.loan).map((s) => ({ ...s, left: daysLeft(s, today) }));
   const filled = save.switch2a && today >= save.switch2a.on ? placesOf(new Map(players.map((p) => [p.id, p])), squad, today).filled : undefined;
   return {
-    save, g, rules, today, here, h, players, squad,
+    save, noBreaks: season?.noBreaks, g, rules, today, here, h, players, squad,
     waiting: loansWaiting([...g.loans, ...here], userOf(save).opened),
     past: g.loans.filter((s) => s.until < today).reverse(),
     farewells: farewellsFor(g.loans, globeUserOf(save), today),
@@ -165,7 +173,7 @@ export async function loadWorld(now = Date.now()): Promise<WorldView | null> {
     academy: academyList(squad, filled),
     academyUsed: squad.filter((y) => y.status === 'growing' && y.link).length,
     week: sleepWeek(h, today, save.bedtime ?? undefined),
-    intl: breakView(save, players, h, today),
+    intl: breakView(save, players, h, today, season?.noBreaks),
   };
 }
 export const useWorld = () => useLiveQuery(() => loadWorld(), []);

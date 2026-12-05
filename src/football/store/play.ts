@@ -5,48 +5,51 @@ import { fuelScore } from '../axes';
 import { bedOrder, fromBedOrder } from '../../domain/rings';
 import { db } from '../../db/db';
 import { addDays, dayOfLogging, daysBetween, weekday, type DayKey } from '../../domain/dates';
-import { daysOf, leagueMatchdays, seasonDays, seasonLength, type DayPlan } from '../calendar';
-import { breakBeforeFor, LEAGUE_MATCHDAYS, matchdaysBefore, matchIdFor, PACE_PER_DAY, paceOn, slotKey, titleSafe } from '../pace';
-import { advance, penalties, type Bracket } from '../cups';
+import { daysOf, leagueMatchdays, seasonLength, type DayPlan } from '../calendar';
+import { matchIdFor, slotKey } from '../pace';
+import { advance, penalties, redrawUp, type Bracket } from '../pyramid/cups';
 import { clubById, LANDLORDS_2, rememberClubs } from '../data/load';
 import { cards, physio, redCardMod, rotationShape, usesRotation } from '../discipline';
 import { playMatch, typicalFor, type MatchCtx, type MatchInput, type MatchPlan } from '../engine';
 import { deskFold, type ClubWorld } from '../desk/fold';
 import type { Effect } from '../desk/types';
-import { PROJECTS } from '../content/projects';
+import { PROJECTS, projectById } from '../content/projects';
+import { staffById } from '../content/staff';
+import { buildNight, buildPrice, buildShortfall } from '../build/build';
+import { videoNight } from '../globe/video';
+import { strongDay } from '../habitDay';
 import { deskDayScore, diceFrozen } from './desk';
+import { on2b, switchTo2b } from './switch2b';
 import { isScouted, pausedInput, readFor, readScouted, scoutLevel } from './paused';
 import { pickOffer } from '../matchday';
 import { CONT_NAME, CWC_DAYS, CWC_NAME, contPrize, koFromTable, newClubWorld, phaseTable, reachOf } from '../continental';
-import { worldChamps } from '../data/continental';
+import { WORLD_CHAMPS_2 } from '../data/continental';
 import { calledUp, EVENTS, NATIONS, nationBar, nextEvent, worldCupGroups, worldCupRun } from '../events';
-import { rollOldSelves } from '../oldSelves';
 import { opponentFor } from '../opponent';
 import { simResult } from '../otherMatches';
-import { applyMoves, doubleUp, formRating, playoffPairs, seasonEnd } from '../promotion';
 import { afterMatch, isDerby, legendId, howText, migrateRivals, rivalTwist, twistOf, weakestAxis, type Meeting } from '../rivals';
 import { hashSeed, rng, pick } from '../rng';
 import { contractDay, keptOn, intake, newContract } from '../contracts';
 import { nationId, YOUTH_POOL } from '../data/load';
-import { crestStepFor } from '../kits';
+import { crestStepFor, slotsOpen } from '../kits';
+import { kitsBySeason, slotFor } from './kitWall';
 import { BUNDLES, bundleDay, capacityOf, dayCounts, groundAbilities, homeGround, isOpen, TENANT_CAPACITY } from '../ground';
 import { dodgyCollapse, incomeFor, KIT_SPONSOR_TECH, openOffers } from '../money';
 import { HABITS, habitById, armbandHarmony, averageOf, momentsOf, TRAIT } from '../squad';
 import { abilityFor, braboAbilities } from '../data/abilities';
 import { standings, type Played, type Row } from '../table';
-import { applyChanges, worldTurn } from '../world';
-import { applyMoves2, seasonEnd2 } from '../pyramid/movement';
+import { worldTurn } from '../pyramid/clubEvents';
+import { applyMoves2, playoffPairs, seasonEnd2 } from '../pyramid/movement';
 import { settle2, tableDrift } from '../pyramid/drift';
-import { redrawUp } from '../pyramid/cups';
 import { LEVEL_DAYS, placeBrabo, typicalNight, winRate, type LevelNight, type Placing, type SimClub } from '../pyramid/level';
 import { rollOldSelves2, seatOldSelves } from '../pyramid/oldSelves';
 import { POOL, PYRAMID, lastDivision, seasonMoneyScale, shapeOf, stageIn, stageOf, worldOf } from '../pyramid/shape';
-import { AXES, TIERS, type AxisValues, type CallPick, type Comp, type MatchEvents, type Mod, type Result, type Tier } from '../types';
+import { AXES, type AxisValues, type CallPick, type Comp, type MatchEvents, type Mod, type Result, type Tier } from '../types';
 import { axisInputFor, bestAxis, comebackOn, condCapFor, conditions, loadHealth, medItems, medsTaken, nightFor, powerRuleFor, previousSetupMs, type Health } from './gather';
 import { backLine, cleanBill, dressingRoom, lowLogNight, lowLogOn, meetingDue, onInjuryList, typicalShape, type MedDay } from '../squadCare';
 import { comebackLift } from '../comeback';
 import { factsFor, matchLines, situationOf } from './lines';
-import { newSeason, newSeason2, OWN } from './season';
+import { newSeason2, OWN } from './season';
 import { headOf, isKickedOff, waitingOf, withAdded, without, withWaiting } from './waiting';
 import { needsFinished, refreshInput } from './dependents';
 import { endedOf, type FbBundle, type FbClub, type FbNews, type FbSave, type FbSeason, type FbSquadRow, type PausedMatch, type PausedPrep, type StoredMatch } from './tables';
@@ -54,14 +57,15 @@ import { creditsFor } from '../players/credit';
 import { linkedLogged } from '../players/youth';
 import type { Ctx } from '../players/attributes';
 import { formationFor } from '../tree/rotation';
-import { creditArrival, engineOf, healNow, rotationOf, stageCapacity, treeAbilities, treeDay, treeLegends, treeMatch, treeSeasonEnd, type TreeCtx } from './tree';
-import { LEAGUE, TIER_BANDS, tierName } from '../data/load';
-import { braboVotes, motionById, seasonRules, sitCongress, solidarityMoney } from '../congress/congress';
+import { awardCard, creditArrival, engineOf, healNow, rotationOf, rotationStaffEvents, staffAtWork, stageCapacity, treeAbilities, treeDay, treeLegends, treeMatch, treeSeasonEnd, type TreeCtx } from './tree';
+import { cardEventsFor, cleanSheetCard, playerOfSeason } from '../tree/cardEvents';
+import { staffLineFor, type StaffEvent } from '../tree/staffLines';
+import { LEAGUE } from '../data/load';
+import { motionById, seasonRules, sitCongress, solidarityMoney } from '../congress/congress';
 import { CAST_IDS, bondDay, bondsOf, castById, closeResearch, emptyBonds, perkValue, perksHeld } from '../cast/bonds';
 import { perksOfSave } from './cast';
-import { lobbiesFor } from '../desk/jobs/lobby';
 import { opinionOf } from '../market/relations';
-import { relationSourceOf } from './market';
+import { lapseLoanLeads, relationSourceOf } from './market';
 import { academyIds, creditMatch, linkId, nightOptsFor, playerCtx, playersDay, rebuildPlayers, squadNight, type Roster } from './players';
 import { signFreeAgents } from '../rotation/freeAgents';
 import { departureNews } from '../players/departures';
@@ -73,8 +77,9 @@ import { scoutWorld } from './fog';
 import { nextLeagueTier } from './tonight';
 import { chemistryAfter, moraleAfter, type Tactic } from '../rotation/night';
 import { traitAbilities } from '../rotation/traits';
-import { breakStarts, globeAfterPlayers, globeDay, globeOf, globeMatch, globeNight, globeRules, globeSeasonEnd, isBreakDay, loanAbilities, restedForLeague, trialsOn } from './globe';
+import { breakStarts, dutyStory, globeAfterPlayers, globeDay, globeOf, globeMatch, globeNight, globeRules, globeSeasonEnd, isBreakDay, loanAbilities, restedForLeague, trialsOn } from './globe';
 import { arrivalMoneyNews, arrivalOffers, startingBudget } from '../pyramid/redraw';
+import { isWorld2Save, toWorld2 } from './toWorld2';
 
 export const CATCH_UP_CAP = 42;
 /**
@@ -85,7 +90,7 @@ export const CATCH_UP_CAP = 42;
 export const penaltyComps: ReadonlySet<Comp> = new Set<Comp>(['bigcup', 'tiercup', 'playoff', 'worldcup', 'continental', 'clubworld']);
 const resultOf = (s: [number, number], pens?: [number, number]): Result => (s[0] > s[1] || (pens && pens[0] > pens[1]) ? 'W' : s[0] < s[1] || (pens && pens[0] < pens[1]) ? 'L' : 'D');
 
-export interface World { recordingDay?: DayKey; /** Power rule 2: when the last Brabo match was set up in this run (epoch ms), so a catch-up never counts a record twice. */ lastSetup?: number; /** League pace (O36): the match's place in its day; 0 is the one-a-day match. */ slot: number; /** The chance (O40): a dry run collects each Brabo match's engine input here, by date. */ probe?: { date: DayKey; input: MatchInput; comp?: Comp; oppId?: string; round?: string }[]; bundles: Map<string, FbBundle>; squad: FbSquadRow[]; save: FbSave; season: FbSeason; oldSeasons: FbSeason[]; clubs: Map<string, FbClub>; matches: StoredMatch[]; news: FbNews[]; h: Health; past: StoredMatch[]; used: { id: string; date: DayKey }[]; roster: Roster; ctx: Ctx }
+export interface World { recordingDay?: DayKey; /** Power rule 2: when the last Brabo match was set up in this run (epoch ms), so a catch-up never counts a record twice. */ lastSetup?: number; /** League pace (O36): the match's place in its day; 0 is the one-a-day match. */ slot: number; /** The chance (O40): a dry run collects each Brabo match's engine input here, by date. */ probe?: { date: DayKey; input: MatchInput; comp?: Comp; oppId?: string; round?: string }[]; bundles: Map<string, FbBundle>; squad: FbSquadRow[]; save: FbSave; season: FbSeason; oldSeasons: FbSeason[]; clubs: Map<string, FbClub>; matches: StoredMatch[]; news: FbNews[]; staffEvents?: Record<DayKey, StaffEvent[]>; h: Health; past: StoredMatch[]; used: { id: string; date: DayKey }[]; roster: Roster; ctx: Ctx }
 
 /** Plays every unplayed day up to and including `date`, in order. Days before `date` count as auto-played. */
 export async function kickOff(date: DayKey): Promise<StoredMatch[]> {
@@ -104,7 +109,7 @@ const USER_KEYS = ['buzz', 'matchSound', 'wcCountry', 'ownSponsor', 'captain', '
  */
 export async function upgradeSave(): Promise<boolean> {
   const save = await db.fbSave.get('save');
-  if (!save || save.engine === 2) return false;
+  if (!isWorld2Save(save) || save.engine === 2) return false;
   rememberClubs(await db.fbClubs.toArray());
   const until = save.lastPlayed ?? addDays(save.founded, -1);
   const r = rebuildPlayers(await loadHealth(), save, await db.fbSquad.toArray(), await db.fbMatches.orderBy('date').toArray(), until, (id) => clubById(id).name);
@@ -147,7 +152,7 @@ export async function migrateSave(): Promise<boolean> {
 export interface TonightInput { input: MatchInput; comp?: Comp; oppId?: string; round?: string }
 export async function tonightInput(date: DayKey, snapshot?: FbSave): Promise<{ date: DayKey; input: MatchInput; usual?: AxisValues; all: TonightInput[] } | undefined> {
   const save = snapshot ?? await db.fbSave.get('save');
-  if (!save || save.engine !== 2) return undefined;
+  if (!isWorld2Save(save) || save.engine !== 2) return undefined;
   const from = save.lastPlayed ? addDays(save.lastPlayed, 1) : save.founded;
   // Today closed already (Close the day, before 4 am): Tonight shows the next match, so the chance is for that one.
   if (date < from && !waitingOf(save).some((p) => p.date === date)) date = from;
@@ -163,7 +168,7 @@ export async function tonightInput(date: DayKey, snapshot?: FbSave): Promise<{ d
   }
   w.probe = [];
   // As "Close the day" plays it: the days before tonight as the 4 am rule would, tonight as a closed day.
-  for (let d = start; d <= date; d = addDays(d, 1)) { clubDay(w, d); playDate(w, d, d !== date, d === date); }
+  for (let d = start; d <= date; d = addDays(d, 1)) { clubDay(w, d); playDay(w, d, d !== date); nightAfter(w, d); }
   const all = w.probe.filter((x) => x.date === date).map(({ input, comp, oppId, round }) => ({ input, comp, oppId, round }));
   return all.length ? { date, input: all[0].input, all, ...(usual ? { usual } : {}) } : undefined;
 }
@@ -175,7 +180,7 @@ export async function tonightInput(date: DayKey, snapshot?: FbSave): Promise<{ d
  */
 export async function waitingInput(id: string): Promise<MatchInput | undefined> {
   const save = await db.fbSave.get('save');
-  const p = save && save.engine === 2 ? waitingOf(save).find((x) => x.id === id) : undefined;
+  const p = isWorld2Save(save) && save.engine === 2 ? waitingOf(save).find((x) => x.id === id) : undefined;
   if (!save || !p) return undefined;
   const input = isKickedOff(p) ? p.input : refreshInput(await loadWorld(save, p.date), p);
   return pausedInput({ ...p, input }, save, { watch: false });
@@ -189,7 +194,7 @@ export async function waitingInput(id: string): Promise<MatchInput | undefined> 
 export async function repairPlaced(today = dayOfLogging(Date.now())): Promise<boolean> {
   const save = await db.fbSave.get('save');
   const r = save?.redrawn;
-  if (!save || save.world !== 2 || !r || (r.budget !== undefined && r.trials)) return false;
+  if (!isWorld2Save(save) || !r || r.converted || (r.budget !== undefined && r.trials)) return false;
   const w = await loadWorld(save, r.on);
   const fix: NonNullable<FbSave['redrawn']> = { ...r };
   if (r.budget === undefined) {
@@ -219,11 +224,12 @@ export async function repairPlaced(today = dayOfLogging(Date.now())): Promise<bo
 }
 
 async function playThrough(until: DayKey, closed: DayKey | null, attempt = 0): Promise<StoredMatch[]> {
+  await toWorld2(closed ?? addDays(until, 1));
   await upgradeSave();
   await migrateSave();
   await repairPlaced(closed ?? addDays(until, 1));
   const save = await db.fbSave.get('save');
-  if (!save) return [];
+  if (!isWorld2Save(save)) return [];
   const from = save.lastPlayed ? addDays(save.lastPlayed, 1) : save.founded;
   if (until < from) return [];
   let start = from;
@@ -231,7 +237,7 @@ async function playThrough(until: DayKey, closed: DayKey | null, attempt = 0): P
   const w = await loadWorld(save, start);
   // Matches still waiting stay waiting; the night finishes one only when a later fixture needs its result (dependents.ts).
   creditArrivalIn(w);
-  for (let d = start; d <= until; d = addDays(d, 1)) { clubDay(w, d); playDate(w, d, d !== closed, d === until); }
+  for (let d = start; d <= until; d = addDays(d, 1)) { clubDay(w, d); playDay(w, d, d !== closed); nightAfter(w, d); }
   w.save.lastPlayed = until;
   const started = waitingOf(save).map((p) => p.id);
   // Another tab played first, or the owner finished one of the waiting matches while the night played (its table row, morale
@@ -300,8 +306,10 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
   return db.transaction('rw', [db.fbSave, db.fbSeasons, db.fbClubs, db.fbMatches, db.fbNews, db.fbSquad, db.fbBundles, db.fbPlayers], async () => {
     const cur = await db.fbSave.get('save');
     if (!ok(cur)) return false;
-    // A sponsor reply changes the available offers and can change the budget during the fold.
-    if (JSON.stringify(cur?.talks) !== JSON.stringify(save.talks)) return false;
+    // Re-fold with any reply or opened lead recorded while the night played.
+    if (JSON.stringify(cur?.talks) !== JSON.stringify(save.talks)
+      || JSON.stringify(cur?.loanTalks) !== JSON.stringify(save.loanTalks)
+      || JSON.stringify(cur?.loanLeadStatus) !== JSON.stringify(save.loanLeadStatus)) return false;
     // A cup run or completed tech can pay into the same research and budget while the night plays.
     if (cur && (cur.budget !== save.budget || JSON.stringify(cur.tree) !== JSON.stringify(save.tree))) return false;
     if (w.save.treeUser?.opened !== save.treeUser?.opened && JSON.stringify(cur?.treeUser) !== JSON.stringify(save.treeUser)) return false;
@@ -309,11 +317,22 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
     if (!save.switch2a && w.save.switch2a && cur &&
       (cur.captain !== save.captain || JSON.stringify(cur.sheet) !== JSON.stringify(save.sheet)
         || JSON.stringify(cur.desk) !== JSON.stringify(save.desk) || JSON.stringify(cur.treeUser) !== JSON.stringify(save.treeUser))) return false;
+    if (cur && JSON.stringify(cur.builds) !== JSON.stringify(save.builds)) {
+      // Re-fold the night with the latest queue. Match finishes don't run the build queue.
+      if (w.save.lastPlayed !== save.lastPlayed) return false;
+      w.save.builds = cur.builds;
+    }
+    // A match can finish while another tab folds the night. Keep its newer reports.
+    if (cur?.videoLog && w.save.videoLog === save.videoLog) w.save.videoLog = cur.videoLog;
     // What the fold wrote into the desk's log (a fallen deal) is kept even when the owner's desk wins below.
     const fell = fallenDeals(w.save.desk, save.desk);
+    // Re-fold a card grant against any concurrent tree tap so duplicate research uses the current album.
+    if (cur && w.news.some((n) => n.id.startsWith(`${n.date}:card:`)) &&
+        JSON.stringify(cur.treeUser) !== JSON.stringify(save.treeUser)) return false;
     // Settings the player changed while the days were playing win over the copy read at the start.
     if (cur) for (const k of USER_KEYS) if (JSON.stringify(cur[k]) !== JSON.stringify(save[k])) (w.save as unknown as Record<string, unknown>)[k] = cur[k];
     if (cur) mergeOwnerChanges(w.save, save, cur);
+    saveStaffReports(w, cur?.pendingStaffEvents);
     // A write that never played a night must keep assignments and reports already on the phone.
     if (cur && w.save.scouts === save.scouts) w.save.scouts = cur.scouts;
     if (cur && w.save.scoutLog === save.scoutLog) w.save.scoutLog = cur.scoutLog;
@@ -345,14 +364,15 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
  * with all of them made) and the assistant taking the best odds on any call left. Skip in the live screen and
  * the morning parcel's Skip both mark it seen (`how: 'skipped'`); `how` is also stored on the match as `ended`.
  */
-export async function finishPaused(o: { how: 'watched' | 'skipped' | 'assistant'; id?: string }): Promise<StoredMatch | undefined> {
+export async function finishPaused(o: { how: 'watched' | 'skipped' | 'assistant'; id?: string }, attempt = 0): Promise<StoredMatch | undefined> {
   await upgradeSave();
   const save = await db.fbSave.get('save');
   const p = o.id ? waitingOf(save).find((x) => x.id === o.id) : headOf(save);
-  if (!save || !p) return o.id ? db.fbMatches.get(o.id) : undefined; // already finished: the stored match, nothing written
+  if (!isWorld2Save(save) || !p) return o.id ? db.fbMatches.get(o.id) : undefined; // already finished: the stored match, nothing written
   const w = await loadWorld(save, p.date);
   const m = finishPausedIn(w, o.how, p.id);
-  const ok = await saveWorld(w, save, (cur) => waitingOf(cur).some((x) => x.id === p.id));
+  const ok = await saveWorld(w, save, (cur) => sameWaitingWorld(save, cur));
+  if (!ok && attempt < 3) return finishPaused({ ...o, id: p.id }, attempt + 1);
   return ok ? m : (await db.fbMatches.get(p.id));
 }
 /**
@@ -364,7 +384,7 @@ export async function startWatching(id: string): Promise<PausedMatch | undefined
   await upgradeSave();
   const save = await db.fbSave.get('save');
   const p = save && waitingOf(save).find((x) => x.id === id);
-  if (!save || !p) return undefined;
+  if (!isWorld2Save(save) || !p) return undefined;
   if (isKickedOff(p)) return p;
   const input = refreshInput(await loadWorld(save, p.date), p);
   return db.transaction('rw', db.fbSave, async () => {
@@ -379,15 +399,22 @@ export async function startWatching(id: string): Promise<PausedMatch | undefined
   });
 }
 /** Finishes several waiting matches in one loaded world, in the order given, with one save (the stored matches, in that order). */
-export async function finishManyPaused(ids: string[], how: 'watched' | 'skipped' | 'assistant'): Promise<StoredMatch[]> {
+export async function finishManyPaused(ids: string[], how: 'watched' | 'skipped' | 'assistant', attempt = 0): Promise<StoredMatch[]> {
   await upgradeSave();
   const save = await db.fbSave.get('save');
   const mine = save ? waitingOf(save).filter((p) => ids.includes(p.id)) : [];
-  if (!save || !mine.length) return [];
+  if (!isWorld2Save(save) || !mine.length) return [];
   const w = await loadWorld(save, mine[0].date);
   const out = mine.map((p) => finishPausedIn(w, how, p.id)).filter((m): m is StoredMatch => Boolean(m));
-  const ok = await saveWorld(w, save, (cur) => mine.every((p) => waitingOf(cur).some((x) => x.id === p.id)));
+  const ok = await saveWorld(w, save, (cur) => sameWaitingWorld(save, cur));
+  if (!ok && attempt < 3) return finishManyPaused(ids, how, attempt + 1);
   return ok ? out : [];
+}
+
+/** A different finish or a new night can move the roster and album before this finish is saved. */
+function sameWaitingWorld(save: FbSave, current: FbSave | undefined): boolean {
+  const waiting = waitingOf(current);
+  return current?.lastPlayed === save.lastPlayed && waitingOf(save).every((p) => waiting.some((q) => q.id === p.id));
 }
 /** Stores a call or the half-time plan as the owner makes it, so leaving mid-match resumes at the same point. */
 export async function recordLive(change: { pick?: CallPick; half2?: Tactic | null; halfSeen?: boolean }, id?: string): Promise<void> {
@@ -431,11 +458,10 @@ function finishPausedIn(w: World, how: 'watched' | 'skipped' | 'assistant', id?:
   if (how !== 'assistant') last.watched = true; // seen by the owner (skipped or watched)
   settle(w, p, m);
   const stored = w.matches[w.matches.length - 1];
+  if (on2b(w.save, p.date)) staffEventsOn(w, p.date);
   // The matches still waiting are worked out again from what this result moved, so the screens show what will be used.
   const rest = waitingOf(w.save);
   if (rest.length) setWaiting(w, rest.map((q) => { if (isKickedOff(q)) return q; const input = refreshInput(w, q); return input === q.input ? q : { ...q, input }; }));
-  // League pace: the waiting match may be the one that makes the title safe; the season then ends on its day.
-  if (league && w.season.id === p.season && paceOn(w.save, p.date) && titleSafeNow(w)) { w.slot = (p.prep.slot ?? 0) + 1; endLeague(w, p.date, p.prep.auto); w.slot = 0; }
   return stored;
 }
 
@@ -484,7 +510,7 @@ function settle(w: World, p: PausedMatch, m: StoredMatch) {
 }
 /** A cup round is complete: the world-2 Big Cup draws its next round "up". */
 function afterAdvance(w: World, b: Bracket, ri: number): Bracket {
-  return worldOf(w.season) === 2 && b.id === 'bigcup' ? redrawUp(b, ri + 1, (id) => w.season.tierOf[id] ?? POOL, rng(hashSeed('bigcup-draw', String(w.season.id), String(ri + 1))), OWN) : b;
+  return b.id === 'bigcup' ? redrawUp(b, ri + 1, (id) => w.season.tierOf[id] ?? POOL, rng(hashSeed('bigcup-draw', String(w.season.id), String(ri + 1))), OWN) : b;
 }
 /** The assistant finishes these waiting matches because tonight cannot go on without their results, and Tonight says so. */
 function assist(w: World, ids: string[]) {
@@ -504,74 +530,23 @@ function otherResult(w: World, home: string, away: string, seed: string, neutral
 /** A seed's day part: the date itself for the one-a-day match, the date and its slot for the extra matchdays. */
 const sd = (w: World, date: DayKey) => (w.slot ? `${date}#${w.slot}` : date);
 
-// ---- League pace (O36): three league matchdays a day for the rest of one season ----
-/**
- * One sealed day. At one a day it plays the next season day. With the pace on it plays season days in calendar order
- * (cup days on the way included) until three league matchdays are in, each as its own slot with its own dice. It
- * stops early before an international break, and ends the season the moment the title is safe.
- */
-function playDate(w: World, date: DayKey, auto: boolean, last: boolean) {
-  if (!paceOn(w.save, date)) { w.slot = 0; return playDay(w, date, auto, last); }
-  let leagues = 0;
-  for (let k = 0; w.save.phase === 'season' && !w.save.seasonOver && leagues < PACE_PER_DAY; k++) {
-    if (k > 0 && breakNext(w)) break;
-    w.slot = k;
-    const isLeague = seasonDays()[w.save.day - 1]?.kind === 'league' && !isBreakDay(w.save, date);
-    if (isLeague) leagues++;
-    playDay(w, date, auto, last && leagues === PACE_PER_DAY);
-    if (isBreakDay(w.save, date)) break;
-    if (isLeague && titleSafeNow(w)) { w.slot = k + 1; endLeague(w, date, auto); break; }
-  }
-  w.slot = 0;
-}
-/** The next season day starts an international break that has not been played yet: the night stops before it. */
-const breakNext = (w: World): boolean => breakBeforeFor(w.save)(w.save.day);
-/** Brabo's title cannot be lost on the league played so far; a match still waiting counts for nothing yet (it is not peeked at). */
-function titleSafeNow(w: World): boolean {
-  const tier = w.season.tierOf[OWN];
-  return titleSafe(tablesNow(w)[tier], OWN, LEAGUE_MATCHDAYS - matchdaysBefore(w.save.day));
-}
-/**
- * The title is safe: the league stops for every division on the matchday just played (so every table has the same
- * games), and the rest of the calendar's cup rounds, continental nights and playoffs are played out that same day,
- * each in its own slot. Then the existing season end runs: promotion, the double-promotion rule, the money.
- */
-function endLeague(w: World, date: DayKey, auto: boolean) {
-  assistAll(w); // the tables must be complete
-  const md = matchdaysBefore(w.save.day);
-  w.season.leagueEnded = { matchday: md, date };
-  const tier = w.season.tierOf[OWN];
-  w.news.push({ id: `${date}:title-safe`, date, kind: 'club', text: `The title is safe. Nobody in ${tierName(tier)} can catch Brabo United now, with ${LEAGUE_MATCHDAYS - md} matchdays left. The league stops here for every division; the cups and the playoffs are played out tonight, and promotion comes with them. Next season is one match a day again.` });
-  while (w.save.phase === 'season' && !w.save.seasonOver) {
-    playDay(w, date, auto, false, true);
-    w.slot++;
-  }
-}
-
-function playDay(w: World, date: DayKey, auto: boolean, _last = false, leagueOver = false) {
+function playDay(w: World, date: DayKey, auto: boolean) {
   const { save } = w;
   // The last season day was played on an earlier date and its matches waited: the assistant finishes any still unwatched,
   // then the season ends, and this date plays on into whatever follows (the season's event).
   if (save.seasonOver) {
-    if (save.seasonOver >= date) return; // the same date (league pace plays several days in one)
+    if (save.seasonOver >= date) return;
     delete save.seasonOver;
-    endSeason(w, date);
+    endSeason2(w, date);
   }
   if (save.phase === 'event') return playEventDay(w, date, auto);
-  if (isBreakDay(save, date) && !leagueOver) return; // an international break: no matches, the season day waits
+  if (isBreakDay(save, date, w.season.noBreaks)) return; // an international break: no matches, the season day waits
   const wv = worldOf(w.season);
   const plan = daysOf(wv)[save.day - 1];
   w.season.dates[save.day] = date;
   // A waiting result tonight cannot go on without is finished by the assistant first, and Tonight says so.
   assist(w, needsFinished(w, date, plan));
   const braboTier = w.season.tierOf[OWN];
-  if (leagueOver && plan.kind === 'league') {
-    // League pace: the league has stopped; a continental night on this day is still played.
-    if (plan.cont) continentalNight(w, date, plan, auto, 0);
-    save.day++;
-    if (save.day > seasonLength(wv)) closeSeason(w, date);
-    return;
-  }
   const mine: { comp: Comp; round?: string; home: string; away: string; neutral?: boolean; onWin?: (s: [number, number], p?: [number, number]) => void }[] = [];
   if (plan.kind === 'league') {
     for (const t of shapeOf(w.season).divisions) for (const [h, a] of w.season.fixtures[t][plan.matchday! - 1]) {
@@ -593,8 +568,9 @@ function playDay(w: World, date: DayKey, auto: boolean, _last = false, leagueOve
     let played = cupRounds(w, date, plan, auto, brackets, 0);
     if (plan.kind === 'finals1') played += playoffSemis(w, date, plan, auto, played);
     if (plan.kind === 'finals2') played += playoffFinals(w, date, plan, auto, played);
-    if (!played && !leagueOver) friendly(w, date, plan, auto);
+    if (!played) friendly(w, date, plan, auto);
   }
+  dutyStory(w, date);
   save.day++;
   if (save.day > seasonLength(wv)) closeSeason(w, date);
 }
@@ -604,7 +580,7 @@ function playDay(w: World, date: DayKey, auto: boolean, _last = false, leagueOve
  */
 function closeSeason(w: World, date: DayKey) {
   if (waitingOf(w.save).some((p) => p.season === w.season.id)) w.save.seasonOver = date;
-  else endSeason(w, date);
+  else endSeason2(w, date);
 }
 
 
@@ -694,44 +670,6 @@ function friendly(w: World, date: DayKey, plan: DayPlan, auto: boolean) {
   braboW(w, date, plan, 'friendly', OWN, opp, auto, 'Friendly');
 }
 
-function endSeason(w: World, date: DayKey) {
-  assistAll(w); // the season's tables, cups and play-offs need every result
-  if (worldOf(w.season) === 2) return endSeason2(w, date);
-  const tables = tablesNow(w);
-  const winners: Partial<Record<Tier, string>> = {};
-  for (const t of TIERS) if (w.season.playoffs[t]?.winner) winners[t] = w.season.playoffs[t]!.winner;
-  // Brabo's form over the last 28 days: the parity rating of its average real night (one per date).
-  const form = new Map<DayKey, AxisValues>();
-  for (const x of [...w.past, ...w.matches]) if (!x.rotation && x.date > addDays(date, -28) && x.date <= date && !form.has(x.date)) form.set(x.date, x.values);
-  const double = doubleUp(tables, OWN, w.season.tierOf[OWN], formRating([...form.values()]), form.size, TIER_BANDS);
-  const moves = seasonEnd(tables, winners, double, rulesOf(w).upDown);
-  w.season.final = { tables, up: moves.up, down: moves.down, ...(double ? { double } : {}) };
-  if (double) w.news.push({ id: `${date}:double`, date, kind: 'club', text: `Double promotion. Champions of ${tierName(double.from)}, and playing like a side rated ${double.rating} over the last four weeks, above anything in ${tierName((double.from - 1) as Tier)}: Brabo go straight up to ${tierName((double.from - 2) as Tier)}. ${clubById(double.swap).name} finished fourth from bottom there and go down with the bottom three to make room.` });
-  const tierOf = applyMoves(w.season.tierOf, moves);
-  const r = rng(hashSeed('world', String(w.save.season)));
-  const turn = worldTurn([...w.clubs.values()].map((c) => {
-    const def = clubById(c.id);
-    return { id: c.id, name: def.name, rating: c.rating, tier: tierOf[c.id] ?? c.tier, kind: def.kind, abilities: def.known.map((a) => a.name) };
-  }), r, { trouble: rulesOf(w).trouble, bands: TIER_BANDS });
-  const moved = applyChanges([...w.clubs.values()], turn.changes);
-  for (const c of moved) w.clubs.set(c.id, { ...c, tier: tierOf[c.id] ?? c.tier, style: turn.styles[c.id] ?? c.style });
-  turn.headlines.forEach((x, i) => w.news.push({ id: `${date}:world:${i}`, date, kind: 'world', text: x.text, clubId: x.clubId }));
-  refreshOldSelves(w, date);
-  const promoted = Boolean(moves.up[w.season.tierOf[OWN]]?.includes(OWN));
-  const base = seasonMoney(w, date, tables, moves.up, (promoted ? w.season.tierOf[OWN] - 1 : w.season.tierOf[OWN]) as Tier);
-  treeSeasonEnd(treeCtx(w), date, tables, Boolean(moves.up[w.season.tierOf[OWN]]?.includes(OWN)), base);
-  tenancyAtSeasonEnd(w, date, tables);
-  const nowTier = tierOf[OWN];
-  if (moves.up[w.season.tierOf[OWN]]?.includes(OWN) && crestStepFor(nowTier) > w.save.crest.step) w.save.crestPending = crestStepFor(nowTier);
-  globeSeasonEnd(w, date, w.save.season);
-  const ev = nextEvent(w.save.season, w.save.eventState, rng(hashSeed('event', String(w.save.season))));
-  w.save.eventState = ev.state;
-  w.save.phase = 'event';
-  w.save.event = { id: ev.id, days: ev.days };
-  w.save.day = 1;
-  w.season.nextDeductions = turn.deductions;
-}
-
 /**
  * World 2's season end (ledger O38, league spec §7, §8): the table moves every club (top two and the playoff winner up,
  * the bottom three down, Brabo included), Brabo's level check may add one step, Division Eight's bottom three swap
@@ -739,6 +677,11 @@ function endSeason(w: World, date: DayKey) {
  * months join and retire. Then the same money, tree, ground and event as the old world, keyed to stages.
  */
 function endSeason2(w: World, date: DayKey) {
+  assistAll(w); // the tables, cups and playoffs need every result
+  if (on2b(w.save, date)) {
+    const best = playerOfSeason([...w.past, ...w.matches], w.season.id);
+    if (best) awardCard(w, date, best.event, best.note, String(w.season.id));
+  }
   const tables = tablesNow(w);
   const shape = shapeOf(w.season);
   const winners: Partial<Record<Tier, string>> = {};
@@ -768,7 +711,7 @@ function endSeason2(w: World, date: DayKey) {
   const turn = worldTurn(live.map((c) => {
     const def = clubById(c.id);
     return { id: c.id, name: def.name, rating: c.rating, tier: (divOf[c.id] ?? POOL) as Tier, kind: c.old ? 'old' : c.id === OWN ? 'own' : def.kind, abilities: def.known.map((a) => a.name) };
-  }), r, { form: false, trouble: rulesOf(w).trouble, bands: Object.fromEntries(PYRAMID.map((p) => [String(p.no), p.band])) });
+  }), r, { trouble: rulesOf(w).trouble, bands: Object.fromEntries(PYRAMID.map((p) => [String(p.no), p.band])) });
   const settled = settle2(live, [...turn.changes, ...tableDrift(tables, skip)], (id) => divOf[id], skip);
   for (const c of settled) {
     const d = divOf[c.id];
@@ -781,7 +724,8 @@ function endSeason2(w: World, date: DayKey) {
   const up = to < from;
   const base = seasonMoney(w, date, tables, moves.up, stageOf(to));
   treeSeasonEnd(treeCtx(w), date, tables, up, base);
-  tenancyAtSeasonEnd(w, date, tables, up);
+  tenancyAtSeasonEnd(w, date, up);
+  startFundedBuild(w, date);
   if (up && crestStepFor(stageOf(to)) > w.save.crest.step) w.save.crestPending = crestStepFor(stageOf(to));
   globeSeasonEnd(w, date, w.save.season);
   const ev = nextEvent(w.save.season, w.save.eventState, rng(hashSeed('event', String(w.save.season))));
@@ -858,27 +802,6 @@ export async function braboPlacing(date: DayKey, divisions: Record<number, SimCl
   return { ...placeBrabo(night, divisions), ...(night ? { night } : {}) };
 }
 
-/** The newest finished month joins the Old Selves; the weakest retires. */
-function refreshOldSelves(w: World, date: DayKey) {
-  const olds = [...w.clubs.values()].filter((c) => c.old);
-  const { filled, retired } = rollOldSelves(olds.map((c) => c.old!), monthsBefore(w, date), olds.map((c) => ({ id: c.id, tier: c.tier })));
-  for (const o of filled) { const c = w.clubs.get(o.id)!; w.clubs.set(o.id, { ...c, rating: o.rating, old: o }); }
-  if (retired.length) w.save.retired = [...(w.save.retired ?? []), ...retired.map((o) => ({ ...o, id: `retired:${o.month ?? o.name}` }))];
-}
-export function monthsFromHealth(h: Health, before: DayKey) {
-  const cur = before.slice(0, 7);
-  const by = new Map<string, AxisValues[]>();
-  for (const [d] of h.days) {
-    const m = d.slice(0, 7);
-    if (m >= cur) continue;
-    const v = nightFor(h, d);
-    if (Object.values(v.flags).filter(Boolean).length >= 4) continue;
-    by.set(m, [...(by.get(m) ?? []), v.values]);
-  }
-  return [...by].map(([month, values]) => ({ month, values }));
-}
-const monthsBefore = (w: World, date: DayKey) => monthsFromHealth(w.h, date);
-
 function playEventDay(w: World, date: DayKey, auto: boolean) {
   const ev = w.save.event!;
   // Engine 2, layer 4: youngsters now come to the Sunday trials (spec §9.2), not a season intake.
@@ -896,7 +819,7 @@ function playEventDay(w: World, date: DayKey, auto: boolean) {
     const ded = w.season.nextDeductions ?? {};
     w.oldSeasons.push(w.season);
     const top4 = w.season.final?.tables[1].slice(0, 4).map((r) => r.id);
-    w.season = worldOf(w.season) === 2 ? newSeason2(next, addDays(date, 1), [...w.clubs.values()], ded, top4) : newSeason(next, addDays(date, 1), [...w.clubs.values()], ded, top4);
+    w.season = newSeason2(next, addDays(date, 1), [...w.clubs.values()], ded, top4, w.save);
     congressSits(w, next, addDays(date, 1));
     w.save.season = next;
     w.save.phase = 'season';
@@ -931,6 +854,23 @@ const brabo = (w: World, date: DayKey, plan: DayPlan, comp: Comp, home: string, 
 const braboW = (w: World, date: DayKey, plan: DayPlan, comp: Comp, home: string, away: string, auto: boolean, round?: string, leg?: 1 | 2, neutral = false): StoredMatch | null =>
   braboMaybe(w, date, plan, comp, home, away, auto, round, leg, neutral, WAITS.has(comp));
 /** Brabo's match; with `wait`, it is set up and left waiting for the owner (null). */
+function healingStaffEvents(w: World, date: DayKey, meds: MedDay[], actual: ReturnType<typeof physio>) {
+  const penalty = (result: ReturnType<typeof physio>) => result.mods[0]?.d ?? 0;
+  for (const staff of ['physio', 'club-doctor', 'hydrotherapist']) {
+    if (!staffAtWork(w.save, staff)) continue;
+    // The pool's healing is a building effect. Its hydrotherapist reports it only while at work.
+    const eng = engineOf(w.save);
+    const save = staff === 'hydrotherapist' ? w.save : { ...w.save, tree: { ...eng, leave: [...eng.leave, staff] } };
+    const bundles = staff === 'hydrotherapist' ? new Map(w.bundles) : w.bundles;
+    if (staff === 'hydrotherapist' && !bundles.delete('training-pool')) continue;
+    const without = physio(meds, date, w.save.physioRoom, healNow(save, bundles));
+    if (penalty(actual) > penalty(without)) {
+      staffEvent(w, date, { staff, weight: 2, vars: { report: staff === 'hydrotherapist'
+        ? 'The pool eased the knock before kick-off.' : 'Rest is moving more freely before kick-off.' } });
+    }
+  }
+}
+
 function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: string, away: string, auto: boolean, round?: string, leg?: 1 | 2, neutral = false, wait = false): StoredMatch | null {
   const oppId = home === OWN ? away : home;
   // Power rule 2 (season 2 on): records logged since the previous Brabo match was set up count once, for this one.
@@ -972,6 +912,7 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
   const heal = healNow(w.save, w.bundles);
   const doc = physio(meds, date, w.save.physioRoom, heal);
   pre.push(...doc.mods);
+  if (on2b(w.save, date) && heal > 0) healingStaffEvents(w, date, meds, doc);
   physioNews(w, meds, date, doc.state, heal);
   const nightOuts = [...w.h.days.values()].filter((d) => d.nightOut).map((d) => d.date);
   if (cards(nightOuts, date).red) pre.push(redCardMod(values.Rest));
@@ -1119,8 +1060,9 @@ function braboTail(w: World, date: DayKey, prep: PausedPrep, events: MatchEvents
   w.matches.push(m);
   w.roster = creditMatch(w.roster, m);
   globeMatch(w.save, m, team.loansPlayed);
-  if (lessonDue) treeMatch(w, m);
-  afterNight(w, m, sick, def.name);
+  if (lessonDue) treeMatch(treeCtx(w), m);
+  if (on2b(w.save, date) || (comp === 'league' && w.save.switch2b)) matchCards(w, m, prep);
+  afterNight(w, m, sick, def.name, braboTier);
   const run = [...w.past, ...w.matches].filter((x) => !x.rotation);
   let streak = 0;
   for (let k = run.length - 1; k >= 0 && run[k].result === m.result; k--) streak++;
@@ -1129,6 +1071,57 @@ function braboTail(w: World, date: DayKey, prep: PausedPrep, events: MatchEvents
   w.news.push(...lines);
   w.used.push(...lines.map((n) => ({ id: n.lineId!, date: m.date })));
   return { ...m, score: score, pens: pens && home !== OWN ? [pens[1], pens[0]] : pens };
+}
+
+/** An older waiting league match leaves a gap in the run until its result is settled. */
+function leagueCleanRuns(w: World, history: StoredMatch[], current: StoredMatch): Map<StoredMatch, number> {
+  const league = history.filter((m) => m.comp === 'league').map((m) => ({ date: m.date, day: m.day, match: m }));
+  const gaps = waitingOf(w.save).filter((p) => p.prep.comp === 'league').map((p) => ({ date: p.date, day: p.prep.day, match: undefined }));
+  const fixtures = [...league, ...gaps].sort((a, b) => a.date.localeCompare(b.date) || a.day - b.day);
+  const runs = new Map<StoredMatch, number>();
+  let run: number | undefined = 0;
+  let affected = false;
+  for (const { match: m } of fixtures) {
+    if (m === current) affected = true;
+    else if (affected && (!m || m.score[1] !== 0)) break;
+    if (!m) run = undefined;
+    else if (m.score[1] !== 0) run = 0;
+    else if (run !== undefined) {
+      run++;
+      if (affected) runs.set(m, run);
+    }
+  }
+  return runs;
+}
+
+function matchCards(w: World, m: StoredMatch, prep: PausedPrep) {
+  const history = [...w.past, ...w.matches];
+  const bestMargin = history.reduce((best, x) => {
+    if (x.result !== 'W' || x.date > m.date) return best;
+    if (x.date === m.date) {
+      // Stored match IDs carry the pace slot as a # suffix.
+      const slot = Number(x.id.split('#')[1] ?? 0);
+      const order = x.day - m.day || slot - (prep.slot ?? 0) || (x.leg ?? 1) - (m.leg ?? 1);
+      if (order >= 0) return best;
+    }
+    return Math.max(best, x.score[0] - x.score[1]);
+  }, 0);
+  const cleanRuns = m.comp === 'league' ? leagueCleanRuns(w, history, m) : new Map<StoredMatch, number>();
+  const oppTier = w.season.tierOf[m.opp];
+  // Lower division numbers are higher in the pyramid.
+  const vsHigher = oppTier !== undefined && oppTier < prep.braboTier;
+  const fifties = [...new Set(m.xi?.map((x) => x.player))].flatMap((id) => {
+    const p = w.roster.get(id);
+    return p?.apps === 50 ? [{ id: p.id, name: p.name }] : [];
+  });
+  const events = cardEventsFor(m, { vsHigher, derby: prep.derby, bestMargin, cleanRun: cleanRuns.get(m) ?? 0, fifties });
+  for (const { event, note } of events) awardCard(w, m.date, event, note, m.id, m.id);
+  // A later result may have been seen before the owner filled this gap.
+  for (const [later, run] of cleanRuns) {
+    if (later === m) continue;
+    const card = cleanSheetCard(later, run);
+    if (card) awardCard(w, later.date, card.event, card.note, later.id, later.id);
+  }
 }
 
 // ---- The club between matches (Part 4) ----
@@ -1144,11 +1137,50 @@ function benchFor(w: World, date: DayKey, xi: XiPlace[]) {
     return player?.status === 'squad' && !xi.some((starter) => starter.player === player.id);
   }).slice(0, 2).map((y) => ({ axis: y.axis, plus: 2 }));
 }
+function staffEventsOn(w: World, date: DayKey): StaffEvent[] {
+  return ((w.staffEvents ??= {})[date] ??= []);
+}
+
+function staffEvent(w: World, date: DayKey, event: StaffEvent) {
+  if (on2b(w.save, date) && staffAtWork(w.save, event.staff)) staffEventsOn(w, date).push(event);
+}
+
+function staffReport(w: World, date: DayKey, events: StaffEvent[]) {
+  const line = staffLineFor(events, date);
+  if (line) w.news.push(line);
+}
+
+/** Settle pending reports with the fixtures, including when another tab finished one of them. */
+function saveStaffReports(w: World, pending: FbSave['pendingStaffEvents']) {
+  const next = { ...pending };
+  const waitingDates = new Set(waitingOf(w.save).map((p) => p.date));
+  for (const [date, fresh] of Object.entries(w.staffEvents ?? {})) {
+    const events = [...(next[date] ?? []), ...fresh];
+    if (waitingDates.has(date) && events.length) next[date] = events;
+    else {
+      staffReport(w, date, events);
+      delete next[date];
+    }
+  }
+  if (Object.keys(next).length) w.save.pendingStaffEvents = next;
+  else delete w.save.pendingStaffEvents;
+}
+
+/** After the night's matches, send the staff report and prepare the next opponent's report. */
+function nightAfter(w: World, date: DayKey) {
+  if (!on2b(w.save, date)) return;
+  if (w.staffEvents?.[date] && !waitingOf(w.save).some((p) => p.date === date)) {
+    staffReport(w, date, w.staffEvents[date]);
+    delete w.staffEvents[date];
+  }
+  videoNight(w, date);
+}
 /** Every day: contracts count kept days; youngsters count logged days and may reach the bench. */
 function clubDay(w: World, date: DayKey) {
   w.recordingDay = date;
   const switching = !w.save.switch2a;
-  if (switching) switchTo2a(w, date);
+  if (!w.save.switch2a) switchTo2a(w, date);
+  if (!w.save.switch2b) switchTo2b(w, date);
   if (w.save.switch2a && date >= w.save.switch2a.on) {
     const scouts = w.save.scouts ?? seedScouts(w.save, nextLeagueTier(w.save, w.season));
     const score = deskDayScore(w.save, w.h, date);
@@ -1168,8 +1200,8 @@ function clubDay(w: World, date: DayKey) {
   // Layer 4: an international break day pauses the season (no matches); the tree and the world still run.
   breakStarts(w, date);
   // The desk (step 4): the day's spends and its unspent dice, before the ground and the tree count the day.
-  deskDay(w, date);
-  w.news.push(...lapseTalks(w.save, date));
+  if (!on2b(w.save, date)) deskDay(w, date);
+  w.news.push(...lapseTalks(w.save, date), ...lapseLoanLeads(w.save, addDays(date, 1)));
   groundDay(w, date, input);
   treeDay(treeCtx(w), date, w.squad.filter((y) => (y.status === 'growing' || y.status === 'promoted') && youthDone(w, y, date)).length);
   // The cast (step 4): bond points from the day's habits, asks met, and research from perks at Close the day.
@@ -1187,6 +1219,7 @@ function clubDay(w: World, date: DayKey) {
   } while (switching && dropDepartedYouthLinks(w));
   w.news.push(...playerNews);
   if (w.save.switch2a && date >= w.save.switch2a.on) cleanSquadPicks(w, date, switching);
+  if (on2b(w.save, date)) rotationStaffEvents(treeCtx(w), date, w.ctx, before, w.roster, rules);
   const legends = [...w.roster.values()].filter((p) => p.clubLegend && !before.get(p.id)?.clubLegend).map((p) => ({ id: p.id, name: p.name, why: p.clubLegend!.why }));
   if (legends.length) treeLegends(treeCtx(w), date, legends);
   // Departed players sign for a club in our division (spec §6).
@@ -1200,8 +1233,23 @@ function clubDay(w: World, date: DayKey) {
   globeAfterPlayers(w, date);
 }
 
+function matchStaffEvents(w: World, m: StoredMatch, tier: Tier) {
+  for (const staff of ['groundsman', 'set-piece-coach']) {
+    const name = staffById(staff)!.name;
+    const fired = m.events.chances.some((c) => c.side === 'atk' && !c.kept
+      && (staff !== 'set-piece-coach' || c.ok)
+      && c.mods.some((mod) => mod.kind === 'ability' && mod.why === name && mod.d > 0));
+    if (fired) staffEvent(w, m.date, { staff, weight: 3, vars: {} });
+  }
+  if (staffAtWork(w.save, 'kit-man') && !slotsOpen(stageIn(w.season, tier)).includes('third')) {
+    const third = kitsBySeason(w.save, m.season)[m.season]?.third;
+    if (slotFor(m, Boolean(third)) === 'third') staffEvent(w, m.date, { staff: 'kit-man', weight: 3, vars: {} });
+  }
+}
+
 /** After a match: morale moves with the result; chemistry counts the night (not a sick night); a former player may score. */
-function afterNight(w: World, m: StoredMatch, sick: boolean, oppName: string) {
+function afterNight(w: World, m: StoredMatch, sick: boolean, oppName: string, tier: Tier) {
+  if (on2b(w.save, m.date)) matchStaffEvents(w, m, tier);
   w.save.morale = moraleAfter(w.save.morale, m.result);
   // Release 1 (R3 b-morale): two defeats in a row bring a dressing-room meeting. A scene, never a penalty.
   if (meetingDue([...w.past, ...w.matches].filter((x) => x.date <= m.date).map((x) => x.result)) && !w.news.some((n) => n.id === `${m.date}:meeting`))
@@ -1255,8 +1303,8 @@ function seasonMoney(w: World, date: DayKey, tables: Record<Tier, Row[]>, up: Pa
   const cont = reach ? m3(contPrize(reach)) : 0;
   w.save.income = { season: w.save.season, lines: [{ name: 'TV, gate and prize money', amount: prizeMoney }, ...(solidarity ? [{ name: solidarity > 0 ? 'Solidarity money' : 'Solidarity money passed down', amount: solidarity }] : []), { name: advance ? 'Sponsors (the rest; a quarter came on signing)' : 'Sponsors', amount: sponsorPaid }, ...(cont ? [{ name: 'The Continental Cup', amount: cont }] : [])] };
   w.save.budget = Math.round((w.save.budget + total + cont) * 1000) / 1000;
-  // The kit maker's slot waits for the Kit sponsor tech in world 2 (O40); world 1 plays exactly as it always did.
-  w.save.offers = openOffers(w.save.sponsors, nextTier, worldOf(w.save) !== 2 || (w.save.treeUser?.researched ?? []).some((x) => x.id === KIT_SPONSOR_TECH), r);
+  // The kit maker’s slot waits for the Kit sponsor tech (O40).
+  w.save.offers = openOffers(w.save.sponsors, nextTier, (w.save.treeUser?.researched ?? []).some((x) => x.id === KIT_SPONSOR_TECH), r);
   if (tappedTalksOn(w.save, date)) {
     w.save.offers = w.save.offers.map((o) => ({ ...o, openedOn: addDays(date, 1) }));
   }
@@ -1278,13 +1326,13 @@ function deskDay(w: World, date: DayKey) {
 }
 /** The season's rules: the usual, or the twists the congress passed before it (congress/congress.ts). */
 const rulesOf = (w: World) => seasonRules(w.save.congress, w.season.id);
-/** The congress sits as a new season begins: Brabo's ballot and the votes won by lobbying, counted (spec §6). */
+/** The congress sits as a new season begins, counting each club's vote. */
 function congressSits(w: World, season: number, on: DayKey) {
   if ((w.save.congress ?? []).some((c) => c.season === season)) return;
   const clubs = [...w.clubs.values()].filter((c) => !c.folded && !c.pool).map((c) => c.id);
   const rel = relationSourceOf(w.save, [...w.past, ...w.matches]);
   const opinion = (club: string) => opinionOf(rel, club);
-  const rec = sitCongress(season, on, clubs, opinion, w.save.ballot?.[season] ?? {}, lobbiesFor(w.save.desk?.spends ?? [], season), braboVotes());
+  const rec = sitCongress(season, on, clubs, opinion, w.save.ballot?.[season] ?? {});
   w.save.congress = [...(w.save.congress ?? []), rec];
   const said = rec.motions.map((m) => { const def = motionById(m.id)!; return `${m.passed ? def.passed : def.fell} (${m.for}–${m.against}).`; }).join(' ');
   w.news.push({ id: `${on}:congress`, date: on, kind: 'club', text: `The federation congress: ${said}` });
@@ -1310,7 +1358,7 @@ function castDay(w: World, date: DayKey) {
   }
 }
 /** The world as the tree's hooks see it (store/tree.ts). */
-const treeCtx = (w: World): TreeCtx => ({ h: w.h, save: w.save, season: w.season, bundles: w.bundles, news: w.news, clubs: w.clubs, matches: () => [...w.past, ...w.matches] });
+const treeCtx = (w: World): TreeCtx => ({ recordingDay: w.recordingDay, h: w.h, save: w.save, season: w.season, bundles: w.bundles, news: w.news, clubs: w.clubs, matches: () => [...w.past, ...w.matches], staffEvent: (date, event) => staffEvent(w, date, event) });
 export const contractsFor = (date: DayKey) => HABITS.map((h) => newContract(h.id, date));
 
 // ---- The ground (Task 4.4) ----
@@ -1325,7 +1373,7 @@ function usualBedtime(w: World, date: DayKey): number | undefined {
 /** The 28 days before arrival, once, for the ground's bundles and the tree's projects open then (O42 finding 12). */
 function creditArrivalIn(w: World) {
   const r = w.save.redrawn;
-  if (!r?.on || w.save.arrivalCredit) return;
+  if (!r?.on || r.converted || w.save.arrivalCredit) return;
   const g = { tier: stageIn(w.season, w.season.tierOf[OWN]), moved: Boolean(w.save.moved), done: doneBundles(w), budget: w.save.budget };
   const open = BUNDLES.filter((b) => isOpen(b, g) && !w.bundles.get(b.id)?.done);
   creditArrival(treeCtx(w), {
@@ -1340,6 +1388,7 @@ function creditArrivalIn(w: World) {
 }
 /** Every day: open bundles take the day's totals; a finished one is paid for and opens from the next match. */
 function groundDay(w: World, date: DayKey, input: ReturnType<typeof axisInputFor>) {
+  if (on2b(w.save, date)) return buildDay(w, date);
   const done = doneBundles(w);
   const g = { tier: stageIn(w.season, w.season.tierOf[OWN]), moved: Boolean(w.save.moved), done, budget: w.save.budget };
   const youthDays = w.squad.filter((y) => (y.status === 'growing' || y.status === 'promoted') && youthDone(w, y, date)).length;
@@ -1352,41 +1401,56 @@ function groundDay(w: World, date: DayKey, input: ReturnType<typeof axisInputFor
     if (!state.done) continue;
     w.save.budget = Math.round((w.save.budget - spent) * 1000) / 1000;
     g.done = [...g.done, b.id];
-    if (b.id === 'physio') w.save.physioRoom = true;
-    w.save.openings = [...(w.save.openings ?? []), b.id];
-    w.news.push({ id: `${date}:built:${b.id}`, date, kind: 'club', text: `${b.name} is built. ${b.effect}` });
+    buildingFinished(w, date, b.id, b.name, b.effect);
   }
+}
+
+function buildDay(w: World, date: DayKey) {
+  const builds = w.save.builds ?? { queue: [] };
+  if (!builds.current && builds.queue.length === 0) return;
+  const result = buildNight(builds, w.bundles, w.save.budget, date, strongDay(w.save, w.h, date));
+  w.save.builds = result.state;
+  w.bundles = result.bundles;
+  w.save.budget = result.budget;
+  if (result.finished) {
+    const p = projectById(result.finished)!;
+    buildingFinished(w, date, p.id, p.name, p.reward);
+  }
+  if (result.waiting !== undefined && result.waiting !== builds.waiting) {
+    const p = projectById(builds.current ?? builds.queue[0])!;
+    w.news.push({ id: `${date}:wait:${p.id}`, date, kind: 'club', text: `${p.name} is waiting for ${buildPrice(result.waiting)}.` });
+  }
+}
+
+/** Season income arrives after groundDay. Only a blocked head is eligible for a second attempt tonight. */
+function startFundedBuild(w: World, date: DayKey) {
+  const builds = w.save.builds;
+  if (!on2b(w.save, date) || !builds?.waiting || builds.current) return;
+  const head = projectById(builds.queue[0]);
+  if (head && buildShortfall(head, w.save.budget) === 0) buildDay(w, date);
+}
+
+function buildingFinished(w: World, date: DayKey, id: string, name: string, effect: string) {
+  if (id === 'physio') w.save.physioRoom = true;
+  w.save.openings = [...(w.save.openings ?? []), id];
+  w.news.push({ id: `${date}:built:${id}`, date, kind: 'club', text: `${name} is built. ${effect}` });
 }
 /** Once a season, while tenants, the first home league match of one week is played as if away. */
 function lockedOutTonight(w: World, plan: DayPlan, date: DayKey): boolean {
   if (w.save.moved || plan.kind !== 'league' || (w.save.lockedOut ?? []).includes(w.save.season)) return false;
-  // A week in the season's first five of six (world 2: the four weeks of 28 days).
-  const week = 1 + (hashSeed('locked', String(w.save.season)) % (worldOf(w.season) === 2 ? 4 : 5));
+  // Choose one of the season’s four weeks.
+  const week = 1 + (hashSeed('locked', String(w.save.season)) % 4);
   if (Math.ceil(plan.day / 7) !== week) return false;
   w.save.lockedOut = [...(w.save.lockedOut ?? []), w.save.season];
   w.news.push({ id: `${date}:locked`, date, kind: 'back', text: 'Locked out! The landlords say the good dressing room is “unavailable”. Brabo change in the corridor and play tonight as if away.' });
   return true;
 }
-/**
- * The rent rise, and moving day at the break. World 1: the first season Brabo finish above the landlords. World 2: the
- * landlords (Berchem Sport) play outside the league, so it comes the first season Brabo go up a division.
- */
-function tenancyAtSeasonEnd(w: World, date: DayKey, tables: Record<Tier, Row[]>, wentUp = false) {
-  if (!w.save.moved && !w.save.rentRaised) {
-    let above = false;
-    if (worldOf(w.season) === 2) above = wentUp;
-    else {
-      const t = w.season.tierOf[OWN], zt = w.season.tierOf['zur'];
-      const pos = (id: string, tier: Tier) => tables[tier].findIndex((r) => r.id === id);
-      above = zt === undefined ? false : t < zt || (t === zt && pos(OWN, t) < pos('zur', zt));
-    }
-    if (above) {
-      w.save.rentRaised = true;
-      w.save.budget = Math.round((w.save.budget - 0.02) * 1000) / 1000;
-      w.news.push({ id: `${date}:rent`, date, kind: 'back', text: worldOf(w.season) === 2
-        ? `Rent rise! ${clubById(LANDLORDS_2).name} put the rent up the season their tenants go up a division. €20k a season, and a lot of muttering.`
-        : 'Rent rise! Zurenborg Athletic put the rent up the season their tenants finish above them. €20k a season, and a lot of muttering.' });
-    }
+// The landlords raise the rent the first season Brabo go up a division.
+function tenancyAtSeasonEnd(w: World, date: DayKey, wentUp: boolean) {
+  if (!w.save.moved && !w.save.rentRaised && wentUp) {
+    w.save.rentRaised = true;
+    w.save.budget = Math.round((w.save.budget - 0.02) * 1000) / 1000;
+    w.news.push({ id: `${date}:rent`, date, kind: 'back', text: `Rent rise! ${clubById(LANDLORDS_2).name} put the rent up the season their tenants go up a division. €20k a season, and a lot of muttering.` });
   }
   if (!w.save.moved && w.save.moveAtBreak && doneBundles(w).includes('kaai-stand')) {
     w.save.moved = true;
@@ -1502,7 +1566,7 @@ function clubWorldDay(w: World, date: DayKey, plan: DayPlan, auto: boolean) {
   let b = w.season.clubworld;
   const label = (x: string) => `${CWC_NAME}, ${x}`;
   const inRound = (ri: number) => b.rounds[ri]?.ties.some((t) => t.home === OWN || t.away === OWN);
-  const champs = worldChamps(worldOf(w.season)).map((c) => c.id);
+  const champs = WORLD_CHAMPS_2.map((c) => c.id);
   const friendly = (why: string) => {
     const met = new Set([...w.matches, ...w.past].filter((m) => m.comp === 'clubworld' || m.round?.startsWith(CWC_NAME)).map((m) => m.opp));
     const opp = pick(rng(hashSeed(date, 'cwc-friendly')), champs.filter((id) => !met.has(id)).length ? champs.filter((id) => !met.has(id)) : champs);

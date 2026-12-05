@@ -9,7 +9,7 @@ import { NATION_POOL } from '../../src/football/content/nations';
 import { ERAS, TECHS } from '../../src/football/content/tree';
 import { YOUTH_POOL } from '../../src/football/data/load';
 import { loanSvg, kitOf, poseOf } from '../../src/football/globe/art';
-import { BREAK_BEFORE, BREAK_DAYS, breakDue, callUps, CALL_UPS, dutyBonus, dutyReward, loggedOn } from '../../src/football/globe/duty';
+import { BREAK_BEFORE_2, BREAK_DAYS, breakDue, callUps, CALL_UPS, dutyBonus, dutyReward, loggedOn } from '../../src/football/globe/duty';
 import {
   atClub, daysLeft, iconOdds, LOAN_DAYS, LOAN_MENTOR, LOAN_RATING, loanById, loanItem, leavingOn, loansWaiting, mentorFor, pickLoan, startLoans, withLoans,
 } from '../../src/football/globe/loans';
@@ -232,14 +232,14 @@ describe('sleep-style trials', () => {
 });
 
 describe('international breaks and duty', () => {
-  it('two breaks a season, before days 14 and 30, three days each; none between seasons', () => {
-    expect(BREAK_BEFORE).toEqual({ 1: 14, 2: 30 });
-    expect(breakDue('season', 1, 14, [])).toEqual({ n: 1, done: 0 });
-    expect(breakDue('season', 1, 14, [{ season: 1, n: 1, days: ['a', 'b'] }])).toEqual({ n: 1, done: 2 });
-    expect(breakDue('season', 1, 14, [{ season: 1, n: 1, days: ['a', 'b', 'c'] }])).toBeUndefined();
-    expect(breakDue('season', 1, 13, [])).toBeUndefined();
-    expect(breakDue('season', 1, 30, [{ season: 1, n: 1, days: ['a', 'b', 'c'] }])).toEqual({ n: 2, done: 0 });
-    expect(breakDue('event', 1, 14, [])).toBeUndefined();
+  it('two breaks a season, before days 10 and 20, three days each; none between seasons', () => {
+    expect(BREAK_BEFORE_2).toEqual({ 1: 10, 2: 20 });
+    expect(breakDue('season', 1, 10, [])).toEqual({ n: 1, done: 0 });
+    expect(breakDue('season', 1, 10, [{ season: 1, n: 1, days: ['a', 'b'] }])).toEqual({ n: 1, done: 2 });
+    expect(breakDue('season', 1, 10, [{ season: 1, n: 1, days: ['a', 'b', 'c'] }])).toBeUndefined();
+    expect(breakDue('season', 1, 9, [])).toBeUndefined();
+    expect(breakDue('season', 1, 20, [{ season: 1, n: 1, days: ['a', 'b', 'c'] }])).toEqual({ n: 2, done: 0 });
+    expect(breakDue('event', 1, 10, [])).toBeUndefined();
   });
   it('a break day pauses the season: no league game', () => {
     const save = { globe: { ...emptyGlobe(), breaks: [{ season: 1, n: 1 as const, days: ['2026-10-20'] }] } } as FbSave;

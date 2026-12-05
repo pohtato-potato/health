@@ -5,6 +5,7 @@ import { ctxFor } from '../../src/football/players/attributes';
 import { youthDay } from '../../src/football/players/youth';
 import { globeDay, type GlobeWorld } from '../../src/football/store/globe';
 import { rebuildPlayers } from '../../src/football/store/players';
+import { newSeason2 } from '../../src/football/store/season';
 import type { FbSave, FbSquadRow } from '../../src/football/store/tables';
 import { fixture2a } from './fixture2a';
 
@@ -13,7 +14,7 @@ function academyFixture() {
   const bedtime = 23 * 60;
   const youngster: FbSquadRow = { ...y, link: { kind: 'habit', id: 'stretch' } };
   const save = { phase: 'event', season: 1, bedtime, awakenings: {}, switch2a: { on: date } } as FbSave;
-  const world: GlobeWorld = { h, save, squad: [youngster], roster, ctx: ctxFor(h, bedtime), bundles: new Map(), news: [] };
+  const world: GlobeWorld = { h, save, season: newSeason2(1, date, []), squad: [youngster], roster, ctx: ctxFor(h, bedtime), bundles: new Map(), news: [] };
   return { date, h, bedtime, youngster, world };
 }
 

@@ -1,12 +1,11 @@
 // The morning parcel and the ground at night (matchday spec §4, k-parcel, p3-shut, d-closed B, 12 Nov).
 // The first Football open after 4 am shows the parcel: up to six tiles, each edged in its own colour, opened one at a
 // time. After Close the day only packs and results are held for the morning; the table, squad and cup runs stay open.
-// The desk's dice and the cast's message are seams: their tiles have a place in the order, nothing fills them yet.
 import type { DayKey } from '../domain/dates';
 
-export type TileKind = 'result' | 'club' | 'squad' | 'table' | 'talks' | 'scout' | 'academy' | 'cast' | 'dice' | 'research' | 'pack';
+export type TileKind = 'result' | 'club' | 'squad' | 'table' | 'talks' | 'scout' | 'academy' | 'cast' | 'video' | 'research' | 'pack';
 /** The order tiles open in. The result always leads. */
-export const TILE_ORDER: TileKind[] = ['result', 'club', 'squad', 'table', 'talks', 'scout', 'academy', 'cast', 'dice', 'research', 'pack'];
+export const TILE_ORDER: TileKind[] = ['result', 'club', 'squad', 'table', 'talks', 'scout', 'academy', 'cast', 'video', 'research', 'pack'];
 export const PARCEL_MAX = 6;
 
 /** Each tile's own edge colour (p3-shut) and its title. */
@@ -19,12 +18,12 @@ export const TILE: Record<TileKind, { ink: string; title: string }> = {
   scout: { ink: '#8fdcb6', title: 'A scout is back' },
   academy: { ink: '#c2b2ff', title: 'The academy' },
   cast: { ink: '#f4aedb', title: 'A note for you' },
-  dice: { ink: '#93c3dc', title: "Today's dice" },
+  video: { ink: '#93c3dc', title: 'The video room' },
   research: { ink: '#8fdcb6', title: 'Research came in' },
   pack: { ink: '#f2c46d', title: 'A pack is due' },
 };
 
-/** What came in overnight. `cast` and `dice` arrive with the desk (step 4). */
+/** What came in overnight. */
 export type ParcelInput = Partial<Record<TileKind, boolean>>;
 
 export function parcelTiles(i: ParcelInput, day?: DayKey, switchOn?: DayKey): TileKind[] {
@@ -34,9 +33,9 @@ export function parcelTiles(i: ParcelInput, day?: DayKey, switchOn?: DayKey): Ti
 /**
  * O41 11 (O42): what arrived at the club overnight is never silent. These news lines lead the parcel's "New at the
  * club" tile: trialists, a building or project finished, research done (and the staff it hires), a loan in, a new
- * era, the doctor's level.
+ * era, the doctor's level, or a staff report.
  */
-export const ARRIVAL_NEWS = /:(trials|built:|tech:|loan-in:|market-in:|era:|doctor)/;
+export const ARRIVAL_NEWS = /:(trials|built:|tech:|loan-in:|market-in:|era:|doctor|staff:)/;
 
 /** The parcel shows once a logging day, on the first open after 4 am, and never while the ground is shut. */
 export function parcelDue(opened: DayKey | undefined, today: DayKey, shut: boolean, tiles: TileKind[]): boolean {

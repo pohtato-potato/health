@@ -11,11 +11,9 @@ import { payWages, wageBill } from '../../src/football/tree/staff';
 import { BIGCUP_DAYS_2, seasonDays2 } from '../../src/football/calendar';
 
 describe('season money by two thirds (choice b)', () => {
-  it('world 2 pays two thirds a season; world 1 is unchanged', () => {
+  it('a 28-day season pays two thirds of the old season rate', () => {
     expect(SEASON_MONEY_2).toBeCloseTo(2 / 3);
     expect(seasonMoneyScale({ world: 2 })).toBeCloseTo(2 / 3);
-    expect(seasonMoneyScale({})).toBe(1);
-    expect(seasonMoneyScale({ world: 1 })).toBe(1);
   });
   it('so money per real day stays the same: 2/3 of a 42-day season over 28 days', () => {
     const season42 = incomeFor(4, 6, false, 0);

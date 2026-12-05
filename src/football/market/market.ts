@@ -74,13 +74,13 @@ const clamp = (lo: number, hi: number, x: number) => Math.max(lo, Math.min(hi, x
 /** A loan target the scouts found: `club:loan`. */
 export const leadKey = (club: string, loan: string) => `${club}:${loan}`;
 export const studyClockId = (key: string) => `study:${key}`;
-export interface Lead { key: string; club: string; loan: string; day: DayKey }
+export interface Lead { key: string; club: string; loan: string; day: DayKey; expiresOn?: DayKey }
 /** Every target found, oldest first, once each. */
-export function leadsFrom(found: { day: DayKey; club: string; loan: string }[]): Lead[] {
+export function leadsFrom(found: Omit<Lead, 'key'>[]): Lead[] {
   const out: Lead[] = [];
   for (const f of found) {
     const key = leadKey(f.club, f.loan);
-    if (!out.some((l) => l.key === key) && loanById(f.loan)) out.push({ key, club: f.club, loan: f.loan, day: f.day });
+    if (!out.some((l) => l.key === key) && loanById(f.loan)) out.push({ ...f, key });
   }
   return out;
 }
@@ -229,7 +229,7 @@ export const coolingUntil = (s: TalkState): DayKey | undefined => (s.ended?.how 
 export interface ReplyOption { reply: Reply; pct: number; edges: Edge[]; terms: Terms; ok: boolean; why?: string }
 /** The replies open this round: agree (sure, if the money is there) and each push still open, with its odds. */
 export function replies(s: TalkState, c: Omit<OddsCtx, 'mood' | 'fails'>, budget: number): ReplyOption[] {
-  return roundReplies(s, budget, (p) => pushOdds(p, { ...c, mood: s.mood, fails: s.fails[p] ?? 0 }), s.terms.kind !== 'sponsor' || s.round < ROUNDS);
+  return roundReplies(s, budget, (p) => pushOdds(p, { ...c, mood: s.mood, fails: s.fails[p] ?? 0 }), s.round < ROUNDS);
 }
 
 export function dieReplies(s: TalkState, c: Omit<DieOddsCtx, 'mood' | 'fails'>, budget: number): ReplyOption[] {

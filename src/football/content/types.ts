@@ -204,6 +204,8 @@ export interface StaffDef {
   /** Wage in wage units a season; money.ts turns units into euros by division. */
   wageUnits: number;
   text: string;
+  /** Their morning reports, when there is something to tell. */
+  lines?: string[];
   effects: Effect[];
   /** Staff who level up (the club doctor). */
   levels?: { xp: Metric; at: number[]; perLevel: Effect[]; text: string };

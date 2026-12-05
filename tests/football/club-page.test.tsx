@@ -6,7 +6,7 @@ import { setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { CLUBS, clubById } from '../../src/football/data/load';
 import { groundFor, LUCKY_TWELVE } from '../../src/football/grounds';
-import { ANTIGOON } from '../../src/football/rivals';
+import { RIVAL_2 } from '../../src/football/data/load';
 import { backPage, headToHead, loadClubPage } from '../../src/football/store/league';
 import { playDueDone } from './helpers/matchday';
 import { foundClub } from '../../src/football/store/save';
@@ -62,13 +62,13 @@ describe('Club page', () => {
 });
 
 describe('Grounds', () => {
-  it('the elite and Antigoon have their own unique ground; ordinary clubs share their tier’s; finals are neutral', () => {
+  it('the elite and Royal Antwerp have their own unique ground; ordinary clubs share their tier’s; finals are neutral', () => {
     const elite = CLUBS.filter((c) => c.elite);
     expect(elite.length).toBeGreaterThan(0);
-    const owns = [...elite, clubById(ANTIGOON)].map((c) => groundFor(c));
+    const owns = [...elite, clubById(RIVAL_2)].map((c) => groundFor(c));
     for (const g of owns) expect(g.kind).toBe('own');
     expect(new Set(owns.map((g) => g.svg)).size).toBe(owns.length);
-    const plain = CLUBS.filter((c) => c.kind !== 'own' && !c.elite && c.id !== ANTIGOON && !LUCKY_TWELVE.includes(c.id) && c.tier === 6).slice(0, 2);
+    const plain = CLUBS.filter((c) => c.kind !== 'own' && !c.elite && c.id !== RIVAL_2 && !LUCKY_TWELVE.includes(c.id) && c.tier === 6).slice(0, 2);
     expect(groundFor(plain[0]).svg).toBe(groundFor(plain[1]).svg);
     expect(LUCKY_TWELVE).toHaveLength(12);
     expect(groundFor(plain[0], 6, [plain[0].id]).kind).toBe('own');

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { clubById, type ClubDef } from '../../src/football/data/load';
+import { clubById, CLUBS, type ClubDef } from '../../src/football/data/load';
 import { playMatch } from '../../src/football/engine';
 import { opponentFor } from '../../src/football/opponent';
 import { TIER_TYPICAL } from '../../src/football/ratings';
 import { allAxes, type Tier } from '../../src/football/types';
 
+// Keep the opponent constant for the original engine calibration bands.
+const elite = CLUBS.find((c) => c.id === 'bay')!;
 const N = 10000;
 function winRate(values: number, club: ClubDef, rating?: number) {
   const opp = opponentFor(club, { rating });
@@ -26,7 +28,7 @@ describe('odds calibration (10,000 matches a case)', { timeout: 180_000 }, () =>
     expect(r.w).toBeLessThanOrEqual(0.38);
   });
   it('Division Six against an elite club wins 1–3%', () => {
-    const r = winRate(TIER_TYPICAL[6], clubById('bay'));
+    const r = winRate(TIER_TYPICAL[6], elite);
     console.log('six v elite', r);
     expect(r.w).toBeGreaterThanOrEqual(0.01);
     expect(r.w).toBeLessThanOrEqual(0.03);
@@ -34,7 +36,7 @@ describe('odds calibration (10,000 matches a case)', { timeout: 180_000 }, () =>
   // 9–16% was set when an all-18 night rated 72, below an all-16 night (the fault fixed 14 Nov, ledger O38). It now
   // rates 82, so the Crown's typical night beats an elite club about 1 time in 5.
   it('an elite club loses 18–28% in its own tier', () => {
-    const r = winRate(TIER_TYPICAL[1], clubById('bay'));
+    const r = winRate(TIER_TYPICAL[1], elite);
     console.log('crown v elite', r);
     expect(r.w).toBeGreaterThanOrEqual(0.18);
     expect(r.w).toBeLessThanOrEqual(0.28);

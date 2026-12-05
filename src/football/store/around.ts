@@ -16,11 +16,9 @@ import { talkAsk, talkDue, talkTarget, talkWindow, type TalkHabit, type TalkOutc
 import { loadHealth, type Health } from './gather';
 import type { Tonight } from './hooks';
 import { OWN } from './season';
-import { diceFrozen } from './desk';
 import { morningReports } from './fog';
 import { isPending } from './known';
 import { headOf } from './waiting';
-import type { Die } from '../desk/types';
 import type { AroundUser, FbNews, FbSave, PausedMatch, StoredMatch } from './tables';
 
 export const aroundOf = (s: Pick<FbSave, 'around'> | undefined | null): AroundUser => s?.around ?? {};
@@ -28,7 +26,7 @@ export const aroundOf = (s: Pick<FbSave, 'around'> | undefined | null): AroundUs
 export interface TalkOffer { habit: TalkHabit; current: number; ask: number; days: number }
 
 /** The logged values the agents count: real step counts, and protein on days with food logged, sick days left out. */
-export function talkValues(h: Health, habit: TalkHabit, today: DayKey, world: 1 | 2 = 1): number[] {
+export function talkValues(h: Health, habit: TalkHabit, today: DayKey, world: 1 | 2 = 2): number[] {
   const { from, to } = talkWindow(today, world);
   const sick = (d: DayKey) => h.days.get(d)?.status === 'sick';
   if (habit === 'steps') return [...h.days.values()].filter((d) => d.date >= from && d.date <= to && !sick(d.date) && d.steps != null && !d.stepsEstimated).map((d) => d.steps!);
@@ -94,8 +92,6 @@ export interface Parcel {
   packs: number;
   /** Research the tour or the museum paid on the day just played (ledger O40). */
   research: ResearchGain[];
-  /** Today's dice for the desk (made from yesterday), for the dice tile (p3-dice). */
-  dice: Die[];
   /** Scouts back this morning (Fork 2, p3-scout): trips that ended yesterday, and loan targets a 6 turned up. */
   scouts: ReturnType<typeof morningReports>;
   /** Fork 4: the cast's note, and a rank scene waiting. */
@@ -126,7 +122,6 @@ export async function loadParcel(t: Tonight): Promise<Parcel> {
   const talks = talkOffers(h, t.save, date);
   const packs = packsWaiting(t.save);
   const waiting = headOf(t.save);
-  const dice = diceFrozen(t.save, h, date);
   const scouts = morningReports(t.save, date, (await db.fbSeasons.get(t.save.season))?.tierOf);
   const cast = castNote(t.save, date);
   const research = parcelResearch(t.save.tree?.gains ?? [], addDays(date, -1));
@@ -142,14 +137,14 @@ export async function loadParcel(t: Tonight): Promise<Parcel> {
     squad: squad.length > 0,
     table: physioDue(day),
     talks: talks.length > 0,
-    scout: Boolean(t.morning.scout) || scouts.reports.length > 0 || scouts.leads.length > 0,
+    scout: scouts.reports.length > 0 || scouts.leads.length > 0,
     academy: t.morning.grew.length > 0,
     cast: Boolean(cast),
-    dice: dice.length > 0,
+    video: Boolean(t.morning.video),
     research: research.length > 0,
     pack: packs > 0,
   }, date, t.save.switch2a?.on);
-  return { tiles, due: parcelDue(aroundOf(t.save).parcel, date, shut, tiles), shut, waiting, result, others, club, squad, talks, packs, research, dice, scouts, cast, today: day, sealAt: day.seal?.at };
+  return { tiles, due: parcelDue(aroundOf(t.save).parcel, date, shut, tiles), shut, waiting, result, others, club, squad, talks, packs, research, scouts, cast, today: day, sealAt: day.seal?.at };
 }
 
 /** True from Close the day until the 4 am roll-over: packs and results wait for the morning. */

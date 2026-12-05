@@ -23,7 +23,6 @@ export const LEAGUE = league;
 export const CLUBS = league.clubs as unknown as ClubDef[];
 export const STYLES = league.styles as unknown as Record<string, StyleDef>;
 export const TIER_NAMES = league.tierNames as Record<string, string>;
-export const TIER_BANDS = league.tierBands as unknown as Record<string, [number, number]>;
 
 const priv = import.meta.glob('/private/football-youth.json', { eager: true, import: 'default' }) as Record<string, YouthDef[]>;
 export const YOUTH_POOL: YouthDef[] = [...(league.youth as unknown as YouthDef[]), ...Object.values(priv).flat()];
@@ -57,20 +56,11 @@ const w2 = new Map<string, ClubDef>([...WORLD_CLUBS.map((w) => [w.id, worldDef(w
 const own = base.get('bra');
 if (own) w2.set('bra', { ...own, ground: `${RENTED_GROUND_2} (tenants of ${w2.get(LANDLORDS_2)!.name})`, lore: own.lore });
 
-let current: 1 | 2 = 1;
-/** The world whose clubs `clubById` reads: 1 (league.json) unless a world-2 save has been read. */
-export const clubWorld = () => current;
-/**
- * Switch the club registry between worlds. World 1 reads league.json and the clubs abroad exactly as before; world 2
- * reads world.json first, and league.json only for Brabo, the Old Selves and retired clubs named in old records.
- */
-export function setClubWorld(v: 1 | 2) { current = v; }
 /**
  * Words that name Brabo's made-up neighbours, as world 2 says them (owner, 15 Nov): Royal Antwerp is the legend rival,
- * Berchem Sport the landlords, and Brabo rent their ground, Het Rooi. World 1 keeps every word as it was.
+ * Berchem Sport the landlords, and Brabo rent their ground, Het Rooi.
  */
 export function neighbourWords(s: string): string {
-  if (current !== 2) return s;
   return s
     .replace(/An Antigoon fan/g, 'A Royal Antwerp fan')
     .replace(/Antigoon FC|Antigoon/g, 'Royal Antwerp')
@@ -86,27 +76,20 @@ export const isRetired = (id: string) => base.has(id) && !w2.has(id) && !/^os\d$
 /** Retired clubs' names and colours, for old matches and news. */
 export const RETIRED: { id: string; name: string; colours: string[] }[] = [...base.values()].filter((c) => isRetired(c.id)).map((c) => ({ id: c.id, name: c.name, colours: c.colours }));
 
-/**
- * Register clubs by hand (LG-3's fixtures): a registered club wins over both worlds' data. World 2's real clubs are
- * not registered this way; `setClubWorld(2)` switches them in, and back out for a world-1 save.
- */
+/** Register synthetic clubs used by fixtures. */
 export function registerClubs(defs: ClubDef[]) {
   for (const d of defs) extra.set(d.id, d);
 }
 const named = new Map<string, ClubDef>();
-/**
- * Called whenever the stored clubs are read. Picks the world from them (world 2 has the outside pool and divisions
- * below six) and gives Old Selves their names from the save (built from the owner's past months).
- */
+/** Give stored Old Selves the names from their save. */
 export function rememberClubs(clubs: { id: string; tier?: number; pool?: boolean; old?: { name: string; nickname: string } }[]) {
-  if (clubs.length) setClubWorld(clubs.some((c) => c.pool || (c.tier ?? 0) > 6) ? 2 : 1);
   for (const c of clubs) {
     const def = lookup(c.id);
     if (def && c.old) named.set(c.id, { ...def, name: c.old.name, nickname: c.old.nickname });
     else named.delete(c.id);
   }
 }
-const lookup = (id: string) => extra.get(id) ?? (current === 2 ? w2.get(id) : undefined) ?? base.get(id);
+const lookup = (id: string) => extra.get(id) ?? w2.get(id) ?? base.get(id);
 /** World Cup nations play as opponents under `nat:<id>`, so Brazil never collides with Brabo. */
 export const nationId = (id: string) => `nat:${id}`;
 function nationClub(id: string): ClubDef | undefined {

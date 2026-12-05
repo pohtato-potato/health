@@ -11,11 +11,8 @@ import { OWN } from '../../../football/store/season';
 import { position } from '../../../football/table';
 import { go } from '../../../router';
 import { Art, scoreLine } from '../Tonight';
-import { CLUB_CLOCK } from '../../../football/fog/fog';
 import { loreOf } from '../../../football/fog/words';
 import { clubFog } from '../../../football/store/fog';
-import { deskOf } from '../../../football/store/desk';
-import { clockFilled } from '../../../football/desk/rules';
 import { weakSide } from '../../../football/matchday';
 import { FactRow, Known } from '../world/Fog';
 import { ResultMark } from './Table';
@@ -43,8 +40,6 @@ export function ClubPageView({ d, wiki = false }: { d: ClubPageData; wiki?: bool
   const style = live?.style ?? c.style;
   const lore = loreOf(id);
   const hidden = c.hidden ?? lore?.hiddenNew;
-  const desk = deskOf(l.save);
-  const road = desk.clocks.find((x) => x.job === 'scout' && x.target === id && clockFilled(desk, x) < x.size);
   const rel = relationSourceOf(l.save, d.all);
   const moves = movesOf(rel, id);
   if (wiki) return <Wiki d={d} />;
@@ -78,11 +73,6 @@ export function ClubPageView({ d, wiki = false }: { d: ClubPageData; wiki?: bool
       <FactRow label="Kit and crest" known={k.has('kit')}><span className="fb-swatches" aria-label="Their colours">{c.colours.slice(0, 3).map((x) => <i key={x} style={{ background: x }} aria-hidden="true" />)}</span></FactRow>
       <Opinion known={opinionKnown(k, moves)} value={opinionOf(rel, id)} moves={moves} />
       {fog.pct < 100 && <p className="fg-note">Playing them lifts some of this. A scout lifts more, sooner.</p>}
-      {fog.pct < 100 && (
-        <button type="button" className="fb-btn pri" onClick={() => go('/football/desk/job', { id: 'scout', target: id })}>
-          {road ? `Scout on the road: ${clockFilled(desk, road)} of ${road.size}` : `Send a scout: a trip of ${CLUB_CLOCK}`}
-        </button>
-      )}
       <section className="fb-card" aria-label="Head to head">
         <span className="fb-lb">Head to head</span>
         <div className="fb-h2h"><div><b>{h.w}</b><span>Won</span></div><div><b>{h.d}</b><span>Drawn</span></div><div><b>{h.l}</b><span>Lost</span></div></div>

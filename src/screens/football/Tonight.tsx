@@ -27,7 +27,6 @@ import { planFor, readScouted, scoutLevel } from '../../football/store/paused';
 import { readOf, TEMPO_NAME, WIDTH_NAME } from '../../football/matchday';
 import { MorningCards } from './world/WorldScreens';
 import { TacticPicker } from './players/Rotation';
-import { breakBeforeFor, matchdayList, paceNight, paceOn } from '../../football/pace';
 import { ChanceBar, lateFor, lossInkOf, shownChance, useChances } from './Chance';
 import { chancePercents } from '../../football/chance';
 import { powerWarning } from '../../football/powerWarning';
@@ -51,7 +50,6 @@ import { Action, Panel } from '../../ui/kit/Kit';
 import { Frame } from '../../ui/Scene';
 import { Painting } from '../../ui/Painting';
 import { Sheet } from '../../ui/Sheet';
-import { loadDesk } from '../../football/store/desk';
 import { loadBook, loadRun } from '../../football/cup/store';
 import { cupByN } from '../../football/cup/ladder';
 import { cupsOpen } from '../../football/cup/book';
@@ -182,9 +180,7 @@ export function TonightView({ t }: { t: TonightData }) {
   const noData = AXES.filter((a) => t.flags[a] === 'no-data');
   const league = Boolean(t.tactic && f?.comp === 'league' && t.opp);
   const p = t.tactic ? planFor(t.save, t.date, t.tactic.pick) : undefined;
-  const read = league && p && t.opp ? readOf(p, { id: t.opp.id, style: t.opp.style }, readScouted(scoutLevel(t.save, t.opp.id))) : undefined;
-  const paced = paceOn(t.save, t.date) && !t.morning.intl;
-  const night = paceNight(t.save.day, breakBeforeFor(t.save));
+  const read = league && p && t.opp ? readOf(p, { id: t.opp.id, style: t.opp.style }, readScouted(scoutLevel(t.save, t.opp.id, t.date))) : undefined;
   // On a night with no match, the header shows the next one, marked tomorrow.
   const hf = f ?? t.next;
   const hopp = t.opp ?? (t.next?.opp ? clubById(t.next.opp) : undefined);
@@ -246,6 +242,13 @@ export function TonightView({ t }: { t: TonightData }) {
         </>
       )}
 
+      {t.morning.video && (
+        <>
+          <TnSect>The video room</TnSect>
+          {t.morning.video.lines.map((line) => <p key={line} className="tn-scout">{line}</p>)}
+        </>
+      )}
+
       {f && t.tactic && (
         <>
           <TnSect>The plan</TnSect>
@@ -255,7 +258,6 @@ export function TonightView({ t }: { t: TonightData }) {
             {league && p && <button type="button" className="tn-set" onClick={() => setPlan(true)} aria-label="Change the width"><small>Width</small><b>{WIDTH_NAME[p.width ?? 'middle'].replace('Through the ', '').replace('Down the ', '').replace(/^./, (c) => c.toUpperCase())}</b></button>}
           </div>
           {read && <p className="tn-read"><b>{read.tacticRight && read.widthRight ? 'Good read' : 'The read'}:</b> {read.line}</p>}
-          {paced && night.matchdays.length > 1 && <p className="tn-read"><b>Three a day: {matchdayList(night.matchdays)} tonight.</b> {night.rounds.length ? `${night.rounds.join('; ')} on the way. ` : ''}All on today’s numbers, each with its own dice. You watch the last one; your assistant plays the others.</p>}
           {!headOf(t.save) && <Action wide onClick={() => setPlan(true)}>Change the plan</Action>}
         </>
       )}
@@ -376,17 +378,14 @@ function Waiting({ t }: { t: TonightData }) {
   );
 }
 
-const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
-/** The rest of tonight, one tap away: how it adds up, the desk, the cups (the cup tile wears its trophy painting). */
+/** The rest of tonight, one tap away: how it adds up and the cups. */
 function TonightDoors({ t }: { t: TonightData }) {
-  const desk = useLiveQuery(() => loadDesk(t), [t]);
   const cup = useLiveQuery(async () => {
     const run = await loadRun();
     const book = await loadBook();
     const live = run && !run.run.over ? run.run : null;
     return { live: Boolean(live), name: cupByN(live ? live.cup : cupsOpen(book)).name };
   }, []);
-  const dice = desk && (desk.dice.length || desk.desk.spends.length) ? desk : null;
   const tro = cup ? trophyArt(cup.name, 'plinth') ?? trophyArt('bigcup', 'plinth') : undefined;
   return (
     <>
@@ -395,11 +394,6 @@ function TonightDoors({ t }: { t: TonightData }) {
         <button type="button" className="tn-tile" onClick={() => go('/football/blend')} aria-label={`How it adds up: your shape${t.nudges.length ? `. ${t.nudges.length} ${t.nudges.length === 1 ? 'nudge' : 'nudges'} in it` : ''}`}>
           <b>How it adds up</b><span>{t.nudges.length ? `${t.nudges.length} ${t.nudges.length === 1 ? 'nudge' : 'nudges'} in it` : 'Your shape'}</span>
         </button>
-        {dice && (
-          <button type="button" className="tn-tile" onClick={() => go('/football/desk')}>
-            <b>The desk</b><span>{dice.shut ? 'Closed' : dice.left.length ? `${WORDS[dice.left.length] ?? dice.left.length} dice` : 'All spent'}</span>
-          </button>
-        )}
         {cup && (
           <button type="button" className="tn-tile art" onClick={() => go(cup.live ? '/football/cup/run' : '/football/cup')}>
             {tro && <Painting id={tro} className="tn-tile-img" eager />}

@@ -1,17 +1,15 @@
 // LG-3 (ledger O38, spec 2026-11-14 §5, §6, §9): the shape of world 2 and its calendar.
 import { describe, expect, it } from 'vitest';
-import { daysOf, leagueFixtures, leagueMatchdays, seasonDays, seasonLength } from '../../src/football/calendar';
+import { daysOf, leagueFixtures, leagueMatchdays, seasonLength } from '../../src/football/calendar';
 import { contNight } from '../../src/football/continental';
 import { clipToBand, divisionForRating, DIVISION_SIZE, PYRAMID, shapeOf, stageIn, stageOf, worldOf } from '../../src/football/pyramid/shape';
 
 describe('the world switch', () => {
-  it('absent or 1 is the old world; 2 is the new one', () => {
-    expect(worldOf(undefined)).toBe(1);
-    expect(worldOf({})).toBe(1);
-    expect(worldOf({ world: 1 })).toBe(1);
+  it('uses World 2 for every save version', () => {
+    expect(worldOf(undefined)).toBe(2);
+    expect(worldOf({})).toBe(2);
+    expect(worldOf({ world: 1 })).toBe(2);
     expect(worldOf({ world: 2 })).toBe(2);
-    expect(shapeOf({}).divisions).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(shapeOf({}).size).toBe(18);
     expect(shapeOf({ world: 2 }).divisions).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(shapeOf({ world: 2 }).size).toBe(12);
   });
@@ -20,7 +18,6 @@ describe('the world switch', () => {
     expect(s.name(1)).toBe('The Crown League');
     expect(s.name(2)).toBe('Division Two');
     expect(s.name(8)).toBe('Division Eight');
-    expect(shapeOf({}).name(1)).toBe('The Crown League');
   });
 });
 
@@ -47,7 +44,6 @@ describe('bands and stages (spec §5, §9)', () => {
   });
   it('maps divisions to the six old stages as in §9', () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8].map(stageOf)).toEqual([1, 2, 2, 3, 4, 5, 6, 6]);
-    expect(stageIn({}, 4)).toBe(4);
     expect(stageIn({ world: 2 }, 4)).toBe(3);
   });
 });
@@ -80,11 +76,6 @@ describe('the 28-day season (spec §6)', () => {
   });
   it('the transfer window sits in the same place, rescaled: days 14 to 16', () => {
     expect(days.filter((d) => d.window).map((d) => d.day)).toEqual([14, 15, 16]);
-  });
-  it('the old calendar is untouched', () => {
-    expect(daysOf()).toEqual(seasonDays());
-    expect(daysOf(1)).toHaveLength(42);
-    expect(contNight(26)).toEqual({ stage: 'qf', round: 0 });
   });
   it('fixtures for 12: 22 rounds of 6, each pair home and away', () => {
     const ids = Array.from({ length: DIVISION_SIZE }, (_, i) => `c${i}`);

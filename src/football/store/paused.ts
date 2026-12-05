@@ -7,6 +7,7 @@ import { legendId, rivalTwist, twistOf } from '../rivals';
 import { enginePlan, readOf, type MatchdayPlan, type Read } from '../matchday';
 import type { CallPick } from '../types';
 import { factsOf, isScoutedBy, scoutLevelOf, type FogSource } from '../fog/fog';
+import { on2b } from './switch2b';
 import type { FbSave, PausedMatch } from './tables';
 
 /**
@@ -47,6 +48,10 @@ export function pausedInput(p: PausedMatch, save: FbSave, o: { watch: boolean; p
     return { ...p.input, parity: p.input.parity ?? 1, rival: rival ? twistOf(rival) : p.rivalTwist === 'antigoon' ? rivalTwist(legendId(), 'legend') : undefined, watch: o.watch, halfSeen: o.halfSeen ?? p.halfSeen };
   }
   const plan = planFor(save, p.date, p.prep.tactic.pick);
+  const read = readFor(p, save);
+  const half2 = o.half2 ?? p.half2;
+  const first = plan.tactic ?? p.prep.tactic.pick;
+  const calls = o.picks ?? p.picks;
   const card = plan.card && (save.tacticCards ?? []).includes(plan.card) ? plan.card : undefined;
   const rival = p.rivalTwist === 'rival' ? save.rivals.find((r) => r.clubId === p.prep.oppId) : undefined;
   return {
@@ -54,8 +59,9 @@ export function pausedInput(p: PausedMatch, save: FbSave, o: { watch: boolean; p
     // Paused before the 14 Nov rating fix (no stamp): it finishes on the old table and the full typical count.
     parity: p.input.parity ?? 1,
     rival: rival ? twistOf(rival) : p.rivalTwist === 'antigoon' ? rivalTwist(legendId(), 'legend') : undefined,
-    plan: enginePlan({ baked: p.prep.tactic.pick, plan: { ...plan, card }, half2: o.half2 ?? p.half2, read: readFor(p, save).mods }),
-    calls: o.picks ?? p.picks,
+    plan: enginePlan({ baked: p.prep.tactic.pick, plan: { ...plan, card }, half2, read: read.mods }),
+    calls,
+    ...(calls && on2b(save, p.date) ? { callMenu: { first, second: half2 ?? first, edge: read.widthRight, oppPresses: p.style === 'press' } } : {}),
     watch: o.watch, halfSeen: o.halfSeen ?? p.halfSeen,
   };
 }

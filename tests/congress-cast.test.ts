@@ -3,22 +3,17 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CAST, MOTIONS, SEATS, type PerkKey } from '../src/football/content/desk';
 import {
-  annoyedBy, ballotFor, BALLOT_POOL, braboVotes, clubVote, LOBBY_ANNOY, lobbyKey, lobbyOpen, lobbyRisk, LOBBY_RISK, parseLobby, PULL_AT, seasonRules,
-  seatLean, sitCongress, swingClubs, tally, twistsOf, USUAL_RULES, VOTE_MOVE, voteMoves, WIRED, type CongressRecord,
+  ballotFor, BALLOT_POOL, clubVote, PULL_AT, seasonRules,
+  seatLean, sitCongress, tally, twistsOf, USUAL_RULES, VOTE_MOVE, voteMoves, WIRED, type CongressRecord,
 } from '../src/football/congress/congress';
 import {
-  ASK_POINTS, bondDay, bondsOf, CAST_IDS, closeResearch, DESK_POINTS, emptyBonds, HABIT_POINT, holds, parcelExtras, PERK_RULES, perksHeld, perkValue,
+  ASK_POINTS, bondDay, bondsOf, CAST_IDS, closeResearch, emptyBonds, HABIT_POINT, holds, parcelExtras, PERK_RULES, perksHeld, perkValue,
   pointsOf, RANK_AT, rankOf, restDieBonus, toneOf, toNext, type BondState,
 } from '../src/football/cast/bonds';
-import { cast } from '../src/football/desk/jobs/cast';
-import { lobby, lobbiesFor } from '../src/football/desk/jobs/lobby';
-import { spendDie, spendSeed } from '../src/football/desk/spend';
-import { emptyDesk, type DeskState, type DeskView, type Die, type Spend } from '../src/football/desk/types';
+import { emptyDesk, type DeskState, type Spend } from '../src/football/desk/types';
 import { movesOf, opinionOf } from '../src/football/market/relations';
-import { rng } from '../src/football/rng';
 
 const CLUBS = Object.keys(SEATS);
-const die = (axis: Die['axis'], value: Die['value']): Die => ({ axis, value, score: value * 3, reason: 'x' });
 const zero = () => 0;
 
 describe('the congress: the ballot', () => {
@@ -35,17 +30,6 @@ describe('the congress: the ballot', () => {
     for (const k of WIRED) expect(MOTIONS.some((m) => m.twist.key === k)).toBe(true);
   });
 
-  it('opens lobbying in the last 14 days of a season and the event days after it', () => {
-    expect(lobbyOpen('season', 28, 42)).toBe(false);
-    expect(lobbyOpen('season', 29, 42)).toBe(true);
-    expect(lobbyOpen('season', 42, 42)).toBe(true);
-    expect(lobbyOpen('event', 1, 42)).toBe(true);
-  });
-
-  it('Brabo starts with 1 vote; the seam grows it with standing', () => {
-    expect(braboVotes()).toBe(1);
-    expect(braboVotes(2)).toBe(3);
-  });
 });
 
 describe('the congress: how clubs lean', () => {
@@ -71,23 +55,20 @@ describe('the congress: how clubs lean', () => {
     expect(clubVote(m, rich, 100, 'for').vote).toBe('against');
   });
 
-  it('a club with no seat yet (a new real club) still votes: neutral, pulled only by opinion or a lobby', () => {
+  it('a club with no seat yet starts neutral and can be pulled by its opinion', () => {
     expect(seatLean(m, 'new-real-club')).toBe(0);
     expect(clubVote(m, 'new-real-club', 0, 'for').vote).toBe('abstain');
     expect(clubVote(m, 'new-real-club', PULL_AT, 'for').vote).toBe('for');
-    expect(tally(m, [...CLUBS, 'new-real-club'], zero, 'abstain', []).abstain).toBe(tally(m, CLUBS, zero, 'abstain', []).abstain + 1);
+    expect(tally(m, [...CLUBS, 'new-real-club'], zero, 'abstain').abstain).toBe(tally(m, CLUBS, zero, 'abstain').abstain + 1);
   });
 
-  it('a lobbied club votes Brabo’s way whatever its seat', () => {
-    expect(clubVote(m, rich, -100, 'for', { club: rich, motion: m.id, side: 'for' }).vote).toBe('for');
-  });
-
-  it('a motion passes on more seats for than against; Brabo’s vote counts its number of votes', () => {
-    const t = tally(m, CLUBS, zero, 'abstain', []);
+  it('a motion passes on more seats for than against and Brabo’s vote counts once', () => {
+    const t = tally(m, CLUBS, zero, 'abstain');
     expect(t.for + t.against + t.abstain).toBe(CLUBS.length);
     expect(t.passed).toBe(t.for > t.against);
-    const withVotes = tally(m, CLUBS, zero, 'for', [], 3);
-    expect(withVotes.for).toBe(t.for + 3);
+    const withVote = tally(m, CLUBS, zero, 'for');
+    expect(withVote.for).toBe(t.for + 1);
+    expect(withVote.abstain).toBe(t.abstain - 1);
   });
 
   it('every motion has clubs leaning both ways, so a congress can go either way', () => {
@@ -101,7 +82,7 @@ describe('the congress: how clubs lean', () => {
 describe('the congress sits', () => {
   it('stores each motion’s count, and moves opinions only of clubs that cared strongly', () => {
     const b = ballotFor(5);
-    const rec = sitCongress(5, '2030-06-01', CLUBS, zero, { [b[0].id]: 'for' }, []);
+    const rec = sitCongress(5, '2030-06-01', CLUBS, zero, { [b[0].id]: 'for' });
     expect(rec.motions.map((x) => x.id)).toEqual(b.map((x) => x.id));
     expect(rec.motions[0].brabo).toBe('for');
     expect(rec.motions[1].brabo).toBe('abstain');
@@ -128,74 +109,12 @@ describe('the congress sits', () => {
 
   it('how Brabo votes reaches relations through Fork 3’s hook, dated the day it sat', () => {
     const b = ballotFor(5);
-    const rec = sitCongress(5, '2030-06-01', CLUBS, zero, { [b[0].id]: 'against' }, []);
+    const rec = sitCongress(5, '2030-06-01', CLUBS, zero, { [b[0].id]: 'against' });
     const votes = voteMoves([rec]);
     const club = rec.moves[0].club;
     const src = { rivals: [], ties: [], stays: [], votes };
     expect(movesOf(src, club).some((x) => x.kind === 'vote' && x.day === '2030-06-01')).toBe(true);
     expect(opinionOf(src, club)).toBe(rec.moves.filter((x) => x.club === club).reduce((t, x) => t + x.d, 0));
-  });
-});
-
-describe('lobbying', () => {
-  const m = BALLOT_POOL[0];
-  const opinions: Record<string, number> = {};
-  const view = (over: Partial<DeskView> = {}): DeskView => ({
-    date: '2030-05-20', oppKnown: 'none', youth: [], projects: [], columnLines: [], questions: [], answered: [], spentToday: {}, clocks: [],
-    congress: { season: 4, open: true, daysLeft: 5, motions: [{ id: m.id, name: m.name, brabo: 'for' }], clubs: CLUBS.map((id) => ({ id, name: id.toUpperCase(), opinion: opinions[id] ?? 0 })), lobbied: [] },
-    ...over,
-  });
-
-  it('shows the risk by die, less the perk, never below 0', () => {
-    expect(lobbyRisk(6)).toBe(LOBBY_RISK.well);
-    expect(lobbyRisk(3)).toBe(LOBBY_RISK.does);
-    expect(lobbyRisk(1)).toBe(LOBBY_RISK.badly);
-    expect(lobbyRisk(6, 5)).toBe(LOBBY_RISK.well - 5);
-    expect(lobbyRisk(6, 50)).toBe(0);
-  });
-
-  it('is closed outside the fortnight and asks you to vote first', () => {
-    expect(lobby.open(view({ congress: { ...view().congress!, open: false } }))).toBe(false);
-    expect(lobby.blocked!(view({ congress: { ...view().congress!, motions: [{ id: m.id, name: m.name, brabo: 'abstain' }] } }))).toMatch(/Vote/);
-  });
-
-  it('offers the swing clubs: not already your way, weakest lean first', () => {
-    const swing = swingClubs(m, 'for', CLUBS, zero, []);
-    expect(swing.length).toBeGreaterThan(0);
-    for (const c of swing) expect(clubVote(m, c, 0, 'for').vote).not.toBe('for');
-    const t = lobby.targets!(view());
-    expect(t.map((x) => parseLobby(x.id)!.club)).toEqual(swing);
-  });
-
-  it('the shown odds are the odds used: the seeded draw decides the annoyed club', () => {
-    const t = lobby.targets!(view())[0].id;
-    const l = parseLobby(t)!;
-    const other = annoyedBy(m, l.club, 'for', CLUBS)!;
-    expect(other).toBeDefined();
-    expect(Math.sign(seatLean(m, other))).toBe(-1);
-    for (const v of [1, 3, 6] as const) {
-      const d = die('Pace', v);
-      const p = lobby.preview(d, view(), t);
-      expect(p.risk!.pct).toBe(lobbyRisk(v));
-      const r = rng(spendSeed('2030-05-20', d, 'lobby', t));
-      const hit = rng(spendSeed('2030-05-20', d, 'lobby', t))() * 100 < p.risk!.pct;
-      const out = lobby.spend(d, view(), t, r);
-      expect(out.risk).toEqual({ pct: p.risk!.pct, line: expect.any(String), hit });
-      expect(out.effects[0]).toEqual({ kind: 'lobby', season: 4, motion: m.id, side: 'for', club: l.club });
-      expect(out.effects.some((e) => e.kind === 'opinion' && e.club === other && e.d === LOBBY_ANNOY && e.move === 'lobby')).toBe(hit);
-    }
-  });
-
-  it('a won vote counts at the congress and leaves the offer', () => {
-    const t = lobby.targets!(view())[0].id;
-    const l = parseLobby(t)!;
-    const spends = [{ effects: lobby.spend(die('Pace', 6), view(), t, () => 0.99).effects }];
-    const won = lobbiesFor(spends, 4);
-    expect(won).toEqual([{ club: l.club, motion: m.id, side: 'for' }]);
-    expect(lobbiesFor(spends, 5)).toEqual([]);
-    expect(tally(m, CLUBS, zero, 'for', won).lobbied).toEqual([l.club]);
-    const after = view({ congress: { ...view().congress!, lobbied: won } });
-    expect(lobby.targets!(after).map((x) => x.id)).not.toContain(lobbyKey(l));
   });
 });
 
@@ -220,36 +139,10 @@ describe('the cast: bonds', () => {
     expect(toNext(9999)).toBe(0);
   });
 
-  it('desk time gives 3, 2 or 1 by die, and maybe an ask, drawn as shown', () => {
-    const v: DeskView = {
-      date: '2030-01-02', oppKnown: 'none', youth: [], projects: [], columnLines: [], questions: [], answered: [], spentToday: {}, clocks: [],
-      cast: { members: CAST.map((c) => ({ id: c.id, name: c.name, role: c.role, points: 0, rank: 0, toNext: 4, tone: 'warm', askOpen: false })) },
-    };
-    for (const [val, n] of [[6, DESK_POINTS.well], [4, DESK_POINTS.does], [1, DESK_POINTS.badly]] as const) {
-      const d = die('Rest', val);
-      const p = cast.preview(d, v, 'physio');
-      expect(p.gain).toBe(`+${n}`);
-      expect(p.effects).toEqual([{ kind: 'bond', member: 'physio', n }]);
-      const hit = rng(spendSeed(v.date, d, 'cast', 'physio'))() * 100 < p.risk!.pct;
-      const out = cast.spend(d, v, 'physio', rng(spendSeed(v.date, d, 'cast', 'physio')));
-      expect(out.risk!.hit).toBe(hit);
-      expect(out.effects.some((e) => e.kind === 'ask')).toBe(hit);
-    }
-    // An open ask means no new one, and no chance shown.
-    const open = { ...v, cast: { members: v.cast!.members.map((m) => ({ ...m, askOpen: true })) } };
-    expect(cast.preview(die('Rest', 6), open, 'physio').risk).toBeUndefined();
-  });
-
-  it('a spend through the desk lands in the log and counts toward the bond', () => {
-    const d0: DeskState = { ...emptyDesk(), dice: { '2030-01-02': [die('Fuel', 5)] } };
-    const v: DeskView = {
-      date: '2030-01-02', oppKnown: 'none', youth: [], projects: [], columnLines: [], questions: [], answered: [], spentToday: {}, clocks: [],
-      cast: { members: CAST.map((c) => ({ id: c.id, name: c.name, role: c.role, points: 0, rank: 0, toNext: 4, tone: 'cool', askOpen: true })) },
-    };
-    const r = spendDie(d0, v, die('Fuel', 5), 'cast', 'cook');
-    if ('error' in r) throw new Error(r.error);
-    expect(pointsOf('cook', r.desk, undefined)).toBe(3);
-    expect(pointsOf('physio', r.desk, undefined)).toBe(0);
+  it('a saved Desk spend counts toward the bond', () => {
+    const d = desk([{ effects: [{ kind: 'bond', member: 'cook', n: 3 }] }]);
+    expect(pointsOf('cook', d, undefined)).toBe(3);
+    expect(pointsOf('physio', d, undefined)).toBe(0);
   });
 
   it('habit days, asks met and picks add up; nothing ever subtracts', () => {

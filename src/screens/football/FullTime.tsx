@@ -26,11 +26,14 @@ import { Panel } from '../../ui/kit/Kit';
 import '../../styles/look-tonight.css';
 import '../../styles/match-art.css';
 
-const CALL_WORD = { take: 'took it on', shoot: 'shot on sight', keep: 'kept the ball' } as const;
+const CALL_WORD = { take: 'took it on', shoot: 'shot on sight', keep: 'kept the ball', high: 'won it high', work: 'worked it', break: 'broke forward' } as const;
 /** "71′ · you took it on (48%): in." */
 function callLine(c: CallRecord, m: StoredMatch): string {
-  const ev = m.events.chances[c.slot];
-  const odds = c.pick === 'take' ? `${c.odds.take}%` : c.pick === 'shoot' ? `${c.odds.shoot}%` : 'safe';
+  const ev = c.pick === 'work'
+    ? m.events.chances.find((chance, slot) => slot > c.slot && chance.side === 'atk')
+    : m.events.chances[c.slot];
+  const pct = c.pick === 'take' || c.pick === 'shoot' ? c.odds[c.pick] : c.odds.third;
+  const odds = c.pick === 'keep' ? 'safe' : pct === undefined ? '—' : `${pct}%`;
   const out = c.pick === 'keep' ? '' : ev?.ok ? ': in.' : ': stayed out.';
   return `${c.minute}′ · ${c.by === 'you' ? 'you' : 'your assistant'} ${CALL_WORD[c.pick]} (${odds})${out}`;
 }

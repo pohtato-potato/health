@@ -1,8 +1,10 @@
 import { addDays, type DayKey } from '../../domain/dates';
 import { loanById } from '../globe/loans';
+import { emptyGlobe } from '../globe/types';
+import { applyLoanDeal } from './deal';
 import {
   coolingUntil, dieReplies, openingLoan, openingSponsor, playRound, replies, secretsOf, startMood, talkState,
-  type OddsCtx, type ReplyOption, type Reply, type Secrets, type SponsorTerms, type TalkRound, type TalkRow, type TalkState, type Terms,
+  type LoanTerms, type OddsCtx, type ReplyOption, type Reply, type Secrets, type SponsorTerms, type TalkRound, type TalkRow, type TalkState, type Terms,
 } from './market';
 import { MOVE } from './relations';
 import type { Tier } from '../types';
@@ -14,6 +16,7 @@ import { euros, oneBrandEach, SIGNING_SHARE, type Offer } from '../money';
 import { seasonMoneyScale } from '../pyramid/shape';
 import { hashSeed, rng } from '../rng';
 import type { FbNews, FbSave } from '../store/tables';
+import { on2b } from '../store/switch2b';
 
 export const SPONSOR_PREFIX = 'sp:';
 export const sponsorTalk = (slot: string, brand: string) => `${SPONSOR_PREFIX}${slot}:${brand}`;
@@ -40,6 +43,11 @@ export function talkRows(desk: DeskState | undefined): TalkRow[] {
   const backs = new Set(desk?.backs);
   return (desk?.spends ?? []).filter((s) => !backs.has(s.id))
     .flatMap((s) => s.effects.flatMap((e) => e.kind === 'talk' ? [{ day: s.day, e }] : []));
+}
+
+/** The live Desk log carries any loan rounds played after the sponsor migration. */
+export function loanTalkRows(save: Pick<FbSave, 'desk' | 'loanTalks'>): TalkRow[] {
+  return [...talkRows(save.desk).filter((r) => !r.e.talk.startsWith(SPONSOR_PREFIX)), ...(save.loanTalks ?? [])];
 }
 
 export function carryTalks(save: FbSave): void {
@@ -121,6 +129,11 @@ export interface SponsorRound {
   options: { reply: Reply | 'walk'; pct: number; edges: ReplyOption['edges']; terms: Terms }[];
 }
 
+function drawRound(state: TalkState, reply: TalkRound['reply'], pct: number, budget: number): TalkRound {
+  const hit = reply === 'agree' || (reply !== 'walk' && rng(hashSeed('talk', state.talk, String(state.n), String(state.round)))() * 100 < pct);
+  return playRound(state, reply, pct, hit, budget, true);
+}
+
 export function sponsorRound(save: FbSave, talk: string, date: DayKey, odds: SponsorOdds = NEUTRAL): SponsorRound | undefined {
   const offer = openSponsorOffers(save, date).find((o) => sponsorTalk(o.slot, o.brand) === talk);
   if (!offer) return undefined;
@@ -135,10 +148,7 @@ export function tapRound(save: FbSave, talk: string, reply: Reply | 'walk', date
   const option = model?.options.find((o) => o.reply === reply);
   if (!model || !option) throw new Error('That reply is off the table.');
   const { state, offer } = model;
-  const { n, round } = state;
-  const pct = option.pct;
-  const hit = reply === 'agree' || (reply !== 'walk' && rng(hashSeed('talk', talk, String(n), String(round)))() * 100 < pct);
-  const e = playRound(state, reply, pct, hit, save.budget, true);
+  const e = drawRound(state, reply, option.pct, save.budget);
   const row = { day: date, e };
   save.offers = stampSeenOffers(save, date, talk) ?? save.offers;
   carryTalks(save);
@@ -178,9 +188,10 @@ export interface TalkCtx {
   state: TalkState;
 }
 
-const talksOf = (v: DeskView) => v.market?.talks ?? [];
+export type TalkView = Pick<DeskView, 'date' | 'market' | 'clocks'>;
+const talksOf = (v: TalkView) => v.market?.talks ?? [];
 
-export function talkCtx(v: DeskView, talk: string): TalkCtx | undefined {
+export function talkCtx(v: TalkView, talk: string): TalkCtx | undefined {
   const m = v.market;
   if (!m) return undefined;
   if (talk.startsWith(SPONSOR_PREFIX)) {
@@ -201,13 +212,13 @@ export function talkCtx(v: DeskView, talk: string): TalkCtx | undefined {
 }
 
 /** The talk under way, if any: only one at a time. */
-export function liveTalk(v: DeskView): TalkCtx | undefined {
+export function liveTalk(v: TalkView): TalkCtx | undefined {
   const live = [...new Set(talksOf(v).map((x) => x.e.talk))].map((t) => talkCtx(v, t)).filter((c): c is TalkCtx => !!c && c.state.live);
   return live[0];
 }
 
 /** Why a talk can't start now, or undefined when it can. */
-export function talkBlocked(v: DeskView, c: TalkCtx): string | undefined {
+export function talkBlocked(v: TalkView, c: TalkCtx): string | undefined {
   if (c.kind === 'loan' && leadTaken(v, c.talk)) return `${c.name} is already signed`;
   const live = liveTalk(v);
   if (live && live.talk !== c.talk) return `Talks with ${live.who} are open: finish them first`;
@@ -215,6 +226,50 @@ export function talkBlocked(v: DeskView, c: TalkCtx): string | undefined {
   if (!c.state.live && cool && v.date < cool) return `${c.who} won’t take a call until ${cool}`;
   if (c.kind === 'loan' && !c.state.live && v.market?.slot) return `The market slot is taken until ${v.market.slot.until}`;
   return undefined;
+}
+
+export interface LoanRound {
+  name: string;
+  who: string;
+  state: TalkState & { terms: LoanTerms };
+  options: (Omit<ReplyOption, 'reply'> & { reply: TalkRound['reply'] })[];
+}
+
+export function loanRound(save: FbSave, view: TalkView, talk: string, goodWeek = false): LoanRound | undefined {
+  if (!on2b(save, view.date) || save.loanLeadStatus?.[talk] === 'lapsed' || !view.market || view.market.slot) return undefined;
+  const v = { ...view, market: { ...view.market, talks: loanTalkRows(save) } };
+  const c = talkCtx(v, talk);
+  if (!c || c.state.terms.kind !== 'loan' || talkBlocked(v, c)) return undefined;
+  const { state, name, who, studied, secrets, opinion } = c;
+  return { name, who, state: { ...state, terms: c.state.terms },
+    options: [...replies(state, { goodWeek, studied, secrets, opinion }, save.budget),
+      { reply: 'walk', pct: 100, edges: [], terms: state.terms, ok: true }],
+  };
+}
+
+export function tapLoanRound(save: FbSave, view: TalkView, talk: string, reply: TalkRound['reply'], goodWeek = false): { row: TalkRow; news?: FbNews } {
+  const model = loanRound(save, view, talk, goodWeek);
+  const option = model?.options.find((o) => o.reply === reply && o.ok);
+  const c = talkCtx(view, talk);
+  if (!model || !option || !c?.club || !c.loan) throw new Error('That reply is off the table.');
+  const { date } = view;
+  const e = drawRound(model.state, reply, option.pct, save.budget);
+  const row = { day: date, e };
+  let news: FbNews | undefined;
+  if (e.end === 'deal' && e.terms.kind === 'loan') {
+    const globe = save.globe ?? emptyGlobe();
+    const club = { budget: save.budget, loans: globe.loans };
+    const { days, fee, promise } = e.terms;
+    const outcome = applyLoanDeal(club, { kind: 'deal', talk, n: e.n, club: c.club, loan: c.loan, days, fee, promise }, date);
+    if (!outcome || outcome.fell) throw new Error('That deal is off the table.');
+    save.budget = club.budget;
+    save.globe = { ...globe, loans: club.loans };
+    news = outcome.news;
+  }
+  const moves = loanOpinionEffects({ ...c, state: model.state }, e);
+  if (moves.length) save.loanTalkMoves = [...(save.loanTalkMoves ?? []), ...moves.map((m) => ({ club: m.club, day: date, d: m.d, why: m.why, kind: m.move }))];
+  save.loanTalks = [...(save.loanTalks ?? []), row];
+  return { row, news };
 }
 
 /** Every talk that could be held: open targets and sponsor offers. */
@@ -237,18 +292,24 @@ function roundEffects(v: DeskView, c: TalkCtx, reply: Reply, pct: number, hit: b
   const t = round.terms;
   if (round.end === 'deal' && t.kind === 'loan' && c.club && c.loan) {
     out.push({ kind: 'deal', talk: c.talk, n: round.n, club: c.club, loan: c.loan, days: t.days, fee: t.fee, promise: t.promise });
-    const sharp = c.state.won.includes('fee') || (reply === 'fee' && hit);
-    out.push(sharp
-      ? { kind: 'opinion', club: c.club, d: MOVE.sharp, why: `A hard bargain over ${c.name}`, move: 'deal' }
-      : { kind: 'opinion', club: c.club, d: MOVE.fair, why: `A fair deal for ${c.name}`, move: 'deal' });
-    if (c.poach) out.push({ kind: 'opinion', club: c.club, d: MOVE.poach, why: `Took ${c.name} from a club in your own division`, move: 'poach' });
   }
   if (round.end === 'deal' && t.kind === 'sponsor') {
     const [, slot, ...brand] = c.talk.split(':');
     out.push({ kind: 'sponsor', slot, brand: brand.join(':'), perSeason: t.perSeason, seasons: t.seasons, bonus: t.bonus });
   }
-  if (round.end === 'walked' && c.club) out.push({ kind: 'opinion', club: c.club, d: MOVE.walked, why: `Talks over ${c.name} broke down`, move: 'talks' });
-  return out;
+  return [...out, ...loanOpinionEffects(c, round)];
+}
+
+function loanOpinionEffects(c: TalkCtx, round: TalkRound): Extract<Effect, { kind: 'opinion' }>[] {
+  if (!c.club) return [];
+  if (round.end === 'walked') return [{ kind: 'opinion', club: c.club, d: MOVE.walked, why: `Talks over ${c.name} broke down`, move: 'talks' }];
+  if (round.end !== 'deal') return [];
+  const sharp = c.state.won.includes('fee') || (round.reply === 'fee' && round.hit);
+  const moves: Extract<Effect, { kind: 'opinion' }>[] = [sharp
+    ? { kind: 'opinion', club: c.club, d: MOVE.sharp, why: `A hard bargain over ${c.name}`, move: 'deal' }
+    : { kind: 'opinion', club: c.club, d: MOVE.fair, why: `A fair deal for ${c.name}`, move: 'deal' }];
+  if (c.poach) moves.push({ kind: 'opinion', club: c.club, d: MOVE.poach, why: `Took ${c.name} from a club in your own division`, move: 'poach' });
+  return moves;
 }
 
 function pick(v: DeskView, target?: string): { c: TalkCtx; reply: Reply } | undefined {

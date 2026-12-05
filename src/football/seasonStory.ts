@@ -2,7 +2,7 @@
 import { seasonLength } from './calendar';
 import { worldOf } from './pyramid/shape';
 import { tierName } from './data/load';
-import type { Bracket } from './cups';
+import type { Bracket } from './pyramid/cups';
 import { CONT_NAME } from './continental';
 import { AXES, type Axis, type Tier } from './types';
 import type { FbSeason, StoredMatch } from './store/tables';

@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { contractCheck, intake, weightAfterRenew, youthBonus, youthStatus } from '../../src/football/contracts';
-import { YOUTH_POOL } from '../../src/football/data/load';
 import { cards, physio, rotationShape, usesRotation } from '../../src/football/discipline';
+import { YOUTH_POOL } from '../../src/football/data/load';
 import { dodgyCollapse, incomeFor, offers, prize } from '../../src/football/money';
-import { fillSlots, oldSelfFrom } from '../../src/football/oldSelves';
-import { addRival, afterMatch, ANTIGOON, fades, howText, migrateRivals, RIVAL_MODS, rivalBorn, rivalTwist, twistOf, weakestAxis, type Meeting, type Rival } from '../../src/football/rivals';
+import { addRival, afterMatch, ANTIGOON, fades, legendId, howText, migrateRivals, RIVAL_MODS, rivalBorn, rivalTwist, twistOf, weakestAxis, type Meeting, type Rival } from '../../src/football/rivals';
 import { rng } from '../../src/football/rng';
 import { armbandHarmony, awakens, HABITS } from '../../src/football/squad';
 import { allAxes, AXES } from '../../src/football/types';
-import { applyChanges, worldTurn } from '../../src/football/world';
-import { CLUBS } from '../../src/football/data/load';
 
 describe('squad', () => {
   it('has six habits on six axes', () => { expect(new Set(HABITS.map((h) => h.axis)).size).toBe(6); });
@@ -86,11 +83,12 @@ describe('rivals', () => {
     expect(rivalBorn([], m('L'))).toBeNull();
   });
   it('caps earned rivals at three, and five wins fade one', () => {
-    let rs: Rival[] = [{ clubId: ANTIGOON, how: 'legend', since: '' }];
+    const legend = legendId();
+    let rs: Rival[] = [{ clubId: legend, how: 'legend', since: '' }];
     for (const id of ['a', 'b', 'c', 'd']) rs = addRival(rs, { clubId: id, how: 'cup', since: '' });
-    expect(rs.map((r) => r.clubId)).toEqual([ANTIGOON, 'a', 'b', 'c']);
+    expect(rs.map((r) => r.clubId)).toEqual([legend, 'a', 'b', 'c']);
     expect(fades(Array(5).fill(m('W')), 'hul')).toBe(true);
-    expect(fades(Array(5).fill(m('W', { clubId: ANTIGOON })), ANTIGOON)).toBe(false);
+    expect(fades(Array(5).fill(m('W', { clubId: legend })), legend)).toBe(false);
   });
   it('Found a gap reads what was logged, never when the match played (C3)', () => {
     const t = rivalTwist('hul', 'close', 'Pace', 'Routine');
@@ -120,32 +118,7 @@ describe('rivals', () => {
     expect(RIVAL_MODS).not.toContain('fouram');
   });
 });
-describe('Old Selves', () => {
-  it('a month of 18s lands high', () => {
-    const o = oldSelfFrom({ month: '2026-10', values: Array(30).fill(allAxes(18)) }, { id: 'os1', tier: 3 });
-    expect(o.name).toBe('AFC October 2026');
-    expect(o.rating).toBeGreaterThanOrEqual(70);
-  });
-  it('with no months, seven stand-ins', () => {
-    const s = fillSlots([]);
-    expect(s).toHaveLength(7);
-    expect(s.every((x) => x.standIn)).toBe(true);
-  });
-  it('the strongest month takes the highest slot', () => {
-    const s = fillSlots([{ month: '2026-09', values: [allAxes(8)] }, { month: '2026-10', values: [allAxes(16)] }]);
-    expect(s[0].month).toBe('2026-10');
-    expect(s[1].month).toBe('2026-09');
-    expect(s[2].standIn).toBe(true);
-  });
-});
-describe('the world and money', () => {
-  const clubs = CLUBS.map((c) => ({ id: c.id, name: c.name, rating: c.rating ?? 50, tier: c.tier, kind: c.kind, abilities: c.known.map((a) => a.name) }));
-  it('moves ratings, never Brabo or Old Selves, and keeps them in range', () => {
-    const t = worldTurn(clubs, rng(3));
-    expect(t.changes.some((c) => c.id === 'bra' || /^os\d$/.test(c.id))).toBe(false);
-    expect(t.headlines.length).toBeGreaterThan(3);
-    for (const c of applyChanges(clubs, t.changes)) { expect(c.rating).toBeGreaterThanOrEqual(25); expect(c.rating).toBeLessThanOrEqual(98); }
-  });
+describe('money', () => {
   it('pays more higher up, and offers 2–3 sponsors with the risk', () => {
     expect(incomeFor(1, 1, false, 0)).toBeGreaterThan(incomeFor(6, 1, true, 0));
     expect(prize(6, 1, true)).toBeCloseTo(0.06);

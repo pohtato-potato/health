@@ -3,37 +3,34 @@
 // League; the cast is a door on Club. Taps write only user keys (`save.ballot`, `save.castSeen`).
 import type { CSSProperties } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { LOBBY_DAYS, LOBBY_RISK, lobbyOpen, motionById, type Vote } from '../../../football/congress/congress';
-import { seasonLength } from '../../../football/calendar';
-import { worldOf } from '../../../football/pyramid/shape';
+import { motionById, type Vote } from '../../../football/congress/congress';
 import { askDef, askOpen, asksOf, castById, MAX_RANK, perksAt, RANK_AT } from '../../../football/cast/bonds';
-import type { CastId, CastMember, Motion } from '../../../football/content/desk/types';
-import { castVote, hallOf, lastCongress, type HallMotion } from '../../../football/store/congress';
+import type { CastId, CastMember, Motion, PerkKey } from '../../../football/content/desk/types';
+import { castVote, congressViewOf, lastCongress, type HallMotion } from '../../../football/store/congress';
 import { bondsOfSave, scenesWaiting, seeScene } from '../../../football/store/cast';
 import { loadDesk } from '../../../football/store/desk';
 import { useTonight } from '../../../football/store/hooks';
+import { on2b } from '../../../football/store/switch2b';
 import type { FbSave } from '../../../football/store/tables';
 import { go, useRoute } from '../../../router';
 import { Action, Door, Empty, Panel, Sect, Title, type HowThisWorks } from '../../../ui/kit/Kit';
-import { BLUE, CORAL, GOLD, GREEN, LAV, PINK } from '../club/Bits';
+import { BLUE, GOLD, GREEN, LAV, PINK } from '../club/Bits';
 import { FootballHome } from '../FootballHome';
 import '../../../styles/desk.css';
 
 const VOTE_WORD: Record<Vote, string> = { for: 'For', against: 'Against', abstain: 'Abstain' };
+const DICE_PERKS = new Set<PerkKey>(['unspent-research', 'rest-day-dice', 'watch-both']);
 
 export const CONGRESS_HOW: HowThisWorks = {
   title: 'How the congress works',
   steps: [
     { icon: 'hall', ink: GOLD, head: 'Motions before each season', line: 'Two or three motions are drawn. The congress sits as the new season begins, and what passes is that season’s rule.' },
-    { icon: 'people', ink: LAV, head: 'Clubs lean by who owns them', line: 'Owners and home regions pull each club one way. A club with no seat votes neutral.' },
+    { icon: 'people', ink: LAV, head: 'Clubs lean by who owns them', line: 'Owners and home regions shape each club’s vote. Clubs with no seat start neutral.' },
     { icon: 'deal', ink: GREEN, head: 'Friends follow your vote', line: 'Clubs that like Brabo drift toward your vote, rivals away. Clubs that care strongly remember how you voted.' },
-    { icon: 'desk', ink: CORAL, head: 'Lobby in the last fortnight', line: 'At the desk, one die wins one club’s vote, at a risk you see first of annoying another club.' },
   ],
   chips: [
     { text: 'Brabo: 1 vote', ink: GOLD },
     { text: 'passes on more for than against', ink: GREEN },
-    { text: `lobbying: last ${LOBBY_DAYS} days`, ink: CORAL },
-    { text: `risk ${LOBBY_RISK.well}–${LOBBY_RISK.badly}%`, ink: CORAL },
     { text: 'never touches a match', ink: LAV },
   ],
 };
@@ -42,7 +39,7 @@ export const CAST_HOW: HowThisWorks = {
   title: 'How the cast works',
   steps: [
     { icon: 'people', ink: PINK, head: 'Seven people around the club', line: 'Each one cares about one real habit of yours.' },
-    { icon: 'check', ink: GREEN, head: 'Bonds grow, never shrink', line: 'Time at the desk, a day their habit counts, an ask met, or a bond tile after a win. Nothing is ever taken away.' },
+    { icon: 'check', ink: GREEN, head: 'Bonds grow, never shrink', line: 'Bonds grow when you keep their habit, meet an ask, or pick a bond tile after a win.' },
     { icon: 'win', ink: GOLD, head: 'Ten ranks each', line: 'Each rank has a short scene. Some leave one small thing changed for good.' },
     { icon: 'moon', ink: BLUE, head: 'A cool tone costs nothing', line: 'Weeks away only cool how they talk to you. Ranks stay.' },
   ],
@@ -64,19 +61,17 @@ const NoClub = ({ title, section }: { title: string; section: 'league' | 'club' 
 /** /football/congress */
 export function CongressRoute() {
   const t = useTonight();
-  const m = useLiveQuery(async () => (t ? loadDesk(t) : null), [t]);
-  if (t === undefined || m === undefined) return null;
-  const c = m?.view.congress;
-  if (!t || !m || !c) return <NoClub title="The congress" section="league" />;
-  const hall = hallOf(c);
-  const voted = hall.some((h) => h.brabo !== 'abstain');
+  const save = t?.save;
+  const c = useLiveQuery(() => (save ? congressViewOf(save) : null), [save]);
+  if (t === undefined || c === undefined) return null;
+  if (!t || !c) return <NoClub title="The congress" section="league" />;
+  const hall = c.motions;
+  const first = hall[0];
   const last = lastCongress(t.save);
-  const when = c.open ? (c.daysLeft !== undefined ? `${c.daysLeft} ${c.daysLeft === 1 ? 'day' : 'days'} left to lobby` : 'lobbying until the new season') : `lobbying opens ${LOBBY_DAYS} days before the season ends`;
   return (
     <Page title="Congress" back="League" to="/football/league" help={CONGRESS_HOW} section="league">
-      <HallHead seats={hall[0] ? hall[0].for + hall[0].against + hall[0].abstain : c.clubs.length + 1} season={c.season} line={when} />
+      {first && <HallHead seats={first.for + first.against + first.abstain} season={c.season} />}
       {hall.map((h, i) => <MotionChalk key={h.id} h={h} def={motionById(h.id)!} i={i} n={hall.length} onVote={(v) => void castVote(c.season, h.id, v)} />)}
-      {c.open && voted && <Action wide onClick={() => go('/football/desk/job', { id: 'lobby' })}>Lobby a club · one die</Action>}
       {last && (
         <>
           <Sect>This season’s rules</Sect>
@@ -96,12 +91,12 @@ export function CongressRoute() {
   );
 }
 
-/** The hall's head (board 23, c23-congress): how many seats vote, and when lobbying runs. */
-export function HallHead({ seats, season, line }: { seats: number; season: number; line: string }) {
+/** The hall's head (board 23, c23-congress): how many seats vote before the next season. */
+export function HallHead({ seats, season }: { seats: number; season: number }) {
   return (
     <div className="cg23-hall">
       <b className="fb-num">{seats}</b>
-      <span><strong>seats vote before season {season}</strong>Yours is one of them. The count below is as things stand, {line}.</span>
+      <span><strong>seats vote before season {season}</strong>Your vote counts as one. You can change it until Congress sits.</span>
     </div>
   );
 }
@@ -124,7 +119,7 @@ export function MotionChalk({ h, def, i, n, onVote }: { h: HallMotion; def: Moti
         </div>
         <span className="rt"><b className="fb-num a">{h.against}</b><small>against</small></span>
       </div>
-      <p className="cg23-ab">{h.abstain} {h.abstain === 1 ? 'seat abstains' : 'seats abstain'} · it passes on more for than against{h.lobbied > 0 ? ` · ${h.lobbied} won by lobbying` : ''}</p>
+      <p className="cg23-ab">{h.abstain} {h.abstain === 1 ? 'seat abstains' : 'seats abstain'} · it passes on more for than against</p>
       <p className="cg23-if"><b>If it passes</b> {def.plays}</p>
       <div className="cg23-vt" role="radiogroup" aria-label={`Your vote on ${def.name}`}>
         {(['for', 'against', 'abstain'] as Vote[]).map((v) => (
@@ -135,11 +130,11 @@ export function MotionChalk({ h, def, i, n, onVote }: { h: HallMotion; def: Moti
   );
 }
 
-/** The congress door on League: lobbying while it is open, else the rules in force this season. */
-export function CongressDoor({ save }: { save: Pick<FbSave, 'congress' | 'season' | 'phase' | 'day' | 'world'> }) {
+/** The congress door on League shows the rules in force this season. */
+export function CongressDoor({ save }: { save: Pick<FbSave, 'congress' | 'season'> }) {
   const last = lastCongress(save);
   const n = last?.motions.filter((x) => x.passed).length ?? 0;
-  const value = lobbyOpen(save.phase, save.day, seasonLength(worldOf(save))) ? 'Lobbying' : last ? `${n} in force` : 'No rules yet';
+  const value = last ? `${n} in force` : 'No rules yet';
   return <Door icon="hall" name="The congress" value={value} family="world" onClick={() => go('/football/congress')} />;
 }
 
@@ -162,7 +157,7 @@ export function CastRoute() {
   const scene = route.params.get('scene');
   if (scene) {
     const [member, rank] = scene.split(':');
-    return <RankScene member={member as CastId} rank={Number(rank)} />;
+    return <RankScene member={member as CastId} rank={Number(rank)} deskClosed={on2b(t.save, t.date)} />;
   }
   const one = route.params.get('member');
   const members = m.view.cast?.members ?? [];
@@ -172,14 +167,13 @@ export function CastRoute() {
   const ranks = members.reduce((n, y) => n + y.rank, 0);
   return (
     <Page title="The cast" back="Club" to="/football/club" help={CAST_HOW} section="club">
-      <div className="bh21"><b className="tn">{members.length}</b><span><strong>{members.length === 1 ? 'bond' : 'bonds'}</strong>{ranks} {ranks === 1 ? 'rank' : 'ranks'} between you of {members.length * MAX_RANK}. Spend a die with someone and the bond grows; nothing is ever taken away.</span></div>
+      <div className="bh21"><b className="tn">{members.length}</b><span><strong>{members.length === 1 ? 'bond' : 'bonds'}</strong>{ranks} {ranks === 1 ? 'rank' : 'ranks'} between you of {members.length * MAX_RANK}.</span></div>
       {waiting[0] && (
         <Panel ink={GOLD} onClick={() => go('/football/cast', { scene: `${waiting[0].member}:${waiting[0].rank}` })} label={`A new scene with ${castById(waiting[0].member)!.name}`}>
           <span className="k-col"><b>Rank {waiting[0].rank} with {castById(waiting[0].member)!.name}</b><span className="k-q">{waiting.length > 1 ? `A new scene, and ${waiting.length - 1} more after it` : 'A new scene is waiting'}</span></span>
         </Panel>
       )}
       <BondPlates members={members} />
-      <Action wide onClick={() => go('/football/desk/job', { id: 'cast' })}>Time with the cast · one die</Action>
     </Page>
   );
 }
@@ -220,7 +214,7 @@ const ARROW = <svg className="ar" viewBox="0 0 24 24" fill="none" stroke="curren
 
 /** One bond (board 21, b21-nadia): their card flips in beside the name, this rank and the next as text, an open ask,
  * then all ten ranks: scenes you have seen by title, a reached one waiting, locked ones hidden, every perk shown. */
-export function BondPage({ c, x, seen, ask }: { c: CastMember; x: MemberRow; seen: number; ask?: string }) {
+export function BondPage({ c, x, seen, ask, deskClosed }: { c: CastMember; x: MemberRow; seen: number; ask?: string; deskClosed?: boolean }) {
   const whole = x.rank >= MAX_RANK;
   return (
     <>
@@ -242,10 +236,11 @@ export function BondPage({ c, x, seen, ask }: { c: CastMember; x: MemberRow; see
       <ol className="ld21">
         {c.ranks.map((r, i) => {
           const open = r.rank <= seen, waiting = !open && r.rank <= x.rank;
+          const perk = r.perk && (!deskClosed || !DICE_PERKS.has(r.perk.key)) ? r.perk : undefined;
           const body = (
             <>
               <b>{ROMAN[r.rank] ?? r.rank}</b>
-              <span>{open ? r.title : waiting ? 'A new scene is waiting' : 'Not yet'}{r.perk && <small>Perk: {r.perk.text}</small>}</span>
+              <span>{open ? r.title : waiting ? 'A new scene is waiting' : 'Not yet'}{perk && <small>Perk: {perk.text}</small>}</span>
             </>
           );
           return (
@@ -261,27 +256,26 @@ export function BondPage({ c, x, seen, ask }: { c: CastMember; x: MemberRow; see
   );
 }
 
-/** One person's page: the bond page and a die to spend with them. */
+/** One person's bond and open ask. */
 function Member({ save, date, member: x }: { save: FbSave; date: string; member: MemberRow }) {
   const c = castById(x.id)!;
   const ask = asksOf(save.desk).find((a) => a.member === x.id && askOpen(a, save.bonds, date));
   return (
     <Page title={c.name} back="Cast" to="/football/cast" help={CAST_HOW} section="club">
-      <BondPage c={c} x={x} seen={save.castSeen?.[x.id] ?? 0} ask={ask ? askDef(ask)?.text : undefined} />
-      <Action wide onClick={() => go('/football/desk/job', { id: 'cast', target: x.id })}>Time with {c.name} · one die</Action>
+      <BondPage c={c} x={x} seen={save.castSeen?.[x.id] ?? 0} ask={ask ? askDef(ask)?.text : undefined} deskClosed={on2b(save, date)} />
     </Page>
   );
 }
 
 /** d3-rank: a short scene, the rank landing large, and the one thing it changes for good. */
-function RankScene({ member, rank }: { member: CastId; rank: number }) {
+function RankScene({ member, rank, deskClosed }: { member: CastId; rank: number; deskClosed: boolean }) {
   const { params } = useRoute();
   const from = params.get('from');
   const back = from ? { back: castById(from)?.name.split(' ')[0] ?? 'Cast', to: '/football/cast', params: { member: from } } : { back: 'Cast', to: '/football/cast' };
   const c = castById(member);
   const r = c?.ranks.find((x) => x.rank === rank);
   if (!c || !r) return <Page title="The cast" back="Club" to="/football/club" section="club"><Empty icon="people" ink={PINK} title="No such scene" line="It may belong to another save." /></Page>;
-  const fresh = perksAt(member, rank).filter((p) => !perksAt(member, rank - 1).includes(p));
+  const fresh = perksAt(member, rank).filter((p) => (!deskClosed || !DICE_PERKS.has(p.key)) && !perksAt(member, rank - 1).includes(p));
   const done = () => { void seeScene(member, rank).then(() => go(back.to, back.params, { replace: true })); };
   return (
     <Page title={`Rank ${rank}`} back={back.back} to={back.to} params={back.params} help={CAST_HOW} section="club">

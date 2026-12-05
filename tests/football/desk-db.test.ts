@@ -1,17 +1,17 @@
-// The desk, Fork 1, through the store: dice frozen once seen, spends stored as a user key, shut at Close the day,
-// folded into the world when the day plays at 4 am. Made-up days.
+// Legacy Desk readers and pre-switch folds through the store.
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { closeDay, patchDay, setTargets } from '../../src/db/actions';
 import { HealthDB, TABLES, db, setDatabase } from '../../src/db/db';
 import { addDays, atOn } from '../../src/domain/dates';
-import { courseSheet, deskOf, finishCourse, saveDraft, freezeDice, importMine, loadDesk, questionPool, spendAt } from '../../src/football/store/desk';
+import { deskOf, freezeDice, loadDesk } from '../../src/football/store/desk';
 import { loadTonight } from '../../src/football/store/hooks';
 import { scoutLevel } from '../../src/football/store/paused';
 import { playDue } from '../../src/football/store/play';
 import { foundClub } from '../../src/football/store/save';
 import { startCupRun } from '../../src/football/cup/store';
 import { unspentResearch } from '../../src/football/desk/rules';
+import type { Spend } from '../../src/football/desk/types';
 
 const T = { kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 };
 const noon = (d: string) => atOn(d, 12 * 60);
@@ -22,6 +22,7 @@ beforeEach(async () => {
   await setTargets(T, '2026-01-01');
   for (let i = 0; i < 20; i++) await patchDay(addDays('2026-10-01', i), { steps: 9000 + i * 100, sleep: { asleep: 1380, woke: 420 } });
   await foundClub('2026-10-10', { shirt: 'H1', crest: 'a' });
+  await db.fbSave.update('save', { switch2b: { on: '2026-10-12' } });
   // The 10th plays at 4 am on the 11th, so the 11th is the desk's day.
   await playDue(noon('2026-10-11'));
 });
@@ -41,26 +42,24 @@ describe('the desk through the store', () => {
     expect((await desk()).m.dice).toEqual(m.dice);
   });
 
-  it('a die spent is stored once, marks tonight’s opponent scouted, and the tray shrinks', async () => {
+  it('reads a saved Watch spend as scouting and removes its die from the tray', async () => {
     const { t, m } = await desk();
     const d = m.dice[0];
-    expect(await spendAt(m.date, d, 'watch')).toBeUndefined();
-    expect(await spendAt(m.date, d, 'column', m.view.columnLines[0].id)).toBe('no-die');
-    const save = (await db.fbSave.get('save'))!;
-    expect(deskOf(save).spends).toHaveLength(1);
-    expect(scoutLevel(save, t.fixture!.opp)).toBe(d.value >= 3 ? 'full' : 'style');
+    const opp = t.fixture!.opp;
+    const spend: Spend = { id: m.date, day: m.date, axis: d.axis, value: d.value, job: 'watch',
+      effects: [{ kind: 'watch', club: opp, level: 'full' }] };
+    await db.fbSave.update('save', { desk: { ...m.desk, spends: [spend] } });
+    expect(scoutLevel(await db.fbSave.get('save') ?? t.save, opp)).toBe('full');
     expect((await desk()).m.left).toHaveLength(m.dice.length - 1);
   });
 
-  it('Close the day shuts the desk; when the day plays, spends land and the dice left become research', async () => {
+  it('folds a saved column and unused dice after a pre-switch day closes', async () => {
     const { m } = await desk();
-    const line = m.view.columnLines[0];
-    expect(m.view.columnLines).toHaveLength(3);
-    expect(m.view.columnLines[2].to).toBeTruthy();
-    expect(m.view.columnLines.some((l) => /[{}]/.test(l.text))).toBe(false);
-    expect(await spendAt(m.date, m.dice[0], 'column', line.id)).toBeUndefined();
+    const d = m.dice[0];
+    const line = { kind: 'column', line: 'saved-column', text: 'Keep the quay loud.' } as const;
+    const spend: Spend = { id: m.date, day: m.date, axis: d.axis, value: d.value, job: 'column', effects: [line] };
+    await db.fbSave.update('save', { desk: { ...m.desk, spends: [spend], dice: { [m.date]: m.dice } } });
     await closeDay(m.date, true, noon(m.date));
-    expect(await spendAt(m.date, m.dice[1], 'watch')).toBe('shut');
     expect((await desk()).m.shut).toBe(true);
     await playDue(noon(addDays(m.date, 1)));
     const save = (await db.fbSave.get('save'))!;
@@ -70,39 +69,17 @@ describe('the desk through the store', () => {
     expect(news.some((x) => x.text.includes(line.text))).toBe(true);
   });
 
-  it('the coaching course: five questions, handed in once, a pass counts toward the eye and a cup run', async () => {
+  it('a saved course pass still counts toward a cup run’s Eye', async () => {
     const { m } = await desk();
-    const d = m.dice[0];
-    expect(await spendAt(m.date, d, 'course')).toBeUndefined();
-    const save = (await db.fbSave.get('save'))!;
-    const sheet = (await courseSheet(deskOf(save), `${m.date}:${d.axis}`))!;
-    expect(sheet.questions).toHaveLength(5);
-    const r = await finishCourse(sheet.spend, sheet.questions.map((q) => q.answer), m.date);
-    expect(r).toMatchObject({ right: 5, passed: true });
-    expect(await finishCourse(sheet.spend, [null, null, null, null, null], m.date)).toEqual(r);
-    expect(deskOf(await db.fbSave.get('save')).courses).toHaveLength(1);
-    const run = await startCupRun(1, noon(m.date));
+    const course = { spend: 'old-course', on: m.date, answers: ['a', 'a', 'a', null, null], right: 3, passed: true };
+    await db.fbSave.update('save', { desk: { ...deskOf(await db.fbSave.get('save')), courses: [course] } });
+    await playDue(noon(addDays(m.date, 2)));
+    expect(deskOf(await db.fbSave.get('save')).courses).toEqual([course]);
+    const run = await startCupRun(1, noon(addDays(m.date, 2)));
     expect(run.run.eye).toBe(1);
   });
 
-  it('a course left halfway keeps its answers, and a used lifeline stays used', async () => {
-    const { m } = await desk();
-    const d = m.dice.find((x) => x.value >= 5) ?? m.dice[0];
-    expect(await spendAt(m.date, d, 'course')).toBeUndefined();
-    const id = `${m.date}:${d.axis}`;
-    await saveDraft(id, { answers: ['x', null, null, null, null], helped: 'q-a' });
-    await saveDraft(id, { answers: ['x', 'y', null, null, null], helped: 'q-b' });
-    const sheet = (await courseSheet(deskOf(await db.fbSave.get('save')), id))!;
-    expect(sheet.draft).toEqual({ answers: ['x', 'y', null, null, null], helped: 'q-a' });
-    await finishCourse(id, sheet.draft!.answers, m.date);
-    expect(deskOf(await db.fbSave.get('save')).drafts?.[id]).toBeUndefined();
-  });
-
-  it('the owner’s questions go into their own table, join the pool, and are kept in backups', async () => {
-    const r = await importMine('question,answer,explanation,year,section\nSquare of 13?,169,13 × 13,2022,QA\n', 'mine.csv');
-    expect(r.added).toBe(1);
-    expect((await importMine('question,answer,explanation\nSquare of 13?,169,13 × 13\n', 'again.csv')).added).toBe(0);
-    expect((await questionPool()).filter((q) => q.source === 'mine')).toHaveLength(1);
+  it('the owner’s question table remains in backups', () => {
     expect(TABLES).toContain('deskQuestions');
   });
 });

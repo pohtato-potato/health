@@ -25,7 +25,7 @@ export const TONIGHT_HOW: HowThisWorks = {
 export const PARCEL_HOW: HowThisWorks = {
   title: 'How the parcel works',
   steps: [
-    { icon: 'pack', ink: GOLD, head: 'Sealed overnight', line: 'At 4 am last night’s match, the scouts, the academy, the dice and any pack are sealed in.' },
+    { icon: 'pack', ink: GOLD, head: 'Sealed overnight', line: 'At 4 am last night’s match, the scouts, the academy, the video room and any pack are sealed in.' },
     { icon: 'play', ink: OR, head: 'Last night first', line: 'The match leads. Watch it with your calls, or skip it, before any score shows.' },
     { icon: 'list', ink: BLUE, head: 'One at a time', line: 'Each thing opens in turn, in its own colour. “Tap to go on” moves to the next.' },
     { icon: 'moon', ink: LAV, head: 'Shut at night', line: 'After Close the day only packs and results are held. The table, squad and cup runs stay open.' },
@@ -47,10 +47,10 @@ export const MATCH_HOW: HowThisWorks = {
 export const CALL_HOW: HowThisWorks = {
   title: 'How a call works',
   steps: [
-    { icon: 'bolt', ink: AXIS_INK.Pace, head: 'Take it on', line: 'The chance goes to the axis the moment favours, at that axis’s odds tonight.' },
-    { icon: 'arrow', ink: AXIS_INK.Power, head: 'Shoot on sight', line: 'A long-range chance with low odds. One under 20% that goes in is a screamer.' },
+    { icon: 'bolt', ink: AXIS_INK.Pace, head: 'Play the moment', line: 'Your tactic can offer a quick shot, a break or a through ball on your next attack.' },
+    { icon: 'arrow', ink: AXIS_INK.Power, head: 'Shoot', line: 'A long-range chance with low odds. One under 20% that goes in is a screamer.' },
     { icon: 'shield', ink: AXIS_INK.Routine, head: 'Keep the ball', line: `No chance now, and their next attack is ${keep} points easier to stop.` },
-    { icon: 'check', ink: GOLD, head: 'Honest dice', line: 'One draw decides: an option scores if the draw is under its odds. A call never changes the luck of later chances.' },
+    { icon: 'check', ink: GOLD, head: 'Honest dice', line: 'An option scores if the draw for its shot is under the odds shown.' },
   ],
   chips: [{ text: 'Shown odds are the odds used', ink: GOLD }, { text: `Keep: ${keep} points`, ink: AXIS_INK.Routine }, { text: 'Your assistant: the best odds', ink: BLUE }],
 };

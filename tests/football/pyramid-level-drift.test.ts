@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { LEVEL_MIN_NIGHTS, placeBrabo, placeDivision, typicalNight, winRate, type LevelNight, type SimClub } from '../../src/football/pyramid/level';
 import { finishDrift, settle2, tableDrift } from '../../src/football/pyramid/drift';
 import { PYRAMID } from '../../src/football/pyramid/shape';
-import { worldTurn } from '../../src/football/world';
+import { worldTurn } from '../../src/football/pyramid/clubEvents';
 import { rng } from '../../src/football/rng';
 import { allAxes, type AxisValues } from '../../src/football/types';
 
@@ -74,9 +74,8 @@ describe('club drift', () => {
   });
   it('the lore events stay; the old random form drift is off in world 2', () => {
     const clubs = Array.from({ length: 30 }, (_, i) => ({ id: `c${i}`, name: `C${i}`, rating: 80, tier: 4 as const, kind: 'real' }));
-    const t = worldTurn(clubs, rng(5), { form: false });
+    const t = worldTurn(clubs, rng(5));
     expect(t.changes.some((c) => c.why === 'form')).toBe(false);
     expect(t.changes.some((c) => c.why === 'takeover')).toBe(true);
-    expect(worldTurn(clubs, rng(5)).changes.some((c) => c.why === 'form')).toBe(true);
   });
 });

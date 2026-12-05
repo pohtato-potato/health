@@ -3,13 +3,13 @@
 // tables are the research and the album card a run pays (spec §11), into the tree as its own gain.
 import { perksOfSave } from '../store/cast';
 import { MEAL_CARD } from './pool';
-import { lastDivision, stageIn, stageOf, worldOf } from '../pyramid/shape';
+import { lastDivision, stageIn, stageOf } from '../pyramid/shape';
 import { eyeChoices } from '../desk/course';
 import { coursePasses } from '../desk/rules';
 import { db } from '../../db/db';
 import { dayOfLogging, type DayKey } from '../../domain/dates';
-import { ABROAD, WORLD_CHAMPS_2 } from '../data/continental';
-import { CLUBS, clubById, rememberClubs } from '../data/load';
+import { WORLD_CHAMPS_2 } from '../data/continental';
+import { clubById, rememberClubs } from '../data/load';
 import { loanById } from '../globe/loans';
 import { hashSeed } from '../rng';
 import { loadHealth } from '../store/gather';
@@ -53,21 +53,13 @@ export async function runCtx(): Promise<RunCtx> {
   const season = save ? await db.fbSeasons.get(save.season) : undefined;
   const stored = await db.fbClubs.toArray();
   rememberClubs(stored);
-  const live = new Map(stored.map((c) => [c.id, c]));
-  // World 2 (league spec §9): the clubs are the stored world's, and each cup's levels read the club's stage.
-  const w2 = worldOf(season) === 2;
   const clubs = [
-    ...(w2 ? stored.filter((c) => !c.folded).map((c) => {
+    ...stored.filter((c) => !c.folded).map((c) => {
       const d = clubById(c.id);
       return { id: c.id, name: d.name, short: d.short, rating: c.rating, tier: c.pool ? 0 : stageOf(c.tier), style: c.style, colours: d.colours, country: d.country, kind: c.old ? 'old' : d.kind, ...(c.pool ? { abroad: true } : {}) };
-    }) : []),
-    ...CLUBS.filter((c) => !w2 && !live.get(c.id)?.folded).map((c) => {
-      const d = clubById(c.id);
-      const s = live.get(c.id);
-      return { id: c.id, name: d.name, short: d.short, rating: s?.rating ?? c.rating ?? 40, tier: s?.tier ?? c.tier, style: s?.style ?? c.style, colours: d.colours, country: c.country, kind: c.kind };
     }),
     // World 2: the clubs abroad are the stored pool (above); only the Club World Cup's champions are added.
-    ...(w2 ? WORLD_CHAMPS_2 : ABROAD).map((c) => ({ id: c.id, name: c.name, short: c.short, rating: c.rating ?? 70, tier: c.tier, style: c.style, colours: c.colours, country: c.country, kind: c.kind, abroad: true })),
+    ...WORLD_CHAMPS_2.map((c) => ({ id: c.id, name: c.name, short: c.short, rating: c.rating ?? 70, tier: c.tier, style: c.style, colours: c.colours, country: c.country, kind: c.kind, abroad: true })),
   ];
   const today = fogToday();
   const scouted = save ? clubs.filter((c) => isScoutedBy(save, c.id, today)).map((c) => c.id) : [];

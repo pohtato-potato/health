@@ -2,11 +2,11 @@ import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { setTargets } from '../../src/db/actions';
+import { patchDay, setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { addDays } from '../../src/domain/dates';
 import { membersOf, type Club } from '../../src/football/store/club';
-import { kickOff } from '../../src/football/store/play';
+import { kickOffDone } from './helpers/matchday';
 import { equipAbility, foundClub } from '../../src/football/store/save';
 import { shownRating } from '../../src/football/ratings';
 import { awakeningsAfter, equip, HABITS } from '../../src/football/squad';
@@ -19,8 +19,9 @@ beforeEach(async () => {
   setDatabase(new HealthDB(`fb-squad-${++n}`));
   await db.open();
   await setTargets({ kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 }, '2026-01-01');
+  await patchDay('2026-11-01', { steps: 9000 });
   await foundClub('2026-11-01', { shirt: 'H1', crest: 'a', captain: 'Pace' });
-  await kickOff('2026-11-05');
+  await kickOffDone('2026-11-05');
 });
 
 async function club(knock?: 'knock'): Promise<Club> {

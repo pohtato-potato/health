@@ -207,7 +207,7 @@ export const TECHS: TechDef[] = [
     effects: [{ kind: 'staff', staff: 'head-scout' }, { kind: 'rule', rule: 'trials-abroad', value: 1 }],
     eureka: t('sleep', 15, 'The sleep target on 15 nights in three weeks.', 21) },
   { id: 'c-abroadloans', name: 'Abroad loans', era: 'continental', cost: cost('continental'), prereqs: ['n-tour'],
-    text: 'Icon loans come a little more often: +1% on the odds.',
+    text: 'Loans abroad bring film back: one more line in the video report for continental opponents.',
     effects: [{ kind: 'rule', rule: 'icon-odds', value: 1 }],
     eureka: t('long-walk', 4, 'Four walks of 5 km or more in a month.', 30) },
   { id: 'c-twofronts', name: 'Two fronts', era: 'continental', cost: cost('continental'), prereqs: ['t-rotation'],

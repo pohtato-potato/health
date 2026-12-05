@@ -8,6 +8,7 @@
 // - the clubs Brabo has met (`save.met`): the basics, or, for clubs met before the fog came (12.8 a), all they had;
 // - scouting leads from the pick of three (`save.scouted`): enough to read them on the tactics board;
 // - watching tonight's opponent at the desk: style, and the weak side on a 3 or more;
+// - video reports: style and weak side from the morning the report arrives;
 // - scout reports (the standing scouts' log and old Desk effects), from the morning after the trip ends.
 import type { DayKey } from '../../domain/dates';
 import type { DeskState, Effect } from '../desk/types';
@@ -43,7 +44,15 @@ export const WIDE_CLOCK = 4;
 export interface FogState { since: DayKey; old: string[] }
 /** What the fog is worked out from: pieces of the save. */
 /** `redrawn`: in world 2 the desk's log counts from the move on (LG-4: fog and scouting reset at the move). */
-export interface FogSource { met: string[]; scouted?: string[]; fog?: FogState; desk?: DeskState; scoutLog?: { day: DayKey; e: ScoutEffect }[]; redrawn?: { on: DayKey } }
+export interface FogSource {
+  met: string[];
+  scouted?: string[];
+  fog?: FogState;
+  desk?: DeskState;
+  redrawn?: { on: DayKey };
+  scoutLog?: { day: DayKey; e: ScoutEffect }[];
+  videoLog?: { day: DayKey; club: string }[];
+}
 
 /** Brabo and the World Cup's nations are never in fog. */
 export const fogged = (id: string) => id !== 'bra' && !id.startsWith('nat:');
@@ -56,8 +65,8 @@ export function scoutReports(desk: DeskState | undefined, scoutLog: FogSource['s
 }
 
 /**
- * What is known of one club. `today`: scout reports count from the morning after the trip ended (they arrive in the
- * parcel); leave it out to count every report, even one still on its way (the desk plans with that).
+ * What is known of one club. `today`: reports count from the morning after the night they were logged.
+ * Leave it out to count every report, even one still on its way.
  */
 export function factsOf(src: FogSource, id: string, today?: DayKey): Set<Fact> {
   if (!fogged(id)) return new Set(FACTS);
@@ -65,6 +74,7 @@ export function factsOf(src: FogSource, id: string, today?: DayKey): Set<Fact> {
   const add = (fs: readonly Fact[]) => { for (const f of fs) out.add(f); };
   if (src.met.includes(id)) add(!src.fog || src.fog.old.includes(id) ? MET_BEFORE : BASICS);
   if (src.scouted?.includes(id)) add(LEAD_FACTS);
+  if (src.videoLog?.some((entry) => entry.club === id && (today === undefined || entry.day < today))) add(['style', 'weak']);
   for (const s of src.desk?.spends ?? []) {
     if (src.redrawn && s.day < src.redrawn.on) continue;
     for (const e of s.effects) {
@@ -147,6 +157,7 @@ export function factList(fs: Fact[]): string {
 }
 
 /** Loan targets the scouts turned up (a 6 can find one), for the loan market (Fork 3). Oldest first. */
-export function loanLeads(desk: DeskState | undefined, since?: DayKey): { day: DayKey; club: string; loan: string }[] {
-  return (desk?.spends ?? []).filter((s) => !since || s.day >= since).flatMap((s) => s.effects.flatMap((e) => (e.kind === 'lead' ? [{ day: s.day, club: e.club, loan: e.loan }] : [])));
+export function loanLeads(desk: DeskState | undefined, since?: DayKey): { day: DayKey; club: string; loan: string; expiresOn?: DayKey }[] {
+  return (desk?.spends ?? []).filter((s) => !since || s.day >= since).flatMap((s) => s.effects.flatMap((e) => (e.kind === 'lead'
+    ? [{ day: s.day, club: e.club, loan: e.loan, ...(e.expiresOn ? { expiresOn: e.expiresOn } : {}) }] : [])));
 }

@@ -262,38 +262,6 @@ export const VOICES: AxisVoices = {
       high: ['Shape: {value}. Terms drawn to scale.', 'Shape: the deal is exactly the shape we wanted.'],
     },
   },
-  lobby: {
-    Pace: {
-      low: ['Pace: {value}. One phone call. Short.', 'Pace: we\'ll lobby the nearest club.'],
-      mid: ['Pace: {value}. A visit to their offices.', 'Pace: a round of the corridors.'],
-      high: ['Pace: {value}. Every corridor in the federation, by lunch.', 'Pace: we\'ll catch them on the stairs.'],
-    },
-    Power: {
-      low: ['Power: {value}. A soft ask.', 'Power: polite. Very polite.'],
-      mid: ['Power: {value}. A firm word in the right ear.', 'Power: enough weight to be heard.'],
-      high: ['Power: {value}. We walk in like a club that matters.', 'Power: they\'ll feel the handshake for a week.'],
-    },
-    Fuel: {
-      low: ['Fuel: {value}. We\'ll bring biscuits to make up for it.', 'Fuel: a quick coffee meeting.'],
-      mid: ['Fuel: {value}. A working lunch.', 'Fuel: talk over Kemal\'s soup.'],
-      high: ['Fuel: {value}. A long lunch. Votes are won over dessert.', 'Fuel: a full table; we\'re hosting.'],
-    },
-    Rest: {
-      low: ['Rest: {value}. Mind what we promise.', 'Rest: tired. Don\'t trade anything away.'],
-      mid: ['Rest: {value}. We\'ll read the room.', 'Rest: clear head, careful words.'],
-      high: ['Rest: {value}. We\'ll know who\'s wavering before they do.', 'Rest: sharp. Every nod noticed.'],
-    },
-    Routine: {
-      low: ['Routine: {value}. No briefing notes. Improvise.', 'Routine: we\'ll find the motion number on the day.'],
-      mid: ['Routine: {value}. Briefing notes on every motion.', 'Routine: we know who votes how.'],
-      high: ['Routine: {value}. A seat chart, colour-coded. Marcel helped.', 'Routine: every vote counted twice.'],
-    },
-    Shape: {
-      low: ['Shape: {value}. Our argument has a few holes.', 'Shape: a loose case.'],
-      mid: ['Shape: {value}. A tidy case for the motion.', 'Shape: our pitch holds together.'],
-      high: ['Shape: {value}. An argument with no gaps.', 'Shape: watertight, measured, persuasive.'],
-    },
-  },
   course: {
     Pace: {
       low: ['Pace: {value}. Take the questions slowly. Slow is fine.', 'Pace: no timer in my head today.'],

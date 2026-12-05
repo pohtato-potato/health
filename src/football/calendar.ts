@@ -1,4 +1,4 @@
-// The 42-day season (spec §9.2) and the league fixtures.
+// The 28-day season (spec §9.2) and the league fixtures.
 import { contNight, type ContNight } from './continental';
 import { rng, shuffle } from './rng';
 
@@ -9,27 +9,7 @@ export interface DayPlan {
   cup?: string;
 }
 
-/** Big Cup rounds by day (two rounds on a double-header), and the tier cups. */
-export const BIGCUP_DAYS: Record<number, string[]> = { 5: ['Last 128', 'Last 64'], 16: ['Last 32', 'Last 16'], 28: ['Quarter-final'], 34: ['Semi-final'], 41: ['Final'] };
-export const TIERCUP_DAYS: Record<number, string[]> = { 10: ['Last 16', 'Quarter-final'], 22: ['Semi-final'], 42: ['Final'] };
-export const SEASON_DAYS = 42;
-export const WINDOW = [21, 22, 23];
-
-export function seasonDays(): DayPlan[] {
-  const out: DayPlan[] = [];
-  let md = 0;
-  for (let day = 1; day <= SEASON_DAYS; day++) {
-    const window = WINDOW.includes(day) || undefined;
-    if (day === 41) out.push({ day, kind: 'finals1', round: 'Playoff semi-finals and the Big Cup final', double: true });
-    else if (day === 42) out.push({ day, kind: 'finals2', round: 'Playoff final, tier-cup final and awards night' });
-    else if (BIGCUP_DAYS[day]) out.push({ day, kind: 'bigcup', round: BIGCUP_DAYS[day].join(' and '), double: BIGCUP_DAYS[day].length > 1 || undefined, window });
-    else if (TIERCUP_DAYS[day]) out.push({ day, kind: 'tiercup', round: TIERCUP_DAYS[day].join(' and '), double: TIERCUP_DAYS[day].length > 1 || undefined, window });
-    else out.push({ day, kind: 'league', matchday: ++md, window, ...(contNight(day) ? { cont: contNight(day) } : {}) });
-  }
-  return out;
-}
-
-/** Double round robin by the circle method: 34 rounds of 9 for 18 clubs. Pairs are [home, away]. */
+/** Double round robin by the circle method: 22 rounds of 6 for 12 clubs. Pairs are [home, away]. */
 export function leagueFixtures(clubIds: string[], seed: number): [string, string][][] {
   const ids = shuffle(rng(seed), clubIds);
   const n = ids.length;
@@ -77,9 +57,7 @@ export function seasonDays2(): DayPlan[] {
   }
   return out;
 }
-const DAYS_1 = seasonDays();
-const DAYS_2 = seasonDays2();
-/** The season's calendar for a world (absent or 1: the 42-day season). */
-export const daysOf = (world: 1 | 2 = 1): DayPlan[] => (world === 2 ? DAYS_2 : DAYS_1);
-export const seasonLength = (world: 1 | 2 = 1) => (world === 2 ? SEASON_DAYS_2 : SEASON_DAYS);
-export const leagueMatchdays = (world: 1 | 2 = 1) => daysOf(world).filter((d) => d.kind === 'league').length;
+const DAYS = seasonDays2();
+export const daysOf = (_world?: 1 | 2): DayPlan[] => DAYS;
+export const seasonLength = (_world?: 1 | 2) => SEASON_DAYS_2;
+export const leagueMatchdays = (_world?: 1 | 2) => DAYS.filter((d) => d.kind === 'league').length;

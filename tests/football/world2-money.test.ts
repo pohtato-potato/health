@@ -10,7 +10,6 @@ import { BREAK_DAYS } from '../../src/football/globe/duty';
 import { engineOf } from '../../src/football/store/tree';
 import { startingBudget } from '../../src/football/pyramid/redraw';
 import { playDue, repairPlaced } from '../../src/football/store/play';
-import { redrawWorld } from '../../src/football/store/redraw';
 import { foundClub } from '../../src/football/store/save';
 import type { FbSave } from '../../src/football/store/tables';
 
@@ -32,9 +31,12 @@ async function moved(name: string) {
   await db.open();
   await setTargets({ kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 }, '2026-01-01');
   await logDays(-40, 13 + SEASON_REAL + 10);
-  await foundClub(FOUNDED, { shirt: 'A1', crest: 'a', captain: 'Pace' });
-  await playDue(noon(addDays(MOVE, -1)));
-  await redrawWorld(noon(MOVE));
+  await foundClub(addDays(MOVE, 1), { shirt: 'A1', crest: 'a', captain: 'Pace' });
+  const save = (await db.fbSave.get('save'))!;
+  // A historical World 2 placement written before the arrival money and trial flags existed.
+  await db.fbSave.put({ ...save, lastPlayed: MOVE, budget: 0.05, offers: [],
+    redrawn: { ...save.redrawn!, on: MOVE, budget: undefined, trials: undefined } });
+  await playDue(noon(addDays(MOVE, 1)));
 }
 
 describe('money and trials on arrival in world 2', { timeout: 600_000 }, () => {

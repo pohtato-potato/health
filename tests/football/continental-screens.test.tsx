@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { addDays } from '../../src/domain/dates';
-import { CONT } from '../../src/football/continental';
+import { CONT2 } from '../../src/football/continental';
 import { clubById } from '../../src/football/data/load';
 import { summarise } from '../../src/football/seasonStory';
 import { crownSwap } from '../../src/football/store/dev';
@@ -30,7 +30,7 @@ beforeEach(async () => {
 
 describe('continental screens', () => {
   it('the card lists the eight nights, then the phase table with Brabo marked in words', async () => {
-    for (let i = 0; i < CONT.phase[0]; i++) await kickOff(addDays(START, i));
+    for (let i = 0; i < CONT2.phase[0]; i++) await kickOff(addDays(START, i));
     const season = (await db.fbSeasons.get(1))!;
     const out = html(<ContinentalView c={season.continental!} tierOf={season.tierOf} />);
     expect(out).toContain('The Continental Cup');
@@ -43,7 +43,7 @@ describe('continental screens', () => {
   it('Tonight names the continental opponent on a double-header night; the calendar marks those nights by shape and word', async () => {
     const save = (await db.fbSave.get('save'))!;
     const season = (await db.fbSeasons.get(1))!;
-    const line = contTonight({ ...save, day: CONT.phase[0] }, season, (id) => clubById(id).name);
+    const line = contTonight({ ...save, day: CONT2.phase[0] }, season, (id) => clubById(id).name);
     expect(line).toMatch(/^Also tonight: The Continental Cup, league phase 1 of 8, (home to|away at) .+\.$/);
     const cal = html(<Calendar season={1} today={1} matches={[]} cont />);
     expect(cal.match(/fb-res [^"]* ct"/g)).toHaveLength(11);
@@ -52,7 +52,7 @@ describe('continental screens', () => {
   });
 
   it('the season summary carries the continental run', async () => {
-    for (let i = 0; i < CONT.phase[1]; i++) await kickOff(addDays(START, i));
+    for (let i = 0; i < CONT2.phase[1]; i++) await kickOff(addDays(START, i));
     const s = (await db.fbSeasons.get(1))!;
     const sum = summarise(s, await db.fbMatches.toArray(), [s]);
     expect(sum.cups[0]).toBe('The Continental Cup: league phase, 2 of 8 played');

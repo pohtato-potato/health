@@ -25,7 +25,7 @@ const ON = '2026-12-05';
 const offer: Offer = { slot: 'shirt', brand: 'Lantern Bikes', what: 'Bikes', perSeason: 0.2, seasons: 1, risk: 'stable', line: 'A local name.' };
 const key = sponsorTalk(offer.slot, offer.brand);
 const saveWith = (o = offer): FbSave => ({
-  id: 'save', season: 3, phase: 'season', founded: '2026-11-01', switch2a: { on: ON }, offers: [o], budget: 1,
+  id: 'save', world: 2, season: 3, phase: 'season', founded: '2026-11-01', switch2a: { on: ON }, offers: [o], budget: 1,
 } as FbSave);
 const ctx = { goodWeek: true, opinion: 0 };
 const row = (round: number, e: Partial<TalkRound> = {}) => ({
@@ -111,9 +111,10 @@ describe('tapped sponsor talks', () => {
     s.offers!.push({ ...offer, slot: 'partner' });
     s.talks = [row(1, { hit: true, terms: { ...openingSponsor(offer), perSeason: 0.4, bonus: 0.1 } })];
     tapRound(s, key, 'agree', ON);
-    expect(s.budget).toBe(1.2);
-    expect(s.sponsors).toMatchObject([{ brand: offer.brand, perSeason: 0.4, since: 4, advance: { season: 4, amount: 0.1 } }]);
-    expect(s.signed).toMatchObject({ brand: offer.brand, perSeason: 0.4, since: 4, advance: 0.1 });
+    // A World 2 season scales the quarter-season advance by two thirds before rounding.
+    expect(s.budget).toBe(1.167);
+    expect(s.sponsors).toMatchObject([{ brand: offer.brand, perSeason: 0.4, since: 4, advance: { season: 4, amount: 0.067 } }]);
+    expect(s.signed).toMatchObject({ brand: offer.brand, perSeason: 0.4, since: 4, advance: 0.067 });
     expect(s.offers).toEqual([]);
   });
 

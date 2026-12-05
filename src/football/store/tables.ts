@@ -2,12 +2,11 @@
 import type { Ballot, CongressRecord } from '../congress/congress';
 import type { BondState } from '../cast/bonds';
 import type { CastId } from '../content/desk/types';
-import type { DoubleUp } from '../promotion';
 import type { LevelMove } from '../pyramid/movement';
 import type { DayKey } from '../../domain/dates';
-import type { Bracket } from '../cups';
+import type { Bracket } from '../pyramid/cups';
 import type { EventId, EventState } from '../events';
-import type { OldSelf } from '../oldSelves';
+import type { OldSelf } from '../pyramid/oldSelves';
 import type { Rival } from '../rivals';
 import type { Contract } from '../contracts';
 import type { Offer } from '../money';
@@ -18,6 +17,7 @@ import type { Continental } from '../continental';
 import type { Credit, XiPlace } from '../players/types';
 import type { YouthLink } from '../players/youth';
 import type { TreeEngine, TreeUser } from '../tree/types';
+import type { StaffEvent } from '../tree/staffLines';
 import type { GlobeEngine, GlobeUser } from '../globe/types';
 import type { Chemistry, Morale, Tactic, TeamSheet } from '../rotation/night';
 import type { TalkOutcome } from '../talks';
@@ -28,7 +28,10 @@ import type { FogState, ScoutEffect } from '../fog/fog';
 import type { Scout } from '../scouts/scouts';
 import type { LeaguePace } from '../pace';
 import type { Redrawn } from '../pyramid/redraw';
+import type { BuildState } from '../build/build';
+import type { BundleState } from '../ground';
 import type { TalkRow } from '../market/market';
+import type { Move } from '../market/relations';
 
 export type CrestOpt = 'a' | 'b' | 'c' | 'd' | 'e';
 export interface FbSave {
@@ -83,6 +86,9 @@ export interface FbSave {
   /** Offers waiting between seasons. */
   offers?: Offer[];
   talks?: TalkRow[];
+  loanTalks?: TalkRow[];
+  loanLeadStatus?: Record<string, 'opened' | 'lapsed'>;
+  loanTalkMoves?: Move[];
   walkedOut?: Record<number, string[]>;
   youthSlots?: number;
   staff?: string[];
@@ -147,16 +153,18 @@ export interface FbSave {
   tacticCards?: Axis[];
   /** The manager's desk (desk spec, step 4): dice handed over, dice spent, clocks, courses. A user key in play.ts. */
   desk?: DeskState;
+  switch2b?: { on: DayKey };
+  builds?: BuildState;
+  videoLog?: { day: DayKey; club: string }[];
+  /** Reports from nights that still have fixtures waiting to be settled. */
+  pendingStaffEvents?: Record<DayKey, StaffEvent[]>;
   /** The world in fog (desk spec §4, Fork 2): stamped once with the clubs met before the fog came (12.8 a). */
   fog?: FogState;
   /** Set once the `ended` of every match stored before it existed has been written (migrateSave). */
   endedMigrated?: boolean;
-  /** League pace (O36): three league matchdays a day for one season, set by the settings switch. A user key in play.ts. */
+  /** Retired league pace setting retained for old saves. */
   pace?: LeaguePace;
-  /**
-   * The league's world (ledger O38): absent or 1 is the old world (six divisions of 18, 42 days); 2 is the rebuilt one
-   * (eight divisions of 12, 28 days, placement by level). Set only by the migration (LG-4); every season carries it too.
-   */
+  /** Save format used by the World 2 converter. World 1 backups may omit it. */
   world?: 1 | 2;
   /** The world redrawn (LG-4): when the move was made, where Brabo was placed, the founding weeks, the gifts. */
   redrawn?: Redrawn;
@@ -190,7 +198,7 @@ export interface PausedMatch {
   /** When the night set it up (epoch ms). */
   setupAt?: number;
   /** The engine's input as set up at 4 am, without the rival's twist (rebuilt from the save), the plan or the calls. */
-  input: Omit<MatchInput, 'rival' | 'plan' | 'calls' | 'watch' | 'halfSeen'>;
+  input: Omit<MatchInput, 'rival' | 'plan' | 'calls' | 'callMenu' | 'watch' | 'halfSeen'>;
   rivalTwist?: 'rival' | 'antigoon';
   /** The club's style, and whether it counted as scouted at 4 am (style only: a 1 or 2 at the desk). */
   style: string; scouted: boolean | 'style';
@@ -204,12 +212,16 @@ export interface PausedMatch {
 export interface AroundUser { parcel?: DayKey; talks?: TalkOutcome[] }
 /** `tier` is the club's division (world 2: 1–8, or POOL for the outside pool, which plays no league). */
 export interface FbClub { id: string; tier: Tier; rating: number; style: string; old?: OldSelf; folded?: boolean; /** World 2: waiting in the outside pool. */ pool?: boolean }
+interface DoubleUp { id: string; from: Tier; swap: string; rating: number }
+
 export interface FbSeason {
   id: number;
   /** World 2 (ledger O38): eight divisions of 12 and the 28-day calendar. Absent: the old world. */
   world?: 2;
+  /** Set when a World 2 season begins after the 2b switch. */
+  noBreaks?: true;
   start: DayKey;
-  /** tier -> 34 rounds of [home, away] */
+  /** Division to rounds of [home, away]. World 2 has 22 rounds. */
   fixtures: Record<Tier, [string, string][][]>;
   results: Record<Tier, Played[]>;
   tierOf: Record<string, Tier>;
@@ -300,4 +312,4 @@ export interface FbSquadRow {
   grown?: DayKey[];
 }
 export interface FbNews { id: string; date: DayKey; kind: 'back' | 'world' | 'roundup' | 'club' | 'press' | 'studio'; text: string; clubId?: string; lineId?: string; matchId?: string; answered?: number; parcel?: 'squad' }
-export interface FbBundle { id: string; progress: Record<string, number>; done?: DayKey; /** O42: the day it began counting, the latest days that counted (newest last, at most 12), and the 28 days before arrival credited once. */ from?: DayKey; counted?: DayKey[]; credit?: DayKey }
+export type FbBundle = BundleState;

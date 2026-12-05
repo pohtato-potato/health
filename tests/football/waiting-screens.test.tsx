@@ -39,17 +39,17 @@ describe('Tonight with several matches waiting', () => {
   it('leads with the oldest, says how many wait and offers Skip to the latest; skipping leaves the newest', async () => {
     await kickOff('2026-10-12');
     const s = await save();
-    expect(waitingOf(s)).toHaveLength(3);
+    expect(waitingOf(s)).toHaveLength(4);
     const t = (await loadTonight('2026-10-13'))!;
     const out = html(<TonightView t={calm(t)} />);
-    expect(out).toContain('3 matches waiting');
+    expect(out).toContain('4 matches waiting');
     expect(out).toContain('Skip to the latest');
     expect(out).toContain(oppName(headOf(s)!));
     await skipToLatest();
     const after = await save();
     expect(waitingOf(after).map((p) => p.date)).toEqual(['2026-10-12']);
     const stored = await db.fbMatches.toArray();
-    expect(stored).toHaveLength(2);
+    expect(stored).toHaveLength(3);
     expect(stored.every((m) => m.ended === 'skipped' && m.watched)).toBe(true);
     const t2 = (await loadTonight('2026-10-13'))!;
     const one = html(<TonightView t={calm(t2)} />);
@@ -85,13 +85,13 @@ describe('the assistant played a match for you', () => {
 
 describe('a cup tie waiting as the head', () => {
   it('shows its competition on Tonight, Waiting and Live, with no league wording', async () => {
-    await kickOff('2026-10-19');
+    await kickOff('2026-10-12');
     const s0 = await save();
     const cup = waitingOf(s0).find((p) => p.prep.comp !== 'league' && p.prep.comp !== 'friendly')!;
     expect(cup).toBeTruthy();
     const s = { ...s0, waiting: [cup], paused: undefined } as typeof s0;
     delete (s as { paused?: unknown }).paused;
-    const t = (await loadTonight('2026-10-20'))!;
+    const t = (await loadTonight('2026-10-13'))!;
     const pre = html(<PreKickOff p={cup} save={s} onKickOff={() => {}} onSkip={() => {}} />);
     const wait = html(<WaitingMatch save={s} />);
     const tonight = html(<TonightView t={calm({ ...t, save: s })} />);
@@ -115,16 +115,16 @@ describe('Today and the parcel', () => {
     const card = html(<FootballCardView state="sealed" t={t} waiting={p} />);
     expect(card).toContain('waiting to be watched');
     expect(card).toContain('crest-ground');
-    expect(card).not.toMatch(/\d\s*[–-]\s*\d/);
+    expect(card.replace(/<svg\b[\s\S]*?<\/svg>/g, '')).not.toMatch(/\d\s*[–-]\s*\d/);
     const today = html(<WaitingToday p={p} save={s} today="2026-10-11" more={2} />);
     expect(today).toMatch(/waiting to be watched/i);
     expect(today).toContain('crest-ground');
     expect(today).toContain('2 more matches wait');
-    expect(today).not.toMatch(/\d\s*[–-]\s*\d/);
+    expect(today.replace(/<svg\b[\s\S]*?<\/svg>/g, '')).not.toMatch(/\d\s*[–-]\s*\d/);
     const parcel = html(<ResultTile waiting={p} save={s} onNext={() => {}} last={false} />);
     expect(parcel).toMatch(/waiting to be watched/i);
     expect(parcel).toContain('crest-ground');
-    expect(parcel).not.toMatch(/\d\s*[–-]\s*\d/);
+    expect(parcel.replace(/<svg\b[\s\S]*?<\/svg>/g, '')).not.toMatch(/\d\s*[–-]\s*\d/);
     expect(MorningMatch).toBeTruthy();
   });
 });

@@ -1,15 +1,12 @@
-// The league rebuilt around peers (ledger O38, spec 2026-11-14 §5, §9): eight divisions of 12. The world version on
-// the save is the one switch: absent or 1 is the old world (six divisions of 18, 42 days); 2 is the new one. Every
-// rule that differs reads the shape from here, never a hard-coded count.
-import { TIER_BANDS, TIER_NAMES } from '../data/load';
-import { TIERS, type Tier } from '../types';
+// Eight divisions of twelve and their club development stages.
+import { type Tier } from '../types';
 
 export type WorldVersion = 1 | 2;
-/** The world a save or a season plays in. Absent means the old world. */
-export const worldOf = (x: { world?: WorldVersion } | undefined | null): WorldVersion => (x?.world === 2 ? 2 : 1);
+/** The active simulation version, including for restored saves. */
+export const worldOf = (_save?: { world?: WorldVersion } | null): 2 => 2;
 
 /**
- * A division number: 1 is the top. In world 1 it is the old tier (1–6); in world 2 it runs 1–8. Stored in the same
+ * A division number: 1 is the top. The league runs from 1 to 8. Stored in the same
  * places the tier always was (`tierOf`, `FbClub.tier`), so old code keeps reading it; anything keyed to six tiers goes
  * through `stageOf` first.
  */
@@ -32,7 +29,7 @@ export const PYRAMID: DivisionDef[] = [
  * scaled by two thirds and the money per real day stays what it was.
  */
 export const SEASON_MONEY_2 = 2 / 3;
-export const seasonMoneyScale = (x: { world?: WorldVersion } | undefined | null) => (worldOf(x) === 2 ? SEASON_MONEY_2 : 1);
+export const seasonMoneyScale = (_save?: { world?: WorldVersion } | null) => SEASON_MONEY_2;
 /** Clubs in a world-2 division. */
 export const DIVISION_SIZE = 12;
 /** The outside pool's place in a `tierOf` map or on an `FbClub`: one below the last division. Never a league. */
@@ -46,15 +43,11 @@ export interface WorldShape {
   name: (d: Division) => string;
   band: (d: Division) => [number, number];
 }
-const W1: WorldShape = {
-  world: 1, divisions: TIERS, size: 18,
-  name: (d) => TIER_NAMES[String(d)], band: (d) => TIER_BANDS[String(d)],
-};
 const W2: WorldShape = {
   world: 2, divisions: PYRAMID.map((p) => p.no as Tier), size: DIVISION_SIZE,
   name: (d) => PYRAMID[d - 1]?.name ?? 'The clubs abroad', band: (d) => PYRAMID[d - 1]?.band ?? [0, PYRAMID[PYRAMID.length - 1].band[0]],
 };
-export const shapeOf = (x: { world?: WorldVersion } | undefined | null): WorldShape => (worldOf(x) === 2 ? W2 : W1);
+export const shapeOf = (_save?: { world?: WorldVersion } | null): WorldShape => W2;
 export const lastDivision = (x: { world?: WorldVersion } | undefined | null) => shapeOf(x).divisions.length;
 
 /**
@@ -63,8 +56,8 @@ export const lastDivision = (x: { world?: WorldVersion } | undefined | null) => 
  */
 const STAGE: Record<number, Tier> = { 1: 1, 2: 2, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 6 };
 export const stageOf = (d: Division): Tier => STAGE[d] ?? 6;
-/** The stage for a division in either world: world 1's tiers are their own stage. */
-export const stageIn = (x: { world?: WorldVersion } | undefined | null, d: Division): Tier => (worldOf(x) === 2 ? stageOf(d) : (d as Tier));
+/** The club development stage for a division. */
+export const stageIn = (_save: { world?: WorldVersion } | undefined | null, d: Division): Tier => stageOf(d);
 
 /** The division a rating falls in (world 2): the highest whose band starts at or below it; below the bottom, Eight. */
 export function divisionForRating(rating: number): Division {

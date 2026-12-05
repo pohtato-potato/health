@@ -32,11 +32,12 @@ export interface ChanceEvent {
   /** Distance from the landing spot to the shape edge, when close enough for a goal-line check. */
   glDist: number | null;
   tag?: Tag;
-  /** A call's "keep the ball": no chance was taken in this slot (matchday spec §2.3). Never a shot, never in xG. */
+  /** A call passed this slot without a shot. Never in xG. */
   kept?: boolean;
 }
-/** The owner's three options at a call (matchday spec §2.3). */
-export type CallPick = 'take' | 'shoot' | 'keep';
+/** Tactic-specific alternatives to taking it on. */
+export type CallThird = 'high' | 'work' | 'break';
+export type CallPick = 'take' | 'shoot' | 'keep' | CallThird;
 /** One call in a match: where it came, the odds shown (exactly the odds used), what was picked and by whom. */
 export interface CallRecord {
   /** Index of the chance slot it decided. */
@@ -49,8 +50,9 @@ export interface CallRecord {
   score: [number, number];
   pick: CallPick;
   by: 'you' | 'assistant';
-  /** Whole percent: take it on and shoot on sight to score; keep the ball, the points it adds to stopping their next attack (absent with no attack of theirs left). */
-  odds: { take: number; shoot: number; keep?: number };
+  /** Whole percent: scoring odds for take, shoot and the tactic option, or extra stop odds for keep. */
+  odds: { take: number; shoot: number; keep?: number; third?: number };
+  third?: CallThird;
   /** The axis and the kind of chance "take it on" goes to. */
   takeAxis: Axis;
   takeType: string;

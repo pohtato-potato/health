@@ -1,10 +1,18 @@
 // The ground, sealed: only what exists, plus the next project's name and a teasing line.
 import type { CSSProperties } from 'react';
+import { dayOfLogging } from '../../../domain/dates';
+import { buildable, buildDays, buildPrice, buildShortfall, BUILD_QUEUE_LIMIT, daysDone, type BuildState } from '../../../football/build/build';
+import { projectById } from '../../../football/content/projects';
+import type { ProjectDef } from '../../../football/content/types';
 import { neighbourWords } from '../../../football/data/load';
 import { BUNDLES, capacityOf, homeGround, isOpen, isShut, kaaiStory, PLACES, type BundleDef, type Need } from '../../../football/ground';
 import { euros } from '../../../football/money';
+import { moveBuildUp, queueBuild, unqueueBuild } from '../../../football/store/build';
 import type { Club } from '../../../football/store/club';
+import { on2b } from '../../../football/store/switch2b';
 import type { FbBundle } from '../../../football/store/tables';
+import { researchedOf } from '../../../football/store/tree';
+import { fmtCount } from '../../../football/tree/words';
 import { useModel } from '../tree/model';
 import { ProjectList } from '../tree/TreeScreens';
 import { Action, Panel, Sect } from '../../../ui/kit/Kit';
@@ -68,16 +76,20 @@ export function GroundView({ c, onMove }: { c: Club; onMove?: (on: boolean) => v
   const built = BUNDLES.filter((b) => done.includes(b.id));
   /** The one project list, shared with the tree's Projects page. */
   const tree = useModel();
-  const building = tree ? tree.projectsOpen.filter((p) => !tree.states.get(p.id)?.done).length : open.length;
+  const builds = on2b(s, c.today ?? dayOfLogging(Date.now())) ? s.builds ?? { queue: [] } : undefined;
+  const available = builds ? buildable({ ...g, researched: researchedOf(s) }, states)
+    .filter((p) => p.id !== builds.current && !builds.queue.includes(p.id)) : [];
+  const building = builds ? available.length : tree ? tree.projectsOpen.filter((p) => !tree.states.get(p.id)?.done).length : open.length;
   const stage = kaaiStage(c.stage ?? c.tier);
   const canMove = !s.moved && done.includes('kaai-stand');
   const standDef = BUNDLES.find((b) => b.id === 'kaai-stand');
   const standUp = done.includes('kaai-stand');
   const sh = standDef ? shareOf(standDef, states.get('kaai-stand')) : { met: 0, total: 0 };
-  const standShare = sh.total ? sh.met / sh.total : 0;
+  const standProject = projectById('kaai-stand')!;
+  const standShare = builds ? Math.min(1, daysDone(standProject, states.get(standProject.id)) / buildDays(standProject)) : sh.total ? sh.met / sh.total : 0;
   return (
     <div className="k-page">
-      <GroundHead focus={standUp ? undefined : standDef} st={states.get('kaai-stand')} built={built.length} />
+      {(!builds || standUp) && <GroundHead focus={standUp ? undefined : standDef} st={states.get('kaai-stand')} built={built.length} />}
       <div className="kg-kaai gr21"><Kaai tier={c.stage ?? c.tier} done={done} height={110} site={!s.moved && !standUp} share={standShare} /></div>
       <div className="kg-kaai gr21-rf" aria-hidden="true"><Kaai tier={c.stage ?? c.tier} done={done} height={110} site={!s.moved && !standUp} share={standShare} /></div>
       <span className="k-q">{s.moved ? `${homeGround(true)} · holds ${capacityOf(true, done).toLocaleString('en-GB')}` : `Tenants at ${homeGround(false)}`} · {building} open to build</span>
@@ -86,14 +98,13 @@ export function GroundView({ c, onMove }: { c: Club; onMove?: (on: boolean) => v
         ? <Panel ink="#8fdcb6" flat><Icon name="check" size={24} color="#8fdcb6" /><span style={{ flex: 1 }}><b>Moving to Kaai 42 at the next break</b></span><Action quiet sm onClick={() => onMove?.(false)}>Stay</Action></Panel>
         : <Action wide onClick={() => onMove?.(true)}>Move to Kaai 42 at the next break</Action>)}
       {s.moved && <Quarter done={done} states={states} />}
-      {tree ? <ProjectList m={tree} /> : (
+      {builds ? <BuildList builds={builds} states={states} available={available} budget={s.budget} /> : tree ? <ProjectList m={tree} /> : (
         <>
           {open.length > 0 && <Sect>Building now</Sect>}
           <div className="kb-rows">{open.map((b) => <Bundle key={b.id} b={b} st={states.get(b.id)} budget={s.budget} />)}</div>
           {sealed && <Panel ink="#a9a7b8"><PanelTop name={`Next · ${sealed.name}`} c="#c4c1cf" right="sealed" /><span className="k-q">“{sealed.tease}”</span></Panel>}
         </>
       )}
-      <Note>A die on the desk’s project job adds to one of these. Day totals only, never when you logged.</Note>
       {built.length > 0 && (
         <>
           <Sect>{built.length} built</Sect>
@@ -110,6 +121,55 @@ export function GroundView({ c, onMove }: { c: Club; onMove?: (on: boolean) => v
       ))}
       <Note>Each building you finish is added to the picture at the top of Club, and each step up in standing redraws it larger.</Note>
     </div>
+  );
+}
+
+function BuildList({ builds, states, available, budget }: { builds: BuildState; states: Map<string, FbBundle>; available: ProjectDef[]; budget: number }) {
+  const current = builds.current ? projectById(builds.current) : undefined;
+  const head = projectById(builds.queue[0]);
+  const waiting = !current && head ? buildShortfall(head, budget) : 0;
+  return (
+    <>
+      <Sect>Building now</Sect>
+      {current ? (
+        <Panel ink="#ff9a76">
+          <PanelTop name={current.name} c="#ff9a76" right={`${fmtCount(daysDone(current, states.get(current.id)))} of ${buildDays(current)} days`} />
+        </Panel>
+      ) : <span className="k-q">Nothing under construction.</span>}
+      <Sect>Next</Sect>
+      {builds.queue.length === 0 && <span className="k-q">No buildings queued.</span>}
+      <div className="kb-rows">
+        {builds.queue.map((id, i) => {
+          const p = projectById(id);
+          if (!p) return null;
+          return (
+            <Panel key={id} ink="#ffd56a">
+              <div className="k-row">
+                <div className="k-col"><b>{p.name}</b>{i === 0 && waiting > 0 && <span className="k-q">Waiting for {buildPrice(waiting)}</span>}</div>
+                <div className="k-row">
+                  <button type="button" className="k-act quiet sm" aria-label={`Move ${p.name} up`} disabled={i === 0} onClick={() => void moveBuildUp(id)}>↑</button>
+                  <button type="button" className="k-act quiet sm" aria-label={`Remove ${p.name} from the queue`} onClick={() => void unqueueBuild(id)}>✕</button>
+                </div>
+              </div>
+            </Panel>
+          );
+        })}
+      </div>
+      <Sect>What can be built</Sect>
+      {available.length === 0 && <span className="k-q">No other buildings are open.</span>}
+      <div className="kb-rows">
+        {available.map((p) => {
+          const days = buildDays(p);
+          return (
+            <Panel key={p.id} ink="#ffd56a">
+              <PanelTop name={p.name} c="#ffd56a" right={`${buildPrice(p.money)} · ${days} ${days === 1 ? 'day' : 'days'}`} />
+              <span>{p.reward}</span>
+              <Action sm wide disabled={builds.queue.length >= BUILD_QUEUE_LIMIT} onClick={() => void queueBuild(p.id)}>Build next</Action>
+            </Panel>
+          );
+        })}
+      </div>
+    </>
   );
 }
 

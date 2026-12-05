@@ -94,3 +94,12 @@ export function applyMoves2(divOf: Record<string, Division>, m: Moves2): Record<
   for (const id of m.pool.in) out[id] = last;
   return out;
 }
+
+/**
+ * Playoff semi-finals: 3rd v 6th and 4th v 5th (one match each, the higher finisher at home). With four up
+ * (`upDown` 4, the congress's `four-up`), the top three go up and the play-off is 4th v 7th and 5th v 6th.
+ */
+export function playoffPairs(table: Row[], upDown: 3 | 4 = 3): [string, string][] {
+  const o = upDown - 3;
+  return [[table[2 + o].id, table[5 + o].id], [table[3 + o].id, table[4 + o].id]];
+}

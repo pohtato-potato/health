@@ -1,4 +1,4 @@
-// The season calendar (board 10): 42 days in world 1; 28 in world 2 (22 league matchdays, the Pair Cup; LG-4). Circle league, diamond Big Cup, square trophy, hexagon event, gold finals.
+// League, cup, event and finals nights on the 28-day season calendar.
 // Played days show your result letter; the shape and the word say the rest, so colour is never alone.
 import { daysOf, leagueMatchdays, type DayPlan } from '../../../football/calendar';
 import { seasonName } from '../../../football/pyramid/redraw';
@@ -28,8 +28,8 @@ export function TonightLead({ us, them, name, line }: { us: string; them?: strin
   );
 }
 
-export function Calendar({ season, today, matches, events = [], cont = false, world = 1, lead }: { season: number; today: number; matches: StoredMatch[]; events?: { day: number; label: string; result?: Result }[]; cont?: boolean; world?: 1 | 2; lead?: React.ReactNode }) {
-  const kind = (k: DayPlan['kind']) => (world === 2 && k === 'tiercup' ? 'Pair Cup' : KIND[k]);
+export function Calendar({ season, today, matches, events = [], cont = false, world = 2, lead }: { season: number; today: number; matches: StoredMatch[]; events?: { day: number; label: string; result?: Result }[]; cont?: boolean; world?: 1 | 2; lead?: React.ReactNode }) {
+  const kind = (k: DayPlan['kind']) => (k === 'tiercup' ? 'Pair Cup' : KIND[k]);
   const days = daysOf(world);
   const res = resultsByDay(matches, season);
   // Finding 3 (O42): the season record counts league matches only, as the table does.
@@ -39,7 +39,7 @@ export function Calendar({ season, today, matches, events = [], cont = false, wo
     <section className="fb-cal" aria-label={`${seasonName(season)} calendar`}>
       {lead}
       <div className="fb-row"><span className="fb-t">{seasonName(season)}</span><span className="fb-s">League {counts.W} W · {counts.D} D · {counts.L} L</span></div>
-      {world === 2 && <p className="fb-s">{days.length} days · {leagueMatchdays(2)} league matchdays</p>}
+      <p className="fb-s">{days.length} days · {leagueMatchdays(2)} league matchdays</p>
       <ol className="fb-calgrid">
         {days.map((p) => {
           const r = res.get(p.day);
@@ -71,7 +71,7 @@ export function Calendar({ season, today, matches, events = [], cont = false, wo
         <span><span className="fb-res c r-W"><b>W</b></span>Won</span><span><span className="fb-res c r-D"><b>D</b></span>Drew</span><span><span className="fb-res c r-L"><b>L</b></span>Lost</span>
       </div>
       <div className="fb-calkey">
-        <span><i className="fb-sh c" />League</span><span><i className="fb-sh d" />Big Cup</span><span><i className="fb-sh s" />{world === 2 ? 'Pair Cup' : 'Trophy'}</span><span><i className="fb-sh h" />Event</span><span><i className="fb-sh c fin" />Finals</span>{cont && <span><i className="fb-sh c ct" />Continental night (two matches)</span>}
+        <span><i className="fb-sh c" />League</span><span><i className="fb-sh d" />Big Cup</span><span><i className="fb-sh s" />Pair Cup</span><span><i className="fb-sh h" />Event</span><span><i className="fb-sh c fin" />Finals</span>{cont && <span><i className="fb-sh c ct" />Continental night (two matches)</span>}
       </div>
     </section>
   );

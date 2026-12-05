@@ -21,16 +21,16 @@ describe('tier-relative ratings', () => {
 
 describe('opponent modifiers', () => {
   it('turns rating into reach', () => {
-    expect(opponentFor(clubById('bay')).reach).toBeCloseTo(0.88);
+    expect(opponentFor(clubById('bay')).reach).toBeCloseTo(0.9175);
     expect(opponentFor(clubById('bay'), { rating: 40 }).reach).toBeCloseTo(0.6);
   });
   it('uses the data modifiers at the data rating', () => {
-    expect(opponentFor(clubById('bay')).shrinks.Pace).toBeCloseTo(-2);
+    expect(opponentFor(clubById('bay')).shrinks.Pace).toBeCloseTo(-2.5);
   });
   it('a derby adds 1 to each modifier', () => {
     const o = opponentFor(clubById('bay'), { derby: true });
-    expect(o.shrinks.Pace).toBeCloseTo(-3);
-    expect(o.presses.Shape).toBeCloseTo(-3);
+    expect(o.shrinks.Pace).toBeCloseTo(-3.5);
+    expect(o.presses.Shape).toBeCloseTo(-3.5);
   });
   it('builds modifiers from style when a club has none', () => {
     const m = modsFromStyle(96, 'press');

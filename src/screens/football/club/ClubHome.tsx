@@ -21,9 +21,8 @@ import { useModel } from '../tree/model';
 import { Kaai } from './Kaai';
 import { kaaiStory } from '../../../football/ground';
 import { Action, Door, FamilyDoors, Panel, Sect, type HowThisWorks } from '../../../ui/kit/Kit';
-import { usePlayers, useSheet, useTonight } from '../../../football/store/hooks';
+import { usePlayers, useSheet } from '../../../football/store/hooks';
 import { loadLeague } from '../../../football/store/league';
-import { loadDesk } from '../../../football/store/desk';
 import { OWN } from '../../../football/store/season';
 import { clubById } from '../../../football/data/load';
 import { crestSvg } from '../../../football/art/crest';
@@ -95,7 +94,6 @@ const CLUB_HOW: HowThisWorks = {
 };
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** Club, on the kit (board four, pin "Club"): the Kaai leads, then the club and its rating, one thing to do, the eleven, doors. */
 function ClubFront({ c }: { c: Club }) {
@@ -103,8 +101,6 @@ function ClubFront({ c }: { c: Club }) {
   const sheet = useSheet();
   const league = useLiveQuery(() => loadLeague(), []);
   const tree = useModel();
-  const t = useTonight();
-  const desk = useLiveQuery(async () => (t ? loadDesk(t) : null), [t]);
   const world = useWorldDoors();
   if (!players || league === undefined) return null;
   const done = (c.bundles ?? []).filter((b) => b.done).map((b) => b.id);
@@ -161,7 +157,6 @@ function ClubFront({ c }: { c: Club }) {
           <Door key="tree" icon="tree" name="The tree" value={tree ? <><Roll value={tree.bank} format={fmtCount} id="club:tree-pts" /> pts</> : 'Research'} family="plans" onClick={() => go('/football/club', { view: 'tree' })} />,
           tree?.boonPick && <Door key="boon" icon="pack" name="The season’s boon" value="Pick one" count="1 to pick" family="plans" onClick={() => go('/football/boon')} />,
           tree && <Door key="board" icon="sheet" name="The board" value="Two goals" locked={board ? undefined : 'Set on the season’s first day'} family="plans" onClick={() => go('/football/board')} />,
-          <Door key="desk" icon="desk" name="The desk" value={desk ? (desk.shut ? 'Shut' : desk.left.length ? count(desk.left.length, 'die', 'dice') : 'Spent') : '–'} family="plans" onClick={() => go('/football/desk')} />,
         ],
       }} />
       <DuskFoot crest={crestSvg(c.save.crest.step, c.save.crest.opt, 64, `${own.name} crest`)} name={own.name}
