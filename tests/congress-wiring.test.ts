@@ -6,10 +6,9 @@ import { worldTurn } from '../src/football/world';
 import { openingLoan } from '../src/football/market/market';
 import { revealFor, CLUB_FINDS } from '../src/football/fog/fog';
 import { unspentResearch } from '../src/football/desk/rules';
-import { takeBackable } from '../src/football/desk/jobs/negotiate';
+import { takeBackable } from '../src/football/market/talks';
 import { project } from '../src/football/desk/jobs/project';
 import { watch } from '../src/football/desk/jobs/watch';
-import { academy, ACADEMY_GROWTH } from '../src/football/desk/jobs/academy';
 import { emptyDesk, type DeskState, type DeskView, type Die } from '../src/football/desk/types';
 import type { HeldPerk } from '../src/football/cast/bonds';
 import { rng } from '../src/football/rng';
@@ -70,12 +69,6 @@ describe('cast perks where they play', () => {
     const v = { ...base, opp: { id: 'x', name: 'X', style: 'press' } };
     expect(watch.preview(die(1), v).effects).toEqual([{ kind: 'watch', club: 'x', level: 'style' }]);
     expect(watch.preview(die(1), { ...v, perks: [perk('watch-both')] }).effects).toEqual([{ kind: 'watch', club: 'x', level: 'full' }]);
-  });
-
-  it('academy-growth: one more on a 5 or 6 only', () => {
-    const v = { ...base, youth: [{ id: 'y', name: 'Y', axis: 'Pace' as const, growth: 0, potential: 3 as const }], perks: [perk('academy-growth')] };
-    expect(academy.preview(die(6), v, 'y').effects).toEqual([{ kind: 'grow', youth: 'y', n: ACADEMY_GROWTH.well + 1 }]);
-    expect(academy.preview(die(4), v, 'y').effects).toEqual([{ kind: 'grow', youth: 'y', n: ACADEMY_GROWTH.does }]);
   });
 
   it('clock-head-start on building: the first push on a project starts a day ahead', () => {

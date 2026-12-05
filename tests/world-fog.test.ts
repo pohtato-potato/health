@@ -1,30 +1,14 @@
-// The world in fog and the scout job (desk-and-world spec §3–4, Fork 2). Rules only; made-up clubs and days.
+// The world in fog (desk-and-world spec §3–4, Fork 2). Rules only; made-up clubs and days.
 import { describe, expect, it } from 'vitest';
-import { spendDie, spendSeed } from '../src/football/desk/spend';
-import { jobById, JOBS } from '../src/football/desk/jobs';
-import { scout } from '../src/football/desk/jobs/scout';
-import { emptyDesk, type DeskState, type DeskView, type Die, type Effect } from '../src/football/desk/types';
+import { emptyDesk, type Die, type Effect } from '../src/football/desk/types';
 import {
-  BASICS, beforeAfter, CLUB_CLOCK, factsOf, FACT_WEIGHT, FACTS, knownPct, LEAD_PCT, MET_BEFORE, nextFacts, pctOf, revealFor,
-  scoutLevelOf, scoutReports, TABLE_PCT, THIN_PCT, WIDE_CLOCK, worldSeen, type Fact, type FogSource,
+  BASICS, beforeAfter, factsOf, FACT_WEIGHT, FACTS, knownPct, MET_BEFORE, nextFacts, pctOf, revealFor,
+  scoutLevelOf, scoutReports, TABLE_PCT, worldSeen, type Fact, type FogSource,
 } from '../src/football/fog/fog';
 import { reportOf, stillHidden } from '../src/football/fog/report';
 import { readOf } from '../src/football/matchday';
 import { readScouted, scoutLevel, isScouted } from '../src/football/store/paused';
-import { hashSeed, rng } from '../src/football/rng';
 
-const die = (axis: Die['axis'], value: Die['value']): Die => ({ axis, value, score: value * 3, reason: `${axis} reason` });
-const clubs = (o: Record<string, Fact[]> = {}) => [
-  { id: 'c1', name: 'Hospital Porters FC', tier: 5, facts: o.c1 ?? [] },
-  { id: 'c2', name: 'Delfshaven Boys', tier: 5, facts: o.c2 ?? [] },
-  { id: 'c3', name: 'Treadmill Rovers', tier: 4, facts: o.c3 ?? [] },
-  { id: 'x1', name: 'Faraway FC', tier: 0, facts: o.x1 ?? [] },
-];
-const view = (o: Partial<DeskView> = {}, known: Record<string, Fact[]> = {}): DeskView => ({
-  date: '2030-03-05', oppKnown: 'none', youth: [], projects: [], columnLines: [], questions: [], answered: [], spentToday: {}, clocks: [],
-  world: { ownTier: 5, clubs: clubs(known) }, ...o,
-});
-const deskWith = (dice: Die[], date = '2030-03-05'): DeskState => ({ ...emptyDesk(), dice: { [date]: dice } });
 const spend = (day: string, effects: Effect[], value: Die['value'] = 4) => ({ id: `${day}:Pace`, day, axis: 'Pace' as const, value, job: 'scout' as const, effects });
 
 describe('known % (spec §4)', () => {
@@ -112,88 +96,6 @@ describe('what a trip brings back', () => {
     expect(revealFor('div:5', cs)).toEqual({ c1: ['kit', 'rating', 'style'] });
     expect(revealFor('div:5', cs, true)).toEqual({ c1: ['kit', 'rating'] });
     expect(beforeAfter(cs, revealFor('div:5', cs))).toEqual([35, 50]);
-  });
-});
-
-describe('Send a scout (spec §3)', () => {
-  it('is on the desk, after watching tonight’s opponent', () => {
-    expect(JOBS.map((j) => j.id).slice(0, 2)).toEqual(['watch', 'scout']);
-    expect(jobById('scout')).toBe(scout);
-    expect(scout.open(view())).toBe(true);
-    expect(scout.open(view({ world: undefined }))).toBe(false);
-  });
-
-  it('offers your division, its clubs least known first, the other divisions, abroad, then every other club', () => {
-    const t = scout.targets!(view({}, { c2: ['kit'] })).map((x) => x.id);
-    expect(t.slice(0, 3)).toEqual(['div:5', 'c1', 'c2']);
-    expect(t.indexOf('div:4')).toBe(3);
-    expect(t).toContain('abroad');
-    expect(t.indexOf('c3')).toBeGreaterThan(t.indexOf('abroad'));
-  });
-
-  it('a club is a clock of 2, a division or abroad 4; a die fills 1, or 2 on a 5 or 6', () => {
-    const one = scout.spend(die('Pace', 3), view(), 'c1', () => 0.9);
-    expect(one.opens).toEqual([{ id: 'scout:c1:1', job: 'scout', target: 'c1', name: 'Scout: Hospital Porters FC', size: CLUB_CLOCK }]);
-    expect(one.effects).toEqual([{ kind: 'clock', clock: 'scout:c1:1', n: 1 }]);
-    const div = scout.spend(die('Pace', 5), view(), 'div:5', () => 0.9);
-    expect(div.opens?.[0].size).toBe(WIDE_CLOCK);
-    expect(div.effects).toEqual([{ kind: 'clock', clock: 'scout:div:5:1', n: 2 }]);
-  });
-
-  it('the die that fills the clock brings the scout back, with exactly what the preview said', () => {
-    const v = view({ clocks: [{ id: 'scout:c1:1', job: 'scout', target: 'c1', name: 'Scout: Hospital Porters FC', size: 2, opened: '2030-03-04', filled: 1 }] });
-    const p = scout.preview(die('Rest', 4), v, 'c1');
-    expect(p.line).toContain('20% to 65% known');
-    expect(p.risk).toBeUndefined();
-    const out = scout.spend(die('Rest', 4), v, 'c1', () => 0.5);
-    expect(out.opens).toBeUndefined();
-    expect(out.effects).toEqual(p.effects);
-    expect(out.effects[1]).toEqual({ kind: 'scout', target: 'c1', reveal: { c1: ['kit', 'rating', 'style', 'weak'] }, before: 20, after: 65 });
-  });
-
-  it('a club can be sent a scout again until it is known; then it leaves the list', () => {
-    const v = view({ clocks: [{ id: 'scout:c1:1', job: 'scout', target: 'c1', name: 'x', size: 2, opened: '2030-03-04', filled: 2 }] }, { c1: ['kit', 'rating', 'style', 'weak'] });
-    expect(scout.spend(die('Pace', 3), v, 'c1', () => 0.9).opens?.[0].id).toBe('scout:c1:2');
-    const all = view({}, { c1: FACTS, c2: FACTS, c3: FACTS, x1: FACTS });
-    expect(scout.targets!(all)).toEqual([]);
-    expect(scout.blocked!(all)).toBe('Every club is known');
-  });
-
-  it('a 6 shows its chance of a loan target, and that chance is the one drawn (seeded)', () => {
-    const p = scout.preview(die('Pace', 6), view(), 'c1');
-    expect(p.risk).toEqual({ pct: LEAD_PCT, line: 'a 6 can turn up a loan target at Hospital Porters FC.' });
-    const hits = Array.from({ length: 2000 }, (_, i) => scout.spend(die('Pace', 6), view(), 'c1', rng(hashSeed('lead', String(i))))).filter((o) => o.risk?.hit);
-    expect(hits.length / 2000).toBeGreaterThan(0.22);
-    expect(hits.length / 2000).toBeLessThan(0.28);
-    for (const o of hits.slice(0, 5)) expect(o.effects.find((e) => e.kind === 'lead')).toMatchObject({ kind: 'lead', club: 'c1' });
-    // The same spend always draws the same.
-    const seed = spendSeed('2030-03-05', die('Pace', 6), 'scout', 'c1');
-    expect(scout.spend(die('Pace', 6), view(), 'c1', rng(seed))).toEqual(scout.spend(die('Pace', 6), view(), 'c1', rng(seed)));
-  });
-
-  it('a 1 or 2 that ends a trip shows its chance of a thin report; a 1 or 2 mid-trip has none', () => {
-    expect(scout.preview(die('Pace', 2), view(), 'c1').risk).toBeUndefined();
-    const v = view({ clocks: [{ id: 'scout:c1:1', job: 'scout', target: 'c1', name: 'x', size: 2, opened: '2030-03-04', filled: 1 }] });
-    expect(scout.preview(die('Pace', 2), v, 'c1').risk).toEqual({ pct: THIN_PCT, line: 'a thin report: one find fewer.' });
-    const thin = scout.spend(die('Pace', 2), v, 'c1', () => 0.1);
-    expect(thin.risk?.hit).toBe(true);
-    expect(thin.effects[1]).toEqual({ kind: 'scout', target: 'c1', reveal: { c1: ['kit', 'rating', 'style'] }, before: 20, after: 50, thin: true });
-    const fine = scout.spend(die('Pace', 2), v, 'c1', () => 0.9);
-    expect(fine.risk?.hit).toBe(false);
-    expect(fine.effects[1]).toMatchObject({ reveal: { c1: ['kit', 'rating', 'style', 'weak'] } });
-  });
-
-  it('through the desk: the clock opens with the first die and fills with the next', () => {
-    let d = deskWith([die('Pace', 3), die('Rest', 4)]);
-    const a = spendDie(d, view(), die('Pace', 3), 'scout', 'c2');
-    if ('error' in a) throw new Error(a.error);
-    d = a.desk;
-    expect(d.clocks.map((c) => c.id)).toEqual(['scout:c2:1']);
-    const v2 = view({ clocks: [{ ...d.clocks[0], filled: 1 }] });
-    const b = spendDie(d, v2, die('Rest', 4), 'scout', 'c2');
-    if ('error' in b) throw new Error(b.error);
-    expect(b.spend.effects.map((e) => e.kind)).toEqual(['clock', 'scout']);
-    expect(spendDie(d, view(), die('Rest', 4), 'scout', 'nope')).toEqual({ error: 'no-target' });
   });
 });
 

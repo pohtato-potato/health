@@ -24,14 +24,19 @@ import type { TalkOutcome } from '../talks';
 import type { CallPick, MatchInput } from '../engine';
 import type { MatchdayPlan, PickTile } from '../matchday';
 import type { DeskState } from '../desk/types';
-import type { FogState } from '../fog/fog';
+import type { FogState, ScoutEffect } from '../fog/fog';
+import type { Scout } from '../scouts/scouts';
 import type { LeaguePace } from '../pace';
 import type { Redrawn } from '../pyramid/redraw';
+import type { TalkRow } from '../market/market';
 
 export type CrestOpt = 'a' | 'b' | 'c' | 'd' | 'e';
 export interface FbSave {
   id: 'save';
   founded: DayKey;
+  switch2a?: { on: DayKey };
+  scouts?: Scout[];
+  scoutLog?: { day: DayKey; e: ScoutEffect }[];
   season: number;
   phase: 'season' | 'event';
   /** Next season day to play (1–42), or next event day (1–n). */
@@ -77,6 +82,8 @@ export interface FbSave {
   signed?: { brand: string; slot: Offer['slot']; perSeason: number; seasons: number; advance: number; since: number; risk: Offer['risk']; line: string };
   /** Offers waiting between seasons. */
   offers?: Offer[];
+  talks?: TalkRow[];
+  walkedOut?: Record<number, string[]>;
   youthSlots?: number;
   staff?: string[];
   /** Last season's income, line by line (millions). */
@@ -292,5 +299,5 @@ export interface FbSquadRow {
   /** Nights that added growth. */
   grown?: DayKey[];
 }
-export interface FbNews { id: string; date: DayKey; kind: 'back' | 'world' | 'roundup' | 'club' | 'press' | 'studio'; text: string; clubId?: string; lineId?: string; matchId?: string; answered?: number }
+export interface FbNews { id: string; date: DayKey; kind: 'back' | 'world' | 'roundup' | 'club' | 'press' | 'studio'; text: string; clubId?: string; lineId?: string; matchId?: string; answered?: number; parcel?: 'squad' }
 export interface FbBundle { id: string; progress: Record<string, number>; done?: DayKey; /** O42: the day it began counting, the latest days that counted (newest last, at most 12), and the 28 days before arrival credited once. */ from?: DayKey; counted?: DayKey[]; credit?: DayKey }

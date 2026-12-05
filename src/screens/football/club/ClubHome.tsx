@@ -13,7 +13,7 @@ import { DealsView } from './Deals';
 import { MoneyView } from './Money';
 import { go, useRoute } from '../../../router';
 import { PlayerView } from './Player';
-import { AbilitySlots, Binder, SquadView } from './Squad';
+import { AbilitySlots, Binder, CappedSquad, SquadView } from './Squad';
 import { Pitch } from '../players/Screens';
 import { TreeHome } from '../tree/TreeScreens';
 import { useWorldDoors } from '../world/WorldScreens';
@@ -66,12 +66,13 @@ export function ClubView({ c, view }: { c: Club; view: ClubViewId; extra?: Parti
 function SquadPage({ c }: { c: Club }) {
   const players = usePlayers();
   const sheet = useSheet();
+  const capped = c.save.switch2a && c.today && c.today >= c.save.switch2a.on;
   const squad = players?.filter((p) => p.status === 'squad') ?? [];
   const xi = players ? sheet?.xi ?? elevenOf(membersOf(new Map(players.map((p) => [p.id, p])))) : [];
   return (
     <div className="k-page bd19-page">
       <AbilitySlots slots={c.save.slots} />
-      {players && (
+      {capped ? sheet && <CappedSquad sheet={sheet} /> : players && (
         <>
           <p className="bd19-n"><b className="tn">{squad.length}</b> {squad.length === 1 ? 'player in the squad' : 'players in the squad'}</p>
           <Binder players={squad} starters={new Set(xi.map((x) => x.player))} />
@@ -114,9 +115,8 @@ function ClubFront({ c }: { c: Club }) {
   const xi = sheet?.xi ?? elevenOf(membersOf(new Map(players.map((p) => [p.id, p]))));
   const card = players.find((p) => p.moments.some((m) => !m.seen));
   const lb = players.find((p) => p.limitBreaks.some((l) => !l.seen && l.why !== 'awakening'));
-  const packs = tree?.packsWaiting.length ?? 0;
   const building = tree ? tree.projectsOpen.filter((p) => !tree.states.get(p.id)?.done).length : 0;
-  const squad = players.filter((p) => p.status === 'squad').length;
+  const squad = sheet?.members.length ?? players.filter((p) => p.status === 'squad').length;
   const hired = tree?.staff.filter((s) => s.hired).length ?? 0;
   const board = tree?.eng.board.find((b) => b.season === c.save.season);
   const offers = c.save.offers?.length ?? 0;
@@ -135,11 +135,6 @@ function ClubFront({ c }: { c: Club }) {
           <span style={{ flex: 1 }}><b>{card.name} has a new card</b><br /><span className="k-q">{players.filter((p) => p.moments.some((m) => !m.seen)).length > 1 ? 'More are waiting after it.' : 'It is waiting to be opened.'}</span></span>
           <Action sm onClick={() => go('/football/card', { id: card.id })}>See it</Action>
         </Panel>
-      ) : packs > 0 ? (
-        <Panel ink="#f2c46d" flat>
-          <span style={{ flex: 1 }}><b>{packs === 1 ? 'A pack to open' : `${packs} packs to open`}</b><br /><span className="k-q">Cards for the album inside.</span></span>
-          <Action sm onClick={() => go('/football/packs')}>Open it</Action>
-        </Panel>
       ) : null}
       <Sect>Around the club</Sect>
       <FamilyDoors label="Around the club" groups={{
@@ -147,6 +142,7 @@ function ClubFront({ c }: { c: Club }) {
           <Door key="sheet" icon="sheet" name="Team sheet" value={sheet?.save.sheet ? 'Yours' : 'Auto'} family="people" onClick={() => go('/football/sheet')} />,
           <Door key="squad" icon="people" name="Squad" value={squad} family="people" onClick={() => go('/football/club', { view: 'squad' })} />,
           tree && <Door key="staff" icon="people" name="Staff" value={hired ? `${hired} hired` : 'None yet'} family="people" onClick={() => go('/football/staff')} />,
+          c.save.scouts && <Door key="scouts" icon="people" name="Scouts" value={c.save.scouts.length} family="people" onClick={() => go('/football/club/scouts')} />,
           <CastDoor key="cast" save={c.save} />,
           ...(world ?? []).filter((d) => d.family === 'people').map((d) => <Door key={d.to} icon={d.icon} name={d.label} value={d.sub} count={d.count} family="people" onClick={() => go(d.to)} />),
         ],
@@ -159,7 +155,7 @@ function ClubFront({ c }: { c: Club }) {
           <Door key="money" icon="money" name="Money" value={<span className="k-fig"><MoneyFigure value={c.save.budget} format={euros} id="club:money-door" /></span>} count={offers ? `${offers} ${offers === 1 ? 'offer' : 'offers'} to sign` : undefined} family="money" onClick={() => go('/football/club', { view: 'money' })} />,
           <Door key="deals" icon="deal" name="Deals" value={c.members.length} family="money" onClick={() => go('/football/club', { view: 'deals' })} />,
           ...(world ?? []).filter((d) => d.family === 'money').map((d) => <Door key={d.to} icon={d.icon} name={d.label} value={d.sub} count={d.count} family="money" onClick={() => go(d.to)} />),
-          <Door key="packs" icon="pack" name="Packs" value={packs} count={packs ? `${packs} to open` : undefined} locked={packs ? undefined : 'None to open yet'} family="money" onClick={() => go('/football/packs')} />,
+          <Door key="album" icon="book" name="The album" value={null} family="money" onClick={() => go('/football/album')} />,
         ],
         plans: [
           <Door key="tree" icon="tree" name="The tree" value={tree ? <><Roll value={tree.bank} format={fmtCount} id="club:tree-pts" /> pts</> : 'Research'} family="plans" onClick={() => go('/football/club', { view: 'tree' })} />,

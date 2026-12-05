@@ -44,7 +44,7 @@ describe('I1: a stored match keeps the time it was set up', () => {
     seen.length = 0;
     vi.setSystemTime(at('2026-10-12', 7));
     await playDue();
-    const call = seen.find((x) => x.date === '2026-10-11')!;
+    const call = seen.find((x) => x.date === '2026-10-11' && x.power?.rule === 2)!;
     expect(call.power!.sinceMs).toBe(at('2026-10-11', 7).getTime());
   });
   it('a row from before setupAt was kept falls back to the morning after its date at 04:00', () => {

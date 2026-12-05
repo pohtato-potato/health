@@ -42,7 +42,7 @@ describe('the tech pages (O40)', () => {
     expect(lines('n-tour')).toContain('Each logged day between seasons: +2 research');
     expect(lines('n-museum')).toContain('Each finished album set: +1 research every Monday');
     expect(lines('r-pressoffice')).toContain('After big nights: the line for the papers, at full time');
-    expect(lines('n-testimonials')).toContain('A testimonial night and a pack for each new Club legend');
+    expect(lines('n-testimonials')).toContain('A testimonial night that pays research and money for each new Club legend');
     expect(lines('n-classickit')).toContain('Classic designs in the kit maker: now open');
     expect(STAFF.find((s) => s.id === 'head-of-data')!.text).toMatch(/expected points/);
   });

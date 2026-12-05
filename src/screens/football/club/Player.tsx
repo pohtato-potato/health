@@ -20,7 +20,7 @@ export function PlayerView({ m, tierName }: { m: Member; tierName: string }) {
       <Note>The rating is the real value against this division's average. Go up a division and the same habit rates lower.</Note>
       <Panel ink={ink}>
         <PanelTop name="Form" c={ink} right={`last ${m.form.length} matches`} />
-        {m.form.length ? <span className="k-num" style={{ fontSize: 20 }}>{m.form.join(' · ')}</span> : <span className="k-q">No matches yet.</span>}
+        {m.form.length ? <span className="k-num" style={{ fontSize: 20 }}>{m.form.map(Math.round).join(' · ')}</span> : <span className="k-q">No matches yet.</span>}
       </Panel>
       <Panel ink={m.awakened.length ? GOLD : LAV}>
         <PanelTop name="Traits" c={m.awakened.length ? GOLD : LAV} right={m.awakened.length ? `${m.awakened.length} in the career` : undefined} />

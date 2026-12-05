@@ -27,7 +27,7 @@ import { Back, TreePage } from '../tree/TreeScreens';
 import type { IconName } from '../../../ui/Icon';
 import type { Family } from '../../../ui/kit/families';
 import { Action, Empty, Hero, Panel, Sect } from '../../../ui/kit/Kit';
-import { Bar, Note, PanelTop } from '../club/Bits';
+import { ACADEMY_NIGHTLY, ACADEMY_PROMOTION, Bar, Note, PanelTop } from '../club/Bits';
 import '../../../styles/club.css';
 
 const col = (c: string) => ({ ['--c' as string]: c }) as CSSProperties;
@@ -72,7 +72,7 @@ export function useWorldDoors(): { to: string; label: string; sub: string; icon:
   return [
     { to: '/football/loans', label: 'Loans', sub: w.here.length ? `${plural(w.here.length, 'player')} here` : 'From packs', icon: 'deal', family: 'money' },
     { to: '/football/trials', label: 'Trials', sub: STYLE_WORDS[w.week.style].name, icon: 'scope', family: 'people', count: w.trials.length ? `${w.trials.length} on trial` : undefined },
-    { to: '/football/academy', label: 'Academy', sub: `${w.academy.filter((y) => y.link).length} of ${w.rules.academy}`, icon: 'book', family: 'people' },
+    { to: '/football/academy', label: 'Academy', sub: `${w.academyUsed} of ${w.rules.academy}`, icon: 'book', family: 'people' },
     { to: '/football/duty', label: 'Duty', sub: w.intl ? `Day ${w.intl.day} of ${BREAK_DAYS}` : 'Two a season', icon: 'map', family: 'people' },
   ];
 }
@@ -308,7 +308,7 @@ export function TiePage({ id }: { id: string }) {
       </div>
     );
   }
-  const full = w.academy.filter((x) => x.link).length >= w.rules.academy;
+  const full = w.academyUsed >= w.rules.academy;
   const done = (ok: boolean) => ok && go('/football/academy', undefined, { replace: true });
   const tie = (l: YouthLink) => { void tieTrialist(y.id, l).then(done); };
   const ownName = y.what.replace(/^./, (ch) => ch.toUpperCase());
@@ -352,11 +352,11 @@ function Ring({ frac, c, mid }: { frac: number; c: string; mid: string }) {
   );
 }
 /** A youngster at the academy: their card, then sessions and growth as rings, the numbers also as words. */
-export function AcademyCard({ y, need, tonight, lead }: { y: FbSquadRow; need: number; tonight: number; lead?: boolean }) {
+export function AcademyCard({ y, need, tonight, lead, nightly }: { y: FbSquadRow; need: number; tonight: number; lead?: boolean; nightly?: boolean }) {
   const n = y.sessions?.length ?? 0, g = y.growth ?? 0;
   return (
     <YouthCard y={y}>
-      <span className="ln">{y.axis}{y.link ? '' : ' · not tied to a habit: nothing counts'}{tonight ? ` · +${tonight} last night` : ''}</span>
+      <span className="ln">{y.axis}{y.link ? '' : nightly ? ' · tie to a habit to count sessions' : ' · not tied to a habit: nothing counts'}{tonight ? ` · +${tonight} last night` : ''}</span>
       <div className="rg">
         <div><Ring frac={n / need} c={UNIT_COLOUR[y.axis as Unit]} mid={`${n}/${need}`} /><span>{n} of {need} sessions</span></div>
         <div><Ring frac={g / PROMOTE_GROWTH} c="#ffe27a" mid={String(g)} /><span>{g} of {PROMOTE_GROWTH} growth</span></div>
@@ -374,24 +374,25 @@ export function AcademyPage() {
   const w = useWorld();
   if (!w) return null;
   const need = w.rules.promoteSessions;
+  const nightly = !!w.save.switch2a && w.today >= w.save.switch2a.on;
   return (
     <div className="k-page">
       <div className="kb-lead kw-night">
         <Moon stars={10} />
-        <Hero value={w.academy.filter((y) => y.link).length} ink="#ffe27a" label={`of ${w.rules.academy} places`} />
+        <Hero value={w.academyUsed} ink="#ffe27a" label={`of ${w.rules.academy} places`} />
       </div>
       {w.academy.length === 0 && (
-        <Empty icon="book" ink="#ffe27a" title="Nobody at the academy yet" line="Trialists come on trial days; tie one to a habit and they start here.">
+        <Empty icon="book" ink="#ffe27a" title={w.academyUsed ? 'Nobody waiting for a place' : 'Nobody at the academy yet'} line="Trialists come on trial days; tie one to a habit and they start here.">
           <Action wide onClick={() => go('/football/trials')}>Trials</Action>
         </Empty>
       )}
       <div className="t23-list">
         {w.academy.map((y) => (
-          <AcademyCard key={y.id} y={y} need={need} tonight={y.lastGrow && y.lastGrow.on === w.save.lastPlayed ? y.lastGrow.n : 0} lead={y.id === w.academy.find((x) => !x.link)?.id} />
+          <AcademyCard key={y.id} y={y} need={need} tonight={y.lastGrow && y.lastGrow.on === w.save.lastPlayed ? y.lastGrow.n : 0} lead={y.id === w.academy.find((x) => !x.link)?.id} nightly={nightly} />
         ))}
-        {w.academy.length > 0 && <FreePlaces n={w.rules.academy - w.academy.filter((y) => y.link).length} />}
+        {w.academy.length > 0 && <FreePlaces n={w.rules.academy - w.academyUsed} />}
       </div>
-      <Note>They grow overnight on nights you keep your bedtime. Rest days double it. Growth pauses, never goes back. A loan in the same unit makes them grow half as fast again. Only youngsters tied to a habit take a place.</Note>
+      <Note>{nightly ? `${ACADEMY_NIGHTLY} ${ACADEMY_PROMOTION}` : 'They grow overnight on nights you keep your bedtime. Rest days double it. Growth pauses, never goes back. A loan in the same unit makes them grow half as fast again. Only youngsters tied to a habit take a place.'}</Note>
       {w.academy.length > 0 && <Action quiet onClick={() => go('/football/trials')}>Trials</Action>}
     </div>
   );

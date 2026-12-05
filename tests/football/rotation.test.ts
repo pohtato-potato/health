@@ -371,7 +371,7 @@ describe('free agents and buy-back (spec §6)', () => {
     expect(can.ok).toBe(true);
     expect(can.fee).toBeGreaterThan(0);
     const home = bringHome(waiting, addDays(D0, 24));
-    expect(home.status).toBe('squad');
+    expect(home.status).toBe('reserve');
     expect(home.freeAgent).toBeUndefined();
     expect(home.card).toEqual(before.card);
     expect(home.versions).toEqual(before.versions);

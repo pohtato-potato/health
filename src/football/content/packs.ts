@@ -1,6 +1,9 @@
 // Packs (spec §10, §16): five items, mostly album cards, plus boosts, research and a chance at a
 // loan. Packs never hold players: the card is the player. Odds marked (tune) are first guesses.
 import type { Effect, Rarity } from './types';
+import type { PackSource } from '../tree/types';
+import type { Tier } from '../types';
+import { FEE_UNITS, wage } from './money';
 
 export const PACK_ITEMS = 5;
 /** What each of the five slots can hold, as weights. */
@@ -25,6 +28,36 @@ export const LOAN_RETURN_PCT = 5;
 
 /** Where packs come from (spec §10). */
 export const PACK_SOURCES = ['week-finished', 'final-won', 'promotion', 'tech', 'bounty', 'track', 'testimonial', 'cup-final'] as const;
+
+// Research = sum(slot research share) × mean(PACK_RESEARCH).
+// Money = sum(boost share × one wage unit + loan share × average loan fee).
+// The final slot is replaced by an Icon at base odds. Loan fees use the market's wage units.
+// Big packs add only album slots, and single-card rewards have no paying slots.
+const iconShare = ICON_LOAN_BASE / 100;
+const loanUnits = (LOAN_TIER_ODDS.gold * FEE_UNITS.gold + LOAN_TIER_ODDS.prism * FEE_UNITS.prism) / 100;
+const boostAndLoanUnits = PACK_SLOTS.reduce((sum, slot, i) =>
+  sum + (slot.boost + slot.loan * loanUnits) * (i === PACK_SLOTS.length - 1 ? 1 - iconShare : 1), FEE_UNITS.icon * iconShare);
+const fullPackResearch = PACK_SLOTS.reduce((sum, slot) => sum + slot.research, 0)
+  * PACK_RESEARCH.reduce((sum, n) => sum + n, 0) / PACK_RESEARCH.length;
+const singleCardPayout = { research: 0, money: 0 };
+const fullPackPayout = (stage: Tier) => ({ research: fullPackResearch, money: wage(boostAndLoanUnits, stage) });
+const startingStagePayout = fullPackPayout(6);
+export const PACK_PAYOUT: Record<PackSource, { research: number; money: number }> = {
+  'week-finished': startingStagePayout,
+  'final-won': startingStagePayout,
+  promotion: startingStagePayout,
+  tech: startingStagePayout,
+  bounty: startingStagePayout,
+  track: startingStagePayout,
+  testimonial: startingStagePayout,
+  'cup-final': singleCardPayout,
+};
+
+export function packPayoutAt(source: PackSource, size: 'normal' | 'big' | 'single', stage: Tier) {
+  if (size === 'single') return singleCardPayout;
+  const payout = PACK_PAYOUT[source];
+  return { ...payout, money: wage(payout === singleCardPayout ? 0 : boostAndLoanUnits, stage) };
+}
 
 /** Boosts: a match trait, a kit trim or a one-match captain bonus. Each lasts one match unless it says otherwise. */
 export interface BoostDef { id: string; name: string; kind: 'match-trait' | 'kit-trim' | 'captain'; text: string; effect: Effect }

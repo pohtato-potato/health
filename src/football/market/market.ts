@@ -14,7 +14,8 @@
 // - Brabo's own players are habits: they are never bought or sold here.
 // - Relations (`relations.ts`) change the fee, their mood and the odds of talks. They never touch a match.
 import { addDays, type DayKey } from '../../domain/dates';
-import { wage } from '../content/money';
+import { FEE_UNITS, wage } from '../content/money';
+export { FEE_UNITS } from '../content/money';
 import type { LoanTier, Unit } from '../content/types';
 import { qualityOf } from '../desk/types';
 import { LOAN_RATING, loanById } from '../globe/loans';
@@ -40,8 +41,6 @@ export const OPEN_DAYS = 7;
 export const LONGER_DAYS = 3;
 /** A push on the fee takes this share off. */
 export const FEE_CUT = 0.7;
-/** The fee in wage units at Brabo's division, by the player's tier (content/money.ts `wage`). */
-export const FEE_UNITS: Record<LoanTier, number> = { gold: 1, prism: 2, icon: 4 };
 /** One market loan at a time, in a slot of its own (12.5 a). */
 export const MARKET_SLOTS = 1;
 /** After a walk-out, days before they take a call again. */
@@ -142,14 +141,24 @@ export function improved(t: Terms, p: Push): Terms {
 export const costOf = (t: Terms) => (t.kind === 'loan' ? t.fee : 0);
 
 // ---------- odds ----------
-export interface OddsCtx { die: number; studied: number; secrets?: Secrets; opinion: number; mood: number; fails: number }
+export interface OddsCtx { goodWeek: boolean; studied: number; secrets?: Secrets; opinion: number; mood: number; fails: number }
+type DieOddsCtx = Omit<OddsCtx, 'goodWeek'> & { die: number };
 /** One edge on the odds of a push, for the screen's "why". */
 export interface Edge { why: string; d: number }
 /** The odds of a push, with each edge. The number shown is the number drawn against. */
 export function pushOdds(p: Push, c: OddsCtx): { pct: number; edges: Edge[] } {
+  return oddsWith(p, c, { why: 'A good week', d: c.goodWeek ? 10 : 0 });
+}
+
+/** The original die edge for loan talks and pre-switch sponsor talks. */
+export function diePushOdds(p: Push, c: DieOddsCtx): { pct: number; edges: Edge[] } {
+  return oddsWith(p, c, { why: 'Your die', d: DIE_EDGE[qualityOf(c.die)] });
+}
+
+function oddsWith(p: Push, c: Omit<OddsCtx, 'goodWeek'>, first: Edge): { pct: number; edges: Edge[] } {
   const edges: Edge[] = [];
   const add = (why: string, d: number) => { if (d) edges.push({ why, d }); };
-  add('Your die', DIE_EDGE[qualityOf(c.die)]);
+  add(first.why, first.d);
   add('What you studied', STUDY_EDGE * studiedOf(c.studied));
   if (c.secrets && c.studied >= STUDY_CLOCK) {
     if (c.secrets.soft === p) add('Their soft spot', SPOT_EDGE);
@@ -163,7 +172,7 @@ export function pushOdds(p: Push, c: OddsCtx): { pct: number; edges: Edge[] } {
 }
 
 // ---------- talks ----------
-/** One round of talks, kept in the desk's log. `terms` and `mood` are after the round. */
+/** One round of talks. `terms` and `mood` are after the round. */
 export interface TalkRound {
   kind: 'talk';
   /** A target's `club:loan`, or a sponsor's `sp:slot:brand`. */
@@ -171,7 +180,7 @@ export interface TalkRound {
   /** Talks with the same target are numbered: a walk-out ends one, and a later call starts the next. */
   n: number;
   round: number;
-  reply: Reply;
+  reply: Reply | 'walk';
   /** The odds shown (100 for agree) and whether the push came off. */
   pct: number;
   hit: boolean;
@@ -206,7 +215,7 @@ export function talkState(log: TalkRow[], talk: string, opening: Terms, mood: nu
   if (last.e.end) return { talk, n: n + 1, round: 1, terms: opening, mood, won: [], fails: {}, ended: { how: last.e.end, day: last.day }, live: false };
   const won: Push[] = [], fails: Partial<Record<Push, number>> = {};
   for (const x of cur) {
-    if (x.e.reply === 'agree') continue;
+    if (x.e.reply === 'agree' || x.e.reply === 'walk') continue;
     if (x.e.hit) won.push(x.e.reply);
     else fails[x.e.reply] = (fails[x.e.reply] ?? 0) + 1;
   }
@@ -220,22 +229,32 @@ export const coolingUntil = (s: TalkState): DayKey | undefined => (s.ended?.how 
 export interface ReplyOption { reply: Reply; pct: number; edges: Edge[]; terms: Terms; ok: boolean; why?: string }
 /** The replies open this round: agree (sure, if the money is there) and each push still open, with its odds. */
 export function replies(s: TalkState, c: Omit<OddsCtx, 'mood' | 'fails'>, budget: number): ReplyOption[] {
+  return roundReplies(s, budget, (p) => pushOdds(p, { ...c, mood: s.mood, fails: s.fails[p] ?? 0 }), s.terms.kind !== 'sponsor' || s.round < ROUNDS);
+}
+
+export function dieReplies(s: TalkState, c: Omit<DieOddsCtx, 'mood' | 'fails'>, budget: number): ReplyOption[] {
+  return roundReplies(s, budget, (p) => diePushOdds(p, { ...c, mood: s.mood, fails: s.fails[p] ?? 0 }), true);
+}
+
+function roundReplies(s: TalkState, budget: number, odds: (p: Push) => { pct: number; edges: Edge[] }, pushes: boolean): ReplyOption[] {
   const cost = costOf(s.terms);
   const out: ReplyOption[] = [{ reply: 'agree', pct: 100, edges: [], terms: s.terms, ok: cost <= budget, ...(cost > budget ? { why: 'The budget doesn’t cover the fee' } : {}) }];
-  for (const p of pushesFor(s.terms, s.won)) {
-    const o = pushOdds(p, { ...c, mood: s.mood, fails: s.fails[p] ?? 0 });
-    out.push({ reply: p, pct: o.pct, edges: o.edges, terms: improved(s.terms, p), ok: true });
+  if (pushes) {
+    for (const p of pushesFor(s.terms, s.won)) {
+      out.push({ reply: p, ...odds(p), terms: improved(s.terms, p), ok: true });
+    }
   }
   return out;
 }
 
 /** A round played: the reply, whether it came off, and where the talk ends up. */
-export function playRound(s: TalkState, reply: Reply, pct: number, hit: boolean, budget: number): TalkRound {
+export function playRound(s: TalkState, reply: TalkRound['reply'], pct: number, hit: boolean, budget: number, tapped = false): TalkRound {
   const base = { kind: 'talk' as const, talk: s.talk, n: s.n, round: s.round, reply, pct };
   if (reply === 'agree') return { ...base, pct: 100, hit: true, terms: s.terms, mood: s.mood, end: 'deal' };
+  if (reply === 'walk') return { ...base, hit: false, terms: s.terms, mood: s.mood, end: 'walked' };
   const terms = hit ? improved(s.terms, reply) : s.terms;
-  const mood = hit ? s.mood : s.mood - 1;
-  if (mood <= 0) return { ...base, hit, terms, mood: 0, end: 'walked' };
+  const mood = hit ? s.mood : Math.max(0, s.mood - 1);
+  if (!tapped && mood === 0) return { ...base, hit, terms, mood, end: 'walked' };
   if (s.round >= ROUNDS) return { ...base, hit, terms, mood, end: costOf(terms) <= budget ? 'deal' : 'short' };
   return { ...base, hit, terms, mood };
 }

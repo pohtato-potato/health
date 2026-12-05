@@ -9,7 +9,7 @@ import { treeRotation } from '../tree/rotation';
 import { addDays, daysBetween, weekStart, type DayKey } from '../../domain/dates';
 import { paceOn, paceWeekDone } from '../pace';
 import { BOUNTIES, BOARD_RESEARCH, TRACK_KIT_PIECES, TRACK_THEMES } from '../content/season';
-import { BOOSTS } from '../content/packs';
+import { BOOSTS, packPayoutAt } from '../content/packs';
 import { ERAS } from '../content/tree';
 import { STAFF } from '../content/staff';
 import type { Reward } from '../content/types';
@@ -19,13 +19,13 @@ import type { MatchCtx } from '../engine';
 import type { Row } from '../table';
 import type { BraboAbility, Tier } from '../types';
 import { addMetrics, dayMetrics } from '../tree/metrics';
-import { stageIn, worldOf, seasonMoneyScale } from '../pyramid/shape';
+import { lastDivision, stageIn, worldOf, seasonMoneyScale } from '../pyramid/shape';
 import { projectDay, projectOpen, TREE_PROJECTS } from '../tree/projects';
 import { activeEffects, erasOpen, eurekasDue, lessonFor, LOGGED_DAY, ruleValue, settle, techById, type Active } from '../tree/research';
 import { boardDef, boardFor, boonsThisSeason, bountiesPicked, bountyProgress, objectiveMet, strengthOf, trackDue, type SeasonFacts } from '../tree/season';
-import { albumProgress, boostsWaiting } from '../tree/packs';
+import { albumProgress, boostsWaiting, openEarnedPack } from '../tree/packs';
 import { doctorLevel, healDays, payWages, treeIncome } from '../tree/staff';
-import { emptyEngine, emptyUser, type PackSource, type ResearchWhy, type TreeEngine, type TreeUser } from '../tree/types';
+import { emptyEngine, emptyUser, type PackEarned, type PackSource, type ResearchWhy, type TreeEngine, type TreeUser } from '../tree/types';
 import type { Health } from './gather';
 import { OWN } from './season';
 import type { FbBundle, FbNews, FbSave, FbSeason, StoredMatch } from './tables';
@@ -63,15 +63,71 @@ function gain(eng: TreeEngine, on: DayKey, n: number, why: ResearchWhy, note?: s
   eng.earned += n;
   eng.gains = [...eng.gains, { on, n, why, ...(note ? { note } : {}) }].slice(-GAINS_KEPT);
 }
-function earnPack(eng: TreeEngine, on: DayKey, source: PackSource, season: number, size: 'normal' | 'big' | 'single' = 'normal') {
-  const id = `${source}:${on}:${eng.packs.length}`;
-  eng.packs = [...eng.packs, { id, on, source, size, season }];
+type PackContext = Pick<TreeCtx, 'save'> & Partial<Pick<TreeCtx, 'season' | 'news' | 'bundles'>> & { recordingDay?: DayKey };
+
+export function earnPack(c: PackContext, eng: TreeEngine, on: DayKey, source: PackSource, note: string,
+  size: PackEarned['size'] = 'normal', id = `${source}:${on}:${eng.packs.length}`) {
+  const { save, season } = c;
+  if (!save.switch2a || on < save.switch2a.on) {
+    const pack = { id, on, source, size, season: save.season };
+    eng.packs = [...eng.packs, pack];
+    const openedOn = c.recordingDay ?? save.lastPlayed ?? on;
+    if (save.switch2a && openedOn >= save.switch2a.on) {
+      openStoredPack(pack, c, eng, openedOn, c.bundles?.values() ?? []);
+    }
+    return undefined;
+  }
+  const stage = stageIn(season ?? save, season?.tierOf[OWN] ?? lastDivision(season ?? save));
+  const payout = packPayoutAt(source, size, stage);
+  gain(eng, on, payout.research, source === 'bounty' ? 'bounty' : 'pack', note);
+  save.budget = Math.round((save.budget + payout.money) * 1000) / 1000;
+  return payout;
+}
+
+export function packPayText(note: string, payout: { research: number; money: number }) {
+  return `${note} pays ${Number(payout.research.toFixed(3))} research and ${payout.money}m.`;
+}
+
+function packNews(c: PackContext, eng: TreeEngine, on: DayKey, source: PackSource, note: string) {
+  const payout = earnPack(c, eng, on, source, note);
+  if (payout) c.news?.push({ id: `${on}:pack-pay:${source}`, date: on, kind: 'club', text: packPayText(note, payout) });
+}
+
+export function settleTree(c: PackContext, eng: TreeEngine, user: TreeUser, on: DayKey) {
+  const result = settle(eng, user, on);
+  const switchDay = c.save.switch2a?.on;
+  if (!switchDay || on < switchDay) return result;
+  for (const id of result.done) {
+    const note = `Researching ${techById(id)!.name}`;
+    const payout = earnPack(c, eng, on, 'tech', note, 'normal', `tech:${id}`);
+    if (payout) c.news?.push({ id: `${on}:pack-pay:tech:${id}`, date: on, kind: 'club', text: packPayText(note, payout) });
+  }
+  return result;
+}
+
+export function openStoredPacks(save: FbSave, date: DayKey, bundles: Iterable<FbBundle> = [], c: PackContext = { save }): void {
+  const eng = structuredClone(engineOf(save));
+  const built = [...bundles];
+  const opened = new Set(userOf(save).opened.map((p) => p.id));
+  for (const pack of eng.packs) {
+    if (opened.has(pack.id)) continue;
+    openStoredPack(pack, c, eng, date, built);
+    opened.add(pack.id);
+  }
+  if (save.tree) save.tree = eng;
+}
+
+function openStoredPack(pack: PackEarned, c: PackContext, eng: TreeEngine, date: DayKey, bundles: Iterable<FbBundle>) {
+  const save = { ...c.save, tree: eng };
+  const user = openEarnedPack(pack, save, activeFor(save, bundles), date);
+  c.save.treeUser = settleTree(c, eng, user, date).user;
 }
 /** Pays a reward from the track or a bounty. */
-function pay(eng: TreeEngine, r: Reward, on: DayKey, season: number, source: PackSource, note: string) {
+function pay(c: TreeCtx, eng: TreeEngine, r: Reward, on: DayKey, source: PackSource, note: string) {
+  const season = c.save.season;
   switch (r.kind) {
-    case 'pack': earnPack(eng, on, source, season, r.size === 'big' ? 'big' : 'normal'); break;
-    case 'album-card': earnPack(eng, on, source, season, 'single'); break;
+    case 'pack': return earnPack(c, eng, on, source, note, r.size === 'big' ? 'big' : 'normal');
+    case 'album-card': return earnPack(c, eng, on, source, note, 'single');
     case 'research': gain(eng, on, r.n, source === 'bounty' ? 'bounty' : 'pack', note); break;
     case 'boon-pick': eng.boonExtra = { ...eng.boonExtra, [season]: (eng.boonExtra?.[season] ?? 0) + 1 }; break;
     case 'kit-piece': eng.kitPieces = [...eng.kitPieces, TRACK_KIT_PIECES[(season - 1) % TRACK_KIT_PIECES.length].id]; break;
@@ -110,7 +166,7 @@ export function treeDay(c: TreeCtx, date: DayKey, youthDays: number) {
     if (eng.track.season !== s.season) eng.track = { season: s.season, steps: [], catchups: 0 };
     if (m.logged && !eng.track.steps.includes(date)) eng.track = { ...eng.track, steps: [...eng.track.steps, date] };
     // League pace (O36): the week's pack counts real weeks of the pace, not season days that now pass three at a time.
-    if ((paceOn(s, date) ? paceWeekDone(s.pace!, date, daysBetween) : s.day % 7 === 0) && !(s.globe?.breaks ?? []).some((b) => b.days.includes(date)) && eng.days.some((d) => d.date > addDays(date, -7) && d.m.logged)) earnPack(eng, date, 'week-finished', s.season);
+    if ((paceOn(s, date) ? paceWeekDone(s.pace!, date, daysBetween) : s.day % 7 === 0) && !(s.globe?.breaks ?? []).some((b) => b.days.includes(date)) && eng.days.some((d) => d.date > addDays(date, -7) && d.m.logged)) packNews(c, eng, date, 'week-finished', 'Finishing the week');
   }
 
   // 3. Bounties picked this week.
@@ -121,14 +177,16 @@ export function treeDay(c: TreeCtx, date: DayKey, youthDays: number) {
     if (!b || eng.bountiesDone.includes(key)) continue;
     if (bountyProgress(eng, b, week, date) >= b.target.count) {
       eng.bountiesDone = [...eng.bountiesDone, key];
-      pay(eng, b.reward, date, s.season, 'bounty', b.name);
-      c.news.push({ id: `${date}:bounty:${id}`, date, kind: 'club', text: `Bounty done: ${b.name}.` });
+      const payout = pay(c, eng, b.reward, date, 'bounty', b.name);
+      c.news.push({ id: `${date}:bounty:${id}`, date, kind: 'club', text: payout ? packPayText(b.name, payout) : `Bounty done: ${b.name}.` });
     }
   }
   // Track rewards (after bounties, so a catch-up step pays the same day).
   if (s.phase === 'season') for (const step of trackDue(eng, s.season, worldOf(s))) {
     eng.trackPaid = [...eng.trackPaid, `${s.season}:${step.step}`];
-    pay(eng, step.reward!, date, s.season, 'track', `Track day ${step.step}`);
+    const note = `Track day ${step.step}`;
+    const payout = pay(c, eng, step.reward!, date, 'track', note);
+    if (payout) c.news.push({ id: `${date}:pack-pay:track:${step.step}`, date, kind: 'club', text: packPayText(note, payout) });
   }
 
   // 4. The club doctor: experience on days every medicine was kept, while at work.
@@ -159,7 +217,7 @@ export function treeDay(c: TreeCtx, date: DayKey, youthDays: number) {
     eng.eurekas = [...eng.eurekas, { id, on: date }];
     c.news.push({ id: `${date}:eureka:${id}`, date, kind: 'club', text: `Eureka: ${techById(id)!.name} costs half. ${techById(id)!.eureka.text}` });
   }
-  const st = settle(eng, user, date);
+  const st = settleTree(c, eng, user, date);
   user = st.user;
   // O41 11 (O42): a tech that hires staff says who joins.
   for (const id of st.done) {
@@ -190,7 +248,7 @@ export function treeDay(c: TreeCtx, date: DayKey, youthDays: number) {
  * from now on: a legend from before the tech gets nothing back.
  */
 export const TESTIMONIALS_TECH = 'n-testimonials';
-export function treeLegends(c: Pick<TreeCtx, 'save' | 'news'>, date: DayKey, legends: { id: string; name: string; why: 'apps' | 'record' | 'seasons' }[]) {
+export function treeLegends(c: PackContext & Pick<TreeCtx, 'news'>, date: DayKey, legends: { id: string; name: string; why: 'apps' | 'record' | 'seasons' }[]) {
   const s = c.save;
   const owned = researchedOf(s).includes(TESTIMONIALS_TECH);
   const eng: TreeEngine = structuredClone(engineOf(s));
@@ -199,9 +257,10 @@ export function treeLegends(c: Pick<TreeCtx, 'save' | 'news'>, date: DayKey, leg
     c.news.push({ id: `${date}:legend:${p.id}`, date, kind: 'club', text: `${p.name} is a Club legend: ${how}.` });
     if (!owned) continue;
     const id = `testimonial:${p.id}`;
-    if (eng.packs.some((x) => x.id === id)) continue;
-    eng.packs = [...eng.packs, { id, on: date, source: 'testimonial', size: 'normal', season: s.season }];
-    c.news.push({ id: `${date}:testimonial:${p.id}`, date, kind: 'club', text: `A testimonial night for ${p.name}: old teammates, a full stand and no league points. It brings a pack.` });
+    if (eng.packs.some((x) => x.id === id) || eng.testimonialsPaid?.includes(p.id)) continue;
+    const payout = earnPack(c, eng, date, 'testimonial', `A testimonial night for ${p.name}`, 'normal', id);
+    if (payout) eng.testimonialsPaid = [...(eng.testimonialsPaid ?? []), p.id];
+    c.news.push({ id: `${date}:testimonial:${p.id}`, date, kind: 'club', text: `A testimonial night for ${p.name}: old teammates, a full stand and no league points. ${payout ? packPayText('It', payout) : 'It brings a pack.'}` });
   }
   if (owned) s.tree = eng;
 }
@@ -235,12 +294,12 @@ export function treeAbilities(c: Pick<TreeCtx, 'save' | 'bundles'>, ctx: MatchCt
 }
 
 /** After a match: lesson points (losses teach the most), and a pack for a final won. */
-export function treeMatch(c: Pick<TreeCtx, 'save' | 'bundles'>, m: StoredMatch) {
+export function treeMatch(c: PackContext & Pick<TreeCtx, 'bundles'>, m: StoredMatch) {
   const eng = structuredClone(engineOf(c.save));
   const a = activeFor(c.save, c.bundles.values());
   const l = lessonFor(m.result, a);
   gain(eng, m.date, l.n, l.why);
-  if (m.result === 'W' && /(^|, )Final$|Playoff final/.test(m.round ?? '')) earnPack(eng, m.date, 'final-won', c.save.season);
+  if (m.result === 'W' && /(^|, )Final$|Playoff final/.test(m.round ?? '')) packNews(c, eng, m.date, 'final-won', 'Winning the final');
   c.save.tree = eng;
 }
 
@@ -292,7 +351,7 @@ export function treeSeasonEnd(c: TreeCtx, date: DayKey, tables: Record<Tier, Row
       c.news.push({ id: `${date}:board:${o.id}`, date, kind: 'club', text: `From the chairman: ${v.met ? o.met : o.missed}` });
     }
   }
-  if (promoted) earnPack(eng, date, 'promotion', s.season);
+  if (promoted) packNews(c, eng, date, 'promotion', 'Promotion');
   const tier = stageIn(c.season, c.season.tierOf[OWN]);
   const a = activeFor(s, c.bundles.values());
   const lines = treeIncome(a, tier, base);

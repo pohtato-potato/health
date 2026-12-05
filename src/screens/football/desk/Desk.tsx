@@ -15,7 +15,7 @@ import { FootballHome } from '../FootballHome';
 import { Action, Empty, Hero, Panel, Sect } from '../../../ui/kit/Kit';
 import type { HowThisWorks } from '../../../ui/kit/Kit';
 import { CORAL, DESK_HOW, GREEN, Note, PanelTop } from '../club/Bits';
-import { liveTalk } from '../../../football/desk/jobs/negotiate';
+import { liveTalk } from '../../../football/market/talks';
 import { TalkPage } from './Market';
 import { scenesWaiting } from '../../../football/store/cast';
 import { castById } from '../../../football/cast/bonds';

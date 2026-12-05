@@ -87,7 +87,6 @@ export function TreeHome() {
         <Door icon="ground" name="Projects" value={m.projectsOpen.length ? `${m.projectsOpen.length} open` : 'Kaai quarter'} family="place" onClick={() => go('/football/projects')} />
         <Door icon="people" name="Staff room" value={`${m.staff.filter((x) => x.hired).length} hired`} family="people" onClick={() => go('/football/staff')} />
         <Door icon="sheet" name="The board" value="Two goals" family="plans" onClick={() => go('/football/board')} />
-        <Door icon="pack" name="Packs" value={m.packsWaiting.length ? `${m.packsWaiting.length} to open` : 'The album'} family="money" onClick={() => go('/football/packs')} />
       </Doors>
     </div>
   );
@@ -181,7 +180,7 @@ function Aim({ m, target }: { m: Model; target: TechDef | undefined }) {
 }
 
 type WaitItem = { key: string; c: string; title: string; chip: string; line: string; verb: string; go: () => void };
-/** What's waiting: a new era, eurekas, a boon pick, packs. */
+/** What's waiting: a new era, eurekas, a boon pick. */
 function waitingItems(m: Model): WaitItem[] {
   const items: WaitItem[] = [];
   for (const e of m.erasUnseen) {
@@ -193,10 +192,6 @@ function waitingItems(m: Model): WaitItem[] {
     items.push({ key: id, c: '#ffe27a', title: `Eureka · ${t.name}`, chip: `Eureka · ${t.name}`, line: 'It costs half now.', verb: 'See the eureka', go: () => go('/football/eureka', { id }) });
   }
   if (m.boonPick) items.push({ key: 'boon', c: '#8fdcb6', title: 'Pick a boon for this season', chip: 'Pick a boon', line: `Boon ${m.boonPick > 3 ? 'extra' : `${m.boonPick} of 3`}`, verb: 'Pick a boon', go: () => go('/football/boon') });
-  if (m.packsWaiting.length) {
-    const n = m.packsWaiting.length;
-    items.push({ key: 'packs', c: '#ff9a76', title: n === 1 ? 'A pack to open' : `${n} packs to open`, chip: n === 1 ? '1 pack' : `${n} packs`, line: 'Five things inside each.', verb: 'Open packs', go: () => go('/football/packs') });
-  }
   return items;
 }
 /** Waiting items as one compact row of chips under the first era; `skip` drops the one already in the lead. */

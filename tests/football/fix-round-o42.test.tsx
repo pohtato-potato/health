@@ -147,10 +147,10 @@ describe('Pace: the sum, and a day past 20,000 steps counts in full', async () =
   const { paceInFull } = await import('../../src/football/axes');
   const { paceSum, paceSumWords } = await import('../../src/screens/football/PaceSum');
   const today = { Pace: 20, Power: 10, Fuel: 10, Rest: 10, Routine: 10, Shape: 10 };
-  it('the usual blend gives 19 from steps 20 and a squad of 16; in full it gives 20', () => {
-    expect(blend(today, { Pace: 16 }).Pace).toBe(19);
+  it('the usual blend gives 18.8 from steps 20 and a squad of 16; in full it gives 20', () => {
+    expect(blend(today, { Pace: 16 }).Pace).toBeCloseTo(18.8, 10);
     expect(blend(today, { Pace: 16 }, undefined, ['Pace']).Pace).toBe(20);
-    expect(blend(today, { Pace: 16, Power: 16 }, undefined, ['Pace']).Power).toBe(Math.round(0.7 * 10 + 0.3 * 16));
+    expect(blend(today, { Pace: 16, Power: 16 }, undefined, ['Pace']).Power).toBeCloseTo(11.8, 10);
   });
   it('only a day past 20,000 steps counts in full', () => {
     expect(paceInFull(20000)).toBe(false);
@@ -158,7 +158,7 @@ describe('Pace: the sum, and a day past 20,000 steps counts in full', async () =
     expect(paceInFull(undefined)).toBe(false);
   });
   it('the sum reads as the owner traced it: steps, squad, plan, morale', () => {
-    const p = paceSum({ today, squad: { Pace: 16 }, nudges: [{ axis: 'Pace', d: -1, why: 'Hold' }, { axis: 'Pace', d: 1, why: 'morale High' }], liveValues: { ...today, Pace: 19 }, flags: {}, paceFull: false })!;
+    const p = paceSum({ today, squad: { Pace: 16 }, nudges: [{ axis: 'Pace', d: -1, why: 'Hold' }, { axis: 'Pace', d: 1, why: 'morale High' }], liveValues: { ...today, Pace: 18.8 }, flags: {}, paceFull: false })!;
     expect(paceSumWords(p)).toBe('your steps 20 · the squad 16 · Hold −1 · Morale High +1 = 19');
   });
   it('no sum while steps are not logged', () => {

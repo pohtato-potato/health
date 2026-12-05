@@ -16,6 +16,8 @@ export interface MatchCtx {
 export interface MatchInput {
   seed: number;
   values: AxisValues;
+  /** Part 2a matches use precise odds for the assistant's choices. */
+  fractionalAxes?: boolean;
   opp: Opponent;
   home: boolean;
   captain?: Axis;
@@ -528,16 +530,20 @@ export function offerAt(st: MatchState, i: number): CallOffer {
   const drawn = kindOf('atk', rng(subSeed(st.m.seed, i))() * KINDS.atk.reduce((t, k) => t + k.w, 0));
   const ax = (drawn.axis as 'Pace' | 'Power' | 'Fuel' | null) ?? favoured(st);
   const takeType = drawn.axis ? drawn.type : TAKE_KIND[ax];
-  const take = Math.round(sizeChance(st, i, takeType).pctF * 100);
-  const shoot = Math.round(sizeChance(st, i, 'Long shot').pctF * 100);
+  const take = sizeChance(st, i, takeType).pctF;
+  const shoot = sizeChance(st, i, 'Long shot').pctF;
   const theirsLeft = st.order.slice(i + 1).includes('def');
+  const keep = theirsLeft ? KEEP_STOP : 0;
+  const odds = [take, shoot, keep];
   const options: CallOption[] = [
-    { pick: 'take', pct: take, axis: ax, type: takeType },
-    { pick: 'shoot', pct: shoot, type: 'Long shot' },
-    { pick: 'keep', pct: theirsLeft ? Math.round(KEEP_STOP * 100) : 0 },
+    { pick: 'take', pct: Math.round(take * 100), axis: ax, type: takeType },
+    { pick: 'shoot', pct: Math.round(shoot * 100), type: 'Long shot' },
+    { pick: 'keep', pct: Math.round(keep * 100) },
   ];
   // The assistant takes the best odds (owner, 12 Nov): the option worth most, ties to taking it on.
-  const best = options.reduce((b, o) => (o.pct > b.pct ? o : b), options[0]).pick;
+  const compared = st.m.fractionalAxes ? odds : options.map((o) => o.pct);
+  const bestIndex = compared.reduce((best, pct, index) => (pct > compared[best] ? index : best), 0);
+  const best = options[bestIndex].pick;
   return { slot: i, minute: st.minutes[i], n: st.made.length + 1, of: st.callN, score: [st.live.mine, st.live.theirs], options, best };
 }
 
@@ -598,8 +604,9 @@ export function nextChance(st: MatchState): ChanceEvent | undefined {
     ok = inside(land, shape);
     ev.land = land;
     // second wind, and rebounds for Scrappy-type clubs
-    const tr = side === 'atk' && !ok && pct >= 30 && !st.wind ? st.retakes.find((a) => !live.used.has(a.id) && braboOk(a, side, minute, type, m.home, live, st.ctx)) : undefined;
-    if (side === 'atk' && !ok && st.wind && pct >= 30) {
+    const canRetake = side === 'atk' && !ok && pctF * 100 >= 29.5; // The original 30% cutoff starts at 29.5%.
+    const tr = canRetake && !st.wind ? st.retakes.find((a) => !live.used.has(a.id) && braboOk(a, side, minute, type, m.home, live, st.ctx)) : undefined;
+    if (canRetake && st.wind) {
       st.wind = false;
       land = randomIn(hex, r); ok = inside(land, shape);
       ev.retake = { land, ok, why: 'Second wind' };

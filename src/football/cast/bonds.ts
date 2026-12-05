@@ -173,7 +173,6 @@ export const PERK_RULES: Record<PerkKey, string> = {
   'watch-both': 'desk/jobs/watch.ts: style and weak side on any die',
   'negotiate-reroll': 'desk/jobs/negotiate.ts: one round taken back once a talk',
   'lobby-risk': 'desk/jobs/lobby.ts: the shown risk, lower',
-  'academy-growth': 'desk/jobs/academy.ts: one more growth on a 5 or 6',
   'column-reach': 'cast/bonds.ts: a column line nudges the holder’s bond',
   'kit-pick': 'kits: one more kit or crest choice',
   'parcel-extra': 'store/around.ts: a line in the morning parcel',

@@ -113,7 +113,7 @@ export function carriedLine(m: Pick<StoredMatch, 'values' | 'flags' | 'result'>)
   const live = AXES.filter((a) => !m.flags?.[a] && Number.isFinite(m.values[a]));
   if (live.length < 2) return undefined;
   const sorted = [...live].sort((x, y) => (m.result === 'L' ? m.values[x] - m.values[y] : m.values[y] - m.values[x]));
-  const two = `${sorted[0]} ${m.values[sorted[0]]} and ${sorted[1]} ${m.values[sorted[1]]}`;
+  const two = `${sorted[0]} ${Math.round(m.values[sorted[0]])} and ${sorted[1]} ${Math.round(m.values[sorted[1]])}`;
   return m.result === 'W' ? `${two} carried it` : m.result === 'D' ? `${two} held it level` : `${two} let it slip`;
 }
 
@@ -281,7 +281,7 @@ export function TonightShape({ t, stadium, buzzOn, reel }: { t: Tonight; stadium
         <button type="button" className="tm-moment" key={moment.id} style={{ '--ax': AXIS_INK[moment.axis] } as React.CSSProperties} onClick={() => setMoment(null)} aria-live="assertive">
           <span className="tm-burst" aria-hidden="true" />
           <b>{moment.axis} takes you ahead</b>
-          <span className="tm-cv"><span>You <b className={`tn ${valueTier(t.liveValues[moment.axis])}`}>{t.liveValues[moment.axis]}</b></span><span>{short(oppId)} <b className={`tn ${valueTier(oppVals[moment.axis])}`}>{oppVals[moment.axis]}</b></span></span>
+          <span className="tm-cv"><span>You <b className={`tn ${valueTier(t.liveValues[moment.axis])}`}>{Math.round(t.liveValues[moment.axis])}</b></span><span>{short(oppId)} <b className={`tn ${valueTier(oppVals[moment.axis])}`}>{Math.round(oppVals[moment.axis])}</b></span></span>
           <small>Tap to carry on</small>
         </button>
       )}

@@ -5,19 +5,17 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { dayOfLogging, weekStart, type DayKey } from '../../domain/dates';
 import { BOON_CHOICES, BOUNTIES_PICKED } from '../content/season';
-import { PACK_ITEMS } from '../content/packs';
 import type { EraId } from '../content/types';
 import { rememberClubs } from '../data/load';
-import { openPack, recordOpen, runningLowNow, poolCounts, type PoolId } from '../tree/packs';
-import { iconOdds, loansOpened } from '../globe/loans';
-import { activeFor, builtOf, engineOf, seasonFacts, userOf } from './tree';
+import { runningLowNow, poolCounts, type PoolId } from '../tree/packs';
+import { activeFor, builtOf, engineOf, seasonFacts, settleTree, userOf } from './tree';
 import { standings } from '../table';
 import type { SeasonFacts } from '../tree/season';
-import { research, ruleValue, settle } from '../tree/research';
+import { ruleValue } from '../tree/research';
 import { boonOffer, boonPickOpen, bountiesPicked, bountyOffer } from '../tree/season';
 import { emptyUser, type TreeUser } from '../tree/types';
 import { OWN } from './season';
-import type { FbBundle, FbSave, FbSeason } from './tables';
+import type { FbBundle, FbNews, FbSave, FbSeason } from './tables';
 import type { Tier } from '../types';
 
 async function editUser(f: (u: TreeUser, s: FbSave, bundles: FbBundle[]) => TreeUser | undefined) {
@@ -31,7 +29,17 @@ async function editUser(f: (u: TreeUser, s: FbSave, bundles: FbBundle[]) => Tree
 const today = () => dayOfLogging(Date.now());
 
 /** Research a tech now if the bank covers it, else save for it (it completes by itself once it can). */
-export const researchTech = (id: string, on: DayKey = today()) => editUser((u, s) => research(engineOf(s), u, id, on).user);
+export const researchTech = (id: string, on: DayKey = today()) =>
+  db.transaction('rw', db.fbSave, db.fbSeasons, db.fbNews, async () => {
+    const save = await db.fbSave.get('save');
+    if (!save) return;
+    const season = await db.fbSeasons.get(save.season);
+    const eng = engineOf(save);
+    const news: FbNews[] = [];
+    const result = settleTree({ save, season, news }, eng, { ...userOf(save), target: id }, on);
+    await db.fbSave.put({ ...save, treeUser: result.user, ...(result.done.length ? { tree: eng } : {}) });
+    if (news.length) await db.fbNews.bulkPut(news);
+  });
 /** Stop saving for a tech. */
 export const clearTarget = () => editUser((u) => ({ ...u, target: undefined }));
 
@@ -50,19 +58,6 @@ export const pickBounty = (id: string, on: DayKey = today()) => editUser((u) => 
   const have = bountiesPicked(u, week);
   if (have.includes(id) || have.length >= BOUNTIES_PICKED || !bountyOffer(week).some((b) => b.id === id)) return undefined;
   return { ...u, bounties: [...u.bounties.filter((b) => b.week !== week), { week, ids: [...have, id] }] };
-});
-
-/** Open a pack: five items (six with the Bigger packs boon). Duplicates become research, and the bank settles. */
-export const openPackNow = (packId: string, on: DayKey = today()) => editUser((u, s, b) => {
-  const eng = engineOf(s);
-  const pack = eng.packs.find((p) => p.id === packId);
-  if (!pack || u.opened.some((o) => o.id === packId)) return undefined;
-  const a = activeFor(s, b);
-  const n = ruleValue(a, 'packs-items', PACK_ITEMS);
-  // Layer 4: a loan can be in it. Icon odds rise each pack without one; the track and the tree add to them.
-  const met = [...(s.globe?.met ?? []), ...loansOpened(u.opened).map((q) => q.loan)];
-  const loans = { iconPct: iconOdds(u.opened, eng.iconOdds + ruleValue(a, 'icon-odds', 0)), met };
-  return settle(eng, recordOpen(pack, u, openPack(pack, u, n, loans), on), on).user;
 });
 
 export const seeEra = (e: EraId) => editUser((u) => (u.seenEras.includes(e) ? undefined : { ...u, seenEras: [...u.seenEras, e] }));

@@ -12,6 +12,7 @@ import { sleepWeek, academyFull, type SleepWeek } from '../globe/trials';
 import { emptyGlobeUser, type DutyRow, type GlobeEngine, type GlobeUser, type LoanStay } from '../globe/types';
 import { opponentFor } from '../opponent';
 import type { ScoutLine } from '../globe/scout';
+import { academyList, placesOf } from '../players/places';
 import type { YouthLink } from '../players/youth';
 import type { FbPlayer } from '../players/types';
 import { loadHealth, type Health } from './gather';
@@ -138,6 +139,7 @@ export interface WorldView {
   farewells: LoanStay[];
   trials: FbSquadRow[];
   academy: FbSquadRow[];
+  academyUsed: number;
   week: SleepWeek;
   h: Health;
   players: FbPlayer[];
@@ -151,15 +153,17 @@ export async function loadWorld(now = Date.now()): Promise<WorldView | null> {
   const [bundles, squad, players, h] = [await db.fbBundles.toArray(), await db.fbSquad.toArray(), await db.fbPlayers.toArray(), await loadHealth()];
   const today = dayOfLogging(now);
   const g = globeOf(save);
-  const rules = globeRules(save, bundles);
+  const rules = globeRules(save, bundles, today);
   const here = loansOn(save, today, rules.loan).map((s) => ({ ...s, left: daysLeft(s, today) }));
+  const filled = save.switch2a && today >= save.switch2a.on ? placesOf(new Map(players.map((p) => [p.id, p])), squad, today).filled : undefined;
   return {
     save, g, rules, today, here, h, players, squad,
     waiting: loansWaiting([...g.loans, ...here], userOf(save).opened),
     past: g.loans.filter((s) => s.until < today).reverse(),
     farewells: farewellsFor(g.loans, globeUserOf(save), today),
     trials: squad.filter((y) => y.status === 'trial'),
-    academy: squad.filter((y) => y.status === 'growing'),
+    academy: academyList(squad, filled),
+    academyUsed: squad.filter((y) => y.status === 'growing' && y.link).length,
     week: sleepWeek(h, today, save.bedtime ?? undefined),
     intl: breakView(save, players, h, today),
   };

@@ -20,6 +20,8 @@ export interface PackEarned { id: string; on: DayKey; source: PackSource; size: 
 export interface BoardSet { season: number; strength: 'low' | 'mid' | 'high'; ids: string[]; verdicts?: { id: string; met: boolean }[] }
 
 export interface TreeEngine {
+  /** Legends whose testimonial paid directly after the switch. */
+  testimonialsPaid?: string[];
   /** Lesson points earned from matches, logged days, board objectives and bounties (packs are added from TreeUser). */
   earned: number;
   /** The last gains, newest last (for the tree's header and the season wrap). Kept short. */

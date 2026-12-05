@@ -126,7 +126,7 @@ export async function redrawWorld(now = Date.now(), opts: RedrawOpts = {}): Prom
   const plan = await planRedraw(on, opts);
   if (!plan) return undefined;
   await writeRedraw(plan);
-  await repairPlaced(); // a move on a trial day holds that day's trial (ledger O40)
+  await repairPlaced(on); // a move on a trial day holds that day's trial (ledger O40)
   return plan;
 }
 

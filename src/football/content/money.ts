@@ -5,7 +5,7 @@
 import { incomeFor } from '../money';
 import { LEAGUE } from '../data/load';
 import type { Tier } from '../types';
-import type { Rarity } from './types';
+import type { LoanTier, Rarity } from './types';
 
 /**
  * A careful season: about what a steady logger manages in 42 days, rounded down. Building stages
@@ -16,6 +16,8 @@ export const CAREFUL_SEASON = { logged: 38, steps: 35, training: 20, sleep: 24, 
 /** One wage unit a season, by division. Wages rise more slowly than income, so a growing staff stays affordable as the club climbs. */
 export const WAGE_UNIT: Record<Tier, number> = { 6: 0.04, 5: 0.1, 4: 0.25, 3: 0.6, 2: 1.5, 1: 3.75 };
 export const wage = (units: number, tier: Tier) => Math.round(units * WAGE_UNIT[tier] * 1000) / 1000;
+/** A market loan's opening fee in wage units. */
+export const FEE_UNITS: Record<LoanTier, number> = { gold: 1, prism: 2, icon: 4 };
 /** Wages are paid at season end from that season's income. Staff the budget can't cover go on leave (their effect pauses) until it can. No debt. */
 export const UNPAID_STAFF = 'on-leave' as const;
 

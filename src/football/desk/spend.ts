@@ -1,5 +1,6 @@
 // Spending a die (desk spec §3). Pure: the desk state in, the desk state out. The store wraps it in a transaction.
 import { hashSeed, rng } from '../rng';
+import { marketNegotiation } from '../market/talks';
 import { jobById } from './jobs';
 import { diceLeft, spendsOn } from './rules';
 import type { DeskState, DeskView, Die, JobId, Spend } from './types';
@@ -13,7 +14,7 @@ export function spendDie(d: DeskState, v: DeskView, die: Die, job: JobId, target
   const tray = diceLeft(d.dice[v.date] ?? [], spendsOn(d, v.date));
   const held = tray.find((x) => x.axis === die.axis && x.value === die.value);
   if (!held) return { error: 'no-die' };
-  const def = jobById(job);
+  const def = job === 'negotiate' ? marketNegotiation : jobById(job);
   if (!def) return { error: 'no-job' };
   if (!def.open(v)) return { error: 'closed' };
   if (def.blocked?.(v)) return { error: 'blocked' };

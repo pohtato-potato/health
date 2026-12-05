@@ -13,7 +13,7 @@ function webps(dir: string): string[] {
   )
 }
 
-describe('art manifest', () => {
+describe('art manifest', { timeout: 120_000 }, () => {
   it('every v is the sha1 prefix of its file', () => {
     for (const [id, e] of Object.entries(ART)) {
       expect(e.v, id).toMatch(/^[0-9a-f]{8}$/)

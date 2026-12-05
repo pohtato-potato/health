@@ -1,8 +1,11 @@
 // Engine 2's player screens: the eleven on the pitch, a unit, a player, and the card moment (tap to break, reissue).
 import { useState } from 'react';
+import { clubById } from '../../../football/data/load';
 import { rankOf, stepName, stepOf, stepRange, TIER_FLOOR, TIER_NAME } from '../../../football/players/cards';
-import { elevenOf, PLACES_433, UNIT_COLOUR, UNIT_WHERE } from '../../../football/players/eleven';
+import { elevenOf, PLACES_433, UNIT_COLOUR, UNIT_WHERE, type SquadMember } from '../../../football/players/eleven';
+import { PLACES } from '../../../football/players/places';
 import type { FbPlayer, Unit, XiPlace } from '../../../football/players/types';
+import { habitFor } from '../../../football/squad';
 import { LEGEND_APPS, LEGEND_RECORD_DAYS, LEGEND_SEASONS, membersOf } from '../../../football/store/players';
 import { usePlayer, usePlayerRating, usePlayers, useSheet } from '../../../football/store/hooks';
 import { seeMoment } from '../../../football/store/save';
@@ -23,7 +26,7 @@ import { db } from '../../../db/db';
 import { loadHealth } from '../../../football/store/gather';
 import { loggedOn } from '../../../football/globe/duty';
 import { useSeenBefore } from '../../../ui/motion/motion';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 /**
  * The eleven wake (motion board one, O44): the players whose habit is logged today, and of those the ones that woke
@@ -59,7 +62,8 @@ export function ElevenSection() {
   const sheet = useSheet();
   if (!players) return null;
   // The team sheet's eleven, so the club page and the sheet always agree on who starts.
-  return <ElevenView xi={sheet?.xi ?? elevenOf(membersOf(new Map(players.map((p) => [p.id, p]))))} players={players} formation={sheet?.save.sheet?.formation} />;
+  const members = sheet?.members ?? membersOf(new Map(players.map((p) => [p.id, p])));
+  return <ElevenView xi={sheet?.xi ?? elevenOf(members)} players={players} members={members} formation={sheet?.save.sheet?.formation} />;
 }
 
 /** The eleven in 4-3-3 (round 7): every token says its rating and name; the unit list says which colour is which. */
@@ -84,7 +88,7 @@ export function Pitch({ xi }: { xi: XiPlace[] }) {
   );
 }
 
-export function ElevenView({ xi, players, formation = '4-3-3' }: { xi: XiPlace[]; players: FbPlayer[]; formation?: string }) {
+export function ElevenView({ xi, players, members, formation = '4-3-3' }: { xi: XiPlace[]; players: FbPlayer[]; members?: SquadMember[]; formation?: string }) {
   const waiting = players.filter((p) => p.moments.some((m) => !m.seen));
   return (
     <section className="pl-eleven" aria-label="The eleven">
@@ -104,7 +108,7 @@ export function ElevenView({ xi, players, formation = '4-3-3' }: { xi: XiPlace[]
       <div className="pl-units">
         {AXES.map((u) => (
           <button key={u} type="button" className="pl-unit" style={uc(u)} onClick={() => go('/football/unit', { u })}>
-            <i aria-hidden="true" /><span><b>{u}</b><small>{players.filter((p) => p.unit === u && p.status === 'squad').length} players</small></span>
+            <i aria-hidden="true" /><span><b>{u}</b><small>{members?.filter((m) => m.unit === u).length ?? players.filter((p) => p.unit === u && p.status === 'squad').length} players</small></span>
           </button>
         ))}
       </div>
@@ -112,35 +116,101 @@ export function ElevenView({ xi, players, formation = '4-3-3' }: { xi: XiPlace[]
   );
 }
 
-/** One unit (board 19, u19-power): how many, how many start and the best rating tonight, then tonight's starters lit
- * at the top and everyone else best first, each as a small card, its words, freshness and rating. */
-export function UnitView({ u, rows, starters }: { u: Unit; rows: { p: FbPlayer; r: number }[]; starters: Set<string> }) {
+type PlayerRow = { p: FbPlayer; r: number };
+
+function PlayerListRow({ p, r, starts, index, detail }: PlayerRow & { starts: boolean; index: number; detail?: ReactNode }) {
+  return (
+    <li style={{ '--d': `${0.1 + index * 0.05}s` } as CSSProperties}>
+      <button type="button" className={`ur19-r${starts ? ' xi' : ''}`} onClick={() => openPlayer(p.id)} aria-label={detail ? undefined : `${p.name}, ${rowWords(p, starts)}, rated ${r}`}>
+        <PlayerCard card={p.card} art={p.art} seed={p.id} player={p} noView />
+        <span className="nm"><b>{p.name}</b><small>{detail ?? <>{stepName(p.card)} · {rowWords(p, starts)}{p.goals ? ` · ${p.goals} ${p.goals === 1 ? 'goal' : 'goals'}` : ''}</>}</small>
+          {p.kind === 'exercise' && (p.status === 'squad' || p.status === 'reserve') && <span className="fr"><i style={{ width: `${p.fresh ?? 100}%` }} /></span>}</span>
+        <em className="tn">{r}</em>
+      </button>
+    </li>
+  );
+}
+
+/** The eligible players and reserves for one habit, shared by Club and the unit page. */
+export function SquadPlaces({ u, members, players, starters }: { u: Unit; members: SquadMember[]; players: FbPlayer[]; starters: Set<string> }) {
+  const reserves = players.filter((p) => p.status === 'reserve')
+    .map((p) => ({ p, r: matchRating(p) }))
+    .sort((a, b) => b.r - a.r || a.p.name.localeCompare(b.p.name));
+  const byId = new Map(players.map((p) => [p.id, p]));
+  const places = [...members].sort((a, b) => Number(Boolean(a.youth)) - Number(Boolean(b.youth)) || b.rating - a.rating || a.name.localeCompare(b.name));
+  return (
+    <>
+      <ol className="ur19">
+        {places.map((m, i) => {
+          const p = byId.get(m.id);
+          const starts = starters.has(m.id);
+          return p ? <PlayerListRow key={m.id} p={p} r={m.rating} starts={starts} index={i} /> : (
+            <li key={m.id}>
+              <div className={`ur19-r${starts ? ' xi' : ''}`} style={{ cursor: 'inherit' }}>
+                <Icon name="book" size={24} />
+                <span className="nm"><b>{m.name}</b><small>Academy</small></span>
+                <em className="tn">{m.rating}</em>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {places.length < PLACES && <Note>{`${u} has ${places.length} ${places.length === 1 ? 'player' : 'players'}; a trialist tied to ${habitFor(u).label.toLowerCase()} would take the fourth place.`}</Note>}
+      {reserves.length > 0 && (
+        <details>
+          <summary className="k-lb">{`Reserve (${reserves.length})`}</summary>
+          <ol className="ur19">
+            {reserves.map(({ p, r }, i) => <PlayerListRow key={p.id} p={p} r={r} starts={false} index={i} />)}
+          </ol>
+        </details>
+      )}
+    </>
+  );
+}
+
+export function FormerPlayers({ players }: { players: FbPlayer[] }) {
+  const former = players.filter((p) => p.status === 'left')
+    .sort((a, b) => (b.leftOn ?? '').localeCompare(a.leftOn ?? '') || a.name.localeCompare(b.name));
+  if (!former.length) return null;
+  return (
+    <section className="k-col" aria-label="Former players">
+      <Sect>Former players</Sect>
+      <ol className="ur19">
+        {former.map((p, i) => (
+          <PlayerListRow key={p.id} p={p} r={p.overall} starts={false} index={i} detail={
+            <>
+              {p.leftOn && <>Left <time dateTime={p.leftOn}>{new Date(`${p.leftOn}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</time> · </>}
+              {p.freeAgent ? clubById(p.freeAgent.club).name : 'Without a club'}
+            </>
+          } />
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** One unit (board 19, u19-power): how many, how many start and the best rating tonight. */
+export function UnitView({ u, rows, starters, members }: { u: Unit; rows: PlayerRow[]; starters: Set<string>; members?: SquadMember[] }) {
   const squad = rows.filter((x) => x.p.status === 'squad');
-  const best = squad.length ? Math.max(...squad.map((x) => x.r)) : 0;
+  const count = members?.length ?? squad.length;
+  const best = Math.max(0, ...(members ? members.map((m) => m.rating) : squad.map((x) => x.r)));
   const rank = (x: { p: FbPlayer }) => (x.p.status === 'left' ? 2 : starters.has(x.p.id) ? 0 : 1);
   const list = [...rows].sort((a, b) => rank(a) - rank(b) || b.r - a.r);
-  const n = squad.filter((x) => starters.has(x.p.id)).length;
+  const n = members?.filter((m) => starters.has(m.id)).length ?? squad.filter((x) => starters.has(x.p.id)).length;
   return (
     <>
       <div className="uh19">
-        <div><b className="tn">{squad.length}</b><span>{squad.length === 1 ? 'player' : 'players'} · plays in {UNIT_WHERE[u]}<br />{n} starts tonight</span></div>
+        <div><b className="tn">{count}</b><span>{count === 1 ? 'player' : 'players'} · plays in {UNIT_WHERE[u]}<br />{n} starts tonight</span></div>
         <div className="bt"><b className="tn">{best || '–'}</b><span>best tonight</span></div>
       </div>
-      {list.length ? (
+      {members ? (
+        <>
+          <SquadPlaces u={u} members={members} players={rows.map(({ p }) => p)} starters={starters} />
+          <FormerPlayers players={rows.map(({ p }) => p)} />
+        </>
+      ) : list.length ? (
         <ol className="ur19">
-          {list.map(({ p, r }, i) => {
-            const st = starters.has(p.id);
-            return (
-              <li key={p.id} style={{ '--d': `${0.1 + i * 0.05}s` } as CSSProperties}>
-                <button type="button" className={`ur19-r${st ? ' xi' : ''}`} onClick={() => openPlayer(p.id)} aria-label={`${p.name}, ${rowWords(p, st)}, rated ${r}`}>
-                  <PlayerCard card={p.card} art={p.art} seed={p.id} player={p} noView />
-                  <span className="nm"><b>{p.name}</b><small>{stepName(p.card)} · {rowWords(p, st)}{p.goals ? ` · ${p.goals} ${p.goals === 1 ? 'goal' : 'goals'}` : ''}</small>
-                    {p.kind === 'exercise' && p.status === 'squad' && <span className="fr"><i style={{ width: `${p.fresh ?? 100}%` }} /></span>}</span>
-                  <em className="tn">{r}</em>
-                </button>
-              </li>
-            );
-          })}
+          {list.map(({ p, r }, i) => <PlayerListRow key={p.id} p={p} r={r} starts={starters.has(p.id)} index={i} />)}
         </ol>
       ) : <p className="k-q">No players yet.</p>}
     </>
@@ -149,17 +219,19 @@ export function UnitView({ u, rows, starters }: { u: Unit; rows: { p: FbPlayer; 
 
 /** One unit (no drawing; on the kit): its colour, how many start, then its players best first. */
 export function UnitRoute({ unit }: { unit: string }) {
-  const players = usePlayers();
+  const stored = usePlayers();
   const sheet = useSheet();
+  const players = sheet?.players ?? stored;
   if (!players) return null;
   const u = AXES.find((a) => a === unit);
   if (!u) return <p className="k-q">No such unit.</p>;
   const xiList = sheet?.xi ?? elevenOf(membersOf(new Map(players.map((p) => [p.id, p]))));
   const xi = new Set(xiList.map((x) => x.player));
-  const rows = players.filter((p) => p.unit === u).map((p) => ({ p, r: p.status === 'squad' ? matchRating(p) : p.overall }));
+  const rows = players.filter((p) => p.unit === u).map((p) => ({ p, r: p.status === 'squad' || p.status === 'reserve' ? matchRating(p) : p.overall }));
+  const members = sheet?.capped ? sheet.members.filter((m) => m.unit === u) : undefined;
   return (
     <div className="k-page ur19-page" style={uc(u)}>
-      <UnitView u={u} rows={rows} starters={xi} />
+      <UnitView u={u} rows={rows} starters={xi} members={members} />
       <Action wide onClick={() => go('/football/sheet')}>Pick who starts</Action>
     </div>
   );

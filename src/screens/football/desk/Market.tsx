@@ -14,7 +14,7 @@ import {
 } from '../../../football/content/desk';
 import { tierName } from '../../../football/data/load';
 import { leadTaken, studiedIn } from '../../../football/desk/jobs/leads';
-import { liveTalk, optionsFor, takeBackable, talkBlocked, talkCtx, talkList, untilFor, type TalkCtx } from '../../../football/desk/jobs/negotiate';
+import { liveTalk, optionsFor, takeBackable, talkBlocked, talkCtx, talkList, untilFor, type TalkCtx } from '../../../football/market/talks';
 import type { Die, Effect } from '../../../football/desk/types';
 import { speakers, voiceLine } from '../../../football/desk/words';
 import { loanById, LOAN_TIER_NAME } from '../../../football/globe/loans';
@@ -342,7 +342,7 @@ function optionLine(o: ReplyOption, c: TalkCtx, unit: string): string {
 function lineAfter(r: TalkRound, c: TalkCtx, words: Record<string, string | number>): string {
   if (r.end === 'walked') return pickOf(TALK_WALKED, c.talk, r.n);
   if (r.end === 'deal' && r.reply === 'agree') return fill(pickOf(TALK_DEAL, c.talk, r.n), words);
-  if (r.reply === 'agree') return '';
+  if (r.reply === 'agree' || r.reply === 'walk') return '';
   const days = r.terms.kind === 'loan' ? r.terms.days : '';
   if (c.kind === 'sponsor') return (r.hit ? SPONSOR_HIT : SPONSOR_MISS)[r.reply as keyof typeof SPONSOR_HIT];
   const pool = (r.hit ? PUSH_HIT : PUSH_MISS)[r.reply as keyof typeof PUSH_HIT];

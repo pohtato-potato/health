@@ -11,11 +11,13 @@ import { dayOfLogging, parseDay } from '../../../domain/dates';
 
 const formatDay = (d: string) => parseDay(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 import type { HabitId } from '../../../football/squad';
-import { marketLeads } from '../../../football/store/market';
+import { marketLeads, useSponsorOffersSeen } from '../../../football/store/market';
+import { openSponsorOffers, sponsorTalk } from '../../../football/market/talks';
 import { go } from '../../../router';
 import { AXIS_INK } from '../../../ui/inks';
 import { Action, Door, Doors, Hero, Panel, Sect } from '../../../ui/kit/Kit';
-import { Bar, CORAL, GOLD, GREEN, LAV, Note, PanelTop } from './Bits';
+import { ACADEMY_NIGHTLY, ACADEMY_PROMOTION, Bar, CORAL, GOLD, GREEN, LAV, Note, PanelTop } from './Bits';
+import { OfferLetter } from './Money';
 
 export interface DealsActions { renew?: (h: HabitId) => void; keep?: (h: HabitId) => void; sell?: (h: HabitId) => void }
 
@@ -27,7 +29,10 @@ export function DealsView({ c, act = {} }: { c: Club; act?: DealsActions }) {
   const listed = contracts.filter((x) => x.state === 'listed');
   const due = contracts.filter((x) => x.state === 'due').length;
   const firstDue = contracts.find((x) => x.state === 'due')?.habit;
-  const leads = marketLeads(c.save, c.today ?? dayOfLogging(Date.now())).length;
+  const today = c.today ?? dayOfLogging(Date.now());
+  const leads = marketLeads(c.save, today).length;
+  const offers = openSponsorOffers(c.save, today);
+  useSponsorOffersSeen(c.save, today);
   return (
     <div className="k-page">
       <div className="kb-lead">
@@ -38,6 +43,14 @@ export function DealsView({ c, act = {} }: { c: Club; act?: DealsActions }) {
         <Door icon="deal" name="Loan market" family="money" value={leads ? `${leads} scouted` : 'scouts find players'} onClick={() => go('/football/market')} />
         <Door icon="people" name="Loans" family="money" value="from packs" onClick={() => go('/football/loans')} />
       </Doors>
+      {offers.length > 0 && (
+        <>
+          <Sect>Sponsor offers</Sect>
+          <div className="of19">
+            {offers.map((o, i) => <OfferLetter key={o.brand} o={o} i={i} actionLabel={`Open talks with ${o.brand}`} onSign={() => go('/football/club/talks', { talk: sponsorTalk(o.slot, o.brand) })} />)}
+          </div>
+        </>
+      )}
       <Sect>Contracts</Sect>
       <div className="kb-rows">
         {contracts.map((k) => {
@@ -62,7 +75,7 @@ export function DealsView({ c, act = {} }: { c: Club; act?: DealsActions }) {
       {listed.length > 0 && <Sect>Transfer window</Sect>}
       {listed.map((k) => <Trade key={k.habit} k={k} season={c.save.season} act={act} />)}
       {(c.save.sold ?? []).length > 0 && <Note>Sold: {(c.save.sold ?? []).map((h) => habitById(h).label).join(', ')}. Football stopped tracking them; Health still does.</Note>}
-      <Youth youth={c.youth ?? []} />
+      <Youth youth={c.youth ?? []} nightly={!!c.save.switch2a && today >= c.save.switch2a.on} />
     </div>
   );
 }
@@ -84,8 +97,8 @@ function Trade({ k, season, act }: { k: Contract; season: number; act: DealsActi
   );
 }
 
-/** A youngster grows only through the real habit it is tied to: sessions from that habit, growth from kept bedtimes. */
-function Youth({ youth, onLink = (id, l) => void linkYouth(id, l) }: { youth: FbSquadRow[]; onLink?: (id: string, l: YouthLink | undefined) => void }) {
+/** The youngster's linked habit and progress towards promotion. */
+function Youth({ youth, nightly, onLink = (id, l) => void linkYouth(id, l) }: { youth: FbSquadRow[]; nightly: boolean; onLink?: (id: string, l: YouthLink | undefined) => void }) {
   const options = useLiveQuery(async () => {
     const h = await loadHealth();
     return Object.fromEntries(youth.map((y) => [y.id, linkOptions(h, y, youth, y.id.match(/(\d{4}-\d{2}-\d{2})$/)?.[1] ?? '0000-00-00')]));
@@ -104,7 +117,7 @@ function Youth({ youth, onLink = (id, l) => void linkYouth(id, l) }: { youth: Fb
               <label className="k-col" style={{ gap: 4 }}>
                 <span className="k-q">Tied to</span>
                 <select className="kb-select" value={enc(y.link)} onChange={(e) => { const [kind, ...id] = e.target.value.split(':'); onLink(y.id, e.target.value ? { kind: kind as YouthLink['kind'], id: id.join(':') } : undefined); }}>
-                  <option value="">Not tied yet: nothing counts</option>
+                  <option value="">{nightly ? 'Not tied yet' : 'Not tied yet: nothing counts'}</option>
                   {y.link && !(options?.[y.id] ?? []).some((o) => enc(o.link) === enc(y.link)) && <option value={enc(y.link)}>The current habit</option>}
                   {(options?.[y.id] ?? []).map((o) => <option key={enc(o.link)} value={enc(o.link)}>{o.name}</option>)}
                 </select>
@@ -113,11 +126,11 @@ function Youth({ youth, onLink = (id, l) => void linkYouth(id, l) }: { youth: Fb
             <Bar pct={((y.sessions?.length ?? 0) / PROMOTE_SESSIONS) * 100} c={AXIS_INK[y.axis]} label={`${y.sessions?.length ?? 0} of ${PROMOTE_SESSIONS} sessions`} />
             <span className="k-q">{y.sessions?.length ?? 0} of {PROMOTE_SESSIONS} sessions</span>
             <Bar pct={((y.growth ?? 0) / PROMOTE_GROWTH) * 100} c={CORAL} label={`Growth ${y.growth ?? 0} of ${PROMOTE_GROWTH}`} />
-            <span className="k-q">Growth {y.growth ?? 0} of {PROMOTE_GROWTH}, from nights you kept your bedtime</span>
+            <span className="k-q">Growth {y.growth ?? 0} of {PROMOTE_GROWTH}{nightly ? '' : ', from nights you kept your bedtime'}</span>
           </Panel>
         ))}
       </div>
-      <Note>Tie each youngster to a new habit. A day of that habit is a session; a kept bedtime grows them, twice as much after a rest day. Twelve of each and they join the squad. Days with nothing done never count.</Note>
+      <Note>{nightly ? `Log a youngster’s linked habit to count a session. ${ACADEMY_NIGHTLY} ${ACADEMY_PROMOTION}` : 'Tie each youngster to a new habit. A day of that habit is a session; a kept bedtime grows them, twice as much after a rest day. Twelve of each and they join the squad. Days with nothing done never count.'}</Note>
     </>
   );
 }
