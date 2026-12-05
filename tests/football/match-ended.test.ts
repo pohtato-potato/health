@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { addDays } from '../../src/domain/dates';
@@ -22,8 +22,17 @@ beforeEach(async () => {
 describe('how a match ended', () => {
   it('records watched, skipped and assistant', async () => {
     await kickOff('2026-10-10');
-    const w = (await finishPaused({ how: 'watched' }))!;
-    expect(w.ended).toBe('watched'); expect(w.watched).toBe(true);
+    const readPeople = vi.spyOn(db.fbPeople, 'toArray');
+    const writePeople = vi.spyOn(db.fbPeople, 'bulkPut');
+    const w = await finishPaused({ how: 'watched' }).then((match) => {
+      expect(readPeople).not.toHaveBeenCalled();
+      expect(writePeople).not.toHaveBeenCalled();
+      return match;
+    }).finally(() => {
+      readPeople.mockRestore();
+      writePeople.mockRestore();
+    });
+    expect(w?.ended).toBe('watched'); expect(w?.watched).toBe(true);
     await kickOff('2026-10-11');
     const s = (await finishPaused({ how: 'skipped' }))!;
     expect(s.ended).toBe('skipped'); expect(s.watched).toBe(true);

@@ -1,6 +1,7 @@
 import { poisson } from '../otherMatches';
 import { int, pick, rng } from '../rng';
 import { clamp } from '../types';
+import { peopleAt } from './people';
 import type { Person, Position, WorldMatch } from './types';
 
 const GOAL_WEIGHT: Record<Position, number> = { FW: 5, MF: 3, DF: 1, GK: 0 };
@@ -55,15 +56,19 @@ export function markOf(rating: number, goals: number, conceded: number, result: 
   return Math.round(clamp(mark, 1, 10) * 10) / 10;
 }
 
-export function serveBans(people: Iterable<Person>, clubs: string[]): void {
-  for (const p of people) {
-    if (p.banned && p.banned > 0 && p.clubId !== null && clubs.includes(p.clubId)) p.banned--;
+export function serveBans(people: Map<string, Person>, clubId: string): void {
+  for (const p of peopleAt(people, clubId)) {
+    if (p.banned && p.banned > 0) {
+      p.banned--;
+      people.set(p.id, p);
+    }
   }
 }
 
 export function applyMatch(people: Map<string, Person>, m: WorldMatch, xiH: Person[], xiA: Person[]): void {
   // Serve bans already in force before assigning any reds from this match.
-  serveBans(people.values(), [m.home, m.away]);
+  serveBans(people, m.home);
+  if (m.away !== m.home) serveBans(people, m.away);
   const goals = new Map<string, number>();
   for (const s of m.scorers) {
     if (!s.own) goals.set(s.personId, (goals.get(s.personId) ?? 0) + 1);
@@ -79,6 +84,7 @@ export function applyMatch(people: Map<string, Person>, m: WorldMatch, xiH: Pers
       p.season.goals += n;
       p.total.goals += n;
       p.form = [...p.form.slice(-4), markOf(p.rating, n, conceded, result)];
+      people.set(p.id, p);
     }
   };
   applyXI(xiH, m.score[0], m.score[1]);
@@ -90,5 +96,6 @@ export function applyMatch(people: Map<string, Person>, m: WorldMatch, xiH: Pers
       p.season.reds++;
       p.banned = 1;
     } else p.season.yellows++;
+    people.set(p.id, p);
   }
 }

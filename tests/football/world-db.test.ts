@@ -68,12 +68,14 @@ it('loads people and saves world rows through the World round-trip', async () =>
   await db.fbStories.put(story);
 
   const world = await loadWorld(save, first);
-  expect(world.people).toEqual(new Map([[person.id, person]]));
+  expect([...world.people.values()]).toEqual([person]);
   expect(world.worldMatches).toEqual([]);
   expect(world.stories).toEqual([]);
 
-  // Require saveWorld to write all three tables, including the unchanged person.
-  await db.fbPeople.clear();
+  // A row that did not change in this fold keeps edits made after it was loaded.
+  await db.fbPeople.update(person.id, { known: true });
+  const newPerson = { ...person, id: 'p2' };
+  world.people.set(newPerson.id, newPerson);
   await db.fbWorldMatches.clear();
   await db.fbStories.clear();
   world.worldMatches.push(match);
@@ -81,7 +83,7 @@ it('loads people and saves world rows through the World round-trip', async () =>
   expect(await saveWorld(world, save, () => true)).toBe(true);
 
   const reloaded = await loadWorld((await db.fbSave.get('save'))!, first);
-  expect(reloaded.people).toEqual(new Map([[person.id, person]]));
+  expect([...reloaded.people.values()]).toEqual([{ ...person, known: true }, newPerson]);
   expect(await db.fbWorldMatches.toArray()).toEqual([match]);
   expect(await db.fbStories.toArray()).toEqual([story]);
 });

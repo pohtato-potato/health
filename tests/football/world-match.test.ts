@@ -2,10 +2,11 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { db } from '../../src/db/db';
 import { addDays } from '../../src/domain/dates';
+import { peopleSnapshot, samplePeople } from '../../src/football/data/people';
 import { WORLD } from '../../src/football/data/world';
 import { simResult } from '../../src/football/otherMatches';
 import { hashSeed, rng } from '../../src/football/rng';
-import { kickOff, saveWorld } from '../../src/football/store/play';
+import { foldNight, kickOff, saveWorld } from '../../src/football/store/play';
 import { applyMatch, markOf, worldMatch } from '../../src/football/world/match';
 import { seedPeople, xiOf } from '../../src/football/world/people';
 import { bandExpected, xiStrength } from '../../src/football/world/strength';
@@ -116,19 +117,22 @@ describe('world matches', () => {
     expect(await db.fbWorldMatches.toArray()).toEqual(matches);
   });
 
-  it('simulates a night of 48 matches with full squads in under 200 ms', () => {
-    const clubs = Object.fromEntries(Array.from({ length: 96 }, (_, i) => [`club-${i}`, snapshot.clubs[home]]));
-    const people = new Map(seedPeople({ ...snapshot, clubs }, date).map((p) => [p.id, p]));
+  it.skipIf(peopleSnapshot === samplePeople)('folds all divisions and a cup round in under 200 ms with the real squads', async () => {
+    const w = await worldWithPeople(date, peopleSnapshot);
+    expect(w.people.size).toBeGreaterThan(1900);
+    foldNight(w, date, false);
+    foldNight(w, addDays(date, 1), false);
+
+    const from = w.worldMatches.length;
     const start = performance.now();
-    for (let i = 0; i < 96; i += 2) {
-      const home = `club-${i}`, away = `club-${i + 1}`;
-      const xiH = xiOf(people.values(), home), xiA = xiOf(people.values(), away);
-      const id = `1:${date}:league:${home}:${away}:0`;
-      const seed = hashSeed('world', id);
-      const score = simResult({ rating: xiStrength(90, 90, xiH) }, { rating: xiStrength(90, 90, xiA) }, rng(seed));
-      applyMatch(people, worldMatch({ id, season: 1, day: 1, comp: 'league', home, away, score, xiH, xiA, seed }), xiH, xiA);
-    }
-    expect(performance.now() - start).toBeLessThan(200);
-    expect([...people.values()].filter((p) => p.total.apps === 1)).toHaveLength(48 * 22);
+    foldNight(w, addDays(date, 2), false);
+    const elapsed = performance.now() - start;
+
+    const matches = w.worldMatches.slice(from);
+    const league = matches.filter((m) => m.comp === 'league');
+    expect(league).toHaveLength(47);
+    expect(new Set(league.map((m) => w.season.tierOf[m.home])).size).toBe(8);
+    expect(matches.some((m) => m.comp === 'bigcup')).toBe(true);
+    expect(elapsed).toBeLessThan(200);
   });
 });

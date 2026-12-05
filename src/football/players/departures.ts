@@ -11,20 +11,24 @@ export function returnNews(p: Pick<FbPlayer, 'id' | 'name'>, date: DayKey): FbNe
   return { id: `${date}:back:${p.id}`, date, kind: 'club', text: `Back from the wilderness: ${p.name}.`, parcel: 'squad' };
 }
 
-export function leaveWorldClub(id: string, people: Iterable<Person>, date: DayKey): void {
+export function leaveWorldClub(id: string, people: Iterable<Person>, date: DayKey): Person[] {
+  const returned: Person[] = [];
   for (const person of people) {
-    if (person.habitId === id && person.clubId) changeClub(person, null, date);
+    if (person.habitId !== id || !person.clubId) continue;
+    changeClub(person, null, date);
+    returned.push(person);
   }
+  return returned;
 }
 
-export function departureNews(before: Roster, after: Roster, date: DayKey, people?: Iterable<Person>): FbNews[] {
+export function departureNews(before: Roster, after: Roster, date: DayKey, people?: Map<string, Person>): FbNews[] {
   const left: string[] = [];
   const back: FbNews[] = [];
   for (const p of after.values()) {
     const wasLeft = before.get(p.id)?.status === 'left';
     if (!wasLeft && p.status === 'left') left.push(p.name);
     if (wasLeft && p.status !== 'left') {
-      if (people) leaveWorldClub(p.id, people, date);
+      if (people) for (const person of leaveWorldClub(p.id, people.values(), date)) people.set(person.id, person);
       back.push(returnNews(p, date));
     }
   }

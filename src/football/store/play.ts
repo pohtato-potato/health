@@ -93,7 +93,7 @@ import { breakStarts, dutyStory, globeAfterPlayers, globeDay, outboundLoans, glo
 import { arrivalMoneyNews, arrivalOffers, startingBudget } from '../pyramid/redraw';
 import { isWorld2Save, toWorld2 } from './toWorld2';
 import { applyMatch, serveBans, worldMatch } from '../world/match';
-import { xiOf } from '../world/people';
+import { peopleAt, WorldPeople, xiOf } from '../world/people';
 import { bandExpected, xiStrength } from '../world/strength';
 import type { Person, Story, WorldMatch } from '../world/types';
 
@@ -173,18 +173,18 @@ export async function tonightInput(date: DayKey, snapshot?: FbSave): Promise<{ d
   // Today closed already (Close the day, before 4 am): Tonight shows the next match, so the chance is for that one.
   if (date < from && !waitingOf(save).some((p) => p.date === date)) date = from;
   const start = daysBetween(from, date) + 1 > CATCH_UP_CAP ? addDays(date, -(CATCH_UP_CAP - 1)) : from;
-  const w = await loadWorld(save, start < date ? start : date);
+  const own = waitingOf(save).filter((p) => p.date === date);
+  const w = await loadWorld(save, start < date ? start : date, own.length ? 'none' : 'all');
   // A usual night (the placing's level night): the median of the real nights in the 28 days up to yesterday.
   const usual = levelNightIn(w, addDays(date, -1))?.values;
   // Tonight's own fixture already set up and waiting (the day was closed): its chance is that match's, as it will play.
-  const own = waitingOf(save).filter((p) => p.date === date);
   if (own.length) {
     const all = own.map((p) => ({ input: pausedInput(isKickedOff(p) ? p : { ...p, input: refreshInput(w, p) }, save, { watch: false }), comp: p.prep.comp, oppId: p.prep.oppId, round: p.prep.round }));
     return { date, input: all[0].input, all, ...(usual ? { usual } : {}) };
   }
   w.probe = [];
   // Fold through the same match setup as "Close the day", including the opponent XI selected for each fixture.
-  for (let d = start; d <= date; d = addDays(d, 1)) { clubDay(w, d); playDay(w, d, d !== date); nightAfter(w, d); }
+  for (let d = start; d <= date; d = addDays(d, 1)) foldNight(w, d, d !== date);
   const all = w.probe.filter((x) => x.date === date).map(({ input, comp, oppId, round }) => ({ input, comp, oppId, round }));
   return all.length ? { date, input: all[0].input, all, ...(usual ? { usual } : {}) } : undefined;
 }
@@ -198,7 +198,7 @@ export async function waitingInput(id: string): Promise<MatchInput | undefined> 
   const save = await db.fbSave.get('save');
   const p = isWorld2Save(save) && save.engine === 2 ? waitingOf(save).find((x) => x.id === id) : undefined;
   if (!save || !p) return undefined;
-  const input = isKickedOff(p) ? p.input : refreshInput(await loadWorld(save, p.date), p);
+  const input = isKickedOff(p) ? p.input : refreshInput(await loadWorld(save, p.date, 'none'), p);
   return pausedInput({ ...p, input }, save, { watch: false });
 }
 
@@ -211,7 +211,7 @@ export async function repairPlaced(today = dayOfLogging(Date.now())): Promise<bo
   const save = await db.fbSave.get('save');
   const r = save?.redrawn;
   if (!isWorld2Save(save) || !r || r.converted || (r.budget !== undefined && r.trials)) return false;
-  const w = await loadWorld(save, r.on);
+  const w = await loadWorld(save, r.on, 'none');
   const fix: NonNullable<FbSave['redrawn']> = { ...r };
   if (r.budget === undefined) {
     const budget = startingBudget(r.division);
@@ -253,7 +253,7 @@ async function playThrough(until: DayKey, closed: DayKey | null, attempt = 0): P
   const w = await loadWorld(save, start);
   // Matches still waiting stay waiting; the night finishes one only when a later fixture needs its result (dependents.ts).
   creditArrivalIn(w);
-  for (let d = start; d <= until; d = addDays(d, 1)) { clubDay(w, d); playDay(w, d, d !== closed); nightAfter(w, d); }
+  for (let d = start; d <= until; d = addDays(d, 1)) foldNight(w, d, d !== closed);
   w.save.lastPlayed = until;
   const started = waitingOf(save).map((p) => p.id);
   // Another tab played first, or the owner finished one of the waiting matches while the night played (its table row, morale
@@ -267,7 +267,7 @@ async function playThrough(until: DayKey, closed: DayKey | null, attempt = 0): P
   return ok ? w.matches : [];
 }
 
-export async function loadWorld(save: FbSave, start: DayKey): Promise<World> {
+export async function loadWorld(save: FbSave, start: DayKey, peopleScope: 'all' | 'roster' | 'none' = 'all'): Promise<World> {
   const stored = await db.fbClubs.toArray();
   rememberClubs(stored);
   const h = await loadHealth();
@@ -281,13 +281,17 @@ export async function loadWorld(save: FbSave, start: DayKey): Promise<World> {
       : await db.fbSeasons.orderBy('id').reverse().filter((s) => s.start <= on).first();
     switch3a = { ...switch3a, season: origin?.id ?? season.id, seedDate: switch3a.seedDate ?? on };
   }
+  // A waiting match already has its opposition frozen. Only Brabo's linked players can gain world stats at the whistle.
+  const linked = peopleScope === 'roster' ? [...new Set([...roster.values()].flatMap((p) => p.realId ? [p.realId] : []))] : [];
+  const people = peopleScope === 'all' ? await db.fbPeople.toArray()
+    : linked.length ? (await db.fbPeople.bulkGet(linked)).filter((p): p is Person => p !== undefined) : [];
   return {
     slot: 0, squad, roster, ctx: playerCtx(h, save, squad),
     bundles: new Map((await db.fbBundles.toArray()).map((b) => [b.id, b])),
     // The desk is copied: the fold writes `deal-fell` into its spends, and the snapshot the save compares against must stay as read.
     save: { ...save, ...(switch3a ? { switch3a } : {}), rivals: migrateRivals(save.rivals), ...(save.desk ? { desk: structuredClone(save.desk) } : {}) }, season, oldSeasons: [], clubs: new Map(stored.map((c) => [c.id, c])),
     matches: [], news: [], h, past: await db.fbMatches.orderBy('date').toArray(),
-    people: new Map((await db.fbPeople.toArray()).map((p) => [p.id, p])),
+    people: new WorldPeople(people),
     worldMatches: [], stories: [],
     used: (await db.fbNews.where('date').aboveOrEqual(addDays(start, -31)).toArray()).filter((n) => n.lineId).map((n) => ({ id: n.lineId!, date: n.date })),
   };
@@ -378,7 +382,8 @@ export async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undef
     if (w.matches.length) await db.fbMatches.bulkPut(w.matches);
     if (w.roster.size) await db.fbPlayers.bulkPut([...w.roster.values()]);
     if (w.news.length) await db.fbNews.bulkPut(w.news);
-    if (w.people.size) await db.fbPeople.bulkPut([...w.people.values()]);
+    const people = w.people instanceof WorldPeople ? w.people.changed() : [...w.people.values()];
+    if (people.length) await db.fbPeople.bulkPut(people);
     if (w.worldMatches.length) await db.fbWorldMatches.bulkPut(w.worldMatches);
     if (w.stories.length) await db.fbStories.bulkPut(w.stories);
     if (w.squad.length) {
@@ -403,7 +408,7 @@ export async function finishPaused(o: { how: 'watched' | 'skipped' | 'assistant'
   const save = await db.fbSave.get('save');
   const p = o.id ? waitingOf(save).find((x) => x.id === o.id) : headOf(save);
   if (!isWorld2Save(save) || !p) return o.id ? db.fbMatches.get(o.id) : undefined; // already finished: the stored match, nothing written
-  const w = await loadWorld(save, p.date);
+  const w = await loadWorld(save, p.date, 'roster');
   const m = finishPausedIn(w, o.how, p.id);
   const ok = await saveWorld(w, save, (cur) => sameWaitingWorld(save, cur));
   if (!ok && attempt < 3) return finishPaused({ ...o, id: p.id }, attempt + 1);
@@ -420,7 +425,7 @@ export async function startWatching(id: string): Promise<PausedMatch | undefined
   const p = save && waitingOf(save).find((x) => x.id === id);
   if (!isWorld2Save(save) || !p) return undefined;
   if (isKickedOff(p)) return p;
-  const input = refreshInput(await loadWorld(save, p.date), p);
+  const input = refreshInput(await loadWorld(save, p.date, 'none'), p);
   return db.transaction('rw', db.fbSave, async () => {
     const cur = await db.fbSave.get('save');
     const list = waitingOf(cur);
@@ -438,7 +443,7 @@ export async function finishManyPaused(ids: string[], how: 'watched' | 'skipped'
   const save = await db.fbSave.get('save');
   const mine = save ? waitingOf(save).filter((p) => ids.includes(p.id)) : [];
   if (!isWorld2Save(save) || !mine.length) return [];
-  const w = await loadWorld(save, mine[0].date);
+  const w = await loadWorld(save, mine[0].date, 'roster');
   const out = mine.map((p) => finishPausedIn(w, how, p.id)).filter((m): m is StoredMatch => Boolean(m));
   const ok = await saveWorld(w, save, (cur) => sameWaitingWorld(save, cur));
   if (!ok && attempt < 3) return finishManyPaused(ids, how, attempt + 1);
@@ -573,7 +578,7 @@ function otherResult(w: World, date: DayKey, comp: Comp, home: string, away: str
 
   const season = w.season.id;
   const id = `${season}:${date}:${comp}:${home}:${away}:${w.slot}${detail ? `:${detail}` : ''}`;
-  const xiH = xiOf(w.people.values(), home), xiA = xiOf(w.people.values(), away);
+  const xiH = xiOf(peopleAt(w.people, home), home), xiA = xiOf(peopleAt(w.people, away), away);
   const h = xiStrength(homeRating, expectedRating(w, home, homeRating), xiH);
   const a = xiStrength(awayRating, expectedRating(w, away, awayRating), xiA);
   const score = simResult({ rating: h }, { rating: a }, rng(hashSeed('world', id, 'score')), homeAdv);
@@ -1052,10 +1057,10 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
   const def = clubById(oppId);
   const rival = w.save.rivals.find((r) => r.clubId === oppId);
   const derby = isDerby(w.save.rivals, oppId);
-  const xi = on3a(w.save, date) ? xiOf(w.people.values(), oppId) : undefined;
+  const xi = on3a(w.save, date) ? xiOf(peopleAt(w.people, oppId), oppId) : undefined;
   const opp = opponentFor(def, { rating: club?.rating, derby, xi, expected: xi && expectedRating(w, oppId, rating(w, oppId)) });
   const oppXi: PausedPrep['oppXi'] = xi?.map(({ id, name, position, rating }) => ({ id, name, position: position ?? 'MF', rating }));
-  if (xi) serveBans(w.people.values(), [oppId]);
+  if (xi) serveBans(w.people, oppId);
   const firstMeeting = !w.save.met.includes(oppId);
   const lastMine = [...w.past, ...w.matches].filter((m) => m.date < date).pop();
   const braboTier = w.season.tierOf[OWN];
@@ -1307,6 +1312,13 @@ function saveStaffReports(w: World, pending: FbSave['pendingStaffEvents']) {
   else delete w.save.pendingStaffEvents;
 }
 
+/** Run one night in memory. The caller decides whether to save it or use it as a preview. */
+export function foldNight(w: World, date: DayKey, auto: boolean): void {
+  clubDay(w, date);
+  playDay(w, date, auto);
+  nightAfter(w, date);
+}
+
 /** After the night's matches, send the staff report and prepare the next opponent's report. */
 function nightAfter(w: World, date: DayKey) {
   if (!on2b(w.save, date)) return;
@@ -1388,7 +1400,7 @@ function clubDay(w: World, date: DayKey) {
   w.roster = fa.roster;
   w.news.push(...fa.news);
   if (w.save.switch2a && date >= w.save.switch2a.on) {
-    w.news.push(...departureNews(before, w.roster, date, part3a ? w.people.values() : undefined));
+    w.news.push(...departureNews(before, w.roster, date, part3a ? w.people : undefined));
   }
   if (part3a) {
     for (const p of w.roster.values()) {

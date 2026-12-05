@@ -37,7 +37,10 @@ export function seasonTurn(people: Map<string, Person>, o: TurnOptions): Story[]
     if (p.retired !== null || (p.kind !== 'player' && p.kind !== 'youth')) continue;
     if (p.clubId === null && p.clubs.at(-1)?.to !== undefined) continue; // The player has left the world market.
     p.season = { goals: 0, yellows: 0, reds: 0, apps: 0 };
-    if (p.habitId) continue;
+    if (p.habitId) {
+      people.set(p.id, p);
+      continue;
+    }
 
     const age = ageAt(p, o.seasonsSinceSeed, o.seedDate);
     const r = rng(hashSeed(String(o.seed), p.id));
@@ -46,6 +49,7 @@ export function seasonTurn(people: Map<string, Person>, o: TurnOptions): Story[]
       const clubId = p.clubId;
       p.retired = o.season;
       changeClub(p, null, date);
+      people.set(p.id, p);
       stories.push(story(date, { kind: 'retirement', personId: p.id, age, ...p.total, star }, {
         weight: star ? 8 : 3, subjects: { clubs: clubId ? [clubId] : [], people: [p.id], habits: [] },
       }));
@@ -54,6 +58,7 @@ export function seasonTurn(people: Map<string, Person>, o: TurnOptions): Story[]
     const growth = age < 24 ? Math.round(0.3 * Math.max(0, p.potential - p.rating))
       : age < 31 ? int(r, -1, 1) : age < 35 ? -int(r, 1, 3) : -int(r, 2, 4);
     p.rating = Math.max(1, p.rating + growth + int(r, -1, 1));
+    people.set(p.id, p);
   }
   for (const p of people.values()) {
     if (p.clubId && availablePlayer(p)) squads.get(p.clubId)?.push(p);
@@ -70,6 +75,7 @@ export function seasonTurn(people: Map<string, Person>, o: TurnOptions): Story[]
   }
   function debut(p: Person, clubId: string) {
     p.kind = 'player';
+    people.set(p.id, p);
     stories.push(story(date, { kind: 'debut', personId: p.id, clubId, age: ageAt(p, o.seasonsSinceSeed, o.seedDate) }, {
       weight: 4, subjects: { clubs: [clubId], people: [p.id], habits: [] },
     }));

@@ -50,6 +50,64 @@ export function seedPeople(snap: Snapshot, date: DayKey, ageDate = date): Person
   return people.concat(snap.free.map((p, n) => personFromSnapshot(p, `f:${n}`, 'free', null, date, ageDate)));
 }
 
+/** A fold's people, indexed by current club. Re-set rows after in-place edits to track them for storage. */
+export class WorldPeople extends Map<string, Person> {
+  private readonly clubs = new Map<string, Map<string, Person>>();
+  private readonly clubById = new Map<string, string>();
+  private readonly dirty = new Set<string>();
+
+  constructor(stored: Person[]) {
+    super();
+    for (const p of stored) this.set(p.id, p);
+    this.dirty.clear();
+  }
+
+  override set(id: string, person: Person): this {
+    const previous = this.clubById.get(id);
+    if (previous !== person.clubId) this.removeFromClub(id);
+    if (person.clubId !== null) {
+      let squad = this.clubs.get(person.clubId);
+      if (!squad) this.clubs.set(person.clubId, squad = new Map());
+      squad.set(id, person);
+      this.clubById.set(id, person.clubId);
+    }
+    this.dirty.add(id);
+    return super.set(id, person);
+  }
+
+  override delete(id: string): boolean {
+    this.removeFromClub(id);
+    this.dirty.delete(id);
+    return super.delete(id);
+  }
+
+  override clear(): void {
+    super.clear();
+    this.clubs.clear();
+    this.clubById.clear();
+    this.dirty.clear();
+  }
+
+  private removeFromClub(id: string): void {
+    const club = this.clubById.get(id);
+    if (club === undefined) return;
+    this.clubs.get(club)!.delete(id);
+    this.clubById.delete(id);
+  }
+
+  atClub(clubId: string): Iterable<Person> {
+    return this.clubs.get(clubId)?.values() ?? [];
+  }
+
+  changed(): Person[] {
+    return Array.from(this.dirty, (id) => this.get(id)!);
+  }
+}
+
+export function peopleAt(people: ReadonlyMap<string, Person>, clubId: string): Iterable<Person> {
+  return people instanceof WorldPeople ? people.atClub(clubId) : Array.from(people.values()).filter((p) => p.clubId === clubId);
+}
+
 const byRating = (a: Person, b: Person) => b.rating - a.rating || a.id.localeCompare(b.id);
 
 export function changeClub(p: Person, clubId: string | null, date: DayKey): void {
