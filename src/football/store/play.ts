@@ -13,7 +13,9 @@ import { cards, physio, redCardMod, rotationShape, usesRotation } from '../disci
 import { playMatch, typicalFor, type MatchCtx, type MatchInput, type MatchPlan } from '../engine';
 import { deskFold, type ClubWorld } from '../desk/fold';
 import type { Effect } from '../desk/types';
-import { PROJECTS } from '../content/projects';
+import { PROJECTS, projectById } from '../content/projects';
+import { buildNight, buildPrice, buildShortfall } from '../build/build';
+import { strongDay } from '../habitDay';
 import { diceFrozen } from './desk';
 import { on2b, switchTo2b } from './switch2b';
 import { isScouted, pausedInput, readFor, readScouted, scoutLevel } from './paused';
@@ -287,6 +289,11 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
   return db.transaction('rw', [db.fbSave, db.fbSeasons, db.fbClubs, db.fbMatches, db.fbNews, db.fbSquad, db.fbBundles, db.fbPlayers], async () => {
     const cur = await db.fbSave.get('save');
     if (!ok(cur)) return false;
+    if (cur && JSON.stringify(cur.builds) !== JSON.stringify(save.builds)) {
+      // Re-fold the night with the latest queue. Match finishes don't run the build queue.
+      if (w.save.lastPlayed !== save.lastPlayed) return false;
+      w.save.builds = cur.builds;
+    }
     // What the fold wrote into the desk's log (a fallen deal) is kept even when the owner's desk wins below.
     const fell = fallenDeals(w.save.desk, save.desk);
     // Settings the player changed while the days were playing win over the copy read at the start.
@@ -695,6 +702,7 @@ function endSeason(w: World, date: DayKey) {
   const base = seasonMoney(w, date, tables, moves.up, (promoted ? w.season.tierOf[OWN] - 1 : w.season.tierOf[OWN]) as Tier);
   treeSeasonEnd(treeCtx(w), date, tables, Boolean(moves.up[w.season.tierOf[OWN]]?.includes(OWN)), base);
   tenancyAtSeasonEnd(w, date, tables);
+  startFundedBuild(w, date);
   const nowTier = tierOf[OWN];
   if (moves.up[w.season.tierOf[OWN]]?.includes(OWN) && crestStepFor(nowTier) > w.save.crest.step) w.save.crestPending = crestStepFor(nowTier);
   globeSeasonEnd(w, date, w.save.season);
@@ -756,6 +764,7 @@ function endSeason2(w: World, date: DayKey) {
   const base = seasonMoney(w, date, tables, moves.up, stageOf(to));
   treeSeasonEnd(treeCtx(w), date, tables, up, base);
   tenancyAtSeasonEnd(w, date, tables, up);
+  startFundedBuild(w, date);
   if (up && crestStepFor(stageOf(to)) > w.save.crest.step) w.save.crestPending = crestStepFor(stageOf(to));
   globeSeasonEnd(w, date, w.save.season);
   const ev = nextEvent(w.save.season, w.save.eventState, rng(hashSeed('event', String(w.save.season))));
@@ -1280,6 +1289,7 @@ function creditArrivalIn(w: World) {
 }
 /** Every day: open bundles take the day's totals; a finished one is paid for and opens from the next match. */
 function groundDay(w: World, date: DayKey, input: ReturnType<typeof axisInputFor>) {
+  if (on2b(w.save, date)) return buildDay(w, date);
   const done = doneBundles(w);
   const g = { tier: stageIn(w.season, w.season.tierOf[OWN]), moved: Boolean(w.save.moved), done, budget: w.save.budget };
   const youthDays = w.squad.filter((y) => (y.status === 'growing' || y.status === 'promoted') && youthDone(w, y, date)).length;
@@ -1292,10 +1302,39 @@ function groundDay(w: World, date: DayKey, input: ReturnType<typeof axisInputFor
     if (!state.done) continue;
     w.save.budget = Math.round((w.save.budget - spent) * 1000) / 1000;
     g.done = [...g.done, b.id];
-    if (b.id === 'physio') w.save.physioRoom = true;
-    w.save.openings = [...(w.save.openings ?? []), b.id];
-    w.news.push({ id: `${date}:built:${b.id}`, date, kind: 'club', text: `${b.name} is built. ${b.effect}` });
+    buildingFinished(w, date, b.id, b.name, b.effect);
   }
+}
+
+function buildDay(w: World, date: DayKey) {
+  const builds = w.save.builds ?? { queue: [] };
+  if (!builds.current && builds.queue.length === 0) return;
+  const result = buildNight(builds, w.bundles, w.save.budget, date, strongDay(w.h, date));
+  w.save.builds = result.state;
+  w.bundles = result.bundles;
+  w.save.budget = result.budget;
+  if (result.finished) {
+    const p = projectById(result.finished)!;
+    buildingFinished(w, date, p.id, p.name, p.reward);
+  }
+  if (result.waiting !== undefined && result.waiting !== builds.waiting) {
+    const p = projectById(builds.current ?? builds.queue[0])!;
+    w.news.push({ id: `${date}:wait:${p.id}`, date, kind: 'club', text: `${p.name} is waiting for ${buildPrice(result.waiting)}.` });
+  }
+}
+
+/** Season income arrives after groundDay. Only a blocked head is eligible for a second attempt tonight. */
+function startFundedBuild(w: World, date: DayKey) {
+  const builds = w.save.builds;
+  if (!on2b(w.save, date) || !builds?.waiting || builds.current) return;
+  const head = projectById(builds.queue[0]);
+  if (head && buildShortfall(head, w.save.budget) === 0) buildDay(w, date);
+}
+
+function buildingFinished(w: World, date: DayKey, id: string, name: string, effect: string) {
+  if (id === 'physio') w.save.physioRoom = true;
+  w.save.openings = [...(w.save.openings ?? []), id];
+  w.news.push({ id: `${date}:built:${id}`, date, kind: 'club', text: `${name} is built. ${effect}` });
 }
 /** Once a season, while tenants, the first home league match of one week is played as if away. */
 function lockedOutTonight(w: World, plan: DayPlan, date: DayKey): boolean {

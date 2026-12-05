@@ -66,7 +66,7 @@ export const PLACES: { id: Place; name: string; x: number; y: number }[] = [
   { id: 'ferry', name: 'Ferry stop', x: 250, y: 190 },
 ];
 
-export interface BundleState { id: string; progress: Record<string, number>; done?: DayKey; /** O42: the day it began counting, the latest days that counted (newest last, at most 12), and the 28 days before arrival credited once. */ from?: DayKey; counted?: DayKey[]; credit?: DayKey }
+export interface BundleState { id: string; progress: Record<string, number>; done?: DayKey; /** O42: the day it began counting, the latest days that counted (newest last, at most 12), and the 28 days before arrival credited once. */ from?: DayKey; counted?: DayKey[]; credit?: DayKey; work?: number; paid?: DayKey }
 export interface GroundState { tier: Tier; moved: boolean; done: string[]; budget: number }
 
 /** Open to work on: its tier reached, its bundles done, the move made, and not built yet. */

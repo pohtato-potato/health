@@ -28,6 +28,7 @@ import { doctorLevel, healDays, payWages, treeIncome } from '../tree/staff';
 import { emptyEngine, emptyUser, type PackSource, type ResearchWhy, type TreeEngine, type TreeUser } from '../tree/types';
 import type { Health } from './gather';
 import { OWN } from './season';
+import { on2b } from './switch2b';
 import type { FbBundle, FbNews, FbSave, FbSeason, StoredMatch } from './tables';
 
 /** Days of habit counts kept (eureka windows are at most 30 days, bounty weeks 7). */
@@ -143,6 +144,7 @@ export function treeDay(c: TreeCtx, date: DayKey, youthDays: number) {
   // Projects open by stage (spec §9); the board below reads the division itself.
   const g = { tier: stageIn(c.season, tier), moved: Boolean(s.moved), done: builtOf(c.bundles.values()), researched: researched() };
   for (const p of TREE_PROJECTS) {
+    if (on2b(s, date) && p.source !== 'journey') continue;
     if (!projectOpen(p, g)) continue;
     const cur = c.bundles.get(p.id) ?? { id: p.id, progress: {} };
     const { state, spent } = projectDay(p, cur, m, s.budget, date);

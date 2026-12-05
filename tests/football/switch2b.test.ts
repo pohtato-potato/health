@@ -95,14 +95,16 @@ describe('the 2b switch', () => {
     expect(after.tree?.gains.filter((g) => g.why === 'desk').map((g) => g.on)).not.toContain(third);
   });
 
-  it('queues the open unfinished project with the most progress', async () => {
+  it('starts the open unfinished project with the most progress on the switch night', async () => {
+    await db.fbSave.update('save', { budget: 1 });
     await db.fbBundles.bulkPut([
       { id: 'plot', progress: {}, done: first },
       { id: 'kaai-stand', progress: { steps: 10, training: 2 } },
       { id: 'scoreboard', progress: { steps: 100 } },
     ]);
     await playDue(morningAfter(first));
-    expect((await save()).builds).toEqual({ queue: ['kaai-stand'] });
+    expect((await save()).builds).toEqual({ queue: [], current: 'kaai-stand' });
+    expect(await db.fbBundles.get('kaai-stand')).toMatchObject({ progress: { steps: 10, training: 2 }, paid: first, work: 1 });
   });
 });
 

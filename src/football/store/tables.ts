@@ -27,6 +27,8 @@ import type { DeskState } from '../desk/types';
 import type { FogState } from '../fog/fog';
 import type { LeaguePace } from '../pace';
 import type { Redrawn } from '../pyramid/redraw';
+import type { BuildState } from '../build/build';
+import type { BundleState } from '../ground';
 
 export type CrestOpt = 'a' | 'b' | 'c' | 'd' | 'e';
 export interface FbSave {
@@ -141,7 +143,7 @@ export interface FbSave {
   /** The manager's desk (desk spec, step 4): dice handed over, dice spent, clocks, courses. A user key in play.ts. */
   desk?: DeskState;
   switch2b?: { on: DayKey };
-  builds?: { queue: string[]; current?: string };
+  builds?: BuildState;
   /** The world in fog (desk spec §4, Fork 2): stamped once with the clubs met before the fog came (12.8 a). */
   fog?: FogState;
   /** Set once the `ended` of every match stored before it existed has been written (migrateSave). */
@@ -295,4 +297,4 @@ export interface FbSquadRow {
   grown?: DayKey[];
 }
 export interface FbNews { id: string; date: DayKey; kind: 'back' | 'world' | 'roundup' | 'club' | 'press' | 'studio'; text: string; clubId?: string; lineId?: string; matchId?: string; answered?: number }
-export interface FbBundle { id: string; progress: Record<string, number>; done?: DayKey; /** O42: the day it began counting, the latest days that counted (newest last, at most 12), and the 28 days before arrival credited once. */ from?: DayKey; counted?: DayKey[]; credit?: DayKey }
+export type FbBundle = BundleState;

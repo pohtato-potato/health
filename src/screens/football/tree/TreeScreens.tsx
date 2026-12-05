@@ -12,6 +12,7 @@ import { PROJECTS } from '../../../football/content/projects';
 import { WAGE_UNIT, wage } from '../../../football/content/money';
 import type { EraId, TechDef } from '../../../football/content/types';
 import { euros } from '../../../football/money';
+import { on2b } from '../../../football/store/switch2b';
 import { clearTarget, researchTech, seeEra, seeEureka } from '../../../football/store/treeActions';
 import { techState } from '../../../football/tree/research';
 import { boonsThisSeason, objectiveLine } from '../../../football/tree/season';
@@ -445,15 +446,17 @@ export function ProjectsPage() {
 }
 const PROJECT_INK = (p: (typeof PROJECTS)[number]) => (p.source === 'journey' ? '#93c3dc' : p.place === 'academy' || p.place === 'training' ? '#8fdcb6' : '#ffd56a');
 export function ProjectList({ m }: { m: Model }) {
+  const queued = on2b(m.t.save, m.t.today);
   const open = m.projectsOpen.filter((p) => !m.states.get(p.id)?.done);
   const next = m.places.flatMap((p) => p.stages.filter((s) => s.look === 'next').map((s) => s.p));
   const journeys = PROJECTS.filter((p) => p.source === 'journey' && !m.projectsOpen.includes(p) && !m.t.built.includes(p.id));
   // Ledger O40: buildings (they cost money once their days are in) apart from journeys (days only), cheapest first.
-  const buildings = open.filter((p) => p.source !== 'journey').sort((a, b) => a.money - b.money);
+  const buildings = queued ? [] : open.filter((p) => p.source !== 'journey').sort((a, b) => a.money - b.money);
   const trips = open.filter((p) => p.source === 'journey');
   const cost = buildings.reduce((t, p) => t + p.money, 0);
   return (
     <>
+      {queued && <Action sm onClick={() => go('/football/club', { view: 'ground' })}>Building queue on the Ground</Action>}
       {buildings.length > 0 && <Sect>Buildings open · {euros(cost)} in all</Sect>}
       {buildings.length > 0 && <p className="k-q">Each counts its own kind of day, all at once, and is paid for from the budget the day its last day is in. {m.t.save.budget >= cost ? `The budget (${euros(m.t.save.budget)}) covers them all.` : `The budget is ${euros(m.t.save.budget)}: the cheapest come first.`}</p>}
       <div className="kb-rows">
