@@ -77,3 +77,16 @@ describe('weekly working sets', () => {
     expect(i.weekSetsAvg).toBe(15);
   });
 });
+
+describe('what rule 2 counts (Minor 2)', () => {
+  const day = (n: number) => `2030-03-${String(n).padStart(2, '0')}`;
+  it('ignores skipped sets and sets of a session that is not finished', () => {
+    const done = session('d', day(4), ms(2030, 3, 4, 18));
+    const open = { ...session('o', day(5), ms(2030, 3, 5, 18)), status: 'active' } as TrainingSession;
+    const skipped = { ...set('s1', 'd', day(4), '!!'), skipped: true } as SetEntry;
+    const h = health([done, open], [skipped, set('s2', 'd', day(4)), set('s3', 'o', day(5), '!!'), set('s4', 'o', day(5))]);
+    const i = axisInputFor(h, day(6), { rule: 2, sinceMs: 0, untilMs: ms(2030, 3, 7, 4) });
+    expect(i.recordsSinceLastMatch).toBe(0);
+    expect(i.weekSetsSoFar).toBe(1);
+  });
+});

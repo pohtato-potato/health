@@ -118,20 +118,22 @@ export function previousSetupMs(matches: { date: DayKey; setupAt?: number }[], b
 export const powerRuleFor = (seasonId: number): 1 | 2 => (seasonId >= 2 ? 2 : 1);
 /**
  * Rule 2's inputs. A session counts as logged at its end, or when it was imported if later (`importedAt`; older imports fall
- * back to `endedAt`, or the start). Working sets are every set of every finished session, gym and home.
+ * back to `endedAt`, or the start). Working sets are every set (skipped ones left out) of every finished session, gym and home.
  */
 function powerInputs(h: Health, date: DayKey, power?: PowerOpts): Pick<AxisInput, 'powerRule' | 'recordsSinceLastMatch' | 'weekSetsSoFar' | 'weekSetsAvg'> {
   if (power?.rule !== 2) return { powerRule: 1, recordsSinceLastMatch: 0, weekSetsSoFar: 0 };
   const since = power.sinceMs ?? 0, until = power.untilMs ?? Infinity;
+  const done = new Set(h.sessions.filter((s) => s.status === 'done').map((s) => s.id));
+  const counted = h.sets.filter((x) => !x.skipped && done.has(x.sessionId)); // a skipped set or an unfinished session counts for nothing
   const loggedAt = new Map(h.sessions.map((s) => [s.id, Math.max(s.endedAt ?? s.startedAt, s.importedAt ?? 0)]));
   const records = new Set<string>();
-  for (const x of h.sets) {
+  for (const x of counted) {
     const at = loggedAt.get(x.sessionId);
     if (x.mark === '!!' && at != null && at > since && at <= until) records.add(x.sessionId);
   }
   const ws = weekStart(date);
   const perWeek = new Map<DayKey, number>();
-  for (const x of h.sets) perWeek.set(weekStart(x.date), (perWeek.get(weekStart(x.date)) ?? 0) + 1);
+  for (const x of counted) perWeek.set(weekStart(x.date), (perWeek.get(weekStart(x.date)) ?? 0) + 1);
   const firstWeek = [...perWeek.keys()].reduce<DayKey | undefined>((a, b) => (!a || b < a ? b : a), undefined);
   const prior: number[] = [];
   for (let k = 1; k <= 4; k++) {
@@ -142,7 +144,7 @@ function powerInputs(h: Health, date: DayKey, power?: PowerOpts): Pick<AxisInput
   return {
     powerRule: 2,
     recordsSinceLastMatch: records.size,
-    weekSetsSoFar: h.sets.filter((x) => x.date >= ws && x.date <= date).length,
+    weekSetsSoFar: counted.filter((x) => x.date >= ws && x.date <= date).length,
     ...(prior.length >= 2 ? { weekSetsAvg: prior.reduce((a, b) => a + b, 0) / prior.length } : {}),
   };
 }

@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { addDays } from '../../src/domain/dates';
-import { setupMsOf, type PowerOpts } from '../../src/football/store/gather';
+import { saveHevyWorkout } from '../../src/domain/hevy/save';
+import { powerFromTraining2 } from '../../src/football/axes';
+import { axisInputFor, loadHealth, setupMsOf, type PowerOpts } from '../../src/football/store/gather';
 import { finishPaused, playDue } from '../../src/football/store/play';
 import { foundClub } from '../../src/football/store/save';
 import { waitingOf } from '../../src/football/store/waiting';
@@ -47,5 +49,27 @@ describe('I1: a stored match keeps the time it was set up', () => {
   });
   it('a row from before setupAt was kept falls back to the morning after its date at 04:00', () => {
     expect(setupMsOf({ date: '2030-03-04' })).toBe(at('2030-03-05', 4).getTime());
+  });
+});
+
+const hevy = (date: string, kg: number, reps: number) => saveHevyWorkout({
+  date, startTime: '18:00', minutes: 60, session: 'G', planName: 'Gym', cardio: [],
+  exercises: [{ exerciseId: 'bench-test', name: 'Bench', load: 'barbell', sets: [{ setNo: 1, loadKg: kg, reps }, { setNo: 2, loadKg: kg, reps: reps - 1 }] }],
+});
+
+describe('I2: a Hevy record carries a record mark and lifts Power', () => {
+  it('the first import is the baseline; a later one that beats it is !!, and Brabo reads one record', async () => {
+    await hevy('2026-10-02', 40, 8);
+    expect((await db.sets.toArray()).every((x) => !x.mark)).toBe(true);
+    const s2 = await hevy('2026-10-05', 40, 10);
+    const marks = (await db.sets.where('sessionId').equals(s2.id).sortBy('setNo')).map((x) => x.mark);
+    expect(marks[0]).toBe('!!');
+    const h = await loadHealth();
+    const on = axisInputFor(h, '2026-10-06', { rule: 2, sinceMs: 0, untilMs: Infinity });
+    expect(on.recordsSinceLastMatch).toBe(1);
+    const off = axisInputFor(h, '2026-10-06', { rule: 2, sinceMs: Date.now() + 1000, untilMs: Infinity });
+    expect(off.recordsSinceLastMatch).toBe(0);
+    const power = (i: typeof on) => powerFromTraining2({ today: i.sessionsToday, weekDoneBefore: i.weekDoneBefore, perWeek: i.targets.sessionsPerWeek, records: i.recordsSinceLastMatch, weekSets: i.weekSetsSoFar, avgSets: i.weekSetsAvg });
+    expect(power(on) - power(off)).toBe(1);
   });
 });

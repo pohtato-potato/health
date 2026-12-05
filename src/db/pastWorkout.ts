@@ -2,6 +2,7 @@ import { atOn, dayOfLogging, type DayKey } from '../domain/dates';
 import type { LoadUnit, SetEntry, Side, TrainingSession } from '../domain/types';
 import { applyCardioSteps, saveCardio, type CardioInput } from './cardio';
 import { db, uid } from './db';
+import { marksForImported } from '../domain/importMarks';
 import { afterLateSession } from './lateHooks';
 import type { CardioEntry } from '../domain/cardio';
 
@@ -65,6 +66,9 @@ export async function saveImportedWorkout(w: ImportedWorkout, now = Date.now()):
       at: startedAt + (i + 1) * 1000,
     };
   });
+  // Marks against what was logged before this session, as the live runner writes them.
+  const earlier = exercises.length ? (await db.sets.where('exerciseId').anyOf(exercises).toArray()).filter((x) => x.sessionId !== id && (x.date < w.date || (x.date === w.date && x.at < startedAt))) : [];
+  marksForImported(sets, earlier).forEach((mark, i) => { if (mark) sets[i].mark = mark; });
   const session: TrainingSession = {
     id, date: w.date, session: w.session, planName: w.planName, ...(w.planVersion ? { planVersion: w.planVersion } : {}),
     startedAt, ...(endedAt ? { endedAt } : {}), importedAt: now, status: 'done', short: false, exercises, place: w.place,
