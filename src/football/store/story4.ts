@@ -8,6 +8,7 @@ import { hashSeed } from '../rng';
 import { chatDay } from '../story4/chat';
 import { bestsOn, habitIndex } from '../story4/habits';
 import { pickLeaders } from '../story4/leaders';
+import { legendMark, legendStart, sessionsFor } from '../story4/legends';
 import { storylinesDay } from '../story4/storylines';
 import { emptyPart4, type ChatLine, type Speaker } from '../story4/types';
 import { staffLineFor, type StaffEvent } from '../tree/staffLines';
@@ -15,19 +16,20 @@ import { AXES, type AxisValues } from '../types';
 import { pushStory, story } from '../world/stories';
 import type { World } from './play';
 import { OWN } from './season';
-import { staffAtWork } from './tree';
+import { awardCard, staffAtWork } from './tree';
 import { waitingOf } from './waiting';
 
 function indexForFold(w: World, date: DayKey) {
+  if (w.habitIndex) return w.habitIndex;
   const through = w.foldUntil ?? date;
   // Include habits whose first log falls later in the fold, before their roster row exists.
   const projected = playersOn(w.h, through).map((p) => ({ ...p, on: through }));
-  return habitIndex(w.h, [...w.roster.values(), ...projected]);
+  return w.habitIndex = habitIndex(w.h, [...w.roster.values(), ...projected]);
 }
 
 export function reviewLeaders(w: World, date: DayKey, quiet = false): void {
   const part4 = { ...(w.save.part4 ?? emptyPart4()) };
-  const logged = w.habitIndex ??= indexForFold(w, date);
+  const logged = indexForFold(w, date);
   const { captain, leaders } = pickLeaders(w.roster.values(), logged, w.season.start, date);
   const old = part4.captain;
   const next = captain === undefined ? undefined : w.roster.get(captain);
@@ -61,6 +63,45 @@ export function reviewLeaders(w: World, date: DayKey, quiet = false): void {
   }
 }
 
+export function markLegends4(w: World, date: DayKey): void {
+  const { switch4, founded } = w.save;
+  if (!switch4 || date < switch4.on) return;
+  const part4 = w.save.part4 ?? emptyPart4();
+  const logged = indexForFold(w, date);
+  const near = [...part4.near];
+  const honours = [...part4.honours];
+  const sessions: Record<string, number> = {};
+
+  for (const p of w.roster.values()) {
+    let earned = p.clubLegend;
+    if (!earned && (p.status === 'squad' || p.status === 'reserve')) {
+      const dates = logged.get(p.id);
+      const count = !p.realId && dates ? sessionsFor(dates, legendStart(p, founded), date) : 0;
+      if (!p.realId) sessions[p.id] = count;
+      const mark = legendMark(p, { today: date, founded, sessions: count });
+      if (mark.why) {
+        earned = { on: date, why: mark.why };
+        w.roster.set(p.id, { ...p, clubLegend: earned });
+      } else if (mark.progress >= 0.9 && !near.includes(p.id)) {
+        near.push(p.id);
+        (w.chatEvents ??= []).push({ kind: 'near-legend', name: p.name, what: mark.label, weight: 45, spoils: null });
+      }
+    }
+
+    if (earned?.on !== date || honours.some(({ id }) => id === p.id)) continue;
+    const { why } = earned;
+    const real = Boolean(p.realId);
+    const weight = 95;
+    pushStory(w, story(date, { kind: 'legend', subject: p.id, real, why }, {
+      weight, subjects: { clubs: [], people: p.realId ? [p.realId] : [], habits: [p.id] },
+    }));
+    (w.chatEvents ??= []).push({ kind: 'legend', id: p.id, name: p.name, real, weight, spoils: null });
+    awardCard(w, date, 'legend', `A Legend card for ${p.name}`, p.id);
+    honours.push({ id: p.id, name: p.name, real, on: date, why });
+  }
+  w.save.part4 = { ...part4, honours, near, sessions };
+}
+
 export function story4Night(w: World, date: DayKey, staff: StaffEvent[]): void {
   const part4 = w.save.part4 ?? emptyPart4();
   const players = [...w.roster.values()].filter((p) => p.status === 'squad' || p.status === 'reserve');
@@ -90,7 +131,7 @@ export function story4Night(w: World, date: DayKey, staff: StaffEvent[]): void {
 
   const { lines, beats } = storylinesDay(part4.lines, {
     date, players, fourth, fourNow, fourBefore: new Set(part4.four),
-    logged: w.habitIndex ??= indexForFold(w, date),
+    logged: indexForFold(w, date),
     bests: bestsOn(w.h, players, date),
   });
   for (const beat of beats) {
@@ -130,7 +171,7 @@ export function story4Night(w: World, date: DayKey, staff: StaffEvent[]): void {
   if (!events.length) return;
 
   const armband = part4.captain && w.roster.get(part4.captain.id);
-  const teammates = squad.map((p): Speaker => ({ role: 'habit', name: p.name, ref: p.id }));
+  const teammates = squad.map((p): Speaker => ({ role: p.realId ? 'real' : 'habit', name: p.name, ref: p.id }));
   const atWork = STAFF.filter(({ id }) => staffAtWork(w.save, id))
     .map(({ id, name }): Speaker => ({ role: 'staff', name, ref: id }));
   w.chat.push(...chatDay(events, {

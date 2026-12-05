@@ -69,6 +69,21 @@ const mentor = exchange('mentor', { on: 'mentor', fits: (e) => e.kind === 'mento
   '{name} stayed with the drill. That was the work.',
 ], ['Saw the difference from this end of the room.', 'Same drill next time then.']);
 
+const legendThreads: [string, string, string][] = [
+  ['I still remember my first night in this room.', 'A round of applause for {name}. This club will remember.', 'I will make room for the photo by the shirts.'],
+  ['Proud to see my name go up beside those names.', '{name} earned every bit of that place on the wall.', 'I am glad I shared a dressing room for this one.'],
+  ['I never thought this shirt would mean so much to me.', 'The whole squad is proud of {name} tonight.', 'I hope the new lads hear how it all started.'],
+];
+
+const legends: ChatLineDef[] = legendThreads.flatMap(([opener, captain, teammate], i) => {
+  const id = `legend-${i + 1}`;
+  return [
+    { id, on: 'legend', who: 'subject', text: opener, reply: [`${id}-captain`, `${id}-teammate`] },
+    { id: `${id}-captain`, on: 'legend', who: 'captain', text: captain },
+    { id: `${id}-teammate`, on: 'legend', who: 'teammate', text: teammate },
+  ];
+});
+
 export const CHAT_BANK: ChatLineDef[] = [
   ...storyline('streak', 'open', [
     '{n} days on the bounce. The boots are barely dry.',
@@ -134,11 +149,7 @@ export const CHAT_BANK: ChatLineDef[] = [
     'That legend mark is in sight for {name} now.',
     '{name} is nearly there. The old hands are keeping count.',
   ], ['Still a bit to do. We will be here for it.', 'The room will know when it happens.']),
-  ...exchange('legend', { on: 'legend' }, 'teammate', [
-    '{name} made it. Legend of this club.',
-    'That is the legend mark for {name}. The whole room can clap for that.',
-    'Put {name} on the wall. The mark is earned.',
-  ], ['Leave space for the photo.', 'Glad I was here for it.']),
+  ...legends,
   ...exchange('former-goal', { on: 'former-goal' }, 'former', [
     'Scored for {club} tonight. Felt like old times.',
     'Got one for {club}. Still hear this room when it goes in.',

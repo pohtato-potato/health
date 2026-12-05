@@ -24,7 +24,7 @@ import { deskDayScore, diceFrozen } from './desk';
 import { on2b, switchTo2b } from './switch2b';
 import { on3a, switchTo3a } from './switch3a';
 import { on4, switchTo4 } from './switch4';
-import { pruneChat, reviewLeaders, story4Night } from './story4';
+import { markLegends4, pruneChat, reviewLeaders, story4Night } from './story4';
 import type { ChatEvent } from '../story4/chat';
 import { armbandOf } from '../story4/leaders';
 import type { ChatLine } from '../story4/types';
@@ -1396,16 +1396,18 @@ function clubDay(w: World, date: DayKey) {
   const away = part3a ? loanOutIds(w.save, date) : undefined;
   const rules = rotationOf(w.save, w.bundles.values()).rules;
   const playerNews: FbNews[] = [];
+  const part4 = on4(w.save, date);
   do {
     w.ctx = playerCtx(w.h, w.save, w.squad);
     playerNews.length = 0;
-    w.roster = playersDay(before, w.h, w.ctx, date, academyIds(w.squad), false, rules, w.save.switch2a?.on, w.squad, playerNews, part3a ? globeOf(w.save).loans : [], away);
+    w.roster = playersDay(before, w.h, w.ctx, date, academyIds(w.squad), false, rules, w.save.switch2a?.on, w.squad, playerNews, part3a ? globeOf(w.save).loans : [], away, part4);
     // Removing a link can free a senior from the academy or change a promoted player's rating.
   } while (switching && dropDepartedYouthLinks(w));
   w.news.push(...playerNews);
   if (part3a) retieRealPlayers(w, date, (p, day) => loggedOn(w.h, p, day));
   if (w.save.switch2a && date >= w.save.switch2a.on) cleanSquadPicks(w, date, switching);
   if (on2b(w.save, date)) rotationStaffEvents(treeCtx(w), date, w.ctx, before, w.roster, rules);
+  if (part4) markLegends4(w, date);
   const legends = [...w.roster.values()].filter((p) => p.clubLegend && !before.get(p.id)?.clubLegend).map((p) => ({ id: p.id, name: p.name, why: p.clubLegend!.why }));
   if (legends.length) treeLegends(treeCtx(w), date, legends);
   // Departed players sign for a club in our division (spec §6).

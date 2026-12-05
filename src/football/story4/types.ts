@@ -2,7 +2,7 @@ import type { DayKey } from '../../domain/dates';
 import type { Unit } from '../content/types';
 
 export type Speaker = {
-  role: 'habit' | 'staff' | 'mentor' | 'former' | 'captain';
+  role: 'habit' | 'real' | 'staff' | 'mentor' | 'former' | 'captain';
   name: string;
   ref?: string;
   club?: string;
@@ -39,6 +39,7 @@ export interface Part4State {
   eras: Era[];
   unitWeeks: { week: DayKey; means: Partial<Record<Unit, number>> }[];
   near: string[];
+  sessions?: Record<string, number>;
   founded: string[];
   chatted: string[];
 }

@@ -112,7 +112,7 @@ export interface FbPlayer {
   recordSince?: DayKey;
   /** First day of the current run at 95+ (Legend needs 28 days held). */
   at95Since?: DayKey;
-  clubLegend?: { on: DayKey; why: 'apps' | 'record' | 'seasons' };
+  clubLegend?: { on: DayKey; why: 'apps' | 'record' | 'seasons' | 'years' | 'sessions' | 'matches' };
   limitBreaks: LimitBreak[];
   mentorGain?: number;
   noLoan?: boolean;

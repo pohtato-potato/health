@@ -10,7 +10,7 @@ export type ChatEvent = { weight: number; spoils: string | null } & (
   | { kind: 'staff'; id: string; name: string; role: string; text: string }
   | { kind: 'captain'; new: string; old?: string | null; oldId?: string }
   | { kind: 'near-legend'; name: string; what: string }
-  | { kind: 'legend'; name: string; real: boolean }
+  | { kind: 'legend'; id: string; name: string; real: boolean }
   | { kind: 'former-goal'; name: string; club: string }
   | { kind: 'match'; matchId: string; opp: string; score: readonly [number, number]; result: Result; comp: Comp; callback?: string }
   | { kind: 'old-self'; month: string }
@@ -55,13 +55,19 @@ function sameSpeaker(a: Speaker, b: Speaker): boolean {
 
 function speakersFor(def: ChatLineDef, event: ChatEvent, cast: ChatOptions['cast']): Speaker[] {
   switch (def.who) {
-    case 'subject': return event.kind === 'beat' ? [{ role: 'habit', name: event.name, ref: event.beat.habitId }] : [];
+    case 'subject':
+      if (event.kind === 'legend') return [{ role: event.real ? 'real' : 'habit', name: event.name, ref: event.id }];
+      return event.kind === 'beat' ? [{ role: 'habit', name: event.name, ref: event.beat.habitId }] : [];
     case 'teammate': return cast.teammates.filter((p) => {
+      if (event.kind === 'legend') return !sameSpeaker(p, { role: 'habit', name: event.name, ref: event.id });
       if (event.kind === 'beat' && p.ref === event.beat.habitId) return false;
       return event.kind === 'match' || event.kind === 'old-self' || event.kind === 'era' || p.name !== eventName(event);
     });
     case 'captain':
       if (event.kind === 'captain' && cast.captain?.name !== event.new) return [{ role: 'captain', name: event.new }];
+      if (event.kind === 'legend' && (!cast.captain || cast.captain.ref === event.id)) {
+        return cast.teammates.filter((p) => p.ref !== event.id).map((p) => ({ ...p, role: 'captain' }));
+      }
       return cast.captain ? [cast.captain] : [];
     case 'old-captain': return event.kind === 'captain' && event.old
       ? [{ role: 'captain', name: event.old, ref: event.oldId }] : [];
@@ -97,6 +103,7 @@ export function chatDay(events: ChatEvent[], o: ChatOptions): ChatLine[] {
     const speak = (defs: ChatLineDef[]): ChatLineDef | undefined => {
       const available = defs.flatMap((def) => {
         if (used.has(def.id) || def.on !== event.kind || def.fits?.(event) === false) return [];
+        if (event.kind === 'legend' && def.reply?.some((id) => used.has(id))) return [];
         if (event.kind === 'beat' &&
             ((def.line && def.line !== event.beat.line) || (def.beat && def.beat !== event.beat.beat))) return [];
         const text = def.text.replace(/\{(\w+)\}/g, (placeholder, key: string) => facts[key] ?? placeholder);
@@ -119,8 +126,12 @@ export function chatDay(events: ChatEvent[], o: ChatOptions): ChatLine[] {
     const opener = speak(openers);
     if (opener?.reply) {
       const replies = opener.reply.map((id) => bank.get(id)!);
-      const callbacks = replies.filter((def) => def.id === 'match-callback');
-      if (speak(callbacks) || speak(replies)) speak(replies);
+      if (event.kind === 'legend') {
+        for (const reply of replies) speak([reply]);
+      } else {
+        const callbacks = replies.filter((def) => def.id === 'match-callback');
+        if (speak(callbacks) || speak(replies)) speak(replies);
+      }
     }
   }
   return lines;
