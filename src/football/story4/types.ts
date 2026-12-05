@@ -32,6 +32,7 @@ export interface Storyline {
 
 export interface Part4State {
   lines: Storyline[];
+  four?: string[];
   captain?: { id: string; unit: Unit; since: DayKey; season: number };
   leaders?: Partial<Record<Unit, string>>;
   honours: { id: string; name: string; real: boolean; on: DayKey; why: string }[];

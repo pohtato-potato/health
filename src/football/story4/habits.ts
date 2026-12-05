@@ -10,7 +10,9 @@ function add(index: Map<string, Set<DayKey>>, key: string, date: DayKey) {
   dates.add(date);
 }
 
-const refsOf = (p: FbPlayer) => p.refs ?? (p.ref ? [p.ref] : []);
+type HabitSource = Pick<FbPlayer, 'id' | 'kind' | 'ref' | 'refs' | 'on'>;
+
+const refsOf = (p: HabitSource) => p.refs ?? (p.ref ? [p.ref] : []);
 
 /** Iteration covers the observed history. Membership also covers the unbounded tail of an active route. */
 class RouteDates extends Set<DayKey> {
@@ -23,7 +25,7 @@ class RouteDates extends Set<DayKey> {
   }
 }
 
-export function habitIndex(h: Health, players: Iterable<FbPlayer>): Map<string, Set<DayKey>> {
+export function habitIndex(h: Health, players: Iterable<HabitSource>): Map<string, Set<DayKey>> {
   const exercises = new Map<string, Set<DayKey>>();
   const habits = new Map<string, Set<DayKey>>();
   const meals = new Map<string, Set<DayKey>>();

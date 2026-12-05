@@ -23,7 +23,9 @@ import { strongDay } from '../habitDay';
 import { deskDayScore, diceFrozen } from './desk';
 import { on2b, switchTo2b } from './switch2b';
 import { on3a, switchTo3a } from './switch3a';
-import { switchTo4 } from './switch4';
+import { on4, switchTo4 } from './switch4';
+import { pruneChat, story4Night } from './story4';
+import type { ChatEvent } from '../story4/chat';
 import type { ChatLine } from '../story4/types';
 import { atClub } from '../globe/loans';
 import { loggedOn } from '../globe/duty';
@@ -108,7 +110,7 @@ export const CATCH_UP_CAP = 42;
 export const penaltyComps: ReadonlySet<Comp> = new Set<Comp>(['bigcup', 'tiercup', 'playoff', 'worldcup', 'continental', 'clubworld']);
 const resultOf = (s: [number, number], pens?: [number, number]): Result => (s[0] > s[1] || (pens && pens[0] > pens[1]) ? 'W' : s[0] < s[1] || (pens && pens[0] < pens[1]) ? 'L' : 'D');
 
-export interface World { recordingDay?: DayKey; /** Power rule 2: when the last Brabo match was set up in this run (epoch ms), so a catch-up never counts a record twice. */ lastSetup?: number; /** League pace (O36): the match's place in its day; 0 is the one-a-day match. */ slot: number; /** The chance (O40): a dry run collects each Brabo match's engine input here, by date. */ probe?: { date: DayKey; input: MatchInput; comp?: Comp; oppId?: string; round?: string }[]; bundles: Map<string, FbBundle>; squad: FbSquadRow[]; save: FbSave; season: FbSeason; oldSeasons: FbSeason[]; clubs: Map<string, FbClub>; matches: StoredMatch[]; news: FbNews[]; people: Map<string, Person>; worldMatches: WorldMatch[]; stories: Story[]; chat: ChatLine[]; chatUsed: { id: string; date: DayKey }[]; staffEvents?: Record<DayKey, StaffEvent[]>; h: Health; past: StoredMatch[]; used: { id: string; date: DayKey }[]; roster: Roster; ctx: Ctx }
+export interface World { foldUntil?: DayKey; habitIndex?: Map<string, Set<DayKey>>; chatEvents?: ChatEvent[]; recordingDay?: DayKey; /** Power rule 2: when the last Brabo match was set up in this run (epoch ms), so a catch-up never counts a record twice. */ lastSetup?: number; /** League pace (O36): the match's place in its day; 0 is the one-a-day match. */ slot: number; /** The chance (O40): a dry run collects each Brabo match's engine input here, by date. */ probe?: { date: DayKey; input: MatchInput; comp?: Comp; oppId?: string; round?: string }[]; bundles: Map<string, FbBundle>; squad: FbSquadRow[]; save: FbSave; season: FbSeason; oldSeasons: FbSeason[]; clubs: Map<string, FbClub>; matches: StoredMatch[]; news: FbNews[]; people: Map<string, Person>; worldMatches: WorldMatch[]; stories: Story[]; chat: ChatLine[]; chatUsed: { id: string; date: DayKey }[]; staffEvents?: Record<DayKey, StaffEvent[]>; h: Health; past: StoredMatch[]; used: { id: string; date: DayKey }[]; roster: Roster; ctx: Ctx }
 
 /** Plays every unplayed day up to and including `date`, in order. Days before `date` count as auto-played. */
 export async function kickOff(date: DayKey): Promise<StoredMatch[]> {
@@ -185,6 +187,7 @@ export async function tonightInput(date: DayKey, snapshot?: FbSave): Promise<{ d
     return { date, input: all[0].input, all, ...(usual ? { usual } : {}) };
   }
   w.probe = [];
+  w.foldUntil = date;
   // Fold through the same match setup as "Close the day", including the opponent XI selected for each fixture.
   for (let d = start; d <= date; d = addDays(d, 1)) foldNight(w, d, d !== date);
   const all = w.probe.filter((x) => x.date === date).map(({ input, comp, oppId, round }) => ({ input, comp, oppId, round }));
@@ -253,6 +256,7 @@ async function playThrough(until: DayKey, closed: DayKey | null, attempt = 0): P
   let start = from;
   if (daysBetween(from, until) + 1 > CATCH_UP_CAP) start = addDays(until, -(CATCH_UP_CAP - 1));
   const w = await loadWorld(save, start);
+  w.foldUntil = until;
   // Matches still waiting stay waiting; the night finishes one only when a later fixture needs its result (dependents.ts).
   creditArrivalIn(w);
   for (let d = start; d <= until; d = addDays(d, 1)) foldNight(w, d, d !== closed);
@@ -398,6 +402,7 @@ export async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undef
     }
     if (w.bundles.size) await db.fbBundles.bulkPut([...w.bundles.values()]);
     if (w.oldSeasons.length && on3a(w.save, w.season.start)) await prune({ season: w.season.id });
+    if (w.oldSeasons.length && on4(w.save, w.season.start)) await pruneChat(w.season.id);
     return true;
   });
 }
@@ -1326,6 +1331,7 @@ export function foldNight(w: World, date: DayKey, auto: boolean): void {
 
 /** After the night's matches, send the staff report and prepare the next opponent's report. */
 function nightAfter(w: World, date: DayKey) {
+  const staffToday = [...(w.staffEvents?.[date] ?? [])];
   if (!on2b(w.save, date)) return;
   if (on3a(w.save, date)) {
     const tomorrow = addDays(date, 1);
@@ -1333,6 +1339,7 @@ function nightAfter(w: World, date: DayKey) {
     outboundLoans(w, date, true);
     refreshWeeklyLoans(w, tomorrow);
   }
+  if (on4(w.save, date)) story4Night(w, date, staffToday);
   if (w.staffEvents?.[date] && !waitingOf(w.save).some((p) => p.date === date)) {
     staffReport(w, date, w.staffEvents[date]);
     delete w.staffEvents[date];
