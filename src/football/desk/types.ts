@@ -192,7 +192,7 @@ export interface MarketView {
   /** Loan targets the scouts found, with their club's opinion of Brabo and whether it is in Brabo's division. */
   leads: {
     key: string; club: string; clubName: string; loan: string; day: DayKey; opinion: number; poach: boolean;
-    world?: { name: string; rating: number; unit: Axis; mentee: string; days: number; scouting?: number };
+    world?: { name: string; rating: number; shownRating?: { lo: number; hi: number }; unit: Axis; mentee: string; days: number; scouting?: number };
     sign?: { fee: number };
   }[];
   worldLoans?: { days: number };

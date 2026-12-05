@@ -189,6 +189,7 @@ export interface PausedPrep {
   values: AxisValues; flags: AxisFlags; xi: XiPlace[]; setPiece?: string; tactic: { pick: Tactic; by: 'you' | 'assistant' };
   /** Opponent starters and their ratings when the fixture was set up. */
   oppXi?: OppXiPlayer[];
+  worldRatings?: [number, number]; // Home and away club ratings at setup, for result stories.
   /** The unit captains and the session the starters came from at 4 am: a refresh keeps them (a late log never changes a set-up match). */
   captains?: Partial<Record<Axis, string>>; latest?: string[];
   nudges?: { axis: Axis; d: number; why: string }[]; loansPlayed?: string[]; rotation: boolean; sick: boolean; auto: boolean;

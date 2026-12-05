@@ -3,6 +3,8 @@ import { expect, it } from 'vitest';
 import { db } from '../../src/db/db';
 import { addDays } from '../../src/domain/dates';
 import { scoutTargets } from '../../src/football/scouts/scouts';
+import { loadParcel } from '../../src/football/store/around';
+import { loadTonight } from '../../src/football/store/hooks';
 import { morningReports } from '../../src/football/store/fog';
 import { loadLoanRound, loadMarketTalkView, tapLoanReply } from '../../src/football/store/market';
 import { recordScoutPeople } from '../../src/football/store/scouts';
@@ -47,5 +49,26 @@ it('signs a found prospect through a talk and leaves the other in the world', as
   expect(await db.fbSquad.get(`real:${id}`)).toMatchObject({ realId: id, status: 'growing' });
   expect(await db.fbPeople.get(id)).toMatchObject({ clubId: 'brabo' });
   expect(await db.fbPeople.get(other)).toMatchObject({ clubId: null });
+});
+
+it('shows scout ratings and market estimates on the same 1–20 scale', async () => {
+  const w = await worldWithPeople(day);
+  w.save.scoutLog = recordScoutPeople(w, [trip('ars')]);
+  const p = [...w.people.values()].find((p) => p.clubId === 'ars' && p.position === 'FW')!;
+  w.people.set(p.id, { ...p, rating: 85, potential: 90 });
+  const unknown = [...w.people.values()].find((p) => p.clubId === 'bay' && p.position === 'FW')!;
+  w.people.set(unknown.id, { ...unknown, rating: 85 });
+  w.save.weeklyLoans = { date: day, ids: [p.id, unknown.id] };
+  await db.fbSave.put(w.save);
+  await db.fbPeople.bulkPut([...w.people.values()]);
+  const parcel = await loadParcel((await loadTonight(next))!);
+  expect(parcel.scouts.people[p.id]).toMatchObject({ rating: 17, potential: 18 });
+  const { market } = await loadMarketTalkView(w.save, next);
+  expect(market!.leads.find((l) => l.loan === p.id)?.world?.shownRating).toEqual({ lo: 17, hi: 17 });
+  const estimate = market!.leads.find((l) => l.loan === unknown.id)?.world?.shownRating;
+  expect(estimate).toBeDefined();
+  expect(estimate!.lo).toBeLessThan(estimate!.hi);
+  expect(estimate!.lo).toBeGreaterThanOrEqual(1);
+  expect(estimate!.hi).toBeLessThanOrEqual(20);
 });
 

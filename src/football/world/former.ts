@@ -34,7 +34,7 @@ export function habitPerson(p: Pick<FbPlayer, 'id' | 'name' | 'unit' | 'overall'
   }, `habit:${p.id}`, 'player', clubId, from, ageDate), habitId: p.id };
 }
 
-type LoanWorld = Pick<World, 'save' | 'roster' | 'squad' | 'season' | 'clubs' | 'people' | 'stories'>;
+type LoanWorld = Pick<World, 'save' | 'roster' | 'squad' | 'season' | 'clubs' | 'people' | 'stories' | 'past' | 'matches'>;
 
 export function loanOutNight(w: LoanWorld, date: DayKey, o: { manager: boolean; afterMatches?: boolean }): void {
   const globe = w.save.globe ?? emptyGlobe();
@@ -60,8 +60,10 @@ export function loanOutNight(w: LoanWorld, date: DayKey, o: { manager: boolean; 
       if (days && youth?.status === 'growing') w.squad = w.squad.map((y) => y.id === youth.id ? { ...y, loanFormUntil } : y);
       const brought = days && (player?.status === 'reserve' || player?.status === 'squad' || youth?.status === 'growing')
         ? `+1 form for ${days} days` : undefined;
+      const brabo = [...w.past, ...w.matches].filter((m) => m.opp === stay.clubId && m.date >= stay.from && m.date <= date);
+      const spoils = apps ? (brabo.findLast((m) => !m.watched) ?? brabo.at(-1))?.id : undefined;
       pushStory(w, story(date, { kind: 'loan-out', habitId: stay.habitId, clubId: stay.clubId, apps, goals, ...(brought ? { brought } : {}) }, {
-        weight: 7, subjects: { clubs: ['brabo', stay.clubId], people: person ? [person.id] : [], habits: [stay.habitId] },
+        weight: 7, subjects: { clubs: ['brabo', stay.clubId], people: person ? [person.id] : [], habits: [stay.habitId] }, spoils,
       }));
       return false;
     });

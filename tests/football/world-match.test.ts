@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { db } from '../../src/db/db';
 import { addDays } from '../../src/domain/dates';
 import { peopleSnapshot, samplePeople } from '../../src/football/data/people';
 import { WORLD } from '../../src/football/data/world';
-import { simResult } from '../../src/football/otherMatches';
+import * as otherMatches from '../../src/football/otherMatches';
 import { hashSeed, rng } from '../../src/football/rng';
 import { foldNight, kickOff, saveWorld } from '../../src/football/store/play';
 import { applyMatch, markOf, worldMatch } from '../../src/football/world/match';
@@ -89,6 +89,25 @@ describe('world matches', () => {
     expect(xiOf(people.values(), home)).toContain(player);
   });
 
+  it('fields eleven with a youth keeper or a stand-in when the senior keeper is banned', () => {
+    const { people, xiH } = fixture();
+    const senior = xiH.find((p) => p.position === 'GK')!;
+    senior.banned = 1;
+    const youth = [...people.values()].find((p) => p.clubId === home && p.kind === 'youth')!;
+    youth.position = 'GK';
+    const withYouth = xiOf(people.values(), home);
+    expect(withYouth).toHaveLength(11);
+    expect(withYouth).toContain(youth);
+    expect(withYouth).not.toContain(senior);
+    for (const p of people.values()) if (p.clubId === home && p.position === 'GK') p.banned = 1;
+    const withStandIn = xiOf(people.values(), home);
+    expect(withStandIn).toHaveLength(11);
+    const keeper = withStandIn.find((p) => p.position === 'GK')!;
+    expect(keeper).toMatchObject({ standInKeeper: true });
+    expect(people.get(keeper.id)?.position).not.toBe('GK');
+    expect(new Set(withStandIn.map((p) => p.id)).size).toBe(11);
+  });
+
   it('records the season day and score from the switch onward', async () => {
     const w = await worldWithPeople(date);
     const switched = addDays(date, 1);
@@ -98,7 +117,7 @@ describe('world matches', () => {
     expect(await db.fbWorldMatches.count()).toBe(0);
     const first = (await db.fbSeasons.get(w.season.id))!;
     for (const { home, away, score } of Object.values(first.results).flat()) {
-      expect(score).toEqual(simResult(w.clubs.get(home)!, w.clubs.get(away)!, rng(hashSeed(date, home, away))));
+      expect(score).toEqual(otherMatches.simResult(w.clubs.get(home)!, w.clubs.get(away)!, rng(hashSeed(date, home, away))));
     }
 
     await kickOff(switched);
@@ -115,6 +134,36 @@ describe('world matches', () => {
     expect((await db.fbPeople.toArray()).some((p) => p.total.apps > 0)).toBe(true);
     await kickOff(switched);
     expect(await db.fbWorldMatches.toArray()).toEqual(matches);
+  });
+
+  it('writes big results and eight-point upsets, plus hat-tricks and career milestones', async () => {
+    const w = await worldWithPeople(date);
+    const result = vi.spyOn(otherMatches, 'simResult').mockReturnValue([8, 4]);
+    try {
+      const firstScorers = new Set([home, away].map((id) => xiOf(w.people.values(), id).find((p) => p.position === 'FW')?.id));
+      for (const p of w.people.values()) {
+        p.total.goals = 49;
+        if (p.position && !firstScorers.has(p.id)) p.rating = 0;
+      }
+      foldNight(w, date, false);
+      const big = w.stories.find((s) => s.facts.kind === 'result');
+      expect(big).toMatchObject({ spoils: null, facts: { score: [8, 4] } });
+      expect(w.stories.some((s) => s.facts.kind === 'goals' && s.facts.milestone === 50)).toBe(true);
+      expect(w.stories.some((s) => s.facts.kind === 'goals' && s.facts.count >= 3)).toBe(true);
+      const next = addDays(date, 1);
+      for (const p of w.people.values()) p.total.goals = 99;
+      const seededGame = Object.values(w.season.fixtures).flatMap((rounds) => rounds[1])
+        .find(([h, a]) => [h, a].includes(home) && ![h, a].includes('bra'))!;
+      const seedHome = seededGame[0] === home;
+      w.clubs.get(seededGame[0])!.rating = seedHome ? 20 : 28;
+      w.clubs.get(seededGame[1])!.rating = seedHome ? 28 : 20;
+      result.mockReturnValue(seedHome ? [1, 0] : [0, 1]);
+      foldNight(w, next, false);
+      expect(w.stories.some((s) => s.date === next && s.facts.kind === 'result' && s.facts.upset)).toBe(true);
+      expect(w.stories.some((s) => s.date === next && s.facts.kind === 'goals' && s.facts.milestone === 100)).toBe(true);
+    } finally {
+      result.mockRestore();
+    }
   });
 
   it.skipIf(peopleSnapshot === samplePeople)('folds all divisions and a cup round in under 200 ms with the real squads', async () => {

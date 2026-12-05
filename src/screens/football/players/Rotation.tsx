@@ -40,7 +40,7 @@ const formWord = (f = 0) => (f >= 2 ? 'form rising' : f <= -2 ? 'form dipping' :
 export function rowWords(p: FbPlayer, starts: boolean): string {
   if (p.status === 'reserve') return 'Reserve';
   if (p.status === 'academy') return 'In the academy';
-  if (p.status === 'left') return p.freeAgent ? `Free agent at ${clubById(p.freeAgent.club).name}` : 'No longer logged';
+  if (p.status === 'left') return p.freeAgent?.club ? `Free agent at ${clubById(p.freeAgent.club).name}` : p.freeAgent ? 'Without a club' : 'No longer logged';
   const bits = [starts ? 'Starts' : 'Bench'];
   if (p.pastBest) bits.push('past his best');
   else if (p.kind === 'exercise' && (p.fresh ?? 100) < 100) bits.push(`${p.fresh}% fresh`);
@@ -95,8 +95,9 @@ export function PlayerRotation({ p }: { p: FbPlayer }) {
         return (
           <section className="k-panel" style={{ ['--ink' as string]: '#ff9a76' }} aria-label="Free agent">
             <PanelTop name="Transfer news" c="#ff9a76" right={`since ${fmtDate(p.freeAgent.on)}`} />
-            <b className="kd-q" style={{ margin: 0 }}>{p.name} plays for {clubById(p.freeAgent.club).name}</b>
-            <span className="k-q">Their {p.unit} is +1 against us while the player is there.{p.freeAgent.readded ? ' It’s back in your logs.' : ''}</span>
+            <b className="kd-q" style={{ margin: 0 }}>{p.freeAgent.club ? `${p.name} plays for ${clubById(p.freeAgent.club).name}` : `${p.name} is without a club`}</b>
+            {p.freeAgent.club && <span className="k-q">Their {p.unit} is +1 against us while the player is there.</span>}
+            {p.freeAgent.readded && <span className="k-q">It’s back in your logs.</span>}
             <div className="k-row"><span className="k-q">Buy-back clause · never expires</span><b className="k-num">{euros(can.fee)}</b></div>
             <Action sm disabled={!can.ok} onClick={async () => setMsg(await buyBackPlayer(p.id))}>Pay {euros(can.fee)} and bring {p.name} home</Action>
             {!can.ok && <span className="k-q">{can.why}</span>}
