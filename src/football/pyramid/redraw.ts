@@ -101,7 +101,7 @@ export const startingBudget = (division: number) => Math.round(carefulIncome(sta
 /** Sponsor offers on arrival for the slots open at the stage, the kit maker's only with the tree's Kit sponsor. */
 export function arrivalOffers(save: Pick<FbSave, 'sponsors' | 'treeUser'>, division: number, on: DayKey) {
   const kit = (save.treeUser?.researched ?? []).some((r) => r.id === KIT_SPONSOR_TECH);
-  return openOffers(save.sponsors ?? [], stageOf(division), kit, rng(hashSeed('arrival-offers', on)));
+  return openOffers(save.sponsors ?? [], stageOf(division), kit, rng(hashSeed('arrival-offers', on))).map((o) => ({ ...o, openedOn: on }));
 }
 
 export interface RedrawInput {

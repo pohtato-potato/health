@@ -10,6 +10,7 @@ import { at95After, cardAfter, firstCard } from '../players/cards';
 import { playersOn } from '../players/catalogue';
 import { creditsFor } from '../players/credit';
 import { benchOf, blend, FORMATIONS, startersOf, squadValues, type Formation, type SquadMember } from '../players/eleven';
+import { placesOf, type YouthPlace } from '../players/places';
 import type { FbPlayer, LimitBreak, PlayerDef, Rating, Unit, XiPlace } from '../players/types';
 import { ageDay, agedOverall, AGES, formOf, freshnessOn, matchRating, trailAfter } from '../rotation/condition';
 import { breakToday, shiftWeights } from '../rotation/limitBreak';
@@ -33,7 +34,7 @@ export const LEGEND_SEASONS = 3;
 const AWAKE_TRAIT: Record<Axis, string> = { Pace: 'burst', Power: 'thunder', Fuel: 'engine', Rest: 'fresh-legs', Routine: 'clockwork', Shape: 'frame' };
 
 export type Roster = Map<string, FbPlayer>;
-const linkId = (l: YouthLink) => (l.kind === 'habit' ? `habit:${l.id}` : `ex:${l.id}`);
+export const linkId = (l: YouthLink) => (l.kind === 'habit' ? `habit:${l.id}` : `ex:${l.id}`);
 /** Players whose habit belongs to a youngster still growing: they wait in the academy, out of the eleven. */
 export const academyIds = (squad: FbSquadRow[]) => new Set(squad.filter((y) => y.status === 'growing' && y.link).map((y) => linkId(y.link!)));
 /** A promoted youngster's player rates from its potential while it settles in. */
@@ -54,10 +55,11 @@ const clampO = (v: number) => Math.max(1, Math.min(100, Math.round(v)));
  * Club legend status. Layer 2 adds freshness, form, ageing and limit breaks, and keeps free agents as they left.
  * `quiet` (the rebuild) records step-ups and limit breaks in the history without queueing their moments.
  */
-export function playersDay(roster: Roster, h: Health, c: Ctx, date: DayKey, academy: Set<string>, quiet = false, rules: RotationRules = BASE_RULES): Roster {
+export function playersDay(roster: Roster, h: Health, c: Ctx, date: DayKey, academy: Set<string>, quiet = false, rules: RotationRules = BASE_RULES, switchOn?: DayKey, youth: FbSquadRow[] = [], news?: FbNews[]): Roster {
   const next: Roster = new Map(roster);
   const sickToday = c.sick.has(date);
-  for (const d of playersOn(h, date)) {
+  const capped = Boolean(switchOn && date >= switchOn);
+  for (const d of playersOn(h, date, { unusedFrom: switchOn, signedOn: (id) => roster.get(id)?.signed })) {
     const old = next.get(d.id);
     const def = { ...d, signed: old?.signed ?? d.signed };
     // A free agent stays as it left; re-added, it waits for its clause to be paid.
@@ -68,10 +70,14 @@ export function playersDay(roster: Roster, h: Health, c: Ctx, date: DayKey, acad
     const r = ratingOf(c, def, date, { base: old?.base, weights: old?.weights, bonus: old && dutyBonus(old) });
     const computed = r ? clampO(r.overall + carryOf(old)) : old?.overall ?? c.rampStart?.[d.id] ?? 50;
     const base = old ?? newRow(def, computed, date);
-    const status: FbPlayer['status'] = academy.has(d.id) ? 'academy' : d.active ? 'squad' : 'left';
+    const inAcademy = academy.has(d.id) || (capped && d.refs?.some((ref) => academy.has(`ex:${ref}`)));
+    // Keep the previous reserve status until the post-pass can compare the old and new four.
+    const activeStatus = capped && (old?.status === 'reserve' || old?.status === 'left') ? 'reserve' : 'squad';
+    const status: FbPlayer['status'] = inAcademy && (!capped || d.active) ? 'academy' : d.active ? activeStatus : 'left';
     let row: FbPlayer = {
       ...base, name: d.name, art: d.art, overall: computed, on: date, status,
       leftOn: status === 'left' ? base.leftOn ?? date : undefined,
+      leftReason: status === 'left' ? (d.unused ? 'unused' : 'inactive') : undefined,
       ...(d.refs ? { refs: d.refs } : {}),
     };
     // Ageing (spec §3.3): exercises and walks, never a Club legend; the clock pauses on sick days.
@@ -80,7 +86,7 @@ export function playersDay(roster: Roster, h: Health, c: Ctx, date: DayKey, acad
       row = { ...row, peakGrowth: age.peakGrowth, grewOn: age.grewOn, pastBest: age.pastBest, overall: agedOverall(computed, row.best, age.pastBest, date, c.sick) };
     }
     // Limit breaks (spec §5): the baseline resets, the overall is kept plus 3, weights may shift, a trait may come.
-    const found = old && r && status === 'squad' ? breakToday(c, def, row, date, rules) : null;
+    const found = old && r && (status === 'squad' || status === 'reserve') ? breakToday(c, def, row, date, rules) : null;
     if (found && r) {
       const switched = found.why === 'kit' || found.why === 'profile';
       const before = switched ? Math.max(old!.overall, row.overall) : row.overall;
@@ -118,11 +124,17 @@ export function playersDay(roster: Roster, h: Health, c: Ctx, date: DayKey, acad
     const why = p.apps >= LEGEND_APPS ? 'apps' : p.recordSince && p.recordSince <= addDays(date, -LEGEND_RECORD_DAYS) ? 'record' : p.seasons.length >= LEGEND_SEASONS ? 'seasons' : undefined;
     if (why) next.set(p.id, { ...p, clubLegend: { on: date, why } });
   }
-  return next;
+  if (!capped) return next;
+  const places = placesOf(next, youth, date);
+  news?.push(...places.news);
+  return places.roster;
 }
 
 /** Squad players with tonight's match rating: overall × freshness + form (spec §3.2). */
-export const membersOf = (roster: Roster): SquadMember[] => [...roster.values()].filter((p) => p.status === 'squad').map((p) => ({ id: p.id, unit: p.unit, name: p.name, rating: matchRating(p), ...(p.kind === 'exercise' ? { refs: p.refs ?? [p.ref!] } : {}) }));
+export function membersOf(roster: Roster, places?: Record<Unit, YouthPlace[]>): SquadMember[] {
+  const seniors: SquadMember[] = [...roster.values()].filter((p) => p.status === 'squad').map((p) => ({ id: p.id, unit: p.unit, name: p.name, rating: matchRating(p), ...(p.kind === 'exercise' ? { refs: p.refs ?? [p.ref!] } : {}) }));
+  return places ? [...seniors, ...AXES.flatMap((unit) => places[unit].map((p): SquadMember => ({ id: `youth:${p.youth}`, youth: true, unit, name: p.name, rating: p.rating })))] : seniors;
+}
 
 /** The eleven from the team sheet: your picks where you made them, else the best match ratings (Power: from the latest session). */
 export function sheetEleven(members: SquadMember[], sheet: TeamSheet | undefined, latest?: string[]): XiPlace[] {
@@ -136,6 +148,7 @@ export function sheetEleven(members: SquadMember[], sheet: TeamSheet | undefined
 
 export interface NightOpts {
   sheet?: TeamSheet; latest?: string[]; night?: Omit<NightCtx, 'rules' | 'formation'>; rules?: RotationRules;
+  places?: Record<Unit, YouthPlace[]>;
   /** Layer 4: loans at the club tonight, and whether each unit's habit was logged today (a loan plays only then). */
   loans?: LoanStay[]; logged?: (u: Unit) => boolean;
   /** Layer 4, False nine: a Fuel player can take Power's place at this share (90%) when that's better. */
@@ -144,6 +157,8 @@ export interface NightOpts {
   rested?: string[];
   /** Axes that count in full tonight, with no squad share (Pace past 20,000 steps, O42). */
   full?: Axis[];
+  /** Match days before the Part 2a switch use the original whole-axis rules. */
+  wholeAxes?: boolean;
 }
 export interface Night { xi: XiPlace[]; values: AxisValues; squad: Partial<AxisValues>; base: AxisValues; nudges: Nudge[]; total: AxisValues; /** Loans that played (stay keys) and the starters who sat out for them. */ loansPlayed?: string[]; loanRested?: string[] }
 
@@ -166,7 +181,7 @@ export function withFalseNine(xi: XiPlace[], members: SquadMember[], share: numb
  */
 export function squadNight(roster: Roster, today: AxisValues, sick: boolean, o: NightOpts = {}): Night {
   const fresh = o.rested?.length ? new Map([...roster].map(([id, p]) => [id, o.rested!.includes(id) && p.fresh != null ? { ...p, fresh: 100 } : p])) : roster;
-  const members = membersOf(fresh);
+  const members = membersOf(fresh, o.places);
   const sheetXi = sheetEleven(members, o.sheet, o.latest);
   const starters = o.falseNine && !o.sheet?.picks?.Power?.length ? withFalseNine(sheetXi, members, o.falseNine) : sheetXi;
   const formation = o.sheet?.formation ?? '4-3-3';
@@ -175,8 +190,9 @@ export function squadNight(roster: Roster, today: AxisValues, sick: boolean, o: 
   const xi = sick ? benchOf(members, starters, formation) : loaned?.xi ?? starters;
   const squad = squadValues(xi, FORMATIONS[formation]);
   const base = blend(today, squad, sick ? 0 : undefined, sick ? [] : o.full);
+  if (o.wholeAxes) for (const a of AXES) base[a] = Math.round(base[a]);
   const nudges = nudgesFor({ ...o.night, formation, chemistry: sick ? undefined : o.night?.chemistry, rules: o.rules ?? BASE_RULES });
-  const { values, total } = applyNudges(base, nudges);
+  const { values, total } = applyNudges(base, nudges, o.wholeAxes);
   return { xi, squad, base, values, nudges, total, ...(loaned?.played.length ? { loansPlayed: loaned.played, loanRested: loaned.rested } : {}) };
 }
 
@@ -185,21 +201,23 @@ export function squadNight(roster: Roster, today: AxisValues, sick: boolean, o: 
  * With `frozen` (a waiting match's 4 am captains and starters' source), the captains and the session the starters come from are
  * the ones set at 4 am, so a later log never moves a match that is already set up.
  */
-export function nightOptsFor(save: FbSave, roster: Roster, h: Health, date: DayKey, oppId: string | undefined, today: AxisValues, rot: TreeRotation = NO_TREE, frozen?: { captains: Partial<Record<Unit, string>>; latest?: string[] }) {
+export function nightOptsFor(save: FbSave, roster: Roster, h: Health, date: DayKey, oppId: string | undefined, today: AxisValues, rot: TreeRotation = NO_TREE, frozen?: { captains: Partial<Record<Unit, string>>; latest?: string[] }, youth: FbSquadRow[] = []) {
   const own = save.tactics?.[date];
   const tactic: { pick: Tactic; by: 'you' | 'assistant' } = own ? { pick: own, by: 'you' } : { pick: assistantTactic(today), by: 'assistant' };
   // The tree decides which formations are open and whether units have captains (layer 3).
   const sheet = sheetFor(save.sheet, rot);
   const latest = frozen ? frozen.latest : latestSession(h, date);
+  const wholeAxes = !save.switch2a || date < save.switch2a.on;
+  const places = wholeAxes ? undefined : placesOf(roster, youth, date).filled;
   // Captains need tonight's starters; a captain's own trait can lift its unit's chemistry.
-  const pre = squadNight(roster, today, false, { sheet, latest });
+  const pre = squadNight(roster, today, false, { sheet, latest, places });
   const inSquad = (id: string) => roster.get(id)?.status === 'squad';
   const captains = frozen ? frozen.captains : rot.captains ? captainsOf(pre.xi, sheet, (id) => roster.get(id)?.apps ?? 0, inSquad) : {};
   const bonus = captainChemistry(captains, roster);
   const chemistry = Object.fromEntries(AXES.map((u) => [u, Math.min(CHEM_MAX, (save.chem?.[u]?.level ?? 0) + (bonus[u] ?? 0))])) as Partial<Record<Unit, number>>;
   return {
     tactic, captains, setPiece: setPieceOf(pre.xi, sheet, inSquad),
-    opts: { sheet, latest, rules: rot.rules, ...(paceInFull(h.days.get(date)?.steps) ? { full: ['Pace'] as Axis[] } : {}), night: { tactic: tactic.pick, chemistry, morale: save.morale, captain: save.slots.includes('armband') ? save.captain : undefined, agents: oppId ? agentsAt(roster.values(), oppId) : {} } } as NightOpts,
+    opts: { sheet, latest, places, rules: rot.rules, wholeAxes, ...(paceInFull(h.days.get(date)?.steps) ? { full: ['Pace'] as Axis[] } : {}), night: { tactic: tactic.pick, chemistry, morale: save.morale, captain: save.slots.includes('armband') ? save.captain : undefined, agents: oppId ? agentsAt(roster.values(), oppId) : {} } } as NightOpts,
   };
 }
 
@@ -243,7 +261,7 @@ export function rebuildPlayers(h: Health, save: FbSave, squad: FbSquadRow[], mat
   const items = (h.settings.checklist ?? []).filter((i) => i.active && !i.med);
   const planEx = (h.settings.plan?.sessions ?? []).flatMap((s) => s.exercises);
   let youth = squad.map((y): FbSquadRow => {
-    if (y.status === 'left' || y.link) return y;
+    if (save.switch2a || y.status === 'left' || y.link) return y;
     const item = items.find((i) => i.name.trim().toLowerCase() === y.name.trim().toLowerCase());
     const ex = y.exercise ? planEx.find((e) => e.name.trim().toLowerCase() === y.name.trim().toLowerCase()) : undefined;
     const link: YouthLink | undefined = item ? { kind: 'habit', id: item.id } : ex ? { kind: 'exercise', id: ex.id } : undefined;
@@ -262,17 +280,20 @@ export function rebuildPlayers(h: Health, save: FbSave, squad: FbSquadRow[], mat
   let chem: Chemistry = {};
   let morale: Morale = 0;
   for (let d = start; d <= until; d = addDays(d, 1)) {
-    youth = youth.map((y) => { const a = arrivedOn(y); return a && d >= a ? youthDay(h, y, d, save.bedtime ?? undefined) : y; });
+    const capped = save.switch2a !== undefined && d >= save.switch2a.on;
+    youth = youth.map((y) => { const a = arrivedOn(y); return a && d >= a ? youthDay(h, y, d, save.bedtime ?? undefined, { nightly: capped }) : y; });
     const c = ctxFor(h, save.bedtime, rampStarts(youth), save.around?.talks);
-    roster = playersDay(roster, h, c, d, academyIds(youth), true);
+    const available = capped ? youth.filter((y) => (arrivedOn(y) ?? d) <= d) : youth;
+    roster = playersDay(roster, h, c, d, academyIds(available), true, undefined, save.switch2a?.on, available, news);
+    const places = capped ? placesOf(roster, available, d).filled : undefined;
     for (const m of byDate.get(d) ?? []) {
       const sick = h.days.get(d)?.status === 'sick';
-      const { xi } = squadNight(roster, m.values, m.rotation && sick, { latest: latestSession(h, d) });
-      const credited: StoredMatch = { ...m, xi, credits: creditsFor(m.events, xi, oppName(m, name)) };
+      const xi = (save.switch2a ? m.xi : undefined) ?? squadNight(roster, m.values, m.rotation && sick, { latest: latestSession(h, d), places }).xi;
+      const credited: StoredMatch = { ...m, xi, credits: (save.switch2a ? m.credits : undefined) ?? creditsFor(m.events, xi, oppName(m, name)) };
       roster = creditMatch(roster, credited);
-      outMatches.push(credited);
+      if (!sick && !m.rotation && outMatches.at(-1)?.date !== d) chem = chemistryAfter(chem, xi, BASE_RULES);
+      outMatches.push(save.switch2a ? m : credited);
       morale = moraleAfter(morale, m.result);
-      if (!sick && !m.rotation && !outMatches.some((x) => x !== credited && x.date === d)) chem = chemistryAfter(chem, xi, BASE_RULES);
     }
   }
   // An Awakened axis: its best player at the time takes it as its first limit break.

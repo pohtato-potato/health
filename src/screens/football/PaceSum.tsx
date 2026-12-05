@@ -16,7 +16,7 @@ export function paceSum(t: T): PaceSum | undefined {
   const raw = nudges.reduce((s, n) => s + n.d, 0);
   const capped = Math.max(-NUDGE_CAP, Math.min(NUDGE_CAP, raw));
   const sq = t.squad.Pace;
-  return { steps: t.today.Pace, ...(sq != null && !t.paceFull ? { squad: Math.round(sq) } : {}), full: t.paceFull, nudges: capped === raw ? nudges : [...nudges, { why: 'the cap', d: capped - raw }], total: t.liveValues.Pace };
+  return { steps: t.today.Pace, ...(sq != null && !t.paceFull ? { squad: Math.round(sq) } : {}), full: t.paceFull, nudges: capped === raw ? nudges : [...nudges, { why: 'the cap', d: capped - raw }], total: Math.round(t.liveValues.Pace) };
 }
 
 const signed = (d: number) => (d > 0 ? `+${d}` : `−${-d}`);

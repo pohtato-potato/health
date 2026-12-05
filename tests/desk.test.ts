@@ -5,8 +5,7 @@ import type { AxisInput } from '../src/football/axes';
 import { dieFromScore, diceFor, formOf, hoursInWords, reasonFor } from '../src/football/desk/dice';
 import { clockDone, clockFilled, coursePasses, diceLeft, openClocks, unspentResearch } from '../src/football/desk/rules';
 import { spendDie } from '../src/football/desk/spend';
-import { JOBS, jobById } from '../src/football/desk/jobs';
-import { ACADEMY_GROWTH } from '../src/football/desk/jobs/academy';
+import { JOBS } from '../src/football/desk/jobs';
 import { deskFold, pushProject } from '../src/football/desk/fold';
 import { drawCourse, eyeChoices, eyeLevel, grade, importQuestions, lifelineStrikes, parseCsv, PASS_AT, sameAnswer, toNextEye } from '../src/football/desk/course';
 import { DESK_COLUMN, DESK_FAN_MAIL, DESK_QUESTIONS, fillLine, speakers, voiceLine } from '../src/football/desk/words';
@@ -34,6 +33,8 @@ const view = (o: Partial<DeskView> = {}): DeskView => ({
   youth: [{ id: 'y1', name: 'Jonas', axis: 'Pace', growth: 3, potential: 4 }],
   projects: [{ id: 'kaai-stand', name: 'Kaai Stand', worst: { what: 'training', have: 4, count: 12 } }],
   columnLines: [{ id: 'col-1', text: 'Keep the quay loud.' }],
+  market: { ownTier: 6, budget: 1, offers: [], talks: [],
+    leads: [{ key: 'c1:doku', club: 'c1', clubName: 'Hospital Porters FC', loan: 'doku', day: '2030-03-01', opinion: 0, poach: false }] },
   questions: ['q1', 'q2', 'q3', 'q4', 'q5', 'q6'], answered: [], spentToday: {}, clocks: [], ...o,
 });
 const deskWith = (dice: Die[], date = '2030-03-05'): DeskState => ({ ...emptyDesk(), dice: { [date]: dice } });
@@ -136,14 +137,18 @@ describe('quality and clocks', () => {
 describe('spending a die', () => {
   it('takes the die from the tray, once; the job must be open, unblocked and given a target it offers', () => {
     const d = deskWith([die('Pace', 6), die('Rest', 2)]);
-    const r = spendDie(d, view(), die('Pace', 6), 'academy', 'y1');
+    const r = spendDie(d, view(), die('Pace', 6), 'study', 'c1:doku');
     if ('error' in r) throw new Error(r.error);
     expect(diceLeft(d.dice['2030-03-05'], r.desk.spends).map((x) => x.axis)).toEqual(['Rest']);
-    expect(spendDie(r.desk, view(), die('Pace', 6), 'academy', 'y1')).toEqual({ error: 'no-die' });
-    expect(spendDie(d, view(), die('Pace', 5), 'academy', 'y1')).toEqual({ error: 'no-die' });
-    expect(spendDie(d, view(), die('Pace', 6), 'academy', 'nobody')).toEqual({ error: 'no-target' });
-    expect(spendDie(d, view({ spentToday: { academy: 1 } }), die('Pace', 6), 'academy', 'y1')).toEqual({ error: 'blocked' });
-    expect(spendDie(d, view({ youth: [] }), die('Pace', 6), 'academy', 'y1')).toEqual({ error: 'closed' });
+    expect(spendDie(r.desk, view(), die('Pace', 6), 'study', 'c1:doku')).toEqual({ error: 'no-die' });
+    expect(spendDie(d, view(), die('Pace', 5), 'study', 'c1:doku')).toEqual({ error: 'no-die' });
+    expect(spendDie(d, view(), die('Pace', 6), 'study', 'missing')).toEqual({ error: 'no-target' });
+    expect(spendDie(d, view({ market: undefined }), die('Pace', 6), 'study', 'c1:doku')).toEqual({ error: 'closed' });
+    const blockedJob: JobDef = { ...JOBS[0], blocked: () => 'Blocked for the day' };
+    JOBS.unshift(blockedJob);
+    try {
+      expect(spendDie(d, view(), die('Pace', 6), 'study', 'c1:doku')).toEqual({ error: 'blocked' });
+    } finally { JOBS.shift(); }
   });
 
   it('the preview shows exactly the effects the spend makes, for every job and every die', () => {
@@ -174,14 +179,6 @@ describe('Desk effects and remaining jobs', () => {
     for (const width of ['left', 'middle', 'right'] as const) expect(readOf({ ...plan, width }, club, 'style').widthRight).toBe(false);
     expect(readOf(plan, club, readScouted('none')).mods).toEqual([]);
     expect(readOf(plan, club, true).weakKnown).toBe(true);
-  });
-
-  it('academy: 2 on a 5 or 6, 1 on a 3 or 4, half on a 1 or 2, for the youngster you pick', () => {
-    const a = jobById('academy')!;
-    expect([1, 3, 5].map((v) => a.preview(die('Pace', v as Die['value']), view(), 'y1').effects)).toEqual([
-      [{ kind: 'grow', youth: 'y1', n: ACADEMY_GROWTH.badly }], [{ kind: 'grow', youth: 'y1', n: 1 }], [{ kind: 'grow', youth: 'y1', n: 2 }],
-    ]);
-    expect(a.open(view({ youth: [] }))).toBe(false);
   });
 
   it('a stored project push advances the least-finished need and caps at the requirement', () => {

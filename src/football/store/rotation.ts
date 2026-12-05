@@ -5,6 +5,7 @@ import { db } from '../../db/db';
 import { addDays, dayOfLogging, type DayKey } from '../../domain/dates';
 import { euros } from '../money';
 import { bringHome, canBuyBack } from '../rotation/freeAgents';
+import { returnNews } from '../players/departures';
 import type { Tactic, TeamSheet } from '../rotation/night';
 import type { Unit } from '../players/types';
 import type { Formation } from '../players/eleven';
@@ -64,10 +65,16 @@ export async function buyBackPlayer(id: string, now = Date.now()): Promise<strin
     const can = canBuyBack(p, s.budget, tier);
     if (!can.ok) return can.why ?? 'Not now.';
     const date = dayOfLogging(now);
-    const from = p.freeAgent ? clubById(p.freeAgent.club).name : 'their club';
+    const switched = Boolean(s.switch2a && date >= s.switch2a.on);
+    const home = bringHome(p, date, switched);
     await db.fbSave.put({ ...s, budget: Math.round((s.budget - can.fee) * 1000) / 1000 });
-    await db.fbPlayers.put(bringHome(p, date));
-    await db.fbNews.put({ id: `${date}:home:${p.id}`, date, kind: 'club', text: `${p.name} comes home from ${from} for ${euros(can.fee)}, with every goal and card it had.` });
+    await db.fbPlayers.put(home);
+    if (switched) {
+      await db.fbNews.put(returnNews(home, date));
+    } else {
+      const from = p.freeAgent ? clubById(p.freeAgent.club).name : 'their club';
+      await db.fbNews.put({ id: `${date}:home:${p.id}`, date, kind: 'club', text: `${p.name} comes home from ${from} for ${euros(can.fee)}, with every goal and card it had.` });
+    }
     return null;
   });
 }

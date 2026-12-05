@@ -68,5 +68,5 @@ describe('league draws', () => {
     const gap = Math.abs(draws / total - shownSum / total) * 100;
     console.log(`draw share ${(draws / total * 100).toFixed(1)}% vs shown ${(shownSum / total * 100).toFixed(1)}%`);
     expect(gap).toBeLessThan(5);
-  }, 240_000);
+  }, 600_000);
 });

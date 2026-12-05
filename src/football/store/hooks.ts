@@ -11,6 +11,7 @@ import { comebackOn, loadHealth, nightFor, powerRuleFor, previousSetupMs, squadC
 import { waitingOf } from './waiting';
 import { daysOf, seasonLength } from '../calendar';
 import { needsFinished } from './dependents';
+import { tonightInput } from './play';
 import { dressingRoom, lowLogOn } from '../squadCare';
 import { opponentFor, type Opponent } from '../opponent';
 import type { FbSave, StoredMatch } from './tables';
@@ -138,10 +139,12 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
   const fixture = fixtures[0];
   const bundles = await db.fbBundles.toArray();
   const sick = h.days.get(date)?.status === 'sick';
-  const o = nightOptsFor(save, roster, h, date, fixture?.opp, night.values, rotationOf(save, bundles));
+  const youth = save.switch2a && date >= save.switch2a.on ? await db.fbSquad.toArray() : [];
+  const o = nightOptsFor(save, roster, h, date, fixture?.opp, night.values, rotationOf(save, bundles), undefined, youth);
   const team = squadNight(roster, night.values, sick, { ...o.opts, ...globeNight(save, bundles, date, night.flags, sick) });
-  const liveValues = { ...team.values };
-  for (const a of AXES) if (night.flags[a]) liveValues[a] = night.values[a];
+  const preview = fixture ? await tonightInput(date, save) : undefined;
+  const liveValues = preview?.date === date ? preview.input.values : { ...team.values };
+  if (preview?.date !== date) for (const a of AXES) if (night.flags[a]) liveValues[a] = night.values[a];
   const opp = fixture?.opp ? clubById(fixture.opp) : undefined;
   const oppSaved = fixture?.opp ? await db.fbClubs.get(fixture.opp) : undefined;
   return {
@@ -200,6 +203,7 @@ export const usePlayerRating = (id: string | null) => useLiveQuery(async () => (
 /** The team sheet (spec §16): every squad player by unit with tonight's match rating, who starts, captains and set pieces. */
 export interface SheetData {
   save: FbSave;
+  capped: boolean;
   players: FbPlayer[];
   members: SquadMember[];
   xi: XiPlace[];
@@ -219,9 +223,10 @@ export async function loadSheet(date: DayKey): Promise<SheetData | null> {
   const roster = new Map(players.map((p) => [p.id, p]));
   const h = await loadHealth();
   const rot = rotationOf(save, await db.fbBundles.toArray());
-  const o = nightOptsFor(save, roster, h, date, undefined, nightFor(h, date, await powerOptsNow(save)).values, rot);
-  const members = membersOf(roster);
-  return { save, players, members, xi: sheetEleven(members, o.opts.sheet, o.opts.latest), captains: o.captains, setPiece: o.setPiece, latest: o.opts.latest, rot, formation: formationFor(save.sheet, rot) };
+  const youth = save.switch2a && date >= save.switch2a.on ? await db.fbSquad.toArray() : [];
+  const o = nightOptsFor(save, roster, h, date, undefined, nightFor(h, date, await powerOptsNow(save)).values, rot, undefined, youth);
+  const members = membersOf(roster, o.opts.places);
+  return { save, capped: o.opts.places !== undefined, players, members, xi: sheetEleven(members, o.opts.sheet, o.opts.latest), captains: o.captains, setPiece: o.setPiece, latest: o.opts.latest, rot, formation: formationFor(save.sheet, rot) };
 }
 export function useSheet(now = Date.now()) {
   const date = dayOfLogging(now);

@@ -6,6 +6,7 @@ import { OWN } from './season';
 import type { FbSave } from './tables';
 import { researchedOf } from './tree';
 
+// switch2a runs first, before the Desk closes.
 export const SWITCH_ORDER = 2;
 
 export function on2b(save: Pick<FbSave, 'switch2b'>, date: DayKey): boolean {

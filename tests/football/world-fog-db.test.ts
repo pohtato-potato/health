@@ -1,16 +1,15 @@
 // The world in fog through the store (desk spec §4, Fork 2): the current save's migration (12.8 a), meeting a club,
-// a scout's trip from the desk to the morning parcel, and cup-run intentions. Made-up days.
+// a legacy scout trip to the morning parcel, and cup-run intentions. Made-up days.
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { addDays, atOn } from '../../src/domain/dates';
 import { runCtx } from '../../src/football/cup/store';
-import { clockFilled } from '../../src/football/desk/rules';
+import { emptyDesk } from '../../src/football/desk/types';
 import { knownPct } from '../../src/football/fog/fog';
 import { loadParcel } from '../../src/football/store/around';
-import { deskOf, loadDesk, spendAt } from '../../src/football/store/desk';
-import { morningReports } from '../../src/football/store/fog';
+import { morningReports, worldView } from '../../src/football/store/fog';
 import { loadTonight } from '../../src/football/store/hooks';
 import { scoutLevel } from '../../src/football/store/paused';
 import { migrateSave, playDue } from '../../src/football/store/play';
@@ -58,24 +57,20 @@ describe('the fog through the store', () => {
     expect(await migrateSave()).toBe(false);
   });
 
-  it('a scout sent at the desk comes back in the next morning’s parcel, and the fog lifts then', async () => {
-    const { m } = { m: await loadDesk((await loadTonight('2026-10-11'))!) };
-    const target = m.view.world!.clubs.find((c) => c.tier === m.view.world!.ownTier && !c.facts.length)!.id;
-    expect(m.view.world!.clubs.length).toBeGreaterThan(100);
-    // Spend dice on the club until its clock of 2 is full (a 5 or 6 fills it alone).
-    for (const d of m.dice) {
-      const desk = deskOf((await db.fbSave.get('save'))!);
-      const c = desk.clocks.find((x) => x.target === target);
-      if (c && clockFilled(desk, c) >= c.size) break;
-      expect(await spendAt(m.date, d, 'scout', target)).toBeUndefined();
-    }
+  it('a legacy Desk scout report comes back in the next morning’s parcel, and the fog lifts then', async () => {
     const save = (await db.fbSave.get('save'))!;
-    const c = deskOf(save).clocks.find((x) => x.target === target)!;
-    expect(clockFilled(deskOf(save), c)).toBe(2);
+    const season = (await db.fbSeasons.get(save.season))!;
+    const world = worldView(save, season.tierOf)!;
+    const target = world.clubs.find((c) => c.tier === world.ownTier && !c.facts.length)!.id;
+    expect(world.clubs.length).toBeGreaterThan(100);
+    save.desk = { ...emptyDesk(), spends: [{
+      id: '2026-10-11:Pace', day: '2026-10-11', axis: 'Pace', value: 5, job: 'scout', target,
+      effects: [{ kind: 'scout', target, reveal: { [target]: ['kit', 'rating', 'style', 'weak'] }, before: 20, after: 65 }],
+    }] };
+    await db.fbSave.put(save);
     // Not yet: the report is on its way.
     expect(knownPct(save, target, '2026-10-11')).toBe(20);
     expect(knownPct(save, target, '2026-10-12')).toBeGreaterThanOrEqual(50);
-    await playDue(noon('2026-10-12'));
     const t = (await loadTonight('2026-10-12'))!;
     const { reports } = morningReports(t.save, '2026-10-12');
     expect(reports).toHaveLength(1);

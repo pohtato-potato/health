@@ -2,13 +2,16 @@
 import { useState, type CSSProperties } from 'react';
 import { MoneyFigure } from '../../../ui/motion/MoneyFigure';
 import { euros, KIT_SPONSOR_TECH, oneBrandEach, type Offer, type Risk, type Slot } from '../../../football/money';
+import { dayOfLogging } from '../../../domain/dates';
+import { openSponsorOffers, tappedTalksOn } from '../../../football/market/talks';
+import { go } from '../../../router';
 import { seasonMoneyScale } from '../../../football/pyramid/shape';
 import { useModel } from '../tree/model';
 import { SigningView } from '../moments/Signing';
 import type { Club } from '../../../football/store/club';
 import type { Tier } from '../../../football/types';
 import { WagesCard } from '../tree/TreeScreens';
-import { Panel, Sect } from '../../../ui/kit/Kit';
+import { Action, Panel, Sect } from '../../../ui/kit/Kit';
 import { Painting } from '../../../ui/Painting';
 import { sponsorLogoSvg } from '../../../football/art/sponsorMark';
 import { Art } from '../Tonight';
@@ -52,7 +55,7 @@ function slotRows(tier: Tier, groundBuilt: boolean, kit: boolean): { slot: Slot;
 
 type Signed = NonNullable<Club['save']['sponsors']>[number];
 /** An offer as a letter to sign (board 19, m19-ledger): brand, the sum a season, the slot, risk and length in words. */
-export function OfferLetter({ o, i, onSign }: { o: Offer; i: number; onSign?: () => void }) {
+export function OfferLetter({ o, i, onSign, actionLabel = `Sign ${o.brand}` }: { o: Offer; i: number; onSign?: () => void; actionLabel?: string }) {
   // The letter is paper and the painted logos are cut out for dark grounds, so the logo sits on a plate of ink.
   const logo = logoArtId(o.brand);
   return (
@@ -61,7 +64,7 @@ export function OfferLetter({ o, i, onSign }: { o: Offer; i: number; onSign?: ()
       <b>{o.brand}</b><em>{m(o.perSeason)}<span>a season</span></em>
       <small>{SLOT_NAME[o.slot]} · {RISK[o.risk]} · {o.seasons} {o.seasons === 1 ? 'season' : 'seasons'}</small>
       <p>{o.line} {RISK_WHY[o.risk]}</p>
-      <button type="button" onClick={onSign}>Sign {o.brand}</button>
+      <button type="button" onClick={onSign}>{actionLabel}</button>
     </div>
   );
 }
@@ -83,6 +86,9 @@ const COINS = Array.from({ length: 10 }, (_, k) => <i key={k} style={{ '--x': `$
 export function MoneyView({ c, groundBuilt = false, onAccept, onOwn }: { c: Club; groundBuilt?: boolean; onAccept?: (o: Offer) => void; onOwn?: (name: string, slot: Slot) => void }) {
   const s = c.save;
   const signed = s.sponsors ?? [];
+  const today = c.today ?? dayOfLogging(Date.now());
+  const tapped = tappedTalksOn(s, today);
+  const offers = tapped ? openSponsorOffers(s, today) : oneBrandEach(s.offers ?? [], signed);
   const live = signed.filter((x) => x.since <= s.season && s.season - x.since < x.seasons);
   const [name, setName] = useState(s.ownSponsor?.name ?? '');
   const [slot, setSlot] = useState<Slot>((s.ownSponsor?.slot as Slot) ?? 'sleeve');
@@ -94,12 +100,16 @@ export function MoneyView({ c, groundBuilt = false, onAccept, onOwn }: { c: Club
       <div className="coins19" aria-hidden="true">{COINS}</div>
       <div className="mh19"><b><MoneyFigure value={s.budget} format={m} id="club:bank" /></b><small>in the bank now, to spend on transfers and building</small></div>
       <SeasonEnd c={c} />
-      <Sect>{(s.offers ?? []).length ? `${(s.offers ?? []).length} ${(s.offers ?? []).length === 1 ? 'offer' : 'offers'} to sign` : 'Offers'}</Sect>
-      {(s.offers ?? []).length === 0 && <Note>None now. New offers arrive between seasons for any open slot. Real brands come from Division Three up.</Note>}
-      {(s.offers ?? []).length > 0 && <Note>Sign one now: a quarter of its first season is paid on the day, the rest at the season’s end.</Note>}
-      <div className="of19">
-        {oneBrandEach(s.offers ?? [], signed).map((o, i) => <OfferLetter key={`${o.slot}-${o.brand}-${i}`} o={o} i={i} onSign={() => onAccept?.(o)} />)}
-      </div>
+      <Sect>{offers.length ? `${offers.length} ${offers.length === 1 ? 'offer' : 'offers'}${tapped ? '' : ' to sign'}` : 'Offers'}</Sect>
+      {offers.length === 0 && <Note>None now. New offers arrive between seasons for any open slot. Real brands come from Division Three up.</Note>}
+      {offers.length > 0 && (tapped
+        ? <Action quiet onClick={() => go('/football/club', { view: 'deals' })}>Sponsor offers on Deals</Action>
+        : <>
+          <Note>Sign one now: a quarter of its first season is paid on the day, the rest at the season’s end.</Note>
+          <div className="of19">
+            {offers.map((o, i) => <OfferLetter key={`${o.slot}-${o.brand}-${i}`} o={o} i={i} onSign={() => onAccept?.(o)} />)}
+          </div>
+        </>)}
       {s.income ? (
         <Panel ink={GOLD}>
           <PanelTop name={`Income, season ${s.income.season}`} c={GOLD} />

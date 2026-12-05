@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { chanceOf, chancePercents, chanceSeed, CHANCE_SEEDS } from '../../src/football/chance';
 import { playMatch, type MatchInput } from '../../src/football/engine';
 import type { Opponent } from '../../src/football/opponent';
+import { blend, elevenOf, squadValues } from '../../src/football/players/eleven';
 import { allAxes } from '../../src/football/types';
 
 const opp = (over: Partial<Opponent> = {}): Opponent => ({ id: 'tst', rating: 50, reach: 0.65, shrinks: { Pace: -1 }, presses: { Rest: -1 }, abilities: [], ...over });
@@ -34,6 +35,31 @@ describe('the chance (O40)', () => {
     expect(chanceOf(i)).toEqual(chanceOf(i));
     expect(playMatch(i)).toEqual(real);
     expect(Array.from({ length: CHANCE_SEEDS }, (_, k) => chanceSeed(k))).not.toContain(7);
+  });
+  it('a quarter point moves the chance', () => {
+    const base = input();
+    const higher = { ...base, values: { ...base.values, Power: 12.25 } };
+    expect(chanceOf(higher).w).not.toBe(chanceOf(base).w);
+  });
+  // The swap added 5 wins in 300 matches, from 60.67% to 62.33%, a gain of 1.67 percentage points.
+  it('a 10-point swap in a two-starter unit moves Tonight’s win chance by at least 1 percentage point', () => {
+    const base = input();
+    const valuesWith = (rating: number) => {
+      const xi = elevenOf([
+        { id: 'fuel-1', unit: 'Fuel', name: 'Fuel 1', rating: 80 },
+        { id: 'fuel-2', unit: 'Fuel', name: 'Fuel 2', rating },
+      ]);
+      return blend(base.values, squadValues(xi));
+    };
+    const before = valuesWith(80);
+    const after = valuesWith(90);
+    expect(before.Fuel).toBeCloseTo(13.2, 10);
+    expect(after.Fuel).toBeCloseTo(13.5, 10);
+    const previous = chanceOf({ ...base, values: before });
+    const swapped = chanceOf({ ...base, values: after });
+    const winsAdded = Math.round(swapped.w * swapped.n) - Math.round(previous.w * previous.n);
+    const effect = (winsAdded * 100) / previous.n;
+    expect(effect, `Fuel starter swap: ${effect} percentage points`).toBeGreaterThanOrEqual(1);
   });
   it('shows three whole parts that add up to 100', () => {
     expect(chancePercents({ w: 1 / 3, d: 1 / 3, l: 1 / 3 }).reduce((a, b) => a + b)).toBe(100);

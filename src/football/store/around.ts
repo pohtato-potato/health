@@ -87,6 +87,7 @@ export interface Parcel {
   others: StoredMatch[];
   /** O41 11 (O42): what arrived at the club on the day just played. */
   club: FbNews[];
+  squad: FbNews[];
   talks: TalkOffer[];
   packs: number;
   /** Research the tour or the museum paid on the day just played (ledger O40). */
@@ -124,10 +125,16 @@ export async function loadParcel(t: Tonight): Promise<Parcel> {
   const scouts = morningReports(t.save, date, (await db.fbSeasons.get(t.save.season))?.tierOf);
   const cast = castNote(t.save, date);
   const research = parcelResearch(t.save.tree?.gains ?? [], addDays(date, -1));
-  const club = (await db.fbNews.where('date').equals(addDays(date, -1)).toArray()).filter((n) => ARRIVAL_NEWS.test(n.id));
+  const news = await db.fbNews.where('date').equals(addDays(date, -1)).toArray();
+  const club = news.filter((n) => ARRIVAL_NEWS.test(n.id));
+  const since = aroundOf(t.save).parcel ?? t.save.switch2a?.on ?? t.save.founded;
+  const squad = since < date
+    ? await db.fbNews.where('date').between(since, date, true, false).filter((n) => n.parcel === 'squad').toArray()
+    : [];
   const tiles = parcelTiles({
     result: Boolean(waiting || result),
     club: club.length > 0,
+    squad: squad.length > 0,
     table: physioDue(day),
     talks: talks.length > 0,
     scout: scouts.reports.length > 0 || scouts.leads.length > 0,
@@ -136,8 +143,8 @@ export async function loadParcel(t: Tonight): Promise<Parcel> {
     video: Boolean(t.morning.video),
     research: research.length > 0,
     pack: packs > 0,
-  });
-  return { tiles, due: parcelDue(aroundOf(t.save).parcel, date, shut, tiles), shut, waiting, result, others, club, talks, packs, research, scouts, cast, today: day, sealAt: day.seal?.at };
+  }, date, t.save.switch2a?.on);
+  return { tiles, due: parcelDue(aroundOf(t.save).parcel, date, shut, tiles), shut, waiting, result, others, club, squad, talks, packs, research, scouts, cast, today: day, sealAt: day.seal?.at };
 }
 
 /** True from Close the day until the 4 am roll-over: packs and results wait for the morning. */

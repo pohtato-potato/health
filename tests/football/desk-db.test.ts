@@ -89,7 +89,7 @@ describe('a deal that falls through frees its target (football revamp, task 3)',
     const { emptyEngine } = await import('../../src/football/tree/types');
     const { deskFold } = await import('../../src/football/desk/fold');
     const { leadTaken, } = await import('../../src/football/desk/jobs/leads');
-    const { talkList } = await import('../../src/football/desk/jobs/negotiate');
+    const { talkList } = await import('../../src/football/market/talks');
     const { marketViewOf, relationSourceOf } = await import('../../src/football/store/market');
     const KEY = 'c1:doku', DAY = '2026-10-12';
     const round = { kind: 'talk' as const, talk: KEY, n: 1, round: 1, reply: 'agree' as const, pct: 100, hit: true, terms: { kind: 'loan' as const, days: 7, fee: 0.3, promise: true }, mood: 2, end: 'deal' as const };

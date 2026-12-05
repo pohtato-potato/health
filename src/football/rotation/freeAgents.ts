@@ -45,13 +45,13 @@ export const clauseFor = (p: Pick<FbPlayer, 'card'>, tier: Tier) => buyBack(p.ca
 export function canBuyBack(p: FbPlayer, budget: number, tier: Tier): { ok: boolean; fee: number; why?: string } {
   const fee = clauseFor(p, tier);
   if (p.status !== 'left' || !p.freeAgent) return { ok: false, fee, why: 'Not a free agent.' };
-  if (!p.freeAgent.readded) return { ok: false, fee, why: p.kind === 'exercise' ? 'Re-add it to the coach’s plan first.' : 'Turn the habit back on first.' };
+  if (!p.freeAgent.readded) return { ok: false, fee, why: p.kind === 'exercise' ? "Do the exercise again (it must be in the coach's plan) first." : 'Turn the habit back on first.' };
   if (budget < fee) return { ok: false, fee, why: 'The budget can’t cover the clause yet. Buying waits until it can; there’s no debt.' };
   return { ok: true, fee };
 }
 
 /** Pays the clause: the player returns with its history, card and attributes as they were. */
-export function bringHome(p: FbPlayer, date: DayKey): FbPlayer {
+export function bringHome(p: FbPlayer, date: DayKey, asReserve = true): FbPlayer {
   const { freeAgent: _gone, ...rest } = p;
-  return { ...rest, status: 'squad', leftOn: undefined, on: date };
+  return { ...rest, status: asReserve ? 'reserve' : 'squad', leftOn: undefined, leftReason: undefined, on: date };
 }

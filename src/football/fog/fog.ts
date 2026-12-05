@@ -9,7 +9,7 @@
 // - scouting leads from the pick of three (`save.scouted`): enough to read them on the tactics board;
 // - watching tonight's opponent at the desk: style, and the weak side on a 3 or more;
 // - video reports: style and weak side from the morning the report arrives;
-// - scout reports (the desk's `scout` effects), from the morning after the trip ends.
+// - scout reports (the standing scouts' log and old Desk effects), from the morning after the trip ends.
 import type { DayKey } from '../../domain/dates';
 import type { DeskState, Effect } from '../desk/types';
 
@@ -39,9 +39,6 @@ export const CLUB_FINDS = 4;
 /** Clock sizes (spec §3): a club takes 2 segments, a division or the clubs abroad 4. */
 export const CLUB_CLOCK = 2;
 export const WIDE_CLOCK = 4;
-/** Shown chances (honest dice: the odds shown are the odds used, drawn from the spend's seed). */
-export const LEAD_PCT = 25;
-export const THIN_PCT = 33;
 
 /** Stamped once on a save: the clubs met before the fog came keep what they had (12.8 a). */
 export interface FogState { since: DayKey; old: string[] }
@@ -53,6 +50,7 @@ export interface FogSource {
   fog?: FogState;
   desk?: DeskState;
   redrawn?: { on: DayKey };
+  scoutLog?: { day: DayKey; e: ScoutEffect }[];
   videoLog?: { day: DayKey; club: string }[];
 }
 
@@ -60,9 +58,10 @@ export interface FogSource {
 export const fogged = (id: string) => id !== 'bra' && !id.startsWith('nat:');
 
 export type ScoutEffect = Extract<Effect, { kind: 'scout' }>;
-/** Every scout report in the desk's log, with the day its trip ended. */
-export function scoutReports(desk: DeskState | undefined): { day: DayKey; e: ScoutEffect }[] {
-  return (desk?.spends ?? []).flatMap((s) => s.effects.flatMap((e) => (e.kind === 'scout' ? [{ day: s.day, e }] : [])));
+/** Every scout report, with the day its trip ended. */
+export function scoutReports(desk: DeskState | undefined, scoutLog: FogSource['scoutLog'] = []): { day: DayKey; e: ScoutEffect }[] {
+  const legacy = (desk?.spends ?? []).flatMap((s) => s.effects.flatMap((e) => (e.kind === 'scout' ? [{ day: s.day, e }] : [])));
+  return [...legacy, ...scoutLog];
 }
 
 /**
@@ -82,6 +81,10 @@ export function factsOf(src: FogSource, id: string, today?: DayKey): Set<Fact> {
       if (e.kind === 'watch' && e.club === id) add(e.level === 'full' ? ['style', 'weak'] : ['style']);
       if (e.kind === 'scout' && (today === undefined || s.day < today)) add(e.reveal[id] ?? []);
     }
+  }
+  for (const { day, e } of src.scoutLog ?? []) {
+    if (src.redrawn && day < src.redrawn.on) continue;
+    if (today === undefined || day < today) add(e.reveal[id] ?? []);
   }
   return out;
 }

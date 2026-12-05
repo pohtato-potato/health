@@ -3,15 +3,16 @@
 // time. After Close the day only packs and results are held for the morning; the table, squad and cup runs stay open.
 import type { DayKey } from '../domain/dates';
 
-export type TileKind = 'result' | 'club' | 'table' | 'talks' | 'scout' | 'academy' | 'cast' | 'video' | 'research' | 'pack';
+export type TileKind = 'result' | 'club' | 'squad' | 'table' | 'talks' | 'scout' | 'academy' | 'cast' | 'video' | 'research' | 'pack';
 /** The order tiles open in. The result always leads. */
-export const TILE_ORDER: TileKind[] = ['result', 'club', 'table', 'talks', 'scout', 'academy', 'cast', 'video', 'research', 'pack'];
+export const TILE_ORDER: TileKind[] = ['result', 'club', 'squad', 'table', 'talks', 'scout', 'academy', 'cast', 'video', 'research', 'pack'];
 export const PARCEL_MAX = 6;
 
 /** Each tile's own edge colour (p3-shut) and its title. */
 export const TILE: Record<TileKind, { ink: string; title: string }> = {
   result: { ink: '#ff7a1a', title: 'Last night' },
   club: { ink: '#f2c46d', title: 'New at the club' },
+  squad: { ink: '#93c3dc', title: 'Comings and goings' },
   table: { ink: '#7fd8c8', title: 'The treatment table' },
   talks: { ink: '#c8e86a', title: 'Target talks' },
   scout: { ink: '#8fdcb6', title: 'A scout is back' },
@@ -25,8 +26,8 @@ export const TILE: Record<TileKind, { ink: string; title: string }> = {
 /** What came in overnight. */
 export type ParcelInput = Partial<Record<TileKind, boolean>>;
 
-export function parcelTiles(i: ParcelInput): TileKind[] {
-  return TILE_ORDER.filter((k) => i[k]).slice(0, PARCEL_MAX);
+export function parcelTiles(i: ParcelInput, day?: DayKey, switchOn?: DayKey): TileKind[] {
+  return TILE_ORDER.filter((k) => i[k] && (k !== 'pack' || !day || !switchOn || day < switchOn)).slice(0, PARCEL_MAX);
 }
 
 /**

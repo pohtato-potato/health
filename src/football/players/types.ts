@@ -26,6 +26,8 @@ export interface PlayerDef {
   signed: DayKey;
   /** Still logged: in the coach's plan, an active checklist item, and so on. */
   active: boolean;
+  /** The exercise is still planned, but its last done set is outside the 28-day window. */
+  unused?: boolean;
   /**
    * Exercises only: every exercise id this player has been, oldest first. A plan entry that `replaces` or is a
    * `progressionOf` an earlier one is the same player on new kit or a new profile (calibration §12, §13.2).
@@ -88,7 +90,8 @@ export interface FbPlayer {
   art: string;
   signed: DayKey;
   /** squad: in the first team. academy: its habit belongs to a youngster still growing. left: no longer logged (layer 2 makes it a free agent). */
-  status: 'squad' | 'academy' | 'left';
+  status: 'squad' | 'reserve' | 'academy' | 'left';
+  leftReason?: 'unused' | 'inactive';
   leftOn?: DayKey;
   /** The overall on the last day worked out (it can drop with ageing; the card never does). */
   overall: number;

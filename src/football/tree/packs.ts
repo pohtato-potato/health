@@ -10,8 +10,11 @@ import { BOONS, BOUNTIES } from '../content/season';
 import { POOLS, runningLow } from '../content/pools';
 import { RARITIES, type AlbumCard, type AlbumSet, type Rarity } from '../content/types';
 import { hashSeed, rng } from '../rng';
-import type { PackEarned, PackItem, PackOpened, TreeUser } from './types';
-import { loanItem } from '../globe/loans';
+import { emptyUser, type PackEarned, type PackItem, type PackOpened, type TreeUser } from './types';
+import { iconOdds, loanItem, loansOpened } from '../globe/loans';
+import type { DayKey } from '../../domain/dates';
+import type { FbSave } from '../store/tables';
+import { ruleValue, type Active } from './research';
 
 /** A big pack (the track's day 28) holds three more album cards. */
 export const BIG_EXTRA = 3;
@@ -76,6 +79,15 @@ export function openPack(pack: Pick<PackEarned, 'id' | 'size'>, user: TreeUser, 
     else out.push({ kind: 'research', n: PACK_RESEARCH[Math.floor(r() * PACK_RESEARCH.length)] });
   }
   return out;
+}
+
+/** Open from the current album, pack-size rules and loan history. */
+export function openEarnedPack(pack: PackEarned, save: FbSave, active: Active, on: DayKey): TreeUser {
+  const user = save.treeUser ?? emptyUser();
+  const items = ruleValue(active, 'packs-items', PACK_ITEMS);
+  const met = [...(save.globe?.met ?? []), ...loansOpened(user.opened).map((loan) => loan.loan)];
+  const loans = { iconPct: iconOdds(user.opened, (save.tree?.iconOdds ?? 0) + ruleValue(active, 'icon-odds', 0)), met };
+  return recordOpen(pack, user, openPack(pack, user, items, loans), on);
 }
 
 /** Research a duplicate gives (spec §16: Bronze 1 up to Icon 10; Legend 15). */

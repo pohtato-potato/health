@@ -27,8 +27,10 @@ describe('C2: tonight’s chance is tonight’s own', () => {
   beforeEach(() => fresh());
 
   it('with one match waiting, Tonight is the next fixture’s dry run, not the head’s, and it moves with today’s logs', async () => {
+    await db.fbSave.put({ ...(await save()), switch2a: { on: '2026-10-11' } });
     await kickOff('2026-10-10');
     const head = headOf(await save())!;
+    expect(Number.isInteger(head.input.values.Pace)).toBe(true);
     expect(waitingOf(await save())).toHaveLength(1);
     const t = (await tonightInput('2026-10-11'))!;
     expect(t.all[0].oppId).not.toBe(head.prep.oppId);
@@ -37,14 +39,19 @@ describe('C2: tonight’s chance is tonight’s own', () => {
     expect(hero.oppId).toBe(t.all[0].oppId);
     expect(hero.oppId).not.toBe(head.prep.oppId);
     // a habit logged today moves tonight's figure and its input
-    await patchDay('2026-10-11', { steps: 21000, sleep: { asleep: 600, woke: 420 } });
+    await patchDay('2026-10-11', { steps: 17000, sleep: { asleep: 600, woke: 420 } });
     const after = (await tonightInput('2026-10-11'))!;
     expect(after.input.values).not.toEqual(t.input.values);
+    expect(after.input.values.Pace).not.toBe(Math.round(after.input.values.Pace));
+    const shown = (await loadChances('2026-10-11'))[0].now;
     // and it is the input the next fold sets up
     await kickOff('2026-10-11');
     const next = waitingOf(await save()).find((p) => p.date === '2026-10-11')!;
     expect(next.input.seed).toBe(after.input.seed);
     expect(next.input.values).toEqual(after.input.values);
+    const matchInput = (await waitingInput(next.id))!;
+    expect(matchInput.values).toEqual(after.input.values);
+    expect(shown).toEqual(chanceOf(matchInput));
   });
 
   it('the head’s chance comes from waitingChance: refreshed before kick-off, frozen after', async () => {

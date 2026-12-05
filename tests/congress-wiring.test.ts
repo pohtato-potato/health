@@ -6,16 +6,13 @@ import { worldTurn } from '../src/football/pyramid/clubEvents';
 import { openingLoan } from '../src/football/market/market';
 import { revealFor, CLUB_FINDS } from '../src/football/fog/fog';
 import { unspentResearch } from '../src/football/desk/rules';
-import { takeBackable } from '../src/football/desk/jobs/negotiate';
-import { academy, ACADEMY_GROWTH } from '../src/football/desk/jobs/academy';
-import { emptyDesk, type DeskState, type DeskView, type Die } from '../src/football/desk/types';
+import { takeBackable } from '../src/football/market/talks';
+import { emptyDesk, type DeskState } from '../src/football/desk/types';
 import type { HeldPerk } from '../src/football/cast/bonds';
 import { rng } from '../src/football/rng';
 import { TIERS, type Tier } from '../src/football/types';
 
-const die = (value: Die['value']): Die => ({ axis: 'Pace', value, score: 10, reason: 'x' });
 const perk = (key: HeldPerk['key'], value = 1, job?: HeldPerk['job']): HeldPerk => ({ key, value, text: '', member: 'scout', rank: 3, ...(job ? { job } : {}) });
-const base: DeskView = { date: '2030-01-02', oppKnown: 'none', youth: [], projects: [], columnLines: [], questions: [], answered: [], spentToday: {}, clocks: [] };
 
 describe('season twists', () => {
   it('away-win-four: an away win is worth 4', () => {
@@ -62,12 +59,6 @@ describe('cast perks where they play', () => {
     expect(unspentResearch(1)).toBe(0);
     expect(unspentResearch(1 + 1)).toBe(1);
     expect(unspentResearch(6 + 2)).toBe(2);
-  });
-
-  it('academy-growth: one more on a 5 or 6 only', () => {
-    const v = { ...base, youth: [{ id: 'y', name: 'Y', axis: 'Pace' as const, growth: 0, potential: 3 as const }], perks: [perk('academy-growth')] };
-    expect(academy.preview(die(6), v, 'y').effects).toEqual([{ kind: 'grow', youth: 'y', n: ACADEMY_GROWTH.well + 1 }]);
-    expect(academy.preview(die(4), v, 'y').effects).toEqual([{ kind: 'grow', youth: 'y', n: ACADEMY_GROWTH.does }]);
   });
 
   it('negotiate-reroll: the last failed push can be taken back, once a talk; never a deal', () => {

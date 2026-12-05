@@ -5,7 +5,8 @@ import { addDays, type DayKey } from '../../domain/dates';
 import { BUNDLES, isOpen as bundleOpen } from '../ground';
 import { PROJECTS } from '../content/projects';
 import { clubById } from '../data/load';
-import { diceFor, FORM_DAYS } from '../desk/dice';
+import { checklistShare } from '../axes';
+import { diceFor, formDay, FORM_DAYS } from '../desk/dice';
 import type { ColumnLine, Question } from '../desk/content';
 import { clockFilled, diceLeft, spendsOn } from '../desk/rules';
 import { spendDie, type SpendError } from '../desk/spend';
@@ -20,7 +21,7 @@ import { worldView } from './fog';
 import { loadRelations, marketViewOf } from './market';
 import { OWN } from './season';
 import { researchedOf } from './tree';
-import { takeBackable } from '../desk/jobs/negotiate';
+import { SPONSOR_PREFIX, takeBackable, tappedTalksOn } from '../market/talks';
 import { perksOfSave, castViewOf } from './cast';
 import { restDieBonus } from '../cast/bonds';
 import { dayMetrics } from '../tree/metrics';
@@ -48,6 +49,20 @@ export function diceOn(h: Health, date: DayKey): Die[] {
 
 /** The dice a day hands over: frozen in the save once seen, so a later edit to yesterday never reshuffles them. */
 export const diceFrozen = (save: FbSave, h: Health, date: DayKey): Die[] => save.desk?.dice[date] ?? withPerks(diceOn(h, date), save, h, date);
+
+/** Mean of the logged axis scores, honoring scores already frozen by the legacy Desk. */
+export function deskDayScore(save: FbSave, h: Health, day: DayKey): number | undefined {
+  const frozen = save.desk?.dice[addDays(day, 1)];
+  if (!frozen && formDay(h.days.get(day)?.status)) return undefined;
+  const scores = frozen ? frozen.filter((die) => !die.form).map((die) => die.score) : loggedAxisScores(h, day);
+  if (scores.length) return scores.reduce((total, score) => total + score, 0) / scores.length;
+}
+function loggedAxisScores(h: Health, day: DayKey): number[] {
+  const { values, flags, input } = nightFor(h, day);
+  return AXES.filter((axis) => !flags[axis] && (axis !== 'Routine' || checklistShare(input.checklist, input.day) !== 'none'))
+    .map((axis) => values[axis]);
+}
+
 /**
  * The cast's `rest-day-dice` perk: on a planned rest day kept as rest (yesterday), the Rest die counts one higher for
  * each holder whose condition held, up to 6. A die, never a rating.
@@ -186,6 +201,7 @@ export async function freezeDice(date: DayKey, dice: Die[]): Promise<void> {
 export async function spendAt(date: DayKey, die: Die, job: JobId, target?: string): Promise<SpendError | 'shut' | undefined> {
   const save = await db.fbSave.get('save');
   if (!save) return 'no-job';
+  if (on2b(save, date)) return 'shut';
   const day = await db.days.get(date);
   if (day?.seal || (save.lastPlayed !== undefined && save.lastPlayed >= date)) return 'shut';
   const h = await loadHealth();
@@ -198,6 +214,8 @@ export async function spendAt(date: DayKey, die: Die, job: JobId, target?: strin
   return db.transaction('rw', db.fbSave, async () => {
     const s = await db.fbSave.get('save');
     if (!s) return 'no-job' as const;
+    if (on2b(s, date) || (s.lastPlayed && s.lastPlayed >= date)) return 'shut' as const;
+    if (job === 'negotiate' && target?.startsWith(SPONSOR_PREFIX) && tappedTalksOn(s, date)) return 'no-target' as const;
     const cur = deskOf(s);
     if (cur.spends.some((x) => x.id === r.spend.id)) return 'no-die' as const;
     await db.fbSave.put({ ...s, desk: { ...cur, dice: { ...cur.dice, [date]: dice }, spends: [...cur.spends, r.spend], clocks: r.desk.clocks } });
@@ -205,7 +223,7 @@ export async function spendAt(date: DayKey, die: Die, job: JobId, target?: strin
   });
 }
 
-/** The cast's `negotiate-reroll`: take the last failed reply of a talk back, once a talk (desk/jobs/negotiate.ts). */
+/** The cast's `negotiate-reroll`: take the last failed reply of a talk back, once a talk (market/talks.ts). */
 export async function takeBack(spendId: string): Promise<boolean> {
   return db.transaction('rw', db.fbSave, async () => {
     const s = await db.fbSave.get('save');

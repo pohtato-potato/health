@@ -38,6 +38,7 @@ export function FormLine({ p }: { p: FbPlayer }) {
 const formWord = (f = 0) => (f >= 2 ? 'form rising' : f <= -2 ? 'form dipping' : f !== 0 ? (f > 0 ? 'form up a little' : 'form down a little') : 'form steady');
 /** "Starts · form rising" under a name, as on the round-seven unit page. */
 export function rowWords(p: FbPlayer, starts: boolean): string {
+  if (p.status === 'reserve') return 'Reserve';
   if (p.status === 'academy') return 'In the academy';
   if (p.status === 'left') return p.freeAgent ? `Free agent at ${clubById(p.freeAgent.club).name}` : 'No longer logged';
   const bits = [starts ? 'Starts' : 'Bench'];
@@ -95,7 +96,7 @@ export function PlayerRotation({ p }: { p: FbPlayer }) {
           <section className="k-panel" style={{ ['--ink' as string]: '#ff9a76' }} aria-label="Free agent">
             <PanelTop name="Transfer news" c="#ff9a76" right={`since ${fmtDate(p.freeAgent.on)}`} />
             <b className="kd-q" style={{ margin: 0 }}>{p.name} plays for {clubById(p.freeAgent.club).name}</b>
-            <span className="k-q">Their {p.unit} is +1 against us while the player is there. {p.freeAgent.readded ? 'It’s back in your logs.' : p.kind === 'exercise' ? 'To bring the player home, re-add the exercise to the plan, then pay the clause.' : 'To bring the player home, turn the habit back on, then pay the clause.'}</span>
+            <span className="k-q">Their {p.unit} is +1 against us while the player is there.{p.freeAgent.readded ? ' It’s back in your logs.' : ''}</span>
             <div className="k-row"><span className="k-q">Buy-back clause · never expires</span><b className="k-num">{euros(can.fee)}</b></div>
             <Action sm disabled={!can.ok} onClick={async () => setMsg(await buyBackPlayer(p.id))}>Pay {euros(can.fee)} and bring {p.name} home</Action>
             {!can.ok && <span className="k-q">{can.why}</span>}
@@ -109,7 +110,7 @@ export function PlayerRotation({ p }: { p: FbPlayer }) {
           <span className="k-q">No better growth for six weeks (sick days don’t count). The rating slips 1 every 2 weeks toward {p.best - AGE_FLOOR}; the {TIER_NAME[p.card.tier]} card stays {TIER_NAME[p.card.tier]}. A limit break, new kit or a new best ends it.</span>
         </section>
       )}
-      {p.status === 'squad' && (
+      {(p.status === 'squad' || p.status === 'reserve') && (
         <>
           <Sect>Form and freshness</Sect>
           <div className="kb-g2">
@@ -138,7 +139,7 @@ export function PlayerRotation({ p }: { p: FbPlayer }) {
         {p.limitBreaks.map((l) => (
           <span key={`${l.on}${l.why}`}><b style={{ color: '#f2c46d' }}>{fmtDate(l.on)} · {TIER_NAME[l.tier]}</b> <span className="k-q">{breakName(l)}{l.from != null ? ` · ${l.from} to ${l.to}` : ''}{l.trait ? ` · ${traitById(l.trait)?.name ?? l.trait}` : ''}</span></span>
         ))}
-        {p.status === 'squad' && <span className="k-q"><b style={{ color: 'var(--k-cream)' }}>Next:</b> {nextBreak(p)}</span>}
+        {(p.status === 'squad' || p.status === 'reserve') && <span className="k-q"><b style={{ color: 'var(--k-cream)' }}>Next:</b> {nextBreak(p)}</span>}
       </section>
     </>
   );
@@ -263,9 +264,10 @@ export function TeamSheetRoute() {
               <div className="ks-toks">
                 {unit.map((m) => {
                   const on = starting.has(m.id);
+                  const name = m.youth ? `${m.name} · Academy` : m.name;
                   return (
-                    <button key={m.id} type="button" className={`ks-tok${on ? '' : ' off'}`} aria-pressed={on} aria-label={`${m.name}, match rating ${m.rating}, ${on ? 'starts' : 'on the bench'}`} onClick={() => void setStarters(u, toggleStarter(unit, starters, m.id, places))}>
-                      <i>{m.rating}</i><span>{m.name}</span>
+                    <button key={m.id} type="button" className={`ks-tok${on ? '' : ' off'}`} aria-pressed={on} aria-label={`${name}, match rating ${m.rating}, ${on ? 'starts' : 'on the bench'}`} onClick={() => void setStarters(u, toggleStarter(unit, starters, m.id, places))}>
+                      <i>{m.rating}</i><span>{name}</span>
                     </button>
                   );
                 })}
@@ -282,7 +284,7 @@ export function TeamSheetRoute() {
         {!s.rot.captains ? <span className="k-q">Units get their own captains once Unit captains is researched in the tree.</span> : (
           <div className="kb-rows">
             {AXES.map((u) => {
-              const unit = s.members.filter((m) => m.unit === u);
+              const unit = s.members.filter((m) => m.unit === u && !m.youth);
               return (
                 <label key={u} className="ks-cap" style={{ ['--ink' as string]: UNIT_COLOUR[u] }}>
                   <b>{u}</b>
@@ -299,7 +301,7 @@ export function TeamSheetRoute() {
           <b>Set pieces</b>
           <select className="kb-select" value={s.setPiece ?? ''} onChange={(e) => void setSetPiece(e.target.value)} aria-label="Set-piece taker">
             {!s.setPiece && <option value="">None yet</option>}
-            {s.members.filter((m) => m.unit === 'Power').map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            {s.members.filter((m) => m.unit === 'Power' && !m.youth).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         </label>
       </section>

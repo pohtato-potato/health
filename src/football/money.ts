@@ -1,5 +1,6 @@
 // Money and sponsors (spec §8.6). Amounts are in millions.
 import { LEAGUE } from './data/load';
+import type { DayKey } from '../domain/dates';
 import { shuffle } from './rng';
 import type { Tier } from './types';
 
@@ -7,7 +8,7 @@ interface IncomeRow { tv: number; gate: number; shirt: [number, number]; kit: [n
 const INCOME = LEAGUE.income as unknown as Record<string, IncomeRow>;
 export type Risk = 'stable' | 'flashy' | 'dodgy';
 export type Slot = 'shirt' | 'kit' | 'sleeve' | 'ground' | 'partner';
-export interface Offer { brand: string; what: string; risk: Risk; slot: Slot; perSeason: number; seasons: 1 | 2 | 3; line: string; real?: boolean }
+export interface Offer { brand: string; what: string; risk: Risk; slot: Slot; perSeason: number; seasons: 1 | 2 | 3; line: string; real?: boolean; openedOn?: DayKey; deskTalkFrom?: DayKey }
 
 /** Prize money: per place from the bottom, plus title or promotion money. */
 export function prize(tier: Tier, position: number, promoted: boolean): number {

@@ -25,7 +25,7 @@ export function Radar({ values, flags = {}, side, reach, captain, size = 300, la
   const shape = pts(polygon(rs), c, r);
   const rim = pts(hexagon(1), c, r);
   const mid = pts(hexagon(0.5), c, r);
-  const summary = AXES.map((a) => `${a} ${values[a]}${flags[a] ? ` (${FLAG[flags[a]!]})` : ''}${captain === a ? ', captain' : ''}${opp ? `, ${oppName ?? 'them'} ${opp[a]}` : ''}`).join(', ');
+  const summary = AXES.map((a) => `${a} ${Math.round(values[a])}${flags[a] ? ` (${FLAG[flags[a]!]})` : ''}${captain === a ? ', captain' : ''}${opp ? `, ${oppName ?? 'them'} ${Math.round(opp[a])}` : ''}`).join(', ');
   const spoke = (i: number, k = 1) => { const [x, y] = polygon([1, 1, 1, 1, 1, 1])[i]; return [c + x * r * k, c + y * r * k] as const; };
   return (
     <figure className="fb-radar" style={{ width: size, maxWidth: '100%' }}>
@@ -71,7 +71,7 @@ export function Radar({ values, flags = {}, side, reach, captain, size = 300, la
           return (
             <text key={a} x={lx} y={ly + dy} textAnchor={anchor} className={`lab ${band(values[a])}${f ? ' flagged' : ''}${gold === a ? ' gold' : ''}`} aria-hidden="true" data-axis={a}>
               <tspan className="ax" style={inked ? { fill: AXIS_INK[a] } : undefined}>{a}</tspan>
-              <tspan className="v" dx="6">{fog.includes(a) ? '?' : values[a]}</tspan>
+              <tspan className="v" dx="6">{fog.includes(a) ? '?' : Math.round(values[a])}</tspan>
               {captain === a && <tspan className="cap" dx="6">[C]</tspan>}
               {f && <tspan x={lx} dy="18" className="fl">{FLAG[f]}</tspan>}
             </text>

@@ -181,7 +181,7 @@ export const TECHS: TechDef[] = [
     effects: [{ kind: 'staff', staff: 'curator' }, { kind: 'project', project: 'museum-hall' }, { kind: 'rule', rule: 'museum-research', value: 1 }],
     eureka: t('long-walk', 3, 'Three walks of 5 km or more in a month.', 30) },
   { id: 'n-testimonials', name: 'Testimonials', era: 'renowned', cost: cost('renowned'), prereqs: ['t-band'],
-    text: 'Each new Club legend gets a testimonial night, which brings a pack.',
+    text: 'Each new Club legend gets a testimonial night, which pays research and money.',
     effects: [{ kind: 'rule', rule: 'testimonial', value: 1 }],
     eureka: t('habit-kept', 100, 'One checklist habit kept on 100 days.') },
   { id: 'n-fanclubs', name: 'Fan clubs abroad', era: 'renowned', cost: cost('renowned'), prereqs: ['t-mediadeals'],

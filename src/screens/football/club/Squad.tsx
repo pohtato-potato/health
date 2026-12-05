@@ -6,7 +6,9 @@ import { UNIT_COLOUR, UNIT_WHERE } from '../../../football/players/eleven';
 import type { FbPlayer } from '../../../football/players/types';
 import { AXES } from '../../../football/types';
 import { PlayerCard } from '../players/Card';
+import { FormerPlayers, SquadPlaces } from '../players/Screens';
 import type { Club, Member } from '../../../football/store/club';
+import type { SheetData } from '../../../football/store/hooks';
 import type { FbSquadRow } from '../../../football/store/tables';
 import { MAX_SLOTS } from '../../../football/squad';
 import type { Axis } from '../../../football/types';
@@ -67,6 +69,28 @@ export function Binder({ players, starters }: { players: FbPlayer[]; starters: S
   );
 }
 
+export function CappedSquad({ sheet }: { sheet: SheetData }) {
+  const starters = new Set(sheet.xi.map((x) => x.player));
+  const count = sheet.members.length;
+  return (
+    <>
+      <p className="bd19-n"><b className="tn">{count}</b> {count === 1 ? 'player in the squad' : 'players in the squad'}</p>
+      <div className="bd19">
+        {AXES.map((u) => {
+          const members = sheet.members.filter((m) => m.unit === u);
+          return (
+            <section key={u} style={{ '--c': UNIT_COLOUR[u], '--uc': UNIT_COLOUR[u] } as CSSProperties} aria-labelledby={`bd-${u}`}>
+              <h3 id={`bd-${u}`}>{u}<small>{members.length} · {UNIT_WHERE[u]}</small></h3>
+              <SquadPlaces u={u} members={members} players={sheet.players.filter((p) => p.unit === u)} starters={starters} />
+            </section>
+          );
+        })}
+      </div>
+      <FormerPlayers players={sheet.players} />
+    </>
+  );
+}
+
 /** One member: its rating in its value colour, in a panel of its axis's ink. */
 function Member({ m }: { m: Member }) {
   const v = m.real ? VALUE_INK[valueTier(m.shown, 20)] : '#a9a7b8';
@@ -92,7 +116,7 @@ export function SquadView({ c, onCaptain, onEquip }: { c: Club; onCaptain?: (a: 
       <Sect>Defend</Sect>
       <div className="kb-rows">{def.map((m) => <Member key={m.axis} m={m} />)}</div>
       <Note>Each member is a habit. The number is its rating in this division, out of 20. A dashed ring is a knock. C is the armband. You are player-manager, shirt 42.</Note>
-      <Bench bench={c.bench} />
+      {(!c.save.switch2a || !c.today || c.today < c.save.switch2a.on) && <Bench bench={c.bench} />}
       <Panel ink={LAV}>
         <PanelTop name="The armband" c={LAV} right="this week" />
         <div className="kb-chiprow">

@@ -107,6 +107,12 @@ export function ParcelView({ t, p: live }: { t: Tonight; p: Parcel }) {
         {k === 'result' && (p.waiting || p.result) && <ResultTile waiting={p.waiting} m={p.result} save={t.save} today={t.date} onNext={next} last={last} />}
         {k === 'result' && live.others.length > 0 && <NightResults ms={live.others} />}
         {k === 'club' && <ClubTile news={p.club} onNext={next} last={last} />}
+        {k === 'squad' && <>
+          <div className="md-tile col" style={{ '--ink': TILE.squad.ink } as React.CSSProperties}>
+            <ul className="lt-list">{p.squad.map((n) => <li key={n.id}>{n.text}</li>)}</ul>
+          </div>
+          <Next onNext={next} last={last} />
+        </>}
         {k === 'table' && <TableTile date={t.date} onNext={next} last={last} />}
         {k === 'talks' && <TalksTile offers={p.talks} date={t.date} onNext={next} last={last} />}
         {k === 'scout' && <ScoutTile t={t} scouts={p.scouts} onNext={next} last={last} />}
@@ -268,7 +274,7 @@ function TalksTile({ offers, date, onNext, last }: { offers: TalkOffer[]; date: 
 function ScoutTile({ t, scouts, onNext, last }: { t: Tonight; scouts: Parcel['scouts']; onNext: () => void; last: boolean }) {
   return (
     <>
-      {scouts.reports.map((r) => <ScoutReportCard key={r.target} r={r} t={t} day={t.date} />)}
+      {scouts.reports.map((r, i) => <ScoutReportCard key={`${r.target}:${i}`} r={r} t={t} day={t.date} />)}
       {scouts.leads.map((l) => <p key={`${l.club}:${l.player}`} style={{ margin: 0 }}>Your scout also spotted {l.player} at {l.clubName}: a loan target, kept for the loan market.</p>)}
       <Next onNext={onNext} last={last} />
     </>
@@ -397,7 +403,7 @@ function PackTile({ n, date, onNext, last }: { n: number; date: string; onNext: 
         <b style={{ flex: 'none' }}>{n === 1 ? 'pack is waiting' : 'packs are waiting'}</b>
       </div>
       <div className="md-btns">
-        <Action wide onClick={() => { void openParcel(date).then(() => go('/football/packs')); }}>Open {n === 1 ? 'it' : 'them'}</Action>
+        <Action wide onClick={() => { void openParcel(date).then(() => go('/football/album')); }}>See the album</Action>
         <Next quiet onNext={onNext} last={last} />
       </div>
     </>

@@ -16,7 +16,7 @@ const ACADEMY: Place = { name: 'Academy', to: '/football/academy' };
 const LOANS: Place = { name: 'Loans', to: '/football/loans' };
 const DUTY: Place = { name: 'Duty', to: '/football/duty' };
 const TREE: Place = { name: 'The tree', to: '/football/club', params: { view: 'tree' } };
-const PACKS: Place = { name: 'Packs', to: '/football/packs' };
+const ALBUM: Place = { name: 'The album', to: '/football/album' };
 const MONEY: Place = { name: 'Money', to: '/football/club', params: { view: 'money' } };
 const KITS: Place = { name: 'Kits', to: '/football/club', params: { view: 'kits' } };
 const PROJECTS_PAGE: Place = { name: 'Projects', to: '/football/projects' };
@@ -33,7 +33,7 @@ const RULE: Record<RuleKey, Place> = {
   'loan-days': LOANS, 'loan-slots': LOANS, 'icon-odds': LOANS,
   'lesson-loss': TREE, 'lesson-draw': TREE, 'boon-choices': TREE, 'research-tour': TREE, 'research-duty': DUTY, 'museum-research': TREE,
   'scout-line': TONIGHT, 'scout-weak': TONIGHT, 'expected-points': TONIGHT, 'press-answers': TONIGHT,
-  testimonial: PACKS, 'packs-items': PACKS,
+  testimonial: TREE, 'packs-items': ALBUM,
 };
 const UNLOCK: Record<UnlockKey, Place> = {
   'formation-442': SHEET, 'formation-4231': SHEET, 'formation-352': SHEET, 'formation-433-attack': SHEET, 'unit-captains': SHEET, philosophy: SHEET,
@@ -57,7 +57,7 @@ const RULE_WORDS: Partial<Record<RuleKey, (v: number) => string>> = {
   'museum-research': (v) => `Each finished album set: +${v} research every Monday`,
   'expected-points': () => 'Tonight’s expected points, on Tonight and the habit line',
   'press-answers': () => 'After big nights: the line for the papers, at full time',
-  testimonial: () => 'A testimonial night and a pack for each new Club legend',
+  testimonial: () => 'A testimonial night that pays research and money for each new Club legend',
 };
 
 const UNLOCK_WORDS: Record<UnlockKey, string> = {

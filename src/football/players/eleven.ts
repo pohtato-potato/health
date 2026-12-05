@@ -32,7 +32,8 @@ export const COVER = 0.9;
 /** Tonight = 70% today, 30% squad (spec §8). */
 export const TODAY_SHARE = 0.7;
 
-export interface SquadMember { id: string; unit: Unit; name: string; rating: number; /** Exercises: their exercise ids. */ refs?: string[] }
+export interface SquadMember { id: string; unit: Unit; name: string; rating: number; youth?: true; /** Exercises: their exercise ids. */ refs?: string[] }
+export const isYouthId = (id: string) => id.startsWith('youth:');
 
 /**
  * The starters of one unit: your team-sheet pick (layer 2) when it names players still in the squad, else the highest
@@ -43,7 +44,7 @@ export function startersOf(unit: Unit, members: SquadMember[], places: number, p
   const picked = [...new Set(pick ?? [])].map((id) => pool.find((m) => m.id === id)).filter((m): m is SquadMember => Boolean(m));
   const order = [...picked, ...pool.filter((m) => !picked.includes(m))].slice(0, places);
   const spots = PLACES_433[unit];
-  return order.map((m, i) => ({ player: m.id, unit, place: spots[i]?.place ?? spots[0].place, name: m.name, rating: Math.round(m.rating) }));
+  return order.map((m, i) => ({ player: m.id, unit, place: spots[i]?.place ?? spots[0].place, name: m.name, rating: m.youth ? m.rating : Math.round(m.rating) }));
 }
 export function elevenOf(members: SquadMember[], formation: Formation = '4-3-3', picks: Partial<Record<Unit, string[]>> = {}): XiPlace[] {
   return AXES.flatMap((u) => startersOf(u, members, FORMATIONS[formation][u], picks[u]));
@@ -80,11 +81,11 @@ export function squadValues(xi: XiPlace[], places?: Record<Unit, number>): Parti
   return out;
 }
 /**
- * Base = 0.7 × today + 0.3 × squad, rounded and clamped. A unit with no players plays on today alone, and so does an
+ * Base = 0.7 × today + 0.3 × squad, clamped to 1–20. A unit with no players plays on today alone, and so does an
  * axis in `full` (a day past 20,000 steps counts in full for Pace, with no squad share: owner's letter A, O42).
  */
 export function blend(today: AxisValues, squad: Partial<AxisValues>, todayShare = TODAY_SHARE, full: Axis[] = []): AxisValues {
   const out = {} as AxisValues;
-  for (const a of AXES as Axis[]) out[a] = clamp(Math.round(squad[a] == null || full.includes(a) ? today[a] : todayShare * today[a] + (1 - todayShare) * squad[a]!), 1, 20);
+  for (const a of AXES as Axis[]) out[a] = clamp(squad[a] == null || full.includes(a) ? today[a] : todayShare * today[a] + (1 - todayShare) * squad[a]!, 1, 20);
   return out;
 }

@@ -14,11 +14,12 @@ import {
 } from '../../../football/content/desk';
 import { tierName } from '../../../football/data/load';
 import { leadTaken, studiedIn } from '../../../football/desk/jobs/leads';
-import { liveTalk, optionsFor, takeBackable, talkBlocked, talkCtx, talkList, untilFor, type TalkCtx } from '../../../football/desk/jobs/negotiate';
+import { on2b } from '../../../football/store/switch2b';
+import { liveTalk, optionsFor, takeBackable, talkBlocked, talkCtx, talkList, untilFor, type TalkCtx } from '../../../football/market/talks';
 import type { Die, Effect } from '../../../football/desk/types';
 import { speakers, voiceLine } from '../../../football/desk/words';
 import { loanById, LOAN_TIER_NAME } from '../../../football/globe/loans';
-import { coolingUntil, MOOD_MAX, MOOD_NAME, OPEN_DAYS, ratingShown, ROUNDS, STUDY_CLOCK, targetKnown, type Push, type Reply, type ReplyOption, type TalkRound } from '../../../football/market/market';
+import { coolingUntil, MOOD_MAX, MOOD_NAME, OPEN_DAYS, ratingShown, STUDY_CLOCK, ROUNDS, targetKnown, type Push, type Reply, type ReplyOption, type TalkRound } from '../../../football/market/market';
 import { euros } from '../../../football/money';
 import { hashSeed } from '../../../football/rng';
 import { loadDesk, spendAt, takeBack, type DeskModel } from '../../../football/store/desk';
@@ -54,15 +55,15 @@ export function MarketRoute() {
   const m = useLiveQuery(async () => (t ? loadDesk(t) : null), [t]);
   if (t === undefined || m === undefined) return null;
   if (!t || !m) return <Page {...MARKET}><Empty icon="deal" ink={GOLD} title="No market yet" line="Football starts once you found the club." /></Page>;
-  return <MarketPage m={m} stays={globeOf(t.save).loans} />;
+  return <MarketPage m={m} stays={globeOf(t.save).loans} retired={on2b(t.save, t.date)} />;
 }
 
 type Stay = ReturnType<typeof globeOf>['loans'][number];
-function MarketPage({ m, stays }: { m: DeskModel; stays: Stay[] }) {
+function MarketPage({ m, stays, retired }: { m: DeskModel; stays: Stay[]; retired: boolean }) {
   const v = m.view, mk = v.market;
   const leads = mk?.leads ?? [];
   const here = stays.filter((s) => s.market && s.until >= m.date);
-  const live = liveTalk(v);
+  const live = retired ? undefined : liveTalk(v);
   const tiles = (
     <div className="kb-g2">
       <Stat label="Market slot" value={mk?.slot ? mk.slot.name : 'Free'} c={GREEN} under={mk?.slot ? `till ${untilWords(mk.slot.until)}` : undefined} />
@@ -71,12 +72,10 @@ function MarketPage({ m, stays }: { m: DeskModel; stays: Stay[] }) {
   );
   // How clubs feel about you: each club on the list once, warmest first.
   const clubs = [...new Map(leads.map((l) => [l.club, l])).values()].sort((a, b) => b.opinion - a.opinion);
-  if (!leads.length && !live && !(mk?.offers.length)) {
+  if (!leads.length && !live && (retired || !mk?.offers.length)) {
     return (
       <Page {...MARKET}>
-        <Empty icon="scope" ink={GREEN} title="Nobody on the list yet" line="A scout who rolls a 6 can bring a name back by morning.">
-          <Action wide onClick={() => go('/football/desk/job', { id: 'scout' })}>Send a scout</Action>
-        </Empty>
+        <Empty icon="scope" ink={GREEN} title="Nobody on the list yet" line="The market keeps the loan targets your scouts found before their standing assignments began." />
         {tiles}
       </Page>
     );
@@ -111,9 +110,8 @@ function MarketPage({ m, stays }: { m: DeskModel; stays: Stay[] }) {
               <div className="k-row"><span className="k-q">You know {targetKnown(st)}% of him</span>{fee !== undefined && <span className="k-q">Fee about {euros(fee)}</span>}</div>
               {status && <b style={{ color: u }}>{status}</b>}
               <span className="k-q">{st >= 1 ? `${def.trait.name}: ${def.trait.text} ` : ''}{LOAN_TIER_NAME[def.tier]}. {def.style}.</span>
-              {!taken && (
+              {!retired && !taken && (
                 <div className="kb-btns">
-                  {st < STUDY_CLOCK ? <Action quiet onClick={() => go('/football/desk/job', { id: 'study', target: l.key })}>Study him</Action> : <span />}
                   <Action quiet={Boolean(live) || i !== leads.findIndex((x) => !leadTaken(v, x.key))} disabled={Boolean(block) && !c?.state.live} onClick={() => go('/football/desk/talk', { talk: l.key })}>{c?.state.live ? 'Back to talks' : 'Open talks'}</Action>
                 </div>
               )}
@@ -139,7 +137,7 @@ function MarketPage({ m, stays }: { m: DeskModel; stays: Stay[] }) {
           </div>
         </>
       )}
-      {(mk?.offers.length ?? 0) > 0 && (
+      {!retired && (mk?.offers.length ?? 0) > 0 && (
         <>
           <Sect>Sponsors waiting</Sect>
           <div className="kb-rows">
@@ -152,7 +150,7 @@ function MarketPage({ m, stays }: { m: DeskModel; stays: Stay[] }) {
           </div>
         </>
       )}
-      <Note>A market loan has a slot of its own: packs keep theirs, and their Icon loans. Your own players are your habits, never bought or sold.</Note>
+      <Note>Existing market loans have a slot of their own. Your own players are your habits, never bought or sold.</Note>
       {here.length > 0 && <Note>A market loan plays on days its unit’s habit is logged, taking the lowest starter’s place, and the unit’s youngsters grow half as fast again.</Note>}
     </Page>
   );
@@ -165,7 +163,7 @@ export function TalkPage({ m, talk }: { m: DeskModel; talk: string }) {
   if (!c) {
     const list = talkList(m.view);
     return (
-      <Page title="Talks" back="The desk" to="/football/desk" help={TALK_HOW(ROUNDS)}>
+      <Page title="Talks" back="Market" to="/football/market" help={TALK_HOW(ROUNDS)}>
         {list.length ? (
           <>
             <h2 className="kd-q">Who do you talk to?</h2>
@@ -179,9 +177,7 @@ export function TalkPage({ m, talk }: { m: DeskModel; talk: string }) {
             </div>
           </>
         ) : (
-          <Empty icon="deal" ink={GOLD} title="No one to talk to yet" line="A scout’s 6 can turn up a loan target.">
-            <Action wide onClick={() => go('/football/desk/job', { id: 'scout' })}>Send a scout</Action>
-          </Empty>
+          <Empty icon="deal" ink={GOLD} title="No one to talk to yet" line="The market keeps the loan targets your scouts already found." />
         )}
       </Page>
     );
@@ -225,7 +221,7 @@ function Talk({ m, c }: { m: DeskModel; c: TalkCtx }) {
   const lastRound = m.desk.spends.filter((x) => !m.desk.backs?.includes(x.id)).flatMap((x) => x.effects.flatMap((e) => (e.kind === 'talk' ? [{ id: x.id, e }] : []))).pop();
   const back = lastRound && lastRound.e.talk === c.talk && takeBackable(m.desk, v.perks) === lastRound.id ? lastRound.id : undefined;
   const reaction = said ? lineAfter(said.round, c, words) : c.kind === 'sponsor' ? fill(SPONSOR_OPEN, words) : fill(pickOf(TALK_OPEN, c.talk, s.n), words);
-  if (said?.round.end) return <TalkEnd m={m} c={c} round={said.round} line={reaction} />;
+  if (said?.round.end) return <TalkEnd c={c} round={said.round} line={reaction} />;
   const facts = c.kind === 'loan' && loan ? [`${loan.unit}`, (() => { const r = ratingShown(c.talk, loan.tier, c.studied); return r.lo === r.hi ? `rated ${r.lo}` : `rated ${r.lo} to ${r.hi}`; })(), `known ${targetKnown(c.studied)}%`] : [`a ${v.market?.offers.find((o) => `sp:${o.slot}:${o.brand}` === c.talk)?.slot ?? ''} deal`];
   const mood = MOOD_INK[s.mood];
   return (
@@ -264,9 +260,6 @@ function Talk({ m, c }: { m: DeskModel; c: TalkCtx }) {
       <Action wide disabled={!held || !reply || busy || Boolean(blocked)} onClick={() => void spend()}>
         {held ? (reply ? `Spend the ${held.value}: ${reply === 'agree' ? 'shake on it' : 'push'}` : 'Pick a reply') : 'Pick up a die'}
       </Action>
-      {c.kind === 'loan' && c.studied < STUDY_CLOCK && (
-        <Action quiet onClick={() => go('/football/desk/job', { id: 'study', target: c.talk })}>{c.studied ? 'Finish studying them: where they’ll give' : 'Study them first: better odds'} · {c.studied} of {STUDY_CLOCK}</Action>
-      )}
     </Page>
   );
 }
@@ -291,7 +284,7 @@ function TalkTray({ dice, left, held, onPick }: { dice: Die[]; left: Die[]; held
   );
 }
 
-function TalkEnd({ m, c, round, line }: { m: DeskModel; c: TalkCtx; round: TalkRound; line: string }) {
+function TalkEnd({ c, round, line }: { c: TalkCtx; round: TalkRound; line: string }) {
   const t = round.terms;
   const head = round.end === 'deal' ? (c.kind === 'loan' ? `${c.name} signs` : `${c.who} signs`) : round.end === 'walked' ? 'They walked out' : 'No deal';
   const ok = round.end === 'deal';
@@ -305,7 +298,6 @@ function TalkEnd({ m, c, round, line }: { m: DeskModel; c: TalkCtx; round: TalkR
           : round.end === 'walked' ? `They won’t take a call for a week. ${c.kind === 'loan' ? 'Their opinion of Brabo dips a little.' : ''}` : TALK_SHORT}
       </Note>
       <Action wide onClick={() => go('/football/market', undefined, { replace: true })}>The market</Action>
-      <Action quiet onClick={() => go('/football/desk', undefined, { replace: true })}>Back to the desk{m.left.length ? ` · ${m.left.length} left` : ''}</Action>
     </Page>
   );
 }
@@ -342,7 +334,7 @@ function optionLine(o: ReplyOption, c: TalkCtx, unit: string): string {
 function lineAfter(r: TalkRound, c: TalkCtx, words: Record<string, string | number>): string {
   if (r.end === 'walked') return pickOf(TALK_WALKED, c.talk, r.n);
   if (r.end === 'deal' && r.reply === 'agree') return fill(pickOf(TALK_DEAL, c.talk, r.n), words);
-  if (r.reply === 'agree') return '';
+  if (r.reply === 'agree' || r.reply === 'walk') return '';
   const days = r.terms.kind === 'loan' ? r.terms.days : '';
   if (c.kind === 'sponsor') return (r.hit ? SPONSOR_HIT : SPONSOR_MISS)[r.reply as keyof typeof SPONSOR_HIT];
   const pool = (r.hit ? PUSH_HIT : PUSH_MISS)[r.reply as keyof typeof PUSH_HIT];

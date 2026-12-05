@@ -144,6 +144,8 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/football/atlas': { el: () => <Football />, tab: 'football' },
   '/football/redrawn': { el: () => <Football />, tab: 'football' },
   '/football/market': { el: () => <Football />, tab: 'football' },
+  '/football/club/scouts': { el: () => <Football />, tab: 'football' },
+  '/football/club/talks': { el: () => <Football />, tab: 'football' },
   '/football/rival': { el: () => <Football />, tab: 'football' },
   '/football/wrapped': { el: () => <Football />, tab: 'football' },
   // O42 route sort: no page of its own; old links land on League's cups.
@@ -155,7 +157,6 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/football/staff': { el: () => <Football />, tab: 'football' },
   '/football/board': { el: () => <Football />, tab: 'football' },
   '/football/boon': { el: () => <Football />, tab: 'football' },
-  '/football/packs': { el: () => <Football />, tab: 'football' },
   '/football/album': { el: () => <Football />, tab: 'football' },
   '/football/loan': { el: () => <Football />, tab: 'football' },
   '/football/loan-bye': { el: () => <Football />, tab: 'football' },

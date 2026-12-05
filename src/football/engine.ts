@@ -17,6 +17,8 @@ export interface MatchCtx {
 export interface MatchInput {
   seed: number;
   values: AxisValues;
+  /** Part 2a matches use precise odds for the assistant's choices. */
+  fractionalAxes?: boolean;
   opp: Opponent;
   home: boolean;
   captain?: Axis;
@@ -579,7 +581,11 @@ function sizeCall(st: MatchState, i: number) {
   }
   const options = [third, shoot, keep];
   // Older matches retain the original assistant comparison. The tactic menu compares scoring odds only.
-  const best = (menu ? [third, shoot] : options).reduce((b, o) => (o.pct > b.pct ? o : b)).pick;
+  const compared = menu ? [third.pct, shoot.pct]
+    : st.m.fractionalAxes ? [takePctF, shootPctF, theirsLeft ? KEEP_STOP : 0]
+    : options.map((o) => o.pct);
+  const bestIndex = compared.reduce((best, pct, index) => (pct > compared[best] ? index : best), 0);
+  const best = options[bestIndex].pick;
   const offer: CallOffer = { slot: i, minute: st.minutes[i], n: st.made.length + 1, of: st.callN, score: [st.live.mine, st.live.theirs], options, best };
   return { offer, take, third, shoot, keep };
 }
@@ -655,8 +661,9 @@ export function nextChance(st: MatchState): ChanceEvent | undefined {
     ok = inside(land, shape);
     ev.land = land;
     // second wind, and rebounds for Scrappy-type clubs
-    const tr = side === 'atk' && !ok && pct >= 30 && !st.wind ? st.retakes.find((a) => !live.used.has(a.id) && braboOk(a, side, minute, type, m.home, live, st.ctx)) : undefined;
-    if (side === 'atk' && !ok && st.wind && pct >= 30) {
+    const canRetake = side === 'atk' && !ok && pctF * 100 >= 29.5; // The original 30% cutoff starts at 29.5%.
+    const tr = canRetake && !st.wind ? st.retakes.find((a) => !live.used.has(a.id) && braboOk(a, side, minute, type, m.home, live, st.ctx)) : undefined;
+    if (canRetake && st.wind) {
       st.wind = false;
       land = randomIn(hex, r); ok = inside(land, shape);
       ev.retake = { land, ok, why: 'Second wind' };
