@@ -1,4 +1,5 @@
 // Football revamp part 1, task 7: every Brabo match waits; the assistant finishes one only when a later fixture needs it.
+import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';

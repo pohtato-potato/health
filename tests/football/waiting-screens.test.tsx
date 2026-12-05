@@ -1,4 +1,5 @@
 // Football revamp part 1, task 8: the screens for waiting matches (Tonight, Waiting, Live, Today, the parcel).
+import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';

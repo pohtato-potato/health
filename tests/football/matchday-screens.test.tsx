@@ -1,4 +1,5 @@
 // Matchday depth, the screens (spec 2026-11-12 §3): the waiting match, before kick-off, a call, half-time, full time.
+import './helpers/legacyWorld1';
 import { headOf } from '../../src/football/store/waiting';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';

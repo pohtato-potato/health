@@ -1,5 +1,6 @@
 // Task 4 (football revamp part 1, design §5): a level league match is a draw, and a season's draw share is the share
 // Tonight showed. Penalties belong to knockouts only (penaltyComps).
+import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setTargets } from '../../src/db/actions';

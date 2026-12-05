@@ -1,4 +1,5 @@
 // The real live path (LivePlay): the way a chance is watched is picked through watchWay, and with no painting it is today's Pitch.
+import './helpers/legacyWorld1';
 import { headOf } from '../../src/football/store/waiting';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';

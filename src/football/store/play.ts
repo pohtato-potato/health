@@ -75,6 +75,7 @@ import { chemistryAfter, moraleAfter, type Tactic } from '../rotation/night';
 import { traitAbilities } from '../rotation/traits';
 import { breakStarts, dutyStory, globeAfterPlayers, globeDay, globeOf, globeMatch, globeNight, globeRules, globeSeasonEnd, isBreakDay, loanAbilities, restedForLeague, trialsOn } from './globe';
 import { arrivalMoneyNews, arrivalOffers, startingBudget } from '../pyramid/redraw';
+import { toWorld2 } from './toWorld2';
 
 export const CATCH_UP_CAP = 42;
 /**
@@ -95,6 +96,11 @@ export async function kickOff(date: DayKey): Promise<StoredMatch[]> {
 export async function playDue(now = Date.now()): Promise<StoredMatch[]> {
   const yesterday = addDays(dayOfLogging(now), -1);
   return playThrough(yesterday, null);
+}
+
+/** The original owner-triggered redraw still settles the World 1 fixtures before placing the club. */
+export async function playBeforeRedraw(now: number): Promise<StoredMatch[]> {
+  return playThrough(addDays(dayOfLogging(now), -1), null, 0, true);
 }
 
 const USER_KEYS = ['buzz', 'matchSound', 'wcCountry', 'ownSponsor', 'captain', 'captains', 'captainWeek', 'slots', 'sponsorStyle', 'awakeSeen', 'seenSeasonEnd', 'sheet', 'tactics', 'bedtime', 'treeUser', 'globeUser', 'around', 'desk', 'pace', 'ballot', 'castSeen'] as const satisfies readonly (keyof FbSave)[];
@@ -189,7 +195,7 @@ export async function waitingInput(id: string): Promise<MatchInput | undefined> 
 export async function repairPlaced(): Promise<boolean> {
   const save = await db.fbSave.get('save');
   const r = save?.redrawn;
-  if (!save || save.world !== 2 || !r || (r.budget !== undefined && r.trials)) return false;
+  if (!save || save.world !== 2 || !r || r.converted || (r.budget !== undefined && r.trials)) return false;
   const w = await loadWorld(save, r.on);
   const fix: NonNullable<FbSave['redrawn']> = { ...r };
   if (r.budget === undefined) {
@@ -215,7 +221,8 @@ export async function repairPlaced(): Promise<boolean> {
   });
 }
 
-async function playThrough(until: DayKey, closed: DayKey | null, attempt = 0): Promise<StoredMatch[]> {
+async function playThrough(until: DayKey, closed: DayKey | null, attempt = 0, beforeRedraw = false): Promise<StoredMatch[]> {
+  if (!beforeRedraw) await toWorld2(closed ?? addDays(until, 1));
   await upgradeSave();
   await migrateSave();
   await repairPlaced();
@@ -234,7 +241,7 @@ async function playThrough(until: DayKey, closed: DayKey | null, attempt = 0): P
   // Another tab played first, or the owner finished one of the waiting matches while the night played (its table row, morale
   // and money are in the stored world this copy would overwrite): then the night is played again from what is stored now.
   const ok = await saveWorld(w, save, (cur) => !(cur?.lastPlayed && cur.lastPlayed >= until) && started.every((id) => waitingOf(cur).some((p) => p.id === id)));
-  if (!ok && attempt < 3) return playThrough(until, closed, attempt + 1);
+  if (!ok && attempt < 3) return playThrough(until, closed, attempt + 1, beforeRedraw);
   return ok ? w.matches : [];
 }
 
@@ -1413,7 +1420,7 @@ function usualBedtime(w: World, date: DayKey): number | undefined {
 /** The 28 days before arrival, once, for the ground's bundles and the tree's projects open then (O42 finding 12). */
 function creditArrivalIn(w: World) {
   const r = w.save.redrawn;
-  if (!r?.on || w.save.arrivalCredit) return;
+  if (!r?.on || r.converted || w.save.arrivalCredit) return;
   const g = { tier: stageIn(w.season, w.season.tierOf[OWN]), moved: Boolean(w.save.moved), done: doneBundles(w), budget: w.save.budget };
   const open = BUNDLES.filter((b) => isOpen(b, g) && !w.bundles.get(b.id)?.done);
   creditArrival(treeCtx(w), {

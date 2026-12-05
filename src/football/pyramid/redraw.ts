@@ -50,6 +50,8 @@ export interface Redrawn {
   budget?: number;
   /** The weekly trial of the move day has been held (a move on a Sunday skipped it before O40). */
   trials?: boolean;
+  /** A restored World 1 save converted in place, with its resources carried forward exactly. */
+  converted?: true;
 }
 export interface FoundingRecord { p: number; w: number; d: number; l: number; gf: number; ga: number }
 export interface Gifts { eras: EraId[]; techs: string[]; buildings: string[]; crest?: 1 | 2 | 3 | 4 | 5 }
@@ -148,16 +150,17 @@ export interface RedrawInput {
 }
 /** The save in the new world. `save` is the old world's save after its season was rekeyed. */
 export function redrawSave(save: FbSave, o: RedrawInput): { save: FbSave; gifts: Gifts } {
-  const techs = giftedTechs(o.stage, (save.treeUser?.researched ?? []).map((r) => r.id));
+  const converted = o.record.converted;
+  const techs = converted ? [] : giftedTechs(o.stage, (save.treeUser?.researched ?? []).map((r) => r.id));
   const era = eraForStage(o.stage);
-  const eras = ERA_IDS.slice(0, ERA_IDS.indexOf(era) + 1);
-  const buildings = giftedBuildings(o.stage, o.done);
+  const eras = converted ? [] : ERA_IDS.slice(0, ERA_IDS.indexOf(era) + 1);
+  const buildings = converted ? [] : giftedBuildings(o.stage, o.done);
   const step = crestStepFor(o.stage);
-  const crest = step > save.crest.step ? step : undefined;
+  const crest = !converted && step > save.crest.step ? step : undefined;
   const gifts: Gifts = { eras, techs, buildings, ...(crest ? { crest } : {}) };
   const keep = (id: string) => o.exists(id) && !/^os\d$/.test(id);
   const earned = save.rivals.filter((r) => r.how !== 'legend' && keep(r.clubId));
-  const user = save.treeUser ?? (techs.length || eras.length > 1 ? emptyUser() : undefined);
+  const user = converted ? undefined : save.treeUser ?? (techs.length || eras.length > 1 ? emptyUser() : undefined);
   const out: FbSave = {
     ...save,
     world: 2, season: o.season, phase: 'season', day: 1, event: undefined, lastPlayed: o.on, paused: undefined, waiting: undefined, pace: undefined,
@@ -170,6 +173,7 @@ export function redrawSave(save: FbSave, o: RedrawInput): { save: FbSave; gifts:
     ...(user ? { treeUser: { ...user, researched: [...user.researched, ...techs.map((id) => ({ id, on: o.on, cost: 0 }))], seenEras: [...new Set([...user.seenEras, ...eras])] } } : {}),
     redrawn: { ...o.record, on: o.on, gifts },
   };
+  if (converted) return { save: out, gifts };
   // Money on arrival, and sponsor offers to see and sign straight away (owner, 16 Nov).
   const budget = startingBudget(o.record.division);
   out.budget = Math.round(((save.budget ?? 0) + budget) * 1000) / 1000;

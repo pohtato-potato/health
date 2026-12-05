@@ -96,18 +96,20 @@ function Arrived({ save }: { save: FbSave }) {
     <>
       <Title under={`Season ${save.season} starts in ${S2.name(r.division)}`}>The club has arrived</Title>
       <Hero value={r.division} ink={GOLD} label={S2.name(r.division)} under={`of ${S2.divisions.length} divisions · ${r.vs.length} clubs to meet`} />
-      <Sect>Given for the stage</Sect>
-      <Panel flat>
-        <ul className="fb-redrawn-gifts">
-          <li>Eras open: {g.eras.map((e) => ERAS.find((x) => x.id === e)?.name ?? e).join(', ')}</li>
-          {g.techs.length > 0 && <li>{g.techs.length} {g.techs.length === 1 ? 'idea' : 'ideas'} researched, free: {g.techs.slice(0, 4).map((t) => TECHS.find((x) => x.id === t)?.name ?? t).join(', ')}{g.techs.length > 4 ? ' and more' : ''}</li>}
-          {g.buildings.length > 0 && <li>Built at the ground: {g.buildings.map((b) => bundleById(b).name).join(', ')}</li>}
-          {g.crest && <li>A new crest step to choose</li>}
-          {!g.techs.length && !g.buildings.length && !g.crest && <li>Nothing more: the club had all of it already.</li>}
-        </ul>
-      </Panel>
+      {!r.converted && <>
+        <Sect>Given for the stage</Sect>
+        <Panel flat>
+          <ul className="fb-redrawn-gifts">
+            <li>Eras open: {g.eras.map((e) => ERAS.find((x) => x.id === e)?.name ?? e).join(', ')}</li>
+            {g.techs.length > 0 && <li>{g.techs.length} {g.techs.length === 1 ? 'idea' : 'ideas'} researched, free: {g.techs.slice(0, 4).map((t) => TECHS.find((x) => x.id === t)?.name ?? t).join(', ')}{g.techs.length > 4 ? ' and more' : ''}</li>}
+            {g.buildings.length > 0 && <li>Built at the ground: {g.buildings.map((b) => bundleById(b).name).join(', ')}</li>}
+            {g.crest && <li>A new crest step to choose</li>}
+            {!g.techs.length && !g.buildings.length && !g.crest && <li>Nothing more: the club had all of it already.</li>}
+          </ul>
+        </Panel>
+      </>}
       {r.founding.p > 0 && <Panel flat>
-        <p className="fb-s" style={{ margin: 0 }}>{FOUNDING_NAME}: played {r.founding.p}, won {r.founding.w}, drawn {r.founding.d}, lost {r.founding.l}. In the record book as season 0.</p>
+        <p className="fb-s" style={{ margin: 0 }}>{FOUNDING_NAME}: played {r.founding.p}, won {r.founding.w}, drawn {r.founding.d}, lost {r.founding.l}.{r.converted ? '' : ' In the record book as season 0.'}</p>
       </Panel>}
       <Action wide onClick={() => void done()}>To Tonight</Action>
     </>
@@ -120,10 +122,12 @@ export function RedrawnDoor() {
   if (!save) return null;
   const before = save.world !== 2;
   if (!before && (!save.redrawn || save.redrawn.seen)) return null;
+  const label = before ? 'The world redrawn: see where Brabo start'
+    : save.redrawn?.converted ? 'The club has arrived: see where Brabo start' : 'The club has arrived: see what came with it';
   return (
-    <Panel ink={GOLD} onClick={() => go('/football/redrawn')} label={before ? 'The world redrawn: see where Brabo start' : 'The club has arrived: see what came with it'}>
+    <Panel ink={GOLD} onClick={() => go('/football/redrawn')} label={label}>
       <b style={{ font: '600 20px var(--serif)' }}>{before ? 'The world redrawn' : 'The club has arrived'}</b>
-      <p className="fb-s" style={{ margin: '4px 0 0' }}>{before ? 'Real clubs, eight divisions of twelve. See where Brabo start.' : 'See what the club was given for its stage.'}</p>
+      <p className="fb-s" style={{ margin: '4px 0 0' }}>{before || save.redrawn?.converted ? 'Real clubs, eight divisions of twelve. See where Brabo start.' : 'See what the club was given for its stage.'}</p>
     </Panel>
   );
 }

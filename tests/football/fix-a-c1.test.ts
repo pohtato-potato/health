@@ -1,4 +1,5 @@
 // Fix wave A, C1: a double-header's live match stays the same match at the first call and at half-time.
+import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';

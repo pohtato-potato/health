@@ -1,4 +1,5 @@
 // Fix wave B, I3: a deal that falls through for lack of budget is recorded by the fold and survives the night's save.
+import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';

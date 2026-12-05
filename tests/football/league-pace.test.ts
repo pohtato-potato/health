@@ -1,6 +1,7 @@
 // League pace (O36): three league matchdays a day for the rest of one season, behind a switch that is off by default.
 // Retired by the league rebuild (ledger O38, spec 2026-11-14 §6): the switch is hidden and a save with it on plays as
 // off. The tests of what it did are kept, skipped, until a later tidy removes the code; 'retired' below is what holds.
+import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { beforeEach, describe, expect, it } from 'vitest';

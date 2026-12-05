@@ -1,4 +1,5 @@
 // Football revamp part 1, task 6: matches wait in a list on the save until they are watched or skipped.
+import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';

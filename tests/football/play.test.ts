@@ -1,3 +1,4 @@
+import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';

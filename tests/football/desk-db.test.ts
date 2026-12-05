@@ -1,4 +1,5 @@
 // Legacy Desk readers and pre-switch folds through the store.
+import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { closeDay, patchDay, setTargets } from '../../src/db/actions';

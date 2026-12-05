@@ -1,4 +1,5 @@
 // Task 7: the crowd as a meter (pure brightness from momentum) and the match sound button + save field.
+import './helpers/legacyWorld1';
 import { headOf } from '../../src/football/store/waiting';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';

@@ -1,4 +1,5 @@
 // Fix wave A, minors: Tonight's tie line (1), PreKickOff skip (4), notice copy (6), skip marks one match (7), parcel heading (12).
+import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { readFileSync } from 'node:fs';

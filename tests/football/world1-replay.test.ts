@@ -6,6 +6,7 @@
 // dice changed: check the change is deliberate, then re-record.
 //   TZ=UTC npx vitest run tests/football/world1-replay.test.ts
 // Set WORLD1_PRINT=1 to print the fingerprint instead of checking it (only to re-record after a deliberate change).
+import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { createHash } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';

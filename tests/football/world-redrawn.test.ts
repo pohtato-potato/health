@@ -16,7 +16,7 @@ import { TECHS } from '../../src/football/content/tree';
 import { crestStepFor, slotsOpen } from '../../src/football/kits';
 import { eraForStage, FOUNDING_SEASON, giftedBuildings, seasonName, startingBudget } from '../../src/football/pyramid/redraw';
 import { POOL, stageOf } from '../../src/football/pyramid/shape';
-import { playDue } from '../../src/football/store/play';
+import { playBeforeRedraw } from '../../src/football/store/play';
 import { playDueDone } from './helpers/matchday';
 import { planRedraw, redrawWorld } from '../../src/football/store/redraw';
 import { foundClub } from '../../src/football/store/save';
@@ -46,7 +46,7 @@ async function freshSave(name: string) {
   await setTargets({ kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 }, '2026-01-01');
   await logDays(-40, 20);
   await foundClub(FOUNDED, { shirt: 'A1', crest: 'a', captain: 'Pace' });
-  await playDue(noon(MOVE));
+  await playBeforeRedraw(noon(MOVE));
 }
 
 describe('the world redrawn', { timeout: 600_000 }, () => {
@@ -68,13 +68,13 @@ describe('the world redrawn', { timeout: 600_000 }, () => {
     moved = await digest();
   });
 
-  it('is never done on load: a world-1 save stays world 1 until the owner starts it', async () => {
+  it('previewing the owner-triggered redraw leaves the World 1 save alone', async () => {
     setDatabase(new HealthDB('fb-redraw-load'));
     await db.open();
     await setTargets({ kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 }, '2026-01-01');
     await logDays(-5, 3);
     await foundClub(FOUNDED, { shirt: 'A1', crest: 'a', captain: 'Pace' });
-    await playDue(noon(addDays(FOUNDED, 3)));
+    expect(await planRedraw(addDays(FOUNDED, 3))).toBeTruthy();
     expect((await db.fbSave.get('save'))!.world).toBeUndefined();
     setDatabase(new HealthDB('fb-redraw-a'));
     await db.open();

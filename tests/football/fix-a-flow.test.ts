@@ -1,5 +1,6 @@
 // Fix wave A: kick-off freezes the input (C3), the season's finals wait to be watched (C4), the stale second-tab finish (I4),
 // the night's save keeps what the owner did meanwhile (I5).
+import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

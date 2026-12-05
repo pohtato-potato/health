@@ -1,4 +1,5 @@
 // Phase 3, task 8: the half-time studio. HalfView sits on the faceless studio painting; 
+import './helpers/legacyWorld1';
 import { headOf } from '../../src/football/store/waiting';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';

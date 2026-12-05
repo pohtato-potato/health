@@ -1,5 +1,6 @@
 // The world in fog through the store (desk spec §4, Fork 2): the current save's migration (12.8 a), meeting a club,
 // a scout's trip from the desk to the morning parcel, and cup-run intentions. Made-up days.
+import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';

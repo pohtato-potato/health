@@ -1,5 +1,6 @@
 // Engine 2, layer 4 through the real day loop: the international break pauses the season, nations are given for good,
 // call-ups are settled on the third day, and a loan opened from a pack arrives, plays on logged days and goes home.
+import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';

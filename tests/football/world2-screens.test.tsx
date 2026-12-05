@@ -10,7 +10,7 @@ import { clubWorld, setClubWorld } from '../../src/football/data/load';
 import { shapeOf } from '../../src/football/pyramid/shape';
 import { devWorld2 } from '../../src/football/store/dev';
 import { loadLeague, type League } from '../../src/football/store/league';
-import { playDue } from '../../src/football/store/play';
+import { playBeforeRedraw, playDue } from '../../src/football/store/play';
 import { playDueDone } from './helpers/matchday';
 import { planRedraw } from '../../src/football/store/redraw';
 import { foundClub } from '../../src/football/store/save';
@@ -33,7 +33,7 @@ describe('world 2 screens', { timeout: 300_000 }, () => {
     await db.open();
     await setTargets(TARGETS, '2026-01-01');
     await foundClub('2026-11-01', { shirt: 'A1', crest: 'a', captain: 'Pace' });
-    await playDue(noon('2026-11-04'));
+    await playBeforeRedraw(noon('2026-11-04'));
     await devWorld2(6, noon('2026-11-04'));
     await playDue(noon('2026-11-08'));
     l = (await loadLeague())!;
@@ -51,7 +51,7 @@ describe('world 2 screens', { timeout: 300_000 }, () => {
     await db.open();
     await setTargets(TARGETS, '2026-01-01');
     await foundClub('2026-11-01', { shirt: 'A1', crest: 'a' });
-    await playDue(noon('2026-11-03'));
+    await playBeforeRedraw(noon('2026-11-03'));
     const plan = (await planRedraw('2026-11-03'))!;
     expect(clubWorld()).toBe(1);
     expect(Object.keys(plan.names)).toEqual(expect.arrayContaining(plan.vs));

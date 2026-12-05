@@ -1,4 +1,5 @@
 // Football revamp part 1, task 10: no result before it is seen. A match waiting to be watched is on no screen as a score.
+import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';

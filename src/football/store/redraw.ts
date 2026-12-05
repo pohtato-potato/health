@@ -14,7 +14,7 @@ import { POOL, PYRAMID, shapeOf, stageOf } from '../pyramid/shape';
 import { realSeeds, seedWorld2 } from '../pyramid/world';
 import type { Tier } from '../types';
 import { loadHealth } from './gather';
-import { braboPlacing, finishPaused, monthsFromHealth2, playDue, repairPlaced } from './play';
+import { braboPlacing, finishPaused, monthsFromHealth2, playBeforeRedraw, repairPlaced } from './play';
 import { newSeason2, OWN } from './season';
 import type { FbClub, FbNews, FbSave } from './tables';
 
@@ -110,7 +110,7 @@ async function plan(save: FbSave, on: DayKey, opts: RedrawOpts): Promise<RedrawP
 
 /** Plays the old world up to yesterday and finishes a waiting match (kept unwatched), so the founding weeks are whole. */
 export async function settleOldWorld(now: number) {
-  await playDue(now);
+  await playBeforeRedraw(now);
   while (await finishPaused({ how: 'assistant' })) { /* every waiting match, oldest first */ }
 }
 

@@ -1,3 +1,4 @@
+import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { setTargets } from '../../src/db/actions';
