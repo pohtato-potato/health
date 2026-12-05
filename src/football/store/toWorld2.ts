@@ -5,17 +5,21 @@ import { closeAsFounding, foundingRecord, redrawSave } from '../pyramid/redraw';
 import { stageOf } from '../pyramid/shape';
 import { placeBrabo } from './redraw';
 import { newSeason2, OWN } from './season';
+import type { FbSave } from './tables';
+
+/** Whether a stored save is ready for the current simulation. */
+export const isWorld2Save = (save: FbSave | undefined): save is FbSave & { world: 2 } => save?.world === 2;
 
 /** Open a World 1 backup in World 2 at the start of a clean season. */
 export async function toWorld2(now: DayKey): Promise<boolean> {
   const before = await db.fbSave.get('save');
-  if (!before || before.world === 2) return false;
+  if (!before || isWorld2Save(before)) return false;
   return db.transaction('rw', [
     db.fbSave, db.fbClubs, db.fbSeasons, db.fbMatches, db.fbBundles, db.cupRuns,
     db.settings, db.days, db.sessions, db.entries, db.measurements, db.sets, db.walk, db.routes, db.checkins,
   ], async () => {
     const save = await db.fbSave.get('save');
-    if (!save || save.world === 2) return false;
+    if (!save || isWorld2Save(save)) return false;
     const [own, old, lastSeason, matches] = await Promise.all([
       db.fbClubs.get(OWN),
       db.fbSeasons.get(save.season),
@@ -37,14 +41,14 @@ export async function toWorld2(now: DayKey): Promise<boolean> {
     }).save;
 
     // Keep the original season key so its stored matches still point to it.
-    if (old && !old.final) await db.fbSeasons.put({ ...closeAsFounding(old), id: old.id });
+    if (old && !old.final) await db.fbSeasons.put(closeAsFounding(old));
     const start = addDays(now, 1);
     await db.fbSeasons.put(newSeason2(next, start, clubs, undefined, undefined, { switch2b: moved.switch2b ?? { on: start } }));
     await db.fbClubs.clear();
     await db.fbClubs.bulkPut(clubs);
     await db.cupRuns.delete('current');
     // The founding archive may predate player credits and end markers. Leave those rows as stored.
-    await db.fbSave.put({ ...moved, engine: 2, endedMigrated: true, seenSeasonEnd: Math.max(save.seenSeasonEnd ?? 0, save.season) });
+    await db.fbSave.put({ ...moved, seasonOver: undefined, engine: 2, endedMigrated: true, seenSeasonEnd: Math.max(save.seenSeasonEnd ?? 0, save.season) });
     return true;
   });
 }

@@ -1,7 +1,7 @@
 // LG-3 (ledger O38, spec 2026-11-14 §5, §6, §8): seeding world 2, its season, the Big Cup drawn up, the pair cup,
 // and the Old Selves of real months.
 import { describe, expect, it } from 'vitest';
-import { advance } from '../../src/football/cups';
+import { advance } from '../../src/football/pyramid/cups';
 import { allAxes, type AxisValues } from '../../src/football/types';
 import { rng } from '../../src/football/rng';
 import { BIGCUP_SIZE, drawUp, pairOf, PAIRCUP_ID, redrawUp } from '../../src/football/pyramid/cups';

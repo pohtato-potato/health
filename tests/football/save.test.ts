@@ -16,13 +16,6 @@ beforeEach(async () => {
 });
 
 describe('founding and saving', () => {
-  it('creates 108 clubs with Brabo in Division Six at season 1 day 1', async () => {
-    await foundClub('2026-11-06', { shirt: 'H1', crest: 'a' });
-    expect(await db.fbClubs.count()).toBe(108);
-    expect((await db.fbClubs.get('bra'))!.tier).toBe(6);
-    const s = (await getSave())!;
-    expect([s.season, s.day, s.phase]).toEqual([1, 1, 'season']);
-  });
   it('works on a brand-new install with no history: no Old Selves and every axis is no data', async () => {
     await foundClub('2026-11-06', { shirt: 'H1', crest: 'a', world: 2 });
     expect((await db.fbClubs.toArray()).filter((c) => c.old)).toHaveLength(0);

@@ -7,7 +7,7 @@ import { renderToStaticMarkup as html } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
-import { seasonDays, SEASON_DAYS } from '../../src/football/calendar';
+import { seasonDays2, SEASON_DAYS_2 } from '../../src/football/calendar';
 import { TECHS } from '../../src/football/content/tree';
 import { trayOf } from '../../src/football/desk/rules';
 import type { Die, Spend } from '../../src/football/desk/types';
@@ -48,12 +48,12 @@ describe('Tonight: the day of the season and the league matchday', () => {
   it('the header counts days of the season; only the line under the title says "Matchday"', async () => {
     const save = (await db.fbSave.get('save'))!;
     const season = (await db.fbSeasons.get(save.season))!;
-    const plan = seasonDays();
+    const plan = seasonDays2();
     // A league night later than a cup night: the day of the season and the league matchday differ.
     const day = plan.findIndex((p, i) => p.kind === 'league' && p.matchday !== i + 1) + 1;
     expect(day).toBeGreaterThan(1);
     const f = fixtureFor({ ...save, day }, season)!;
-    expect(f.label).toBe(`Day ${day} of ${SEASON_DAYS}`);
+    expect(f.label).toBe(`Day ${day} of ${SEASON_DAYS_2}`);
     expect(f.round).toBe(`Matchday ${plan[day - 1].matchday}`);
     expect(f.label).not.toMatch(/Matchday/);
   });
@@ -67,7 +67,7 @@ describe('Tonight: the day of the season and the league matchday', () => {
     expect(said.size).toBeLessThanOrEqual(1);
     // One number for tonight: the matchday leads, and the day of the season no longer sits beside it.
     expect(said.size).toBe(1);
-    expect(out).not.toContain(`Day 8 of ${SEASON_DAYS}`);
+    expect(out).not.toContain(`Day 8 of ${SEASON_DAYS_2}`);
   });
 });
 

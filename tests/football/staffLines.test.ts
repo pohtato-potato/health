@@ -1,4 +1,3 @@
-import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { beforeEach, describe, expect, it } from 'vitest';

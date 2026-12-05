@@ -1,7 +1,7 @@
 // Seeding world 2 (ledger O38, spec 2026-11-14 §5, §16): the real clubs, Brabo in the division placing chose and the
 // Old Selves of real months, eight divisions of 12, the rest in the outside pool. LG-4 calls this once, at the move.
 // What it reads from a club is only { id, rating, style, division }; LG-2's data is adapted to that shape.
-import type { OldSelf } from '../oldSelves';
+import type { OldSelf } from './oldSelves';
 import type { Tier } from '../types';
 import { OLD_IDS } from './oldSelves';
 import { clipToBand, DIVISION_SIZE, POOL, PYRAMID, type Division } from './shape';

@@ -1,5 +1,4 @@
 // Fix wave A, minors: Tonight's tie line (1), PreKickOff skip (4), notice copy (6), skip marks one match (7), parcel heading (12).
-import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { readFileSync } from 'node:fs';
@@ -29,9 +28,9 @@ beforeEach(async () => {
 
 describe('minors', () => {
   it('1: a night that needs a waiting tie says to watch it before 4 am', async () => {
-    await kickOff('2026-10-19');
+    await kickOff('2026-10-12');
     const notes: string[] = [];
-    for (let d = '2026-10-20'; !(await db.fbMatches.get('2026-10-19:2')) && d < '2026-12-31'; d = addDays(d, 1)) {
+    for (let d = '2026-10-13'; !(await db.fbMatches.get('2026-10-12:2')) && d <= '2026-10-16'; d = addDays(d, 1)) {
       const note = (await loadTonight(d))?.tieNote;
       if (note) notes.push(note);
       await kickOff(d);

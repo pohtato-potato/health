@@ -1,8 +1,8 @@
 // Fork 4: the season twists and the cast's perks where they play. Rules only; made-up clubs and days.
 import { describe, expect, it } from 'vitest';
 import { standings } from '../src/football/table';
-import { playoffPairs, seasonEnd } from '../src/football/promotion';
-import { worldTurn } from '../src/football/world';
+import { playoffPairs, seasonEnd2 } from '../src/football/pyramid/movement';
+import { worldTurn } from '../src/football/pyramid/clubEvents';
 import { openingLoan } from '../src/football/market/market';
 import { revealFor, CLUB_FINDS } from '../src/football/fog/fog';
 import { unspentResearch } from '../src/football/desk/rules';
@@ -24,15 +24,15 @@ describe('season twists', () => {
     expect(standings([{ home: 'a', away: 'b', score: [1, 0] }], ['a', 'b'], {}, 4).find((r) => r.id === 'a')!.pts).toBe(3);
   });
 
-  it('four-up: top three up with a 4th–7th play-off, four down; every division keeps 18', () => {
+  it('four-up: top three up with a 4th–7th play-off, four down in a 12-club division', () => {
     const row = (id: string) => ({ id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] });
-    const tables = Object.fromEntries(TIERS.map((t) => [t, Array.from({ length: 18 }, (_, i) => row(`t${t}c${i}`))])) as Record<Tier, ReturnType<typeof row>[]>;
+    const tables = Object.fromEntries(TIERS.map((t) => [t, Array.from({ length: 12 }, (_, i) => row(`t${t}c${i}`))])) as Record<Tier, ReturnType<typeof row>[]>;
     expect(playoffPairs(tables[2], 4)).toEqual([['t2c3', 't2c6'], ['t2c4', 't2c5']]);
     expect(playoffPairs(tables[2])).toEqual([['t2c2', 't2c5'], ['t2c3', 't2c4']]);
-    const m = seasonEnd(tables, { 2: 't2c5' }, undefined, 4);
+    const m = seasonEnd2(tables, { 2: 't2c5' }, { own: 'bra', pool: [], upDown: 4 });
     expect(m.up[2]).toEqual(['t2c0', 't2c1', 't2c2', 't2c5']);
     expect(m.down[1]!.length).toBe(4);
-    expect(seasonEnd(tables, {}).up[3]!.length).toBe(3);
+    expect(seasonEnd2(tables, {}, { own: 'bra', pool: [] }).up[3]!.length).toBe(3);
   });
 
   it('spending-rule: clubs above their band are likelier to land in financial trouble', () => {

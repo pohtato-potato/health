@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { setTargets } from '../../src/db/actions';
+import { patchDay, setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { loadTonight } from '../../src/football/store/hooks';
 import { foundClub } from '../../src/football/store/save';
@@ -48,10 +48,17 @@ describe('First run', () => {
 
 describe('Old-self names', () => {
   it('after founding, every old-self club shows its stored name, never the placeholder', async () => {
-    const { clubById, CLUBS } = await import('../../src/football/data/load');
+    const { clubById } = await import('../../src/football/data/load');
+    for (let day = 1; day <= 20; day++) {
+      const date = `2026-10-${String(day).padStart(2, '0')}`;
+      await patchDay(date, { steps: 9000, weightKg: 80, foodDone: true, sleep: { asleep: 1380, woke: 420 } });
+      const at = new Date(date + 'T12:00:00').getTime();
+      await db.entries.put({ id: date, date, meal: 'lunch', at, kind: 'quick', name: 'Meal', portion: '1', kcal: 2200, protein: 140 });
+      if (day % 2 === 1) await db.sessions.put({ id: date, date, session: 'A', planName: 'Plan', startedAt: at, endedAt: at + 3_600_000, status: 'done', short: false, exercises: [] });
+    }
     await foundClub('2026-11-06', { shirt: 'A1', crest: 'a' });
-    const olds = CLUBS.filter((c) => c.kind === 'old');
-    expect(olds.length).toBe(7);
+    const olds = (await db.fbClubs.toArray()).filter((c) => c.old && !c.folded);
+    expect(olds).toHaveLength(1);
     for (const c of olds) {
       const stored = (await db.fbClubs.get(c.id))!.old!;
       expect(clubById(c.id).name).toBe(stored.name);

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { BALLOT_POOL, ballotFor, seatLean, solidarityMoney, sitCongress } from '../src/football/congress/congress';
 import { MOTIONS, REGIONS, SEATS, seatOf } from '../src/football/content/desk';
 import { WORLD, WORLD_CLUBS } from '../src/football/data/world';
-import { playoffPairs } from '../src/football/promotion';
+import { playoffPairs } from '../src/football/pyramid/movement';
 import { applyMoves2, seasonEnd2 } from '../src/football/pyramid/movement';
 import { DIVISION_SIZE, PYRAMID } from '../src/football/pyramid/shape';
 import type { Row } from '../src/football/table';

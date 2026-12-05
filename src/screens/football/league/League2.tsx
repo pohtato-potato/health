@@ -70,7 +70,7 @@ export function FullTable2({ l }: { l: League }) {
   const mine = l.season.tierOf[OWN];
   const rows = l.tables[mine] ?? [];
   const played = rows.find((r) => r.id === OWN)?.p ?? 0;
-  return <Table tier={mine} rows={rows} world={2} form={l.form} waiting={waitingOf(l.save).length > 0} day={`${dayLine(l)} · ${played} played · points`} own={crestSvg(l.save.crest.step, l.save.crest.opt, 30)} />;
+  return <Table tier={mine} rows={rows} world={2} waiting={waitingOf(l.save).length > 0} day={`${dayLine(l)} · ${played} played · points`} own={crestSvg(l.save.crest.step, l.save.crest.opt, 30)} />;
 }
 
 /** Every division: the pyramid of eight, the chosen one's table under the fog, and a scout to send. */

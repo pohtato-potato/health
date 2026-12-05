@@ -27,7 +27,6 @@ import { planFor, readScouted, scoutLevel } from '../../football/store/paused';
 import { readOf, TEMPO_NAME, WIDTH_NAME } from '../../football/matchday';
 import { MorningCards } from './world/WorldScreens';
 import { TacticPicker } from './players/Rotation';
-import { breakBeforeFor, matchdayList, paceNight, paceOn } from '../../football/pace';
 import { ChanceBar, lateFor, lossInkOf, shownChance, useChances } from './Chance';
 import { chancePercents } from '../../football/chance';
 import { powerWarning } from '../../football/powerWarning';
@@ -182,8 +181,6 @@ export function TonightView({ t }: { t: TonightData }) {
   const league = Boolean(t.tactic && f?.comp === 'league' && t.opp);
   const p = t.tactic ? planFor(t.save, t.date, t.tactic.pick) : undefined;
   const read = league && p && t.opp ? readOf(p, { id: t.opp.id, style: t.opp.style }, readScouted(scoutLevel(t.save, t.opp.id, t.date))) : undefined;
-  const paced = paceOn(t.save, t.date) && !t.morning.intl;
-  const night = paceNight(t.save.day, breakBeforeFor(t.save));
   // On a night with no match, the header shows the next one, marked tomorrow.
   const hf = f ?? t.next;
   const hopp = t.opp ?? (t.next?.opp ? clubById(t.next.opp) : undefined);
@@ -261,7 +258,6 @@ export function TonightView({ t }: { t: TonightData }) {
             {league && p && <button type="button" className="tn-set" onClick={() => setPlan(true)} aria-label="Change the width"><small>Width</small><b>{WIDTH_NAME[p.width ?? 'middle'].replace('Through the ', '').replace('Down the ', '').replace(/^./, (c) => c.toUpperCase())}</b></button>}
           </div>
           {read && <p className="tn-read"><b>{read.tacticRight && read.widthRight ? 'Good read' : 'The read'}:</b> {read.line}</p>}
-          {paced && night.matchdays.length > 1 && <p className="tn-read"><b>Three a day: {matchdayList(night.matchdays)} tonight.</b> {night.rounds.length ? `${night.rounds.join('; ')} on the way. ` : ''}All on today’s numbers, each with its own dice. You watch the last one; your assistant plays the others.</p>}
           {!headOf(t.save) && <Action wide onClick={() => setPlan(true)}>Change the plan</Action>}
         </>
       )}

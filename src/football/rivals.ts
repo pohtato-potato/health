@@ -1,12 +1,11 @@
-// Rivals (spec §8.7): the legend rival always (Antigoon in world 1, Royal Antwerp in world 2), up to three earned, each
-// with the modifier its start gives it.
-import { clubWorld, RIVAL_2 } from './data/load';
+// Royal Antwerp is the legend rival, with up to three earned rivals.
+import { RIVAL_2 } from './data/load';
 import { LIT } from './radar';
 import { AXES, type Axis, type Comp, type Mod, type RivalTwist, type Side } from './types';
 
 export const ANTIGOON = 'ant';
-/** The legend rival of the world being played: the giant of the story (world 1), Royal Antwerp (world 2, owner 15 Nov). */
-export const legendId = () => (clubWorld() === 2 ? RIVAL_2 : ANTIGOON);
+/** The active league’s legend rival. */
+export const legendId = () => RIVAL_2;
 /** A derby night: a rival, Zurich, or the legend (the engine's rule, shared with Tonight's painting). */
 export const isDerby = (rivals: readonly { clubId: string }[], oppId: string): boolean => rivals.some((r) => r.clubId === oppId) || oppId === 'zur' || oppId === legendId();
 export const MAX_EARNED = 3;
@@ -28,7 +27,7 @@ export function rivalTwist(clubId: string, how: RivalHow, best: Axis = 'Pace', w
   switch (how) {
     case 'legend': {
       // World 2: Royal Antwerp's nickname, "The Great Old"; the same rule as the giant's.
-      const name = clubWorld() === 2 ? 'The Great Old' : "Giant's hand";
+      const name = clubId === ANTIGOON ? "Giant's hand" : 'The Great Old';
       return make(name, 'Their first chance in each half is a big chance.', (() => {
         let seen1 = false, seen2 = false;
         return (minute: number, side: Side) => {
@@ -68,7 +67,7 @@ export function twistOf(r: Rival): RivalTwist {
 /** How a saved rivalry started, in words (old saves included). */
 /** World 2's legend (owner, 15 Nov): Royal Antwerp, the city's big club, in place of the giant of the story. */
 const LEGEND_2 = 'The big neighbour: Royal Antwerp, number 1 on Belgium\'s register of clubs.';
-export const howText = (r: Rival): string => (r.how === 'legend' && clubWorld() === 2 ? LEGEND_2 : HOW_TEXT[migrateRival(r).how]);
+export const howText = (r: Rival): string => (r.how === 'legend' && r.clubId === RIVAL_2 ? LEGEND_2 : HOW_TEXT[migrateRival(r).how]);
 /** Your weakest axis in a night's logged values (ties go to the first in axis order). */
 export function weakestAxis(v: Record<Axis, number>): Axis {
   return AXES.reduce((w, a) => (v[a] < v[w] ? a : w), AXES[0]);

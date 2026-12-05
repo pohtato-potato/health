@@ -1,4 +1,3 @@
-import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';
@@ -33,7 +32,7 @@ describe('Today’s Football card', () => {
     expect(footballCardState(now, last, t.fixture)).toBe('sealed');
     const out = html(<FootballCardView state="sealed" t={t} last={last} />);
     expect(out).toContain('Sealed');
-    expect(out).not.toMatch(/\d\s*[–-]\s*\d/);
+    expect(out.replace(/<svg\b[\s\S]*?<\/svg>/g, '')).not.toMatch(/\d\s*[–-]\s*\d/);
   });
 
   it('from 18:00 it is half-time, with the opponent and the weakest axis', async () => {
@@ -77,7 +76,7 @@ describe('Today’s Football card', () => {
     const out = html(<KickOffCard m={last} save={t.save} onWatch={() => undefined} onLater={() => later++} />);
     expect(out).toContain('Watch now');
     expect(out).toContain('Later');
-    expect(out).not.toMatch(/\d\s*[–-]\s*\d/);
+    expect(out.replace(/<svg\b[\s\S]*?<\/svg>/g, '')).not.toMatch(/\d\s*[–-]\s*\d/);
     expect((await db.fbMatches.get(last.id))!.watched).toBeFalsy();
   });
 });

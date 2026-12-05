@@ -1,20 +1,18 @@
-// LG-4 step 5 and 6: world 2's League screens on the kit, read from a test save moved into the new world by the dev
-// helper. Invented logs only.
+// League screens with a seeded Division Six save and invented logs.
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
-import { clubWorld, setClubWorld } from '../../src/football/data/load';
+import { WORLD_CLUBS } from '../../src/football/data/world';
+import { realSeeds, seedWorld2 } from '../../src/football/pyramid/world';
 import { shapeOf } from '../../src/football/pyramid/shape';
-import { devWorld2 } from '../../src/football/store/dev';
 import { loadLeague, type League } from '../../src/football/store/league';
-import { playBeforeRedraw, playDue } from '../../src/football/store/play';
+import { playDue } from '../../src/football/store/play';
 import { playDueDone } from './helpers/matchday';
-import { planRedraw } from '../../src/football/store/redraw';
 import { foundClub } from '../../src/football/store/save';
-import { OWN } from '../../src/football/store/season';
+import { newSeason2, OWN } from '../../src/football/store/season';
 import { seasonChange } from '../../src/football/seasonChange';
 import { Calendar } from '../../src/screens/football/league/Calendar';
 import { EveryDivision, FullTable2, LeagueHome2 } from '../../src/screens/football/league/League2';
@@ -32,32 +30,21 @@ describe('world 2 screens', { timeout: 300_000 }, () => {
     setDatabase(new HealthDB('fb-w2-screens'));
     await db.open();
     await setTargets(TARGETS, '2026-01-01');
-    await foundClub('2026-11-01', { shirt: 'A1', crest: 'a', captain: 'Pace' });
-    await playBeforeRedraw(noon('2026-11-04'));
-    await devWorld2(6, noon('2026-11-04'));
+    const start = '2026-11-05';
+    await foundClub(start, { shirt: 'A1', crest: 'a', captain: 'Pace' });
+    const clubs = seedWorld2(realSeeds(WORLD_CLUBS), (await db.fbClubs.get(OWN))!, 6, []);
+    await db.fbClubs.clear();
+    await db.fbClubs.bulkPut(clubs);
+    await db.fbSeasons.put(newSeason2(1, start, clubs));
     await playDue(noon('2026-11-08'));
     l = (await loadLeague())!;
   });
 
-  it('the dev helper puts the save in the chosen division of world 2', () => {
+  it('a seeded Division Six save has eight divisions of twelve', () => {
     expect(l.save.world).toBe(2);
     expect(l.season.tierOf[OWN]).toBe(6);
     expect(Object.keys(l.tables).map(Number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     for (const d of shapeOf(l.season).divisions) expect(l.tables[d]).toHaveLength(12);
-  });
-
-  it('a preview of the move leaves the old world registry alone', async () => {
-    setDatabase(new HealthDB('fb-w2-preview'));
-    await db.open();
-    await setTargets(TARGETS, '2026-01-01');
-    await foundClub('2026-11-01', { shirt: 'A1', crest: 'a' });
-    await playBeforeRedraw(noon('2026-11-03'));
-    const plan = (await planRedraw('2026-11-03'))!;
-    expect(clubWorld()).toBe(1);
-    expect(Object.keys(plan.names)).toEqual(expect.arrayContaining(plan.vs));
-    setDatabase(new HealthDB('fb-w2-screens'));
-    await db.open();
-    setClubWorld(2);
   });
 
   it('League home: your place of 12 in gold, the top four, See all 12, and four doors', () => {
@@ -126,7 +113,7 @@ describe('world 2 screens', { timeout: 300_000 }, () => {
     setDatabase(new HealthDB('fb-w2-found'));
     await db.open();
     await setTargets(TARGETS, '2026-01-01');
-    await foundClub('2026-11-10', { shirt: 'A1', crest: 'a', world: 2 });
+    await foundClub('2026-11-10', { shirt: 'A1', crest: 'a' });
     const save = (await db.fbSave.get('save'))!;
     expect(save.world).toBe(2);
     expect(save.season).toBe(1);
@@ -143,6 +130,5 @@ describe('world 2 screens', { timeout: 300_000 }, () => {
     for (const m of ms) expect(s1.tierOf[m.opp]).toBe(save.redrawn!.division);
     setDatabase(new HealthDB('fb-w2-screens'));
     await db.open();
-    setClubWorld(2);
   });
 });

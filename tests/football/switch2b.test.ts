@@ -1,4 +1,3 @@
-import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { createElement } from 'react';
@@ -97,6 +96,7 @@ describe('the 2b switch', () => {
   });
 
   it('starts the open unfinished project with the most progress on the switch night', async () => {
+    await db.fbSave.update('save', { arrivalCredit: first });
     await db.fbSave.update('save', { budget: 1 });
     await db.fbBundles.bulkPut([
       { id: 'plot', progress: {}, done: first },

@@ -2,7 +2,7 @@
 // either way by finish; by the world, the lore events of world.ts (takeovers, sales, fallen giants, record signings)
 // kept; and every club clipped to its division's band while it stays there, so divisions stay narrow. Brabo and the
 // Old Selves never drift: Brabo's level comes from its nights, an Old Self's from its month.
-import type { RatingChange } from '../world';
+import type { RatingChange } from './clubEvents';
 import { clipToBand, type Division } from './shape';
 
 /** The table's push on a club's rating by its finish: 1st +2, 2nd and 3rd +1, the bottom three −1, last −2. */

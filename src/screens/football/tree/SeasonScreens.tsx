@@ -1,6 +1,6 @@
 // The season run (round six, pinned; track stars centred in round eight): pick a boon, the season track, bounties.
 import type { CSSProperties } from 'react';
-import { BOUNTIES, BOUNTIES_PICKED, BOON_DAYS, BOON_DAYS_2 } from '../../../football/content/season';
+import { BOUNTIES, BOUNTIES_PICKED, BOON_DAYS_2 } from '../../../football/content/season';
 import { trackOf } from '../../../football/tree/season';
 import { seasonLength } from '../../../football/calendar';
 import { worldOf } from '../../../football/pyramid/shape';
@@ -34,7 +34,7 @@ export function BoonPage() {
             </Panel>
           ))}
         </div>
-      ) : <Note>The next pick comes on day {(worldOf(s) === 2 ? BOON_DAYS_2 : BOON_DAYS).find((d) => d > s.day) ?? 'one of next season'}.</Note>}
+      ) : <Note>The next pick comes on day {BOON_DAYS_2.find((d) => d > s.day) ?? 'one of next season'}.</Note>}
       {held.length > 0 && (
         <>
           <Sect>Held this season</Sect>

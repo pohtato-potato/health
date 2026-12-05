@@ -2,10 +2,21 @@
 // the level rule (the median of the month's real nights) and plays in the division its rating falls in, taking a
 // real club's place; that club waits in the outside pool. At most seven; the weakest retires to the Old Selves Cup.
 import { parityRating } from '../engine';
-import { AXES, type Axis } from '../types';
-import { monthName, type MonthData, type OldSelf } from '../oldSelves';
+import { AXES, type Axis, type AxisValues, type Tier } from '../types';
 import { typicalNight } from './level';
 import { divisionForRating, PYRAMID, type Division } from './shape';
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+export interface MonthData { month: string; values: AxisValues[] }
+export interface OldSelf { id: string; tier: Tier; name: string; nickname: string; rating: number; month?: string; best?: Axis; standIn: boolean; /** That month's average radar. */ values?: AxisValues }
+
+export const monthName = (month: string) => `${MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
+export function monthAverage(values: AxisValues[]): AxisValues {
+  const out = {} as AxisValues;
+  for (const a of AXES) out[a] = values.reduce((s, v) => s + v[a], 0) / Math.max(1, values.length);
+  return out;
+}
 
 export const OLD_MAX = 7;
 /** Real nights a month needs to become an Old Self (the level rule's minimum). */

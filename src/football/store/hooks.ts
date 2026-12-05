@@ -15,7 +15,7 @@ import { dressingRoom, lowLogOn } from '../squadCare';
 import { opponentFor, type Opponent } from '../opponent';
 import type { FbSave, StoredMatch } from './tables';
 import { fixturesFor, tonightKnocks, type Fixture } from './tonight';
-import { monthAverage } from '../oldSelves';
+import { monthAverage } from '../pyramid/oldSelves';
 import { seasonChange, type SeasonChange } from '../seasonChange';
 import { AXES } from '../types';
 import type { FbPlayer, Unit, XiPlace } from '../players/types';

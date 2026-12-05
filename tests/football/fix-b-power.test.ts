@@ -1,5 +1,4 @@
 // Fix wave B: Power rule 2 windows (I1) and Hevy records (I2), and what counts (Minor 2).
-import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';

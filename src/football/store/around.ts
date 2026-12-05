@@ -26,7 +26,7 @@ export const aroundOf = (s: Pick<FbSave, 'around'> | undefined | null): AroundUs
 export interface TalkOffer { habit: TalkHabit; current: number; ask: number; days: number }
 
 /** The logged values the agents count: real step counts, and protein on days with food logged, sick days left out. */
-export function talkValues(h: Health, habit: TalkHabit, today: DayKey, world: 1 | 2 = 1): number[] {
+export function talkValues(h: Health, habit: TalkHabit, today: DayKey, world: 1 | 2 = 2): number[] {
   const { from, to } = talkWindow(today, world);
   const sick = (d: DayKey) => h.days.get(d)?.status === 'sick';
   if (habit === 'steps') return [...h.days.values()].filter((d) => d.date >= from && d.date <= to && !sick(d.date) && d.steps != null && !d.stepsEstimated).map((d) => d.steps!);

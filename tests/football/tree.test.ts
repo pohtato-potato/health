@@ -194,13 +194,13 @@ describe('formations unlocking', () => {
 });
 
 describe('boons and bounties', () => {
-  it('three picks a season on days 1, 15 and 29, plus extra picks from the track', () => {
+  it('three picks a season on days 1, 10 and 19, plus extra picks from the track', () => {
     const u = user();
     expect(boonPickOpen(u, 1, 1, 0)).toBe(1);
     const one = { ...u, boons: [{ season: 1, pick: 1, id: BOONS[0].id }] };
-    expect(boonPickOpen(one, 1, 14, 0)).toBeUndefined();
-    expect(boonPickOpen(one, 1, 15, 0)).toBe(2);
-    expect(boonPickOpen(one, 1, 14, 1)).toBe(4);
+    expect(boonPickOpen(one, 1, 9, 0)).toBeUndefined();
+    expect(boonPickOpen(one, 1, 10, 0)).toBe(2);
+    expect(boonPickOpen(one, 1, 9, 1)).toBe(4);
   });
   it('offers 1 of 3, never a boon already held this season; a new season resets', () => {
     const held = { ...user(), boons: [{ season: 2, pick: 1, id: 'fortress' }] };
@@ -225,13 +225,13 @@ describe('the season track', () => {
     expect(TRACK).toHaveLength(42);
     for (const s of TRACK.filter((x) => x.step % 7 === 0)) expect(s.reward).not.toBeNull();
   });
-  it('one step a logged day, plus catch-ups, capped at 42; rewards are paid once', () => {
+  it('one step a logged day, plus catch-ups, capped at 28; rewards are paid once', () => {
     const e = engine({ track: { season: 3, steps: Array.from({ length: 6 }, (_, i) => addDays(D0, i)), catchups: 1 } });
     expect(trackSteps(e, 3)).toBe(7);
     expect(trackSteps(e, 4)).toBe(0);
-    expect(trackDue(e, 3).map((s) => s.step)).toEqual([4, 7]);
-    expect(trackDue({ ...e, trackPaid: ['3:4', '3:7'] }, 3)).toEqual([]);
-    expect(trackSteps(engine({ track: { season: 1, steps: Array.from({ length: 50 }, (_, i) => addDays(D0, i)), catchups: 3 } }), 1)).toBe(42);
+    expect(trackDue(e, 3).map((s) => s.step)).toEqual([3, 5, 7]);
+    expect(trackDue({ ...e, trackPaid: ['3:3', '3:5', '3:7'] }, 3)).toEqual([]);
+    expect(trackSteps(engine({ track: { season: 1, steps: Array.from({ length: 50 }, (_, i) => addDays(D0, i)), catchups: 3 } }), 1)).toBe(28);
   });
 });
 
@@ -357,8 +357,8 @@ describe('the day, end to end', () => {
   });
   it('season end: wages paid from the budget, the unpaid go on leave, no debt', () => {
     const order = ['s-kitsponsor', 's-kitman', 's-442', 's-fiveaside', 'p-physio'];
-    const c = ctx(health(), { budget: 0.03, treeUser: user(order), tree: engine({ board: [{ season: 1, strength: 'mid', ids: ['o-top-half'] }] }) });
-    treeSeasonEnd(c, D0, { 6: [{ id: 'bra', p: 34, w: 20, d: 5, l: 9, gf: 60, ga: 30, pts: 65, form: [] }] } as never, false, { gate: 0, tv: 0, sponsors: 0, shop: 0, continental: 0 });
+    const c = ctx(health(), { budget: 0.05, treeUser: user(order), tree: engine({ board: [{ season: 1, strength: 'mid', ids: ['o-top-half'] }] }) });
+    treeSeasonEnd(c, D0, { 6: [{ id: 'bra', p: 22, w: 15, d: 3, l: 4, gf: 60, ga: 30, pts: 65, form: [] }] } as never, false, { gate: 0, tv: 0, sponsors: 0, shop: 0, continental: 0 });
     expect(c.save.budget).toBeGreaterThanOrEqual(0);
     expect(c.save.tree!.leave).toEqual(['physio']);
     expect(c.save.tree!.earned).toBe(10); // top half met

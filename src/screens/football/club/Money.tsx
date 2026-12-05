@@ -40,11 +40,11 @@ function SeasonEnd({ c }: { c: Club }) {
   );
 }
 
-function slotRows(tier: Tier, groundBuilt: boolean, kit: boolean, world2: boolean): { slot: Slot; open: boolean; why?: string }[] {
+function slotRows(tier: Tier, groundBuilt: boolean, kit: boolean): { slot: Slot; open: boolean; why?: string }[] {
   return [
     { slot: 'shirt', open: true },
     { slot: 'kit', open: kit, why: 'Opens with Kit sponsor, in the tree' },
-    { slot: 'sleeve', open: tier <= 4, why: world2 ? 'Opens from Division Five up' : 'Opens in Division Four' },
+    { slot: 'sleeve', open: tier <= 4, why: 'Opens from Division Five up' },
     { slot: 'ground', open: groundBuilt, why: 'Naming rights, once Kaai 42 is built' },
     { slot: 'partner', open: true },
   ];
@@ -87,7 +87,7 @@ export function MoneyView({ c, groundBuilt = false, onAccept, onOwn }: { c: Club
   const [name, setName] = useState(s.ownSponsor?.name ?? '');
   const [slot, setSlot] = useState<Slot>((s.ownSponsor?.slot as Slot) ?? 'sleeve');
   // In world 2 the kit maker's slot opens with the tree's Kit sponsor (ledger O40); a kit deal signed before stays.
-  const kit = s.world !== 2 || (s.treeUser?.researched ?? []).some((r) => r.id === KIT_SPONSOR_TECH) || signed.some((x) => x.slot === 'kit');
+  const kit = (s.treeUser?.researched ?? []).some((r) => r.id === KIT_SPONSOR_TECH) || signed.some((x) => x.slot === 'kit');
   return (
     <div className="k-page">
       {s.signed && <SigningView save={s} />}
@@ -116,7 +116,7 @@ export function MoneyView({ c, groundBuilt = false, onAccept, onOwn }: { c: Club
       {live.length > 0 && <><Sect>Your sponsors</Sect><SponsorList sponsors={live} scale={seasonMoneyScale(s)} /></>}
       <Sect>Sponsor slots</Sect>
       <Panel ink={BLUE}>
-        {slotRows(c.stage ?? c.tier, groundBuilt, kit, s.world === 2).map((r) => {
+        {slotRows(c.stage ?? c.tier, groundBuilt, kit).map((r) => {
           const who = signed.filter((x) => x.slot === r.slot);
           const own = s.ownSponsor?.slot === r.slot ? s.ownSponsor.name : undefined;
           const text = !r.open ? r.why : [...who.map((x) => `${x.brand} (${RISK[x.risk]})`), ...(own ? [`${own} (your own)`] : [])].join(', ') || 'Empty';

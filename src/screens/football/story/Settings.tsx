@@ -3,8 +3,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { NATIONS, nationBar } from '../../../football/events';
 import type { Slot } from '../../../football/money';
-import { setBedtime, setFbSetting, setLeaguePace, setOwnSponsor } from '../../../football/store/save';
-import { PACE_RETIRED, PACE_TITLE, paceLine } from '../../../football/pace';
+import { setBedtime, setFbSetting, setOwnSponsor } from '../../../football/store/save';
 import { clock } from '../../../football/players/attributes';
 import type { FbSave } from '../../../football/store/tables';
 import { SLOT_NAME } from '../club/Money';
@@ -27,7 +26,6 @@ const ICON = {
   buzz: 'M8 3h8v18H8zM4 8v8M20 8v8',
   globe: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18',
   shirt: 'M6 4l6 3 6-3 3 6-3 2v8H6v-8l-3-2z',
-  pace: 'M5 18l5-12 4 8 5-4',
 };
 
 /** One setting as drawn: a colour tile, its name and line, and its control. With a switch the whole head is its label. */
@@ -68,23 +66,7 @@ function LowLogRow({ s }: { s: FbSave }) {
   );
 }
 
-/**
- * League pace (owner, 13 Nov, O36): one switch, off by default, turned on once. It covers this season only: the next
- * season is one match a day again by itself. Shown only during a season, or after it to say it has ended.
- */
-export function PaceRow({ s, onPace = (v) => void setLeaguePace(v) }: { s: FbSave; onPace?: (on: boolean) => void }) {
-  // Retired (ledger O38): one league match a day; the switch is hidden and a save with it on plays as off.
-  if (PACE_RETIRED) return null;
-  const mine = s.pace && s.pace.season === s.season ? s.pace : undefined;
-  // Once its season is over the switch goes: a note says so through the next season, then the row is gone.
-  const ended = Boolean(s.pace && (s.pace.season < s.season || s.phase !== 'season'));
-  if (s.pace && s.pace.season < s.season - 1) return null;
-  if (s.phase !== 'season' && !ended) return null;
-  const on = Boolean(mine && !mine.to) && s.phase === 'season';
-  return (
-    <Row c="#8fdcb6" icon={ICON.pace} title={PACE_TITLE} sub={paceLine(on, ended)} sw={ended ? undefined : { on, set: onPace }} />
-  );
-}
+
 
 /** Stadium sound (release 1): one switch, off by default. A crowd swell plays only when a log takes you ahead. */
 function StadiumRow() {
@@ -121,7 +103,6 @@ export function SettingsView({ s, onBuzz = (v) => void setFbSetting('buzz', v), 
       <Row c="#8fd8ff" icon={ICON.clock} title="Match times" sub="The next morning, once the day is done" aside={<em>Morning</em>}>
         <p className="fb-s">Each day’s match waits for you. Closing a past day plays it straight away. One match a night; double-headers play two from the same night.</p>
       </Row>
-      <PaceRow s={s} />
       <section className="fb-card fb-setrow set23 set23-ax" aria-label="Which habit plays which axis">
         <div className="hd23"><b>What feeds each axis</b><span>Fixed</span></div>
         <ul className="ax23s">

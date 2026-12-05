@@ -1,5 +1,4 @@
 // Football revamp part 1, task 6: matches wait in a list on the save until they are watched or skipped.
-import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';
@@ -49,7 +48,7 @@ describe('the waiting list', () => {
     await playDue(noon('2026-10-12'));
     await playDue(noon('2026-10-13'));
     const save = (await db.fbSave.get('save'))!;
-    expect(waitingOf(save).map((p) => p.date)).toEqual(['2026-10-10', '2026-10-11', '2026-10-12']);
+    expect(waitingOf(save).map((p) => p.date)).toEqual(['2026-10-10', '2026-10-11', '2026-10-12', '2026-10-12']);
     expect(await db.fbMatches.count()).toBe(0);
   });
   it('recordLive with no id writes to the head, even after a newer match is added', async () => {

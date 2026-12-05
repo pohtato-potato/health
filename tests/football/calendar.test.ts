@@ -1,54 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { leagueFixtures, seasonDays } from '../../src/football/calendar';
-import { advance, bracketFrom16, drawBigCup, drawTierCup, type CupClub } from '../../src/football/cups';
-import { CLUBS } from '../../src/football/data/load';
+import { leagueFixtures } from '../../src/football/calendar';
+import { advance, bracketFrom16, drawBigCup2, type CupClub } from '../../src/football/pyramid/cups';
+import { WORLD_CLUBS } from '../../src/football/data/world';
+import type { Tier } from '../../src/football/types';
 import { calledUp, EVENTS, INVENTED, nextEvent, NATIONS, worldCupGroups, type EventState } from '../../src/football/events';
 import { rng } from '../../src/football/rng';
 
-describe('the 42-day season', () => {
-  const days = seasonDays();
-  it('has 34 league days, 4 Big Cup days, 2 tier-cup days and finals weekend', () => {
-    expect(days).toHaveLength(42);
-    expect(days.filter((d) => d.kind === 'league')).toHaveLength(34);
-    expect(days.filter((d) => d.kind === 'bigcup')).toHaveLength(4);
-    expect(days.filter((d) => d.kind === 'tiercup')).toHaveLength(2);
-    expect(days[40].kind).toBe('finals1');
-    expect(days[41].kind).toBe('finals2');
-    expect(days.filter((d) => d.window).map((d) => d.day)).toEqual([21, 22, 23]);
-    expect(days.filter((d) => d.kind === 'league').map((d) => d.matchday)).toEqual(Array.from({ length: 34 }, (_, i) => i + 1));
-  });
-  it('spaces cup days about every fifth day', () => {
-    const cups = days.filter((d) => d.kind === 'bigcup' || d.kind === 'tiercup').map((d) => d.day);
-    for (let i = 1; i < cups.length; i++) { expect(cups[i] - cups[i - 1]).toBeGreaterThanOrEqual(4); expect(cups[i] - cups[i - 1]).toBeLessThanOrEqual(6); }
-  });
-  it('fixtures: 34 rounds of 9, each pair home and away, nobody twice in a round', () => {
-    const ids = CLUBS.filter((c) => c.tier === 6).map((c) => c.id);
+describe('league fixtures', () => {
+  it('fixtures: 22 rounds of 6, each pair home and away, nobody twice in a round', () => {
+    const ids = WORLD_CLUBS.filter((c) => c.division === 6).map((c) => c.id);
     const fx = leagueFixtures(ids, 7);
-    expect(fx).toHaveLength(34);
+    expect(fx).toHaveLength(22);
     const seen = new Set<string>();
     for (const rd of fx) {
-      expect(rd).toHaveLength(9);
+      expect(rd).toHaveLength(6);
       const inRound = rd.flat();
-      expect(new Set(inRound).size).toBe(18);
+      expect(new Set(inRound).size).toBe(12);
       for (const [h, a] of rd) seen.add(`${h}>${a}`);
     }
-    expect(seen.size).toBe(18 * 17);
+    expect(seen.size).toBe(12 * 11);
   });
 });
 
 describe('cups', () => {
-  const clubs: CupClub[] = CLUBS.map((c) => ({ id: c.id, tier: c.tier, rating: c.rating ?? 40 }));
-  it('the Big Cup takes all 108, the top 20 skip the first round', () => {
-    const b = drawBigCup(clubs, rng(3));
-    const r1 = b.rounds[0].ties;
-    expect(r1).toHaveLength(64);
-    expect(r1.filter((t) => t.away === null)).toHaveLength(20);
-    expect(new Set(r1.flatMap((t) => [t.home, t.away]).filter(Boolean)).size).toBe(108);
-    const byeIds = r1.filter((t) => !t.away).map((t) => t.home);
-    for (const id of byeIds) expect(CLUBS.find((c) => c.id === id)!.tier).toBeLessThanOrEqual(2);
-  });
+  const clubs: CupClub[] = Array.from({ length: 128 }, (_, i) => ({ id: `c${i}`, tier: (1 + i % 8) as Tier, rating: 65 + i % 35 }));
   it('advances winners in order, and the bracket from the last 16 has 16 clubs', () => {
-    let b = drawBigCup(clubs, rng(4));
+    let b = drawBigCup2(clubs, [], 'c0', rng(4));
     for (let i = 0; i < b.rounds.length; i++) {
       const res: Record<string, { score: [number, number] }> = {};
       for (const t of b.rounds[i].ties) if (t.away) res[`${t.home}-${t.away}`] = { score: [1, 0] };
@@ -57,12 +34,6 @@ describe('cups', () => {
     expect(b.rounds[1].ties).toHaveLength(32);
     expect(bracketFrom16(b)[0].ties).toHaveLength(8);
     expect(b.winner).toBeTruthy();
-  });
-  it("Brabo is always in its tier band's cup", () => {
-    const b = drawTierCup(6, clubs, 'bra', rng(5));
-    expect(b.name).toBe('The Underdog Shield');
-    expect(b.rounds[0].ties.flatMap((t) => [t.home, t.away])).toContain('bra');
-    expect(b.rounds[0].ties).toHaveLength(8);
   });
 });
 

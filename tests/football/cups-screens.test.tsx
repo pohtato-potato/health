@@ -1,13 +1,12 @@
-import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
-import { advance, type Bracket } from '../../src/football/cups';
+import { advance, type Bracket } from '../../src/football/pyramid/cups';
 import { loadLeague } from '../../src/football/store/league';
-import { playDue } from '../../src/football/store/play';
+import { playDueDone } from './helpers/matchday';
 import { foundClub } from '../../src/football/store/save';
 import { Calendar, shapeOf } from '../../src/screens/football/league/Calendar';
 import { BracketView, Cup, giantKillings } from '../../src/screens/football/league/Cups';
@@ -19,7 +18,7 @@ beforeEach(async () => {
   await db.open();
   await setTargets({ kcalMin: 2000, kcalMax: 2300, proteinG: 140, steps: 8000, waterMl: 0, sleepMin: 450, sessionsPerWeek: 3 }, '2026-01-01');
   await foundClub('2026-11-01', { shirt: 'A1', crest: 'a' });
-  await playDue(new Date('2026-11-07T12:00:00').getTime());
+  await playDueDone(new Date('2026-11-07T12:00:00').getTime());
 });
 
 /** Play a bracket on with home wins until the last 16 is drawn and played. */
@@ -34,17 +33,17 @@ function playUntil(b: Bracket, stop: string): Bracket {
 }
 
 describe('Calendar', () => {
-  it('has 42 cells with the right shapes and gold finals', async () => {
+  it('has 28 cells with the right shapes and gold finals', async () => {
     const l = (await loadLeague())!;
     const out = html(<Calendar season={1} today={l.save.day} matches={l.matches} />);
-    expect(out.match(/<li class="fb-calday/g)).toHaveLength(42);
+    expect(out.match(/<li class="fb-calday/g)).toHaveLength(28);
     expect(shapeOf({ kind: 'league' })).toBe('c');
     expect(shapeOf({ kind: 'bigcup' })).toBe('d');
     expect(shapeOf({ kind: 'tiercup' })).toBe('s');
     expect(shapeOf({ kind: 'event' })).toBe('h');
     expect(out.match(/fb-res [cds] todo fin/g)).toHaveLength(2);
-    expect(out).toMatch(/aria-label="Day 5, Big Cup[^"]*"><span class="fb-res d/);
-    expect(out).toMatch(/aria-label="Day 10, Trophy[^"]*"><span class="fb-res s/);
+    expect(out).toMatch(/aria-label="Day 7, Big Cup[^"]*"><span class="fb-res d/);
+    expect(out).toMatch(/aria-label="Day 12, Pair Cup[^"]*"><span class="fb-res s/);
   });
 
   it('played cells show the result letter', async () => {

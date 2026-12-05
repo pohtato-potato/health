@@ -1,4 +1,3 @@
-import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { createHash } from 'node:crypto';
@@ -33,7 +32,7 @@ describe('the tactic call menu', () => {
     // The seed and opening pick from frozen-call.test.tsx, plus a choice for any later calls.
     const p = { ...waiting, input: { ...waiting.input, seed: 10 }, picks: ['take', 'keep', 'shoot'] as CallPick[] };
     const legacy = playMatch(pausedInput(p, { ...save, switch2b: undefined }, { watch: false }));
-    expect(createHash('sha256').update(JSON.stringify(legacy)).digest('hex')).toBe('e2ef0649d57ad0dc2a4a8374e3813a8500dafdf4c92f0843148b2ec5261197fd');
+    expect(createHash('sha256').update(JSON.stringify(legacy)).digest('hex')).toBe('fc17b2d2b9eefc1ab6af550476a30b32f72d53a479fb341c9384a63be15be304');
     const switched = { ...save, switch2b: { on: '2026-11-07' } };
     const resumed = pausedInput(p, switched, { watch: true, halfSeen: true });
     expect(resumed.callMenu).toBeUndefined();

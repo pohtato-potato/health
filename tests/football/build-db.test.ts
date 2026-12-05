@@ -1,4 +1,3 @@
-import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { createElement } from 'react';
@@ -22,6 +21,9 @@ beforeEach(async () => {
   setDatabase(new HealthDB(`fb-build-${++n}`));
   await db.open();
   await foundClub(first, { shirt: 'H1', crest: 'a' });
+  // Start the building tests with an undeveloped ground, before any arrival credit.
+  await db.fbBundles.clear();
+  await db.fbSave.update('save', { arrivalCredit: first });
   await playDue(morningAfter(first));
   await db.fbSave.update('save', { budget: 1 });
 });

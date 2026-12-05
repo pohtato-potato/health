@@ -43,7 +43,7 @@ import { ALBUM, ALBUM_CARDS } from '../../football/content/album';
 import { CHEM_MAX } from '../../football/rotation/night';
 import { BREAK_DAYS, DUTY_ATTR, DUTY_NEEDS } from '../../football/globe/duty';
 
-// Dev only: test-save helpers from the console (`await fbDev.devWorld2(6)`). The condition is false in a production
+// Dev only: test-save helpers from the console (`await fbDev.devCrownLeague()`). The condition is false in a production
 // build, so the import and the helpers are left out of it.
 if (import.meta.env.DEV) void import('../../football/store/dev').then((m) => { (window as unknown as { fbDev: typeof m }).fbDev = m; });
 

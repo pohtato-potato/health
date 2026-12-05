@@ -1,5 +1,4 @@
 // Part 6 (spec 6.1 to 6.3): the play view, the call, the goal frames and the figure fonts, through the real screens.
-import './helpers/legacyWorld1';
 import { headOf } from '../../src/football/store/waiting';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';

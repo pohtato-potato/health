@@ -1,6 +1,6 @@
 // The season run (spec §12, §16): boons, bounties, the season track and the board's objectives. Pure.
 import { addDays, weekStart, type DayKey } from '../../domain/dates';
-import { BOARD, BOARD_2, BOARD_PER_SEASON, BOON_CHOICES, BOON_DAYS, BOON_DAYS_2, BOONS, BOUNTIES, BOUNTIES_OFFERED, BOUNTIES_PICKED, TRACK, TRACK_2 } from '../content/season';
+import { BOARD, BOARD_2, BOARD_PER_SEASON, BOON_CHOICES, BOON_DAYS_2, BOONS, BOUNTIES, BOUNTIES_OFFERED, BOUNTIES_PICKED, TRACK_2 } from '../content/season';
 import type { BoardObjective, BoonDef, BountyDef, Strength, TrackStep } from '../content/types';
 import { hashSeed, rng, shuffle } from '../rng';
 import { countIn } from './metrics';
@@ -8,14 +8,14 @@ import type { TreeEngine, TreeUser } from './types';
 
 // ---------------- boons ----------------
 
-/** The picks due this season by `day` (1–42): the day-1, 15 and 29 picks, plus any extra picks the track gave. */
-export function boonPicksDue(day: number, extra: number, world: 1 | 2 = 1): number[] {
-  const days = world === 2 ? BOON_DAYS_2 : BOON_DAYS;
+/** The picks due this season by `day`: the day-1, 10 and 19 picks, plus any extra picks the track gave. */
+export function boonPicksDue(day: number, extra: number, _world?: 1 | 2): number[] {
+  const days = BOON_DAYS_2;
   const base = days.map((d, i) => (day >= d ? i + 1 : 0)).filter(Boolean);
   return [...base, ...Array.from({ length: extra }, (_, i) => days.length + 1 + i)];
 }
 /** The next pick not yet made this season, if any. */
-export function boonPickOpen(user: TreeUser, season: number, day: number, extra: number, world: 1 | 2 = 1): number | undefined {
+export function boonPickOpen(user: TreeUser, season: number, day: number, extra: number, world: 1 | 2 = 2): number | undefined {
   const made = new Set(user.boons.filter((b) => b.season === season).map((b) => b.pick));
   return boonPicksDue(day, extra, world).find((p) => !made.has(p));
 }
@@ -49,13 +49,12 @@ export const weekOf = weekStart;
 
 // ---------------- the season track ----------------
 
-/** Steps reached this season: one a day with anything logged, plus catch-ups, at most 42. */
-/** The season track for a world: 42 steps, or world 2's 28 (ledger O38). */
-export const trackOf = (world: 1 | 2 = 1) => (world === 2 ? TRACK_2 : TRACK);
-export const trackSteps = (eng: TreeEngine, season: number, world: 1 | 2 = 1) =>
+/** The 28-step season track. */
+export const trackOf = (_world?: 1 | 2) => TRACK_2;
+export const trackSteps = (eng: TreeEngine, season: number, world: 1 | 2 = 2) =>
   eng.track.season === season ? Math.min(trackOf(world).length, eng.track.steps.length + eng.track.catchups) : 0;
 /** Rewards on the track reached but not yet paid. */
-export function trackDue(eng: TreeEngine, season: number, world: 1 | 2 = 1): TrackStep[] {
+export function trackDue(eng: TreeEngine, season: number, world: 1 | 2 = 2): TrackStep[] {
   const n = trackSteps(eng, season, world);
   return trackOf(world).filter((s) => s.step <= n && s.reward && !eng.trackPaid.includes(`${season}:${s.step}`));
 }
@@ -93,12 +92,12 @@ export function strengthOf(own: number, division: number[]): Strength {
   return below >= 0.7 ? 'high' : below >= 0.35 ? 'mid' : 'low';
 }
 /** A board objective as a world counts it: world 2's are rescaled to 12 clubs and 22 matchdays (ledger O38). */
-export function boardDef(id: string, world: 1 | 2 = 1): BoardObjective {
+export function boardDef(id: string, _world?: 1 | 2): BoardObjective {
   const o = BOARD.find((x) => x.id === id)!;
-  return world === 2 && BOARD_2[id] ? { ...o, ...BOARD_2[id] } as BoardObjective : o;
+  return BOARD_2[id] ? { ...o, ...BOARD_2[id] } as BoardObjective : o;
 }
 /** Two objectives for the season, seeded, from those set for this strength that can be met this season. */
-export function boardFor(season: number, strength: Strength, f: Pick<SeasonFacts, 'inContinental' | 'derbyOn' | 'divisionSize'> & { topTier: boolean }, world: 1 | 2 = 1): BoardObjective[] {
+export function boardFor(season: number, strength: Strength, f: Pick<SeasonFacts, 'inContinental' | 'derbyOn' | 'divisionSize'> & { topTier: boolean }, world: 1 | 2 = 2): BoardObjective[] {
   const fits = BOARD.map((o) => boardDef(o.id, world)).filter((o) => o.for.includes(strength)).filter((o) => {
     const g = o.goal;
     if (g.kind === 'continental') return f.inContinental;

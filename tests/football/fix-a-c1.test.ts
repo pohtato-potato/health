@@ -1,11 +1,10 @@
 // Fix wave A, C1: a double-header's live match stays the same match at the first call and at half-time.
-import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { addDays } from '../../src/domain/dates';
-import { CONT } from '../../src/football/continental';
+import { CONT2 } from '../../src/football/continental';
 import { crownSwap } from '../../src/football/store/dev';
 import { finishPaused, kickOff, recordLive } from '../../src/football/store/play';
 import { foundClub } from '../../src/football/store/save';
@@ -27,7 +26,7 @@ beforeEach(async () => {
 
 describe('C1: a double-header keeps its head', () => {
   it('recordLive at half-time leaves the league match the head, and finishing by id stores that match', async () => {
-    const night = addDays('2026-06-01', CONT.phase[0] - 1);
+    const night = addDays('2026-06-01', CONT2.phase[0] - 1);
     await kickOff(night);
     const tonight = waitingOf((await db.fbSave.get('save'))!).filter((p) => p.date === night);
     expect(tonight.map((p) => p.prep.comp)).toEqual(['league', 'continental']);
@@ -43,7 +42,7 @@ describe('C1: a double-header keeps its head', () => {
     expect(waitingOf((await db.fbSave.get('save'))!).some((p) => p.id === lg.id)).toBe(false);
   });
   it('recordLive with no id keeps the head the head', async () => {
-    const night = addDays('2026-06-01', CONT.phase[0] - 1);
+    const night = addDays('2026-06-01', CONT2.phase[0] - 1);
     await kickOff(night);
     const before = waitingOf((await db.fbSave.get('save'))!).map((p) => p.id);
     await recordLive({ halfSeen: true });

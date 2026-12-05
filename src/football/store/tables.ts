@@ -2,12 +2,11 @@
 import type { Ballot, CongressRecord } from '../congress/congress';
 import type { BondState } from '../cast/bonds';
 import type { CastId } from '../content/desk/types';
-import type { DoubleUp } from '../promotion';
 import type { LevelMove } from '../pyramid/movement';
 import type { DayKey } from '../../domain/dates';
-import type { Bracket } from '../cups';
+import type { Bracket } from '../pyramid/cups';
 import type { EventId, EventState } from '../events';
-import type { OldSelf } from '../oldSelves';
+import type { OldSelf } from '../pyramid/oldSelves';
 import type { Rival } from '../rivals';
 import type { Contract } from '../contracts';
 import type { Offer } from '../money';
@@ -152,12 +151,9 @@ export interface FbSave {
   fog?: FogState;
   /** Set once the `ended` of every match stored before it existed has been written (migrateSave). */
   endedMigrated?: boolean;
-  /** League pace (O36): three league matchdays a day for one season, set by the settings switch. A user key in play.ts. */
+  /** Retired league pace setting retained for old saves. */
   pace?: LeaguePace;
-  /**
-   * The league's world (ledger O38): absent or 1 is the old world (six divisions of 18, 42 days); 2 is the rebuilt one
-   * (eight divisions of 12, 28 days, placement by level). Set only by the migration (LG-4); every season carries it too.
-   */
+  /** Save format used by the World 2 converter. World 1 backups may omit it. */
   world?: 1 | 2;
   /** The world redrawn (LG-4): when the move was made, where Brabo was placed, the founding weeks, the gifts. */
   redrawn?: Redrawn;
@@ -205,6 +201,8 @@ export interface PausedMatch {
 export interface AroundUser { parcel?: DayKey; talks?: TalkOutcome[] }
 /** `tier` is the club's division (world 2: 1–8, or POOL for the outside pool, which plays no league). */
 export interface FbClub { id: string; tier: Tier; rating: number; style: string; old?: OldSelf; folded?: boolean; /** World 2: waiting in the outside pool. */ pool?: boolean }
+interface DoubleUp { id: string; from: Tier; swap: string; rating: number }
+
 export interface FbSeason {
   id: number;
   /** World 2 (ledger O38): eight divisions of 12 and the 28-day calendar. Absent: the old world. */
@@ -212,7 +210,7 @@ export interface FbSeason {
   /** Set when a World 2 season begins after the 2b switch. */
   noBreaks?: true;
   start: DayKey;
-  /** tier -> 34 rounds of [home, away] */
+  /** Division to rounds of [home, away]. World 2 has 22 rounds. */
   fixtures: Record<Tier, [string, string][][]>;
   results: Record<Tier, Played[]>;
   tierOf: Record<string, Tier>;

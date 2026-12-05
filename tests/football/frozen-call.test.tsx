@@ -1,5 +1,4 @@
 // Phase 3, task 6: the frozen call, through the real live path (LivePlay), and what follows a pick.
-import './helpers/legacyWorld1';
 import { headOf } from '../../src/football/store/waiting';
 import 'fake-indexeddb/auto';
 import './helpers/windowStub';

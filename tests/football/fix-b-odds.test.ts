@@ -1,6 +1,5 @@
 // Fix wave B, C2: Tonight's chance is tonight's own fixture's, worked out from the world as it is now with the waiting
 // matches left unfinished; the head's chance is shown only on the waiting card, through waitingChance(id).
-import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';

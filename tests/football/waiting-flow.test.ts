@@ -1,5 +1,4 @@
 // Football revamp part 1, task 7: every Brabo match waits; the assistant finishes one only when a later fixture needs it.
-import './helpers/legacyWorld1';
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';
@@ -7,7 +6,7 @@ import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { addDays } from '../../src/domain/dates';
 import { playMatch } from '../../src/football/engine';
 import { standings } from '../../src/football/table';
-import { CONT } from '../../src/football/continental';
+import { CONT2 } from '../../src/football/continental';
 import { crownSwap } from '../../src/football/store/dev';
 import { SINCE_4AM } from '../../src/football/store/dependents';
 import { finishPaused, kickOff, tonightInput, waitingInput } from '../../src/football/store/play';
@@ -32,9 +31,9 @@ const list = async () => waitingOf(await save());
 describe('every Brabo match waits', () => {
   beforeEach(() => fresh(FOUNDED));
 
-  it('(a) three league nights folded at once: all three wait, none is stored', async () => {
+  it('(a) three league nights with a Big Cup double-header: all four wait, none is stored', async () => {
     await kickOff('2026-10-12');
-    expect((await list()).map((p) => p.date)).toEqual(['2026-10-10', '2026-10-11', '2026-10-12']);
+    expect((await list()).map((p) => p.date)).toEqual(['2026-10-10', '2026-10-11', '2026-10-12', '2026-10-12']);
     expect(await db.fbMatches.count()).toBe(0);
   });
 
@@ -44,30 +43,28 @@ describe('every Brabo match waits', () => {
     const out = crownSwap((await db.fbSeasons.get(s.season))!, await db.fbClubs.toArray(), 'bay');
     await db.fbSeasons.put(out.season);
     await db.fbClubs.bulkPut(out.clubs);
-    const night = addDays('2026-06-01', CONT.phase[0] - 1);
+    const night = addDays('2026-06-01', CONT2.phase[0] - 1);
     await kickOff(night);
     const tonight = (await list()).filter((p) => p.date === night);
     expect(tonight.map((p) => p.prep.comp)).toEqual(['league', 'continental']);
     expect((await db.fbMatches.where('date').equals(night).count())).toBe(0);
   });
 
-  it('(c) a tie in the Underdog Shield waits until the night its next round needs it, and only that match is finished then', async () => {
-    // Season day 10 is a double night: Last 16 (finished at once, the quarter-final needs it) and the quarter-final, which waits.
-    await kickOff('2026-10-19');
-    expect((await list()).filter((p) => p.date === '2026-10-19').map((p) => p.prep.round)).toEqual(['The Underdog Shield, Quarter-final']);
-    const early = (await db.fbMatches.toArray()).filter((m) => m.date === '2026-10-19');
-    expect(early.map((m) => [m.round, m.ended])).toEqual([['The Underdog Shield, Last 16', 'assistant']]);
-    let d = '2026-10-20', before = (await save()).day;
-    for (; !(await db.fbMatches.get('2026-10-19:2')) && d < '2026-12-31'; d = addDays(d, 1)) { await kickOff(d); before = (await save()).day; }
-    const qf = (await db.fbMatches.get('2026-10-19:2'))!;
-    expect(qf.ended).toBe('assistant');
-    expect(qf.watched).toBe(false);
-    expect(before).toBe(23); // the night that needed it was season day 22, the semi-final
+  it('(c) the Big Cup opener waits until the next round needs it', async () => {
+    const opener = '2026-10-12';
+    await kickOff(opener);
+    const tie = (await list()).find((p) => p.date === opener && p.prep.comp === 'bigcup')!;
+    expect(tie.prep.round).toBe('The Big Cup, Last 128');
+    expect(await db.fbMatches.count()).toBe(0);
+    await kickOff('2026-10-15');
+    expect((await list()).some((p) => p.id === tie.id)).toBe(true);
+    await kickOff('2026-10-16');
+    expect(await db.fbMatches.get(tie.id)).toMatchObject({ ended: 'assistant', watched: false });
     const s = await save();
-    // the league matches and friendlies of those nights are still waiting; only the quarter-final left the list
-    expect(waitingOf(s).every((p) => p.prep.comp === 'league' || p.prep.comp === 'friendly')).toBe(true);
-    expect(waitingOf(s).length).toBeGreaterThan(10);
-    expect(s.notices?.some((x) => x.ids.includes('2026-10-19:2'))).toBe(true);
+    expect(s.day).toBe(8); // Last 64 and Last 32 are drawn on season day 7.
+    expect(waitingOf(s).some((p) => p.id === tie.id)).toBe(false);
+    expect(waitingOf(s).filter((p) => p.prep.comp === 'league')).toHaveLength(6);
+    expect(s.notices?.some((x) => x.ids.includes(tie.id))).toBe(true);
     expect((await db.fbMatches.toArray()).filter((m) => m.comp === 'league')).toHaveLength(0);
   });
 
@@ -92,9 +89,8 @@ describe('every Brabo match waits', () => {
     expect(t.all[0].oppId).not.toBe(head.prep.oppId);
     await kickOff('2026-10-12');
     const l = await list();
-    expect(l.map((p) => p.date)).toEqual(['2026-10-10', '2026-10-11', '2026-10-12']);
-    expect(l[2].input.seed).toBe(t.input.seed);
-    expect(l[2].prep.oppId).toBe(t.all[0].oppId);
+    expect(l.map((p) => p.date)).toEqual(['2026-10-10', '2026-10-11', '2026-10-12', '2026-10-12']);
+    expect(l.slice(2).map((p) => [p.prep.comp, p.prep.oppId, p.input.seed])).toEqual(t.all.map((p) => [p.comp, p.oppId, p.input.seed]));
   });
 });
 
