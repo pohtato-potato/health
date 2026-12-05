@@ -34,7 +34,7 @@ export function placesOf(roster: Roster, youth: FbSquadRow[], date: DayKey): { r
 
     const best = four.length < PLACES ? youth.filter((y) => y.axis === unit && y.status === 'growing')
       .sort((a, b) => b.potential - a.potential || (b.growth ?? 0) - (a.growth ?? 0) || a.name.localeCompare(b.name))[0] : undefined;
-    filled[unit] = best ? [{ youth: best.id, name: best.name, rating: PROMOTED_START[best.potential] + (best.growth ?? 0) }] : [];
+    filled[unit] = best ? [{ youth: best.id, name: best.name, rating: Math.round(PROMOTED_START[best.potential] + (best.growth ?? 0)) }] : [];
   }
   return { roster: next, filled, news };
 }
