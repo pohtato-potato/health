@@ -43,7 +43,7 @@ describe('four places per habit', () => {
     expect(squadValues(elevenOf(membersOf(placesOf(roster, [], date).roster)), FORMATIONS['4-3-3']).Rest).toBeUndefined();
   });
 
-  it('breaks ties by name and sends one line per unit when reserves move into the four', () => {
+  it('breaks ties by name and sends a parcel row for every reserve swap', () => {
     const { date, roster } = fixture2a();
     const first = placesOf(roster, [], date).roster;
     const incoming = { ...first.get('ex:lift-5')!, overall: 99 };
@@ -53,7 +53,15 @@ describe('four places per habit', () => {
     expect(next.roster.get(incoming.id)).toEqual({ ...incoming, status: 'squad' });
     expect(next.roster.get('ex:lift-3')?.status).toBe('squad');
     expect(next.roster.get('ex:lift-4')).toEqual({ ...first.get('ex:lift-4'), status: 'reserve' });
-    expect(next.news).toEqual([{ id: `${addDays(date, 1)}:four:Power`, date: addDays(date, 1), kind: 'club', text: 'Lift 05 moves into the four ahead of Lift 04.' }]);
+    expect(next.news).toEqual([{ id: `${addDays(date, 1)}:four:Power`, date: addDays(date, 1), kind: 'club', text: 'Lift 05 moves into the four ahead of Lift 04.', parcel: 'squad' }]);
+
+    first.set('ex:lift-6', { ...first.get('ex:lift-6')!, overall: 98 });
+    const swaps = placesOf(first, [], addDays(date, 1)).news;
+    expect(new Set(swaps.map((n) => n.id)).size).toBe(2);
+    expect(swaps.map(({ text, parcel }) => [text, parcel])).toEqual([
+      ['Lift 05 moves into the four ahead of Lift 03.', 'squad'],
+      ['Lift 06 moves into the four ahead of Lift 04.', 'squad'],
+    ]);
   });
 
   it('excludes youth from explicit and automatic captain and set-piece picks', () => {

@@ -34,7 +34,7 @@ export const LEGEND_SEASONS = 3;
 const AWAKE_TRAIT: Record<Axis, string> = { Pace: 'burst', Power: 'thunder', Fuel: 'engine', Rest: 'fresh-legs', Routine: 'clockwork', Shape: 'frame' };
 
 export type Roster = Map<string, FbPlayer>;
-const linkId = (l: YouthLink) => (l.kind === 'habit' ? `habit:${l.id}` : `ex:${l.id}`);
+export const linkId = (l: YouthLink) => (l.kind === 'habit' ? `habit:${l.id}` : `ex:${l.id}`);
 /** Players whose habit belongs to a youngster still growing: they wait in the academy, out of the eleven. */
 export const academyIds = (squad: FbSquadRow[]) => new Set(squad.filter((y) => y.status === 'growing' && y.link).map((y) => linkId(y.link!)));
 /** A promoted youngster's player rates from its potential while it settles in. */
@@ -261,7 +261,7 @@ export function rebuildPlayers(h: Health, save: FbSave, squad: FbSquadRow[], mat
   const items = (h.settings.checklist ?? []).filter((i) => i.active && !i.med);
   const planEx = (h.settings.plan?.sessions ?? []).flatMap((s) => s.exercises);
   let youth = squad.map((y): FbSquadRow => {
-    if (y.status === 'left' || y.link) return y;
+    if (save.switch2a || y.status === 'left' || y.link) return y;
     const item = items.find((i) => i.name.trim().toLowerCase() === y.name.trim().toLowerCase());
     const ex = y.exercise ? planEx.find((e) => e.name.trim().toLowerCase() === y.name.trim().toLowerCase()) : undefined;
     const link: YouthLink | undefined = item ? { kind: 'habit', id: item.id } : ex ? { kind: 'exercise', id: ex.id } : undefined;

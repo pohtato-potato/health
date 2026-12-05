@@ -65,6 +65,7 @@ import { relationSourceOf } from './market';
 import { academyIds, creditMatch, nightOptsFor, playerCtx, playersDay, rebuildPlayers, squadNight, type Roster } from './players';
 import { signFreeAgents } from '../rotation/freeAgents';
 import { departureNews } from '../players/departures';
+import { cleanSwitchPicks, dropYouthLinksOutsideFour, switchTo2a } from './switch2a';
 import { chemistryAfter, moraleAfter, type Tactic } from '../rotation/night';
 import { traitAbilities } from '../rotation/traits';
 import { breakStarts, globeAfterPlayers, globeDay, globeOf, globeMatch, globeNight, globeRules, globeSeasonEnd, isBreakDay, loanAbilities, restedForLeague, trialsOn } from './globe';
@@ -287,6 +288,9 @@ async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) =
   return db.transaction('rw', [db.fbSave, db.fbSeasons, db.fbClubs, db.fbMatches, db.fbNews, db.fbSquad, db.fbBundles, db.fbPlayers], async () => {
     const cur = await db.fbSave.get('save');
     if (!ok(cur)) return false;
+    // Replay the switch if the owner edited the sheet or armband while their new squad was being picked.
+    if (!save.switch2a && w.save.switch2a && cur &&
+      (cur.captain !== save.captain || JSON.stringify(cur.sheet) !== JSON.stringify(save.sheet))) return false;
     // What the fold wrote into the desk's log (a fallen deal) is kept even when the owner's desk wins below.
     const fell = fallenDeals(w.save.desk, save.desk);
     // Settings the player changed while the days were playing win over the copy read at the start.
@@ -1115,6 +1119,8 @@ function benchFor(w: World, date: DayKey) {
 }
 /** Every day: contracts count kept days; youngsters count logged days and may reach the bench. */
 function clubDay(w: World, date: DayKey) {
+  const switching = !w.save.switch2a;
+  if (switching) switchTo2a(w, date);
   const input = axisInputFor(w.h, date);
   // A save from before contracts existed starts them now, for every habit still at the club.
   if (!w.save.contracts) w.save.contracts = contractsFor(date).filter((c) => !(w.save.sold ?? []).includes(c.habit));
@@ -1134,9 +1140,17 @@ function clubDay(w: World, date: DayKey) {
   castDay(w, date);
   // Layer 4: loans come and go, trials, youngsters grow (sessions from the linked habit, growth from kept bedtimes).
   globeDay(w, date, w.save.season);
-  w.ctx = playerCtx(w.h, w.save, w.squad);
   const before = w.roster;
-  w.roster = playersDay(w.roster, w.h, w.ctx, date, academyIds(w.squad), false, rotationOf(w.save, w.bundles.values()).rules, w.save.switch2a?.on, w.squad, w.news);
+  const rules = rotationOf(w.save, w.bundles.values()).rules;
+  const playerNews: FbNews[] = [];
+  do {
+    w.ctx = playerCtx(w.h, w.save, w.squad);
+    playerNews.length = 0;
+    w.roster = playersDay(before, w.h, w.ctx, date, academyIds(w.squad), false, rules, w.save.switch2a?.on, w.squad, playerNews);
+    // Removing a link can free a senior from the academy or change a promoted player's rating.
+  } while (switching && dropYouthLinksOutsideFour(w));
+  w.news.push(...playerNews);
+  if (switching) cleanSwitchPicks(w, date);
   const legends = [...w.roster.values()].filter((p) => p.clubLegend && !before.get(p.id)?.clubLegend).map((p) => ({ id: p.id, name: p.name, why: p.clubLegend!.why }));
   if (legends.length) treeLegends(treeCtx(w), date, legends);
   // Departed players sign for a club in our division (spec §6).

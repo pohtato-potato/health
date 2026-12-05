@@ -40,7 +40,7 @@ describe('the football lines on other tabs', () => {
     const d = await habitLineFor('Pace', '2026-10-13');
     // O42 finding 7: the same blended, nudged figure as Tonight, with its sum.
     const t = (await loadTonight('2026-10-13'))!;
-    expect(d?.text).toMatch(new RegExp(`^Pace \\d+ to ${t.liveValues.Pace} for tonight$`));
+    expect(d?.text).toMatch(new RegExp(`^Pace \\d+ to ${Math.round(t.liveValues.Pace)} for tonight$`));
     expect(d?.sub).toMatch(/^your steps 9 · /);
     expect(d?.sub).toMatch(/500 more steps lifts your steps to 10\.$/);
     const out = html(<HabitLineView {...d!} />);

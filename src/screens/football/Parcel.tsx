@@ -101,6 +101,12 @@ export function ParcelView({ t, p: live }: { t: Tonight; p: Parcel }) {
         {k === 'result' && (p.waiting || p.result) && <ResultTile waiting={p.waiting} m={p.result} save={t.save} today={t.date} onNext={next} last={last} />}
         {k === 'result' && live.others.length > 0 && <NightResults ms={live.others} />}
         {k === 'club' && <ClubTile news={p.club} onNext={next} last={last} />}
+        {k === 'squad' && <>
+          <div className="md-tile col" style={{ '--ink': TILE.squad.ink } as React.CSSProperties}>
+            <ul className="lt-list">{p.squad.map((n) => <li key={n.id}>{n.text}</li>)}</ul>
+          </div>
+          <Next onNext={next} last={last} />
+        </>}
         {k === 'table' && <TableTile date={t.date} onNext={next} last={last} />}
         {k === 'talks' && <TalksTile offers={p.talks} date={t.date} onNext={next} last={last} />}
         {k === 'scout' && <ScoutTile t={t} scouts={p.scouts} onNext={next} last={last} />}
