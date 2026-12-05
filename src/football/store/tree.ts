@@ -307,7 +307,7 @@ export function treeDay(c: TreeCtx, date: DayKey, youthDays: number) {
  * from now on: a legend from before the tech gets nothing back.
  */
 export const TESTIMONIALS_TECH = 'n-testimonials';
-const LEGEND_REASONS: Record<NonNullable<FbPlayer['clubLegend']>['why'], string> = {
+export const LEGEND_REASONS: Record<NonNullable<FbPlayer['clubLegend']>['why'], string> = {
   apps: '100 appearances',
   record: 'a club record held for 26 weeks',
   seasons: 'three seasons in the squad',
