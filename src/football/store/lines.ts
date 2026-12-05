@@ -1,7 +1,7 @@
 // The night's words, picked once at kick-off: tomorrow's back page, the studio and the press question.
 import { addDays, type DayKey } from '../../domain/dates';
 import { clubById, tierName } from '../data/load';
-import { pickLine, type Facts } from '../news';
+import { pickLine, type Facts, type Fit } from '../news';
 import { hashSeed, rng } from '../rng';
 import { bestAxis } from './gather';
 import type { FbNews, StoredMatch } from './tables';
@@ -21,13 +21,16 @@ export function situationOf(m: StoredMatch, opts: { rival: boolean; oldSelf: boo
   return m.result === 'W' ? 'win' : m.result === 'L' ? 'loss' : 'draw';
 }
 
+/** The night's result in full: a shoot-out win or loss is its own kind. */
+export const fitOf = (m: StoredMatch): Fit => m.pens && m.result !== 'D' ? (m.result === 'W' ? 'pens-won' : 'pens-lost') : m.result === 'W' ? 'win' : m.result === 'L' ? 'loss' : 'draw';
+
 export function factsFor(m: StoredMatch, tier: Tier, streak: number, situation: string): Facts {
   const goals = m.events.chances.filter((c) => (c.side === 'atk' ? c.ok : !c.ok));
   const key = m.events.chances.find((c) => c.tag) ?? goals[goals.length - 1] ?? m.events.chances[0];
   return {
     club: 'Brabo United', opp: clubById(m.opp).name, score: `${m.score[0]}–${m.score[1]}`,
     minute: key?.minute ?? 90, pct: key?.pct ?? 50, streak: Math.max(streak, 1), axis: bestAxis(m.values), tier: tierName(tier),
-    situation, result: m.result === 'W' ? 'win' : m.result === 'L' ? 'loss' : 'draw', date: m.date,
+    situation, result: m.result === 'W' ? 'win' : m.result === 'L' ? 'loss' : 'draw', fit: fitOf(m), date: m.date,
   };
 }
 

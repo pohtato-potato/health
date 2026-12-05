@@ -1,10 +1,15 @@
-// The press conference. Every answer is a joke; none is the honest one.
+// The press conference. Most answers are jokes; a few are straight.
+// `fits` limits a question to the results it makes sense after (absent = any result).
 // The answer you pick becomes tomorrow's headline (same index).
 // Placeholders: {club} {opp} {score} {minute} {pct} {streak} {axis} {tier}.
-export interface PressItem { q: string; a: [string, string, string]; h: [string, string, string]; when?: string }
+import type { Fit } from '../news';
 
-const P = (when: string, q: string, a: string, h: string): PressItem => ({
-  when, q, a: a.split(' / ') as PressItem['a'], h: h.split(' / ') as PressItem['h'],
+export interface PressItem { q: string; a: [string, string, string]; h: [string, string, string]; when?: string; fits?: Fit[] }
+
+const W: Fit[] = ['win', 'pens-won'];
+const L: Fit[] = ['loss', 'pens-lost'];
+const P = (when: string, q: string, a: string, h: string, fits?: Fit[]): PressItem => ({
+  when, q, a: a.split(' / ') as PressItem['a'], h: h.split(' / ') as PressItem['h'], ...(fits ? { fits } : {}),
 });
 
 export const PRESS: PressItem[] = [
@@ -79,16 +84,37 @@ export const PRESS: PressItem[] = [
     'Boss "believes" in worse misses / Miss reclassified as "generous pass" / Manager calls miss "nearly art"'),
   P('rival', 'Beating {opp} again. What does it mean?',
     'It means their bus is quieter than ours. / It means I can walk down the street wearing a big hat. / It means nothing. It means everything. Mostly everything.',
-    '{opp} bus "very quiet" / Big hat walk confirmed / "Mostly everything": boss on derby win'),
+    '{opp} bus "very quiet" / Big hat walk confirmed / "Mostly everything": boss on derby win', W),
   P('rival', 'Is there bad blood with {opp}?',
     'Not blood. Lukewarm squash. / I sent them a fruit basket. With one rotten apple. / We are good friends who hate each other on match days.',
     '"Lukewarm squash" between {club} and {opp} / Fruit basket rivalry: one bad apple / Friends, except on match days'),
   P('rival', 'Their manager said you were lucky. Response?',
     'Luck is just skill wearing a hat. / Tell them I said thank you, I worked hard on my luck. / I am very lucky. I found a coin today. Also we won.',
-    '"Skill in a hat": boss responds / Manager "works hard on luck" / Lucky coin and a derby win'),
+    '"Skill in a hat": boss responds / Manager "works hard on luck" / Lucky coin and a derby win', W),
   P('rival', 'Did you shake hands with their manager?',
     'Firmly. For a long time. Too long. / We fist-bumped. They missed. / We waved from opposite ends. It is safer.',
     'Very long handshake at derby / Missed fist-bump drama / Managers wave from a safe distance'),
+  P('rival', 'Losing to {opp}. How bad is it?',
+    'I will be wearing a small hat for a week. / It is bad. But their bus is still louder than ours. / I have lost to {opp} before. I have the t-shirt.',
+    'Small hat week for manager / {opp} bus still louder / Boss owns the t-shirt', L),
+  P('rival', '{opp} fans are singing. Anything to say to them?',
+    'Lovely harmony. Needs work on the bass. / Enjoy it. Singing is free. / We will sing back next time. Badly, on purpose.',
+    'Boss reviews the {opp} choir / "Singing is free," says boss / Bad singing planned for rematch', L),
+  P('rival', 'Their manager is gloating. Reply?',
+    'Let them. Gloating is a lot of work. / I will send a card. Slightly rude. / We will talk in the return fixture. With our feet.',
+    '"Gloating is hard work," says boss / Slightly rude card sent to {opp} / Feet to do the talking', L),
+  P('rival', 'A {score} draw with {opp}. Who won the argument?',
+    'Nobody. We are both still shouting. / The referee, narrowly. / We split it. Like a sandwich, but sadder.',
+    'Both sides "still shouting" / Referee wins the argument / Derby split like a sad sandwich', ['draw']),
+  P('rival', 'Nobody lost the derby. Is that good?',
+    'It is like a handshake with oven gloves on. / It is good for the neighbours. / Ask me at the next derby. I will have thought of something.',
+    'Derby handshake in oven gloves / Neighbours the winners / "Ask me next derby"', ['draw']),
+  P('rival', 'What was the atmosphere like against {opp}?',
+    'Loud, fair and a bit hostile. A good place to play. / Hard to hear anything. That is how a derby should be. / The fans did their part. We tried to do ours.',
+    'Derby atmosphere "loud but fair" / Hard to hear, as it should be / Fans did their part at {opp} game'),
+  P('rival', 'What do you take from the {opp} game?',
+    'A derby teaches the most. We will learn from it. / The pace was high and we need to keep it there. / We will watch it back and fix what we can.',
+    'Derby "teaches the most" / Boss wants the pace kept high / Tape to be watched, fixes promised'),
   P('promotion', 'Promoted! How does it feel?',
     'Like being taller. I am not taller. But it feels like it. / Like finding a chip at the bottom of the bag. / Like a staircase. Specifically, going up it.',
     'Promotion makes manager "feel taller" / Promotion "like a bonus chip" / Up the staircase go {club}'),
@@ -118,19 +144,19 @@ export const PRESS: PressItem[] = [
     '"Never," says manager / Boredom the only threat to {club} / Run at risk from dentist visit'),
   P('cup', 'Through in the cup. Can you go all the way?',
     'All the way to the car park. Then to the final. / I have already written my winner\'s speech. It is long. / We will go as far as the bus fuel allows.',
-    'Car park, then the final / Winner\'s speech already written / Cup run limited by bus fuel'),
+    'Car park, then the final / Winner\'s speech already written / Cup run limited by bus fuel', W),
   P('cup', 'A giant killing. How did you do it?',
     'We told them it was a friendly. / We waited for them to get tired of being giants. / Small team, small shorts, big hearts.',
-    '"We said it was a friendly" / Giants just got tired / Small shorts, big hearts'),
+    '"We said it was a friendly" / Giants just got tired / Small shorts, big hearts', W),
   P('cup', 'Penalties again. Do you practise them?',
     'Every day. Against a fridge. The fridge is very good. / No. We prefer surprises. / We practise the celebration. The penalty sorts itself out.',
-    'Fridge keeper behind shoot-out / {club} "prefer surprises" / Celebration practised, penalty optional'),
+    'Fridge keeper behind shoot-out / {club} "prefer surprises" / Celebration practised, penalty optional', ['pens-won', 'pens-lost']),
   P('cup', 'Out of the cup. Disappointed?',
     'Relieved. The trophy cabinet is full of mugs. / Yes, but the cup was too heavy anyway. / We will win the next one. And the one after that, twice.',
-    'Trophy cabinet full of mugs / Cup "too heavy," says boss / Manager promises to win "twice"'),
+    'Trophy cabinet full of mugs / Cup "too heavy," says boss / Manager promises to win "twice"', L),
   P('cup', 'A final coming up. Nervous?',
     'Only my hands. The rest of me is very calm. / I am nervous for the other team. Bless them. / I will be fine. I have a lucky stone. It is a regular stone.',
-    'Nervous hands ahead of final / Boss "nervous for the other team" / Regular stone, lucky final'),
+    'Nervous hands ahead of final / Boss "nervous for the other team" / Regular stone, lucky final', W),
   P('world', 'Called up for the world tournament. Ready?',
     'I have packed. Mostly snacks. / I was born ready. Slightly late, but ready. / Ready as a sandwich. Very ready.',
     'Snack-heavy squad heads out / "Born ready, slightly late" / Sandwich-level readiness confirmed'),
@@ -139,7 +165,7 @@ export const PRESS: PressItem[] = [
     'Boss asks other nations to be polite / "Many groups to win" / Enthusiasm the secret weapon'),
   P('world', 'Knocked out. A message to the nation?',
     'Sorry. Here is a postcard. / We will be back in four years with better hair. / It was the jet lag. We did not travel. Still jet lag.',
-    'Apology postcard sent home / "Better hair" return promised / Mystery jet lag blamed'),
+    'Apology postcard sent home / "Better hair" return promised / Mystery jet lag blamed', L),
   P('oldself', 'You played your old self tonight. Weird?',
     'Very. My old self did not even say hello. / I tried to give myself advice. I did not listen. Typical me. / I let myself win a bit. Out of respect.',
     'Old self "did not say hello" / Manager ignores own advice / Respect for the old self'),
