@@ -1406,7 +1406,7 @@ function groundDay(w: World, date: DayKey, input: ReturnType<typeof axisInputFor
 function buildDay(w: World, date: DayKey) {
   const builds = w.save.builds ?? { queue: [] };
   if (!builds.current && builds.queue.length === 0) return;
-  const result = buildNight(builds, w.bundles, w.save.budget, date, strongDay(w.h, date));
+  const result = buildNight(builds, w.bundles, w.save.budget, date, strongDay(w.save, w.h, date));
   w.save.builds = result.state;
   w.bundles = result.bundles;
   w.save.budget = result.budget;
