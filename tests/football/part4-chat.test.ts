@@ -63,7 +63,8 @@ describe('dressing-room chat', () => {
   it('can answer the current result with a line about the previous meeting', () => {
     const callback = 'Last time: 1–1 at Fern Vale.';
     const lines = chatDay([{ ...match, callback }], opts);
-    expect(lines[1]).toMatchObject({ text: callback, spoils: match.spoils });
+    expect(lines[1]).toMatchObject({ text: expect.stringContaining(callback), spoils: match.spoils });
+    expect(lines[1].lineId).toMatch(/^match-callback/);
     expect(lines[1].speaker.name).not.toBe(lines[0].speaker.name);
   });
 
@@ -76,11 +77,68 @@ describe('dressing-room chat', () => {
     expect(chatDay(events.slice().reverse(), opts)).toEqual(lines);
   });
 
-  it('skips a weighted event with no eligible opener without promoting the third event', () => {
+  it('gives the slot of an event with no available opener to the next one', () => {
     const used = CHAT_BANK.filter((def) => def.on === 'match').map(({ id }) => ({ id, date }));
-    const lines = chatDay([best('Press', 40), best('Rows'), match], { ...opts, used });
+    const lines = chatDay([best('Press', 40), best('Rows'), match, best('Steps', 10)], { ...opts, used });
     expect(lines[0].speaker.name).toBe('Rows');
-    expect(new Set(lines.map((line) => line.thread))).toEqual(new Set([`${date}:t1`]));
+    expect(lines.every((line) => line.spoils === null)).toBe(true);
+    expect(new Set(lines.map((line) => line.thread))).toEqual(new Set([`${date}:t0`, `${date}:t1`]));
+    expect(lines.filter((line) => line.thread === `${date}:t1`)[0].speaker.name).toBe('Press');
+  });
+
+  it('keeps a line on every one of twenty nights for each frequent kind', () => {
+    const events: Record<string, (n: number) => ChatEvent> = {
+      match: (n) => ({ ...match, matchId: `m${n}`, spoils: `m${n}` }),
+      staff: () => ({ kind: 'staff', id: 'scout', name: 'Lio Vale', role: 'scout', text: 'Two names to watch.', weight: 50, spoils: null }),
+      mentor: () => ({ kind: 'mentor', mentor: 'Pep', name: 'Rows', done: true, weight: 40, spoils: null }),
+      'former-goal': () => ({ kind: 'former-goal', name: 'Old Hand', club: 'Fern Vale', weight: 40, spoils: null }),
+      ...Object.fromEntries((['streak', 'slump', 'pushing'] as const).map((line) => [line, () => ({
+        kind: 'beat', name: 'Rows', weight: 40, spoils: null,
+        beat: { habitId: 'rows', line, beat: line === 'pushing' ? 'closing' : 'open', n: 5, weight: 40 },
+      } as ChatEvent)])),
+    };
+    for (const [kind, make] of Object.entries(events)) {
+      const used: { id: string; date: string }[] = [];
+      for (let n = 0; n < 20; n++) {
+        const day = addDays(date, n);
+        const lines = chatDay([make(n)], { ...opts, date: day, seed: 100 + n, used });
+        expect(lines.length, `${kind} night ${n}`).toBeGreaterThan(0);
+        used.push(...lines.map(({ lineId }) => ({ id: lineId, date: day })));
+      }
+    }
+  });
+
+  it('gives four legends in thirty days their three-line threads, repeating a reply if it must', () => {
+    const used: { id: string; date: string }[] = [];
+    for (const [n, name] of ['Alder', 'Birch', 'Cedar', 'Dune', 'Elm'].entries()) {
+      const day = addDays(date, n * 5);
+      const lines = chatDay([{ kind: 'legend', id: name.toLowerCase(), name, real: false, weight: 95, spoils: null }],
+        { ...opts, date: day, seed: 7 + n, used });
+      expect(lines, name).toHaveLength(3);
+      used.push(...lines.map(({ lineId }) => ({ id: lineId, date: day })));
+    }
+    const replied = CHAT_BANK.filter((def) => def.on === 'legend' && !def.reply).map(({ id }) => ({ id, date }));
+    const again = chatDay([{ kind: 'legend', id: 'fir', name: 'Fir', real: false, weight: 95, spoils: null }], { ...opts, used: replied });
+    expect(again).toHaveLength(3);
+  });
+
+  it('keeps every frequent opener group at six openers or more and four replies or more', () => {
+    const frequent = (def: (typeof CHAT_BANK)[number]) =>
+      def.on === 'beat' ? ['streak', 'slump', 'pushing'].includes(def.line ?? '') : ['match', 'staff', 'mentor', 'former-goal'].includes(def.on);
+    const groups = new Map<string, { openers: number; replies: number }>();
+    for (const def of CHAT_BANK.filter((d) => d.reply && frequent(d))) {
+      const own = def.reply!.filter((id) => !id.startsWith('match-callback'));
+      const key = own.join();
+      const g = groups.get(key) ?? { openers: 0, replies: own.length };
+      g.openers++;
+      groups.set(key, g);
+    }
+    expect(groups.size).toBeGreaterThanOrEqual(12);
+    for (const [key, g] of groups) {
+      expect(g.openers, key).toBeGreaterThanOrEqual(6);
+      expect(g.replies, key).toBeGreaterThanOrEqual(4);
+    }
+    expect(CHAT_BANK.filter((d) => d.id.startsWith('match-callback')).length).toBeGreaterThanOrEqual(3);
   });
 
   it('bank never addresses the owner', () => {

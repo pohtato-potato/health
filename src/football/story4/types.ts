@@ -2,7 +2,7 @@ import type { DayKey } from '../../domain/dates';
 import type { Unit } from '../content/types';
 
 export type Speaker = {
-  role: 'habit' | 'real' | 'staff' | 'mentor' | 'former' | 'captain';
+  role: 'habit' | 'real' | 'signing' | 'staff' | 'mentor' | 'former' | 'captain';
   name: string;
   ref?: string;
   club?: string;

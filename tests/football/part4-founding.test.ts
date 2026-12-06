@@ -60,3 +60,16 @@ it.each([true, false])('folds the founding once and gives the announcement to th
     speaker: { role: hasCaptain ? 'captain' : 'habit', name: rowan.name, ref: rowan.id },
   })]);
 });
+
+it('never touches the arrays of a part 4 state a dry run shares with the saved one', async () => {
+  const { story4Night } = await import('../../src/football/store/story4');
+  const w = await worldWithPeople(date);
+  switchTo4(w, date);
+  const outside = w.save.part4!;
+  const before = structuredClone(outside);
+  const dry = { ...w, save: { ...w.save } };
+  story4Night(dry, date, [], [month('2026-11', 7)]);
+  expect(dry.save.part4?.founded).toEqual(['2026-11']);
+  expect(dry.save.part4).not.toBe(outside);
+  expect(outside).toEqual(before);
+});

@@ -61,7 +61,8 @@ it('hands over at the season turn with news, facts and the old captain speaking 
   story4Night(w, date, []);
 
   expect(w.save.part4?.captain).toEqual({ id: next.id, unit: next.unit, since: date, season: w.season.id });
-  expect(w.save.captain).toBe(old.unit);
+  expect(w.save.captain).toBe(next.unit);
+  expect(armbandOf(w.save, date)).toBe(next.unit);
   expect(w.news).toContainEqual({ id: `${date}:captain`, date, kind: 'club', text: 'Scales takes the armband from Steps.' });
   expect(w.stories).toContainEqual(expect.objectContaining({
     date, weight: 70, facts: { kind: 'captain', habitId: next.id, unit: next.unit, from: old.id },
@@ -136,4 +137,26 @@ it('default captain shown equals used', async () => {
   expect(kicked.input.captain).toBe(preview.captain);
   const used = (await waitingInput(kicked.id))!;
   expect(chancePercents(chanceOf(used))[0]).toBe(chancePercents(chanceOf(preview))[0]);
+});
+
+it('never makes a real signing captain or unit leader', () => {
+  const players = [
+    { ...player('real:neri', 'Pace', 99, 'Neri'), realId: 'neri' },
+    player('pace:steps', 'Pace', 40, 'Steps'),
+  ];
+  const logged = new Map([['real:neri', loggedDays(0, 1, 2, 3)], ['pace:steps', loggedDays(0)]]);
+  expect(pickLeaders(players, logged, first, day(3))).toEqual({ captain: 'pace:steps', leaders: { Pace: 'pace:steps' } });
+  expect(pickLeaders([players[0]], logged, first, day(3))).toEqual({ captain: undefined, leaders: {} });
+});
+
+it('lets the quiet switch pick leave the owner armband alone but a season turn moves it', async () => {
+  const w = await worldWithPeople(first);
+  const steps = player('pace:steps', 'Pace', 50, 'Steps');
+  w.roster.set(steps.id, steps);
+  w.habitIndex = new Map([[steps.id, loggedDays(0)]]);
+  switchTo4(w, first);
+  expect(w.save.captain).toBeUndefined();
+  w.save.part4 = { ...w.save.part4!, captain: undefined };
+  reviewLeaders(w, day(1));
+  expect(w.save.captain).toBe('Pace');
 });

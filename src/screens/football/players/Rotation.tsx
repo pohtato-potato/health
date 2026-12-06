@@ -17,6 +17,7 @@ import { buyBackPlayer, resetStarters, seeLimitBreak, setFormation, setSetPiece,
 import { AXES } from '../../../football/types';
 import { go } from '../../../router';
 import { PlayerCard } from './Card';
+import { armbandOf } from '../../../football/story4/leaders';
 import { Action, Sect } from '../../../ui/kit/Kit';
 import { Bar, Note, PanelTop, Tabs } from '../club/Bits';
 import { Icon } from '../../../ui/Icon';
@@ -224,7 +225,7 @@ export function BlendRoute() {
       <p className="rt-lgd"><span><i className="rt-td" />Today</span><span><i className="rt-sq" />Squad</span></p>
       <section className="fb-card" aria-label="Tonight's nudges">
         <div className="rt-kv"><span>Tactic</span><b>{TACTIC_NAME[t.tactic.pick]}</b><span>{t.tactic.by === 'assistant' ? 'the assistant' : 'yours'}</span></div>
-        <div className="rt-kv"><span>Morale</span><b>{MORALE_NAME[morale]}</b><span>{morale === 2 ? `+1 to the armband’s unit${t.save.captain ? ` (${t.save.captain})` : ''}` : 'a win lifts it'}</span></div>
+        <div className="rt-kv"><span>Morale</span><b>{MORALE_NAME[morale]}</b><span>{morale === 2 ? `+1 to the armband’s unit${armbandOf(t.save, t.date) ? ` (${armbandOf(t.save, t.date)})` : ''}` : 'a win lifts it'}</span></div>
         <div className="rt-kv"><span>Formation</span><b>{t.save.sheet?.formation ?? '4-3-3'}</b><span>no tilt</span></div>
       </section>
     </div>

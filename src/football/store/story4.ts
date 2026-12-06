@@ -79,7 +79,7 @@ function reviewHabitEras(w: World, date: DayKey, part4: Part4State): void {
 }
 
 export function reviewLeaders(w: World, date: DayKey, quiet = false): void {
-  const part4 = { ...(w.save.part4 ?? emptyPart4()) };
+  const part4 = structuredClone(w.save.part4 ?? emptyPart4());
   const logged = indexForFold(w, date);
   const { captain, leaders } = pickLeaders(w.roster.values(), logged, w.season.start, date);
   const old = part4.captain;
@@ -95,6 +95,8 @@ export function reviewLeaders(w: World, date: DayKey, quiet = false): void {
 
   if (quiet) return;
   if (next && next.id !== old?.id) {
+    // The armband follows the new captain by default. The owner can still change it: a change made during the fold wins in saveWorld.
+    w.save.captain = next.unit;
     const from = old && (w.roster.get(old.id)?.name ?? old.id);
     const weight = 70;
     pushStory(w, story(date, { kind: 'captain', habitId: next.id, unit: next.unit, ...(old && { from: old.id }) }, {
@@ -117,7 +119,7 @@ export function reviewLeaders(w: World, date: DayKey, quiet = false): void {
 export function markLegends4(w: World, date: DayKey): void {
   const { switch4, founded } = w.save;
   if (!switch4 || date < switch4.on) return;
-  const part4 = w.save.part4 ?? emptyPart4();
+  const part4 = structuredClone(w.save.part4 ?? emptyPart4());
   const logged = indexForFold(w, date);
   const near = [...part4.near];
   const honours = [...part4.honours];
@@ -154,7 +156,7 @@ export function markLegends4(w: World, date: DayKey): void {
 }
 
 export function story4Night(w: World, date: DayKey, staff: StaffEvent[], months: MonthData[] = []): void {
-  const part4 = w.save.part4 ?? emptyPart4();
+  const part4 = structuredClone(w.save.part4 ?? emptyPart4());
   if (date === weekStart(date)) reviewHabitEras(w, date, part4);
   const oldSelf = foundingOn(date, months, part4.founded);
   if (oldSelf?.month) {
@@ -203,25 +205,28 @@ export function story4Night(w: World, date: DayKey, staff: StaffEvent[], months:
     pushStory(w, story(date, { kind: 'storyline', habitId, line, beat: step, n }, {
       weight, subjects: { clubs: [], people: [], habits: [habitId] },
     }));
-    events.push({ kind: 'beat', beat, name: w.roster.get(habitId)!.name, weight, spoils: null });
+    const who = w.roster.get(habitId)!;
+    events.push({ kind: 'beat', beat, name: who.name, ...(who.realId && { signing: true }), weight, spoils: null });
   }
 
   const report = staff.length ? staffLineFor(staff, date) : undefined;
   const reporter = report && staffById(report.id.slice(`${date}:staff:`.length));
   if (report && reporter) {
-    // Waiting and stored matches share the same id, including in a double-header.
-    const pending = waitingOf(w.save).find((p) => p.date === date);
+    // The night's Brabo match that is still unseen (the last on a double-header), stored or waiting: the line hides with it.
+    const unseen = w.matches.filter((m) => m.date === date && (m.home === OWN || m.away === OWN) && m.watched !== true).at(-1)
+      ?? waitingOf(w.save).filter((p) => p.date === date).at(-1);
     events.push({
       kind: 'staff', id: reporter.id, name: reporter.name, role: reporter.name, text: report.text,
-      weight: 50, spoils: pending?.id ?? null,
+      weight: 50, spoils: unseen?.id ?? null,
     });
   }
 
   const chatted = new Set(part4.chatted);
-  const yesterday = addDays(date, -1);
+  // A match watched a few days late is stored later, with its own date: look back a week.
+  const since = addDays(date, -7);
   const matches = [...w.past, ...w.matches];
   for (const match of matches) {
-    if (match.date < yesterday || match.date > date || chatted.has(match.id)) continue;
+    if (match.date < since || match.date > date || chatted.has(match.id)) continue;
     if (match.home !== OWN && match.away !== OWN) continue;
     const callback = isMemoryRival(w.save, match.opp) ? callbackLine(rivalMemory(
       matches.filter((m) => m.id !== match.id && meetingOrder(m, match) < 0), match.opp,
@@ -233,11 +238,11 @@ export function story4Night(w: World, date: DayKey, staff: StaffEvent[], months:
     });
     chatted.add(match.id);
   }
-  w.save.part4 = { ...part4, lines, four: [...fourNow], chatted: [...chatted].slice(-20) };
+  w.save.part4 = { ...part4, lines, four: [...fourNow], chatted: [...chatted].slice(-60) };
   if (!events.length) return;
 
   const armband = part4.captain && w.roster.get(part4.captain.id);
-  const teammates = squad.map((p): Speaker => ({ role: p.realId ? 'real' : 'habit', name: p.name, ref: p.id }));
+  const teammates = squad.map((p): Speaker => ({ role: p.realId ? 'signing' : 'habit', name: p.name, ref: p.id }));
   const atWork = STAFF.filter(({ id }) => staffAtWork(w.save, id))
     .map(({ id, name }): Speaker => ({ role: 'staff', name, ref: id }));
   w.chat.push(...chatDay(events, {

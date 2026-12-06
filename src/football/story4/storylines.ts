@@ -46,8 +46,7 @@ export function storylinesDay(prev: Storyline[], i: StorylinesInput): { lines: S
 
   for (const p of eligible) {
     const find = (kind: LineKind) => open.get(`${p.id}:${kind}`);
-    const emit = (kind: LineKind, beat: Beat['beat'], weight: number, staysOpen: boolean, n?: number) => {
-      const current = find(kind);
+    const emit = (kind: LineKind, beat: Beat['beat'], weight: number, staysOpen: boolean, n?: number, current = find(kind)) => {
       const from = current?.from ?? date;
       const id = `${p.id}:${kind}:${from}`;
       if (lines.get(id)?.last === date) return;
@@ -78,7 +77,10 @@ export function storylinesDay(prev: Storyline[], i: StorylinesInput): { lines: S
     if (find('slump')) {
       if (recent > 0 && recent >= mean) emit('slump', 'back', 45, false);
     } else if (mean >= 2 && recent < mean / 2) {
-      emit('slump', 'open', 35, true);
+      // A slump the four-line cap closed is still running: it reopens quietly instead of being announced again.
+      const held = prev.findLast((line) => line.habitId === p.id && line.kind === 'slump' && line.last >= addDays(date, -7));
+      if (held) lines.set(held.id, { ...held, last: date, open: true });
+      else emit('slump', 'open', 35, true);
     }
 
     if (i.bests.has(p.id)) emit('best', 'open', 50, false);
@@ -90,11 +92,18 @@ export function storylinesDay(prev: Storyline[], i: StorylinesInput): { lines: S
     } else if (p.status === 'reserve' && Math.abs(i.fourth[p.unit] - p.overall) <= 2 && !alreadyAnnounced) {
       emit('pushing', 'closing', 35, true);
     }
+    const chase = find('pushing');
+    if (chase && p.status === 'reserve' && Math.abs(i.fourth[p.unit] - p.overall) > 2) {
+      // The gap grew: the push ends without a word.
+      lines.set(chase.id, { ...chase, open: false });
+    }
 
     if (p.realId) {
       const age = daysBetween(p.signed, date);
       if (age === 0) emit('arrival', 'open', 40, true);
-      if (age === 14 && find('arrival')) emit('arrival', 'settled', 40, false);
+      // The line may have been closed by the four-line cap: it is still this arrival's.
+      const arrival = find('arrival') ?? lines.get(`${p.id}:arrival:${p.signed}`);
+      if (age === 14 && arrival) emit('arrival', 'settled', 40, false, undefined, arrival);
     }
   }
 
@@ -104,11 +113,20 @@ export function storylinesDay(prev: Storyline[], i: StorylinesInput): { lines: S
   });
   const running = heated.filter((line) => line.open)
     .sort((a, b) => b.heat - a.heat || a.from.localeCompare(b.from));
+  const latestPush = new Map<string, Storyline>();
+  for (const line of heated) {
+    if (line.kind !== 'pushing') continue;
+    const latest = latestPush.get(line.habitId);
+    if (!latest || line.from > latest.from) latestPush.set(line.habitId, line);
+  }
+  // Closed lines older than five weeks go, except the newest push per habit (it stops a second announcement).
+  const oldest = addDays(date, -35);
+  const kept = (line: Storyline) => line.last >= oldest || latestPush.get(line.habitId) === line;
   return {
     lines: [
       ...running.slice(0, 4),
-      ...heated.filter((line) => !line.open),
-      ...running.slice(4).map((line) => ({ ...line, open: false })),
+      ...heated.filter((line) => !line.open && kept(line)),
+      ...running.slice(4).map((line) => ({ ...line, open: false })).filter(kept),
     ],
     beats,
   };

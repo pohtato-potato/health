@@ -3,13 +3,13 @@ import type { FbPlayer, Unit } from '../players/types';
 import type { FbSave } from '../store/tables';
 import type { Axis } from '../types';
 
-type Candidate = Pick<FbPlayer, 'id' | 'unit' | 'overall' | 'status' | 'name'>;
+type Candidate = Pick<FbPlayer, 'id' | 'unit' | 'overall' | 'status' | 'name'> & { realId?: string };;
 
 export function pickLeaders(
   players: Iterable<Candidate>, logged: ReadonlyMap<string, ReadonlySet<DayKey>>, from: DayKey, to: DayKey,
 ): { captain?: string; leaders: Partial<Record<Unit, string>> } {
   const dates = dayRange(from, to);
-  const ranked = [...players].filter((p) => p.status === 'squad').map((player) => {
+  const ranked = [...players].filter((p) => p.status === 'squad' && !p.realId).map((player) => {
     const logs = logged.get(player.id);
     let days = 0, streak = 0, longest = 0;
     for (const date of dates) {

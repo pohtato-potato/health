@@ -121,10 +121,63 @@ it.each(['rival', 'legend', 'other', 'unwatched'] as const)('chooses the earlier
   w.matches = [current];
   story4Night(w, date, []);
   expect(w.chat.some((line) => line.spoils === current.id)).toBe(true);
-  const callback = w.chat.find((line) => line.lineId === 'match-callback');
+  const callback = w.chat.find((line) => line.lineId.startsWith('match-callback'));
   if (kind === 'rival' || kind === 'legend') {
-    expect(callback).toMatchObject({ text: 'Last time: 2–3, Vale in the 90th.', spoils: current.id });
+    expect(callback).toMatchObject({ text: expect.stringContaining('Last time: 2–3, Vale in the 90th.'), spoils: current.id });
   } else {
     expect(callback).toBeUndefined();
   }
+});
+
+it('hides a staff line behind the last unseen Brabo match of its night, whether stored or still waiting', async () => {
+  const { visibleChat } = await import('../../src/football/store/story4');
+  const staffEvent = [{ staff: 'club-doctor', weight: 50, vars: {} }];
+  const run = async (matches: StoredMatch[]) => {
+    const w = await worldWithPeople(date);
+    switchTo4(w, date);
+    w.matches = matches;
+    w.save.part4 = { ...w.save.part4!, chatted: matches.map(({ id }) => id) };
+    story4Night(w, date, staffEvent);
+    return w;
+  };
+
+  const auto = await run([match(0, { id: 'only', watched: false, auto: true })]);
+  const line = auto.chat.find((l) => l.speaker.ref === 'club-doctor')!;
+  expect(line.spoils).toBe('only');
+  expect(visibleChat(auto.chat, () => false)).not.toContain(line);
+  expect(visibleChat(auto.chat, (id) => id === 'only')).toContain(line);
+
+  const double = await run([
+    match(0, { id: 'one', leg: 1, watched: false }), match(0, { id: 'two', leg: 2, watched: false }),
+  ]);
+  expect(double.chat.find((l) => l.speaker.ref === 'club-doctor')?.spoils).toBe('two');
+  const half = await run([match(0, { id: 'one', leg: 1, watched: false }), match(0, { id: 'two', leg: 2 })]);
+  expect(half.chat.find((l) => l.speaker.ref === 'club-doctor')?.spoils).toBe('one');
+  const none = await run([match(0, { id: 'seen' })]);
+  expect(none.chat.find((l) => l.speaker.ref === 'club-doctor')?.spoils).toBeNull();
+});
+
+it('gives a match watched days late its line on the next fold, spoiled by its own id', async () => {
+  const w = await worldWithPeople(date);
+  switchTo4(w, date);
+  for (const [id, name] of [['rowan', 'Rowan'], ['ellis', 'Ellis']]) {
+    w.roster.set(id, {
+      id, name, unit: 'Pace', kind: 'steps', art: '', status: 'squad', signed: date, on: date,
+      best: 50, bestOn: date, overall: 50, card: { tier: 'bronze', step: 1 }, versions: [], moments: [],
+      apps: 0, goals: 0, saves: 0, seasons: [], limitBreaks: [],
+    });
+  }
+  const late = match(3, { id: 'late', watched: true });
+  const stale = match(9, { id: 'stale', watched: true });
+  w.past = [stale];
+  w.matches = [late];
+  story4Night(w, date, []);
+  const lines = w.chat.filter((l) => l.spoils === 'late');
+  expect(lines.length).toBeGreaterThan(0);
+  expect(lines.every((l) => l.date === date)).toBe(true);
+  expect(w.chat.some((l) => l.spoils === 'stale')).toBe(false);
+  expect(w.save.part4?.chatted).toEqual(['late']);
+  w.chat = [];
+  story4Night(w, addDays(date, 1), []);
+  expect(w.chat.some((l) => l.spoils === 'late')).toBe(false);
 });

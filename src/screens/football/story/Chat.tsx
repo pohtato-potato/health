@@ -10,6 +10,7 @@ export function speakerTag(s: Speaker): string {
   if (s.role === 'former') return s.club ? `${s.name} (${s.club})` : `${s.name} (former player)`;
   if (s.role === 'mentor') return `${s.name} (loan)`;
   if (s.role === 'staff') return s.club ? `${s.name} (${s.club})` : s.name;
+  if (s.role === 'signing') return `${s.name} (signing)`;
   if (s.role === 'captain') return `${s.name} (captain)`;
   return s.name;
 }

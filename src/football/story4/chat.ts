@@ -5,7 +5,7 @@ import type { Comp, Result } from '../types';
 import type { Beat, ChatLine, Speaker } from './types';
 
 export type ChatEvent = { weight: number; spoils: string | null } & (
-  | { kind: 'beat'; beat: Beat; name: string }
+  | { kind: 'beat'; beat: Beat; name: string; signing?: boolean }
   | { kind: 'mentor'; mentor: string; name: string; done: boolean }
   | { kind: 'staff'; id: string; name: string; role: string; text: string }
   | { kind: 'captain'; new: string; old?: string | null; oldId?: string }
@@ -57,7 +57,7 @@ function speakersFor(def: ChatLineDef, event: ChatEvent, cast: ChatOptions['cast
   switch (def.who) {
     case 'subject':
       if (event.kind === 'legend') return [{ role: event.real ? 'real' : 'habit', name: event.name, ref: event.id }];
-      return event.kind === 'beat' ? [{ role: 'habit', name: event.name, ref: event.beat.habitId }] : [];
+      return event.kind === 'beat' ? [{ role: event.signing ? 'signing' : 'habit', name: event.name, ref: event.beat.habitId }] : [];
     case 'teammate': return cast.teammates.filter((p) => {
       if (event.kind === 'legend') return !sameSpeaker(p, { role: 'habit', name: event.name, ref: event.id });
       if (event.kind === 'beat' && p.ref === event.beat.habitId) return false;
@@ -87,24 +87,40 @@ const replyIds = new Set(CHAT_BANK.flatMap((def) => def.reply ?? []));
 const openers = CHAT_BANK.filter((def) => !replyIds.has(def.id));
 const addressesOwnerOrAsks = /\b(?:you|your|you['’]re)\b|\?/i;
 
+/** Frequent kinds may repeat after a week; rare ones keep the long thirty-day rule. */
+const FREQUENT_LINES = new Set<string>(['streak', 'slump', 'pushing']);
+const FREQUENT_EVENTS = new Set<string>(['match', 'staff', 'mentor', 'former-goal']);
+const windowOf = (def: ChatLineDef): number =>
+  (def.on === 'beat' ? FREQUENT_LINES.has(def.line ?? '') : FREQUENT_EVENTS.has(def.on)) ? 7 : 31;
+
 export function chatDay(events: ChatEvent[], o: ChatOptions): ChatLine[] {
-  const cutoff = addDays(o.date, -30);
-  const used = new Set(o.used.filter((line) => line.date >= cutoff && line.date <= o.date).map((line) => line.id));
-  const selected = [...events].sort((a, b) =>
+  // A line is out while its last use is newer than the window (a rare line: 30 days back; a frequent one: 6).
+  const last = new Map<string, DayKey>();
+  for (const line of o.used) {
+    if (line.date <= o.date && (last.get(line.id) ?? '') < line.date) last.set(line.id, line.date);
+  }
+  const today = new Set<string>();
+  const resting = (def: ChatLineDef): boolean => {
+    const seen = last.get(def.id);
+    return seen !== undefined && seen > addDays(o.date, -windowOf(def));
+  };
+  const sorted = [...events].sort((a, b) =>
     b.weight - a.weight || a.kind.localeCompare(b.kind) || eventName(a).localeCompare(eventName(b)),
-  ).slice(0, 2);
+  );
   const random = rng(hashSeed(String(o.seed), o.date, 'chat'));
   const lines: ChatLine[] = [];
+  let threads = 0;
 
-  for (const [k, event] of selected.entries()) {
+  for (const event of sorted) {
+    if (threads >= 2) break;
     const facts = factsOf(event);
-    const thread = `${o.date}:t${k}`;
+    const thread = `${o.date}:t${threads}`;
     const spoken: Speaker[] = [];
 
-    const speak = (defs: ChatLineDef[]): ChatLineDef | undefined => {
+    // A legend's send-off may repeat a reply line rather than lose its thread.
+    const speak = (defs: ChatLineDef[], repeat = false): ChatLineDef | undefined => {
       const available = defs.flatMap((def) => {
-        if (used.has(def.id) || def.on !== event.kind || def.fits?.(event) === false) return [];
-        if (event.kind === 'legend' && def.reply?.some((id) => used.has(id))) return [];
+        if (today.has(def.id) || (!repeat && resting(def)) || def.on !== event.kind || def.fits?.(event) === false) return [];
         if (event.kind === 'beat' &&
             ((def.line && def.line !== event.beat.line) || (def.beat && def.beat !== event.beat.beat))) return [];
         const text = def.text.replace(/\{(\w+)\}/g, (placeholder, key: string) => facts[key] ?? placeholder);
@@ -115,7 +131,7 @@ export function chatDay(events: ChatEvent[], o: ChatOptions): ChatLine[] {
       if (!available.length) return undefined;
       const { def, text, speakers } = pick(random, available);
       const speaker = pick(random, speakers);
-      used.add(def.id);
+      today.add(def.id);
       spoken.push(speaker);
       lines.push({
         id: `${o.date}:chat:${lines.length}`, date: o.date, season: o.season, speaker, text,
@@ -124,13 +140,16 @@ export function chatDay(events: ChatEvent[], o: ChatOptions): ChatLine[] {
       return def;
     };
 
+    // An event with nothing left to open with gives its slot to the next one.
     const opener = speak(openers);
-    if (opener?.reply) {
+    if (!opener) continue;
+    threads++;
+    if (opener.reply) {
       const replies = opener.reply.map((id) => bank.get(id)!);
       if (event.kind === 'legend') {
-        for (const reply of replies) speak([reply]);
+        for (const reply of replies) speak([reply], true);
       } else {
-        const callbacks = replies.filter((def) => def.id === 'match-callback');
+        const callbacks = replies.filter((def) => def.id.startsWith('match-callback'));
         if (speak(callbacks) || speak(replies)) speak(replies);
       }
     }

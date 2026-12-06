@@ -190,4 +190,48 @@ describe('storyline beats', () => {
     expect(first.lines.filter((line) => line.open)).toHaveLength(4);
     expect(night(1, first.lines, { players }).beats).toEqual([]);
   });
+
+  it('reopens a slump closed by the cap quietly while it still holds, and announces a later one afresh', () => {
+    const logged = new Map([['Rows', new Set([
+      ...[0, 7, 14, 21].flatMap((n) => days(n, 4)), day(33), ...days(36, 4),
+    ])]]);
+    const dip = night(34, [], { logged });
+    const capped = dip.lines.map((line) => ({ ...line, open: false }));
+    const again = night(35, capped, { logged });
+    expect(again.beats).toEqual([]);
+    expect(again.lines.filter((line) => line.kind === 'slump')).toEqual([
+      expect.objectContaining({ id: capped[0].id, open: true, last: day(35) }),
+    ]);
+    const later = night(45, capped, { logged });
+    expect(later.beats).toEqual([{ habitId: 'Rows', line: 'slump', beat: 'open', weight: 35 }]);
+  });
+
+  it('still settles an arrival whose line the cap closed', () => {
+    const players = [player('Neri Vale', 'real', { realId: 'neri', signed: day(5) })];
+    const first = night(5, [], { players });
+    const capped = first.lines.map((line) => ({ ...line, open: false }));
+    const next = night(19, capped, { players });
+    expect(next.beats[0]).toMatchObject({ line: 'arrival', beat: 'settled' });
+  });
+
+  it('closes a push quietly when the gap to fourth grows past two and does not announce it again', () => {
+    const reserve = player('Rows', 'exercise', { status: 'reserve', overall: 59 });
+    const first = night(0, [], { players: [reserve] });
+    const behind = night(1, first.lines, { players: [{ ...reserve, overall: 50 }] });
+    expect(behind.beats).toEqual([]);
+    expect(behind.lines[0]).toMatchObject({ kind: 'pushing', open: false });
+    expect(night(2, behind.lines, { players: [reserve] }).beats).toEqual([]);
+  });
+
+  it('drops closed lines older than thirty-five days but keeps the newest push of each habit', () => {
+    const line = (id: string, kind: Storyline['kind'], from: number, habitId = 'Rows'): Storyline => ({
+      id, habitId, kind, from: day(from), last: day(from), beats: [day(from)], open: false, heat: 0,
+    });
+    const prev = [
+      line('a', 'streak', 10), line('b', 'pushing', 12), line('c', 'pushing', 20), line('d', 'best', 80),
+      line('e', 'pushing', 15, 'Press'),
+    ];
+    const ids = night(90, prev, { players: [player('Rows'), player('Press')] }).lines.map((l) => l.id);
+    expect(ids.sort()).toEqual(['c', 'd', 'e']);
+  });
 });
