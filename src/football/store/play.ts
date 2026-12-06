@@ -32,7 +32,7 @@ import { atClub, loanPlayerId } from '../globe/loans';
 import { loggedOn } from '../globe/duty';
 import { mentorDay, refreshRealPlayers, refreshWeeklyLoans, retieRealPlayers, rollWorldLoans } from '../world/loans';
 import { byClubRating, managerCheck, windowDay } from '../world/market';
-import { bigMomentOn } from '../master/moments';
+import { bigMomentForMatch, bigMomentOn } from '../master/moments';
 import { emptyMaster } from '../master/state';
 import { applyMasterDay, closeMasterDay, forcedScore, formDelta } from '../master/apply';
 import { pushStory, recordGoalStory, recordResultStory, STORIES_PER_DAY, story } from '../world/stories';
@@ -572,6 +572,9 @@ function finishPausedIn(w: World, how: 'watched' | 'skipped' | 'assistant', id?:
   if (how !== 'assistant') last.watched = true; // seen by the owner (skipped or watched)
   settle(w, p, m);
   const stored = w.matches[w.matches.length - 1];
+  // A match that waited is stored now, not on its night: the run, slump and final checks belong to this moment.
+  const moment = bigMomentForMatch(w, stored);
+  if (moment) w.save.master = { ...(w.save.master ?? emptyMaster()), bigMoment: moment };
   if (on2b(w.save, p.date)) staffEventsOn(w, p.date);
   // The matches still waiting are worked out again from what this result moved, so the screens show what will be used.
   const rest = waitingOf(w.save);

@@ -17,6 +17,30 @@ function justReached(rows: StoredMatch[], date: DayKey, n: number, hit: (m: Stor
   return !before || !hit(before);
 }
 
+/** Whether the streak of exactly `n` ends at row `i`: rows i-n+1..i all `hit`, the one before not. */
+function streakEndsAt(rows: StoredMatch[], i: number, n: number, hit: (m: StoredMatch) => boolean): boolean {
+  if (i < n - 1 || !rows.slice(i - n + 1, i + 1).every(hit)) return false;
+  return i - n < 0 || !hit(rows[i - n]);
+}
+
+/**
+ * A Brabo match that waited and has just been stored (watched, skipped or finished by the assistant): the final, the
+ * unbeaten run and the losing run, keyed on that match. A run fires only for the match that completes it, so one run
+ * never fires twice.
+ */
+export function bigMomentForMatch(w: World, m: StoredMatch): BigMoment | undefined {
+  const mk = (kind: BigMoment['kind'], text: string): BigMoment => ({ kind, date: m.date, text });
+  if (m.home !== OWN && m.away !== OWN) return undefined;
+  if (IS_FINAL.test(m.round ?? '')) return mk('final', 'Brabo are in a final');
+  const mine = [...w.past.filter((x) => x.id !== m.id), ...w.matches.filter((x) => x.id !== m.id), m].filter((x) => x.home === OWN || x.away === OWN).sort(newest);
+  if (m.comp === 'league') {
+    const league = mine.filter((x) => x.comp === 'league');
+    if (streakEndsAt(league, league.indexOf(m), 10, (x) => x.result !== 'L')) return mk('run', 'Brabo are unbeaten in 10');
+  }
+  if (streakEndsAt(mine, mine.indexOf(m), 5, (x) => x.result === 'L')) return mk('slump', 'Brabo have lost 5 in a row');
+  return undefined;
+}
+
 export function bigMomentOn(w: World, date: DayKey): BigMoment | undefined {
   const mk = (kind: BigMoment['kind'], text: string): BigMoment => ({ kind, date, text });
   const s = w.season;
