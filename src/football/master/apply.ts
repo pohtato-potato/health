@@ -68,7 +68,9 @@ export function applyMasterDay(w: World, date: DayKey): void {
       else keep.push(ev);
       continue;
     }
-    log(m, ev, apply(w, m, ev, date, later));
+    let r: Result;
+    try { r = apply(w, m, ev, date, later); } catch (err) { r = fail(`move failed: ${err instanceof Error ? err.message : 'unknown error'}`); }
+    log(m, ev, r);
   }
   m.queue = [...keep, ...later];
   w.save.master = m;

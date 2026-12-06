@@ -67,6 +67,15 @@ describe('forced scores', () => {
 });
 
 describe('moves', () => {
+  it('a move that throws is logged ok:false and the night carries on', () => {
+    const c = clubsOtherThanBrabo()[0];
+    // A hand-edited queue with a number where a name belongs: lowercasing it would throw.
+    queue(ev(DAY, { type: 'hire', club: c, person: 42, from: 'free' } as unknown as Move), ev(DAY, { type: 'form', club: c, delta: 2, days: 3, why: 'x' }));
+    expect(() => applyMasterDay(w, DAY)).not.toThrow();
+    expect(log()[0]).toMatchObject({ ok: false });
+    expect(log()[1]).toMatchObject({ ok: true });
+    expect(w.save.master!.forms).toHaveLength(1);
+  });
   it('a move dated before today is logged as day already played', () => {
     const c = clubsOtherThanBrabo()[0];
     queue(ev('2026-12-01', { type: 'form', club: c, delta: 5, days: 3, why: 'x' }));

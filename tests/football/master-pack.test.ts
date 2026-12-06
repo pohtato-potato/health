@@ -38,14 +38,16 @@ describe('checkPack', () => {
     expect(errs(p).join()).toMatch(/on must be/);
   });
   it('refuses an unknown move and says to use the wishlist', () => {
-    expect(errs(withMove({ type: 'merger', a: 'sev' })).join()).toMatch(/unknown move "merger".*wishlist/);
+    expect(errs(withMove({ type: 'merger', a: 'sev' })).join()).toMatch(/events\[0\]: unknown move type.*wishlist/);
+    expect(errs(withMove({ type: 'merger', a: 'sev' })).join()).not.toMatch(/merger/);
   });
   it('refuses a missing field and an extra field', () => {
-    expect(errs(withMove({ type: 'sack', club: 'sev' })).join()).toMatch(/needs why/);
+    expect(errs(withMove({ type: 'sack', club: 'sev' })).join()).toMatch(/events\[0\]: sack needs why/);
     expect(errs(withMove({ type: 'sack', club: 'sev', why: 'x', colour: 'red' })).join()).toMatch(/does not take colour/);
   });
   it('refuses a non-club id', () => {
-    expect(errs(withMove({ type: 'sack', club: 'zzz', why: 'x' })).join()).toMatch(/"zzz" is not a club id/);
+    expect(errs(withMove({ type: 'sack', club: 'zzz', why: 'x' })).join()).toMatch(/events\[0\]: club is not a known club id/);
+    expect(errs(withMove({ type: 'sack', club: 'zzz', why: 'x' })).join()).not.toMatch(/zzz/);
   });
   it('refuses score/injury/form/sack/hire/transfer/loan naming brabo', () => {
     const moves = [
@@ -81,5 +83,60 @@ describe('checkPack', () => {
   it('lists every error, not just the first', () => {
     const p = { ...base(), chapter: 0, writtenAt: 'nope', chronicle: { title: '' } };
     expect(errs(p).length).toBe(3);
+  });
+  it('type-checks every move field (each malformed example is refused, naming where and not the value)', () => {
+    const bad: [string, unknown][] = [
+      ['person number', { type: 'hire', club: 'sev', person: 42, from: 'free' }],
+      ['clubs string', { type: 'news', where: 'front', headline: 'h', text: 't', clubs: 'sev' }],
+      ['clubs unknown', { type: 'news', where: 'front', headline: 'h', text: 't', clubs: ['plotclub'] }],
+      ['people number list', { type: 'news', where: 'front', headline: 'h', text: 't', people: [3] }],
+      ['headline object', { type: 'news', where: 'front', headline: { a: 1 }, text: 't' }],
+      ['where unknown', { type: 'news', where: 'moon', headline: 'h', text: 't' }],
+      ['text too long', { type: 'chat', speaker: 's', text: 'x'.repeat(2001) }],
+      ['name too long', { type: 'chat', speaker: 's'.repeat(201), text: 't' }],
+      ['form days huge', { type: 'form', club: 'sev', delta: 1, days: 1e9, why: 'x' }],
+      ['form days 0', { type: 'form', club: 'sev', delta: 1, days: 0, why: 'x' }],
+      ['fee negative', { type: 'transfer', person: 'A B', from: 'sev', to: 'rafc', fee: -1 }],
+      ['fee NaN-ish string', { type: 'transfer', person: 'A B', from: 'sev', to: 'rafc', fee: '3' }],
+      ['loan until someday', { type: 'loan', person: 'A B', from: 'sev', to: 'rafc', until: 'someday' }],
+      ['loan until 2026-02-30', { type: 'loan', person: 'A B', from: 'sev', to: 'rafc', until: '2026-02-30' }],
+      ['club number', { type: 'sack', club: 7, why: 'x' }],
+    ];
+    for (const [name, mv] of bad) {
+      const out = errs(withMove(mv));
+      expect(out.length, name).toBeGreaterThan(0);
+      expect(out.join(), name).toMatch(/^events\[0\]/);
+      expect(out.join(), name).not.toMatch(/plotclub/);
+    }
+  });
+  it('refuses dates that are not on the calendar', () => {
+    const p = base();
+    p.events[0].on = '2026-99-99';
+    expect(errs(p).join()).toMatch(/events\[0\]: on must be a real/);
+    expect(errs({ ...base(), writtenAt: '2026-02-30' }).join()).toMatch(/writtenAt/);
+  });
+  it('checks the front like the chronicle, and the wishlist, notebook and event count', () => {
+    expect(errs({ ...base(), front: { on: '2026-12-09', headline: 'x', text: 'y', clubs: 'sev' } }).join()).toMatch(/front: clubs/);
+    expect(errs({ ...base(), front: { on: '2026-12-09', headline: 4, text: 'y' } }).join()).toMatch(/front: needs a headline/);
+    expect(errs({ ...base(), front: { on: 'x', headline: 'a', text: 'y' } }).join()).toMatch(/front: on must be/);
+    expect(errs({ ...base(), wishlist: { want: 'x' } }).join()).toMatch(/wishlist/);
+    expect(errs({ ...base(), wishlist: [{ want: 5 }] }).join()).toMatch(/wishlist\[0\]/);
+    expect(errs({ ...base(), wishlist: [{ want: 'x', why: 'y' }] })).toEqual([]);
+    expect(errs({ ...base(), notebook: 'n'.repeat(20001) }).join()).toMatch(/notebook/);
+    expect(errs({ ...base(), notebook: 3 }).join()).toMatch(/notebook/);
+    const many = Array.from({ length: 201 }, (_, i) => ({ id: `e${i}`, on: '2026-12-09', move: { type: 'chat', speaker: 's', text: 't' } }));
+    expect(errs({ ...base(), events: many }).join()).toMatch(/events: must be a list of at most 200/);
+    expect(errs({ ...base(), chronicle: { title: 'a', opening: { x: 1 } } }).join()).toMatch(/chronicle/);
+    expect(errs({ ...base(), lore: [{ id: 'l', text: 3 }] }).join()).toMatch(/lore\[0\]/);
+  });
+  it('refuses anything dated on or before the last day played, without echoing it', () => {
+    const r = checkPack(base(), CLUBS, '2026-12-09');
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors).toEqual(['events[0]: that day is already played']);
+    expect(checkPack(base(), CLUBS, '2026-12-08').ok).toBe(true);
+    const page = { ...base(), chronicle: { title: 't', opening: 'o', pages: [{ on: '2026-12-01', title: 'p', text: 'x' }] } };
+    expect(checkPack(page, CLUBS, '2026-12-05')).toMatchObject({ ok: false, errors: ['chronicle.pages[0]: that day is already played'] });
+    const front = { ...base(), front: { on: '2026-12-05', headline: 'h', text: 't' } };
+    expect(checkPack(front, CLUBS, '2026-12-05')).toMatchObject({ ok: false, errors: ['front: that day is already played'] });
   });
 });

@@ -44,7 +44,7 @@ export function StoryPackImport({ save, today = dayOfLogging(Date.now()) }: { sa
     setConfirming(false);
     let raw: unknown;
     try { raw = JSON.parse(await f.text()); } catch { setResult({ ok: false, errors: ['This file could not be read as JSON.'] }); return; }
-    setResult(await importPack(raw, today));
+    try { setResult(await importPack(raw, today)); } catch (err) { setResult({ ok: false, errors: [`This pack could not be taken in: ${err instanceof Error ? err.message : 'unknown error'}`] }); }
   };
   const undo = async () => {
     setConfirming(false);

@@ -15,7 +15,7 @@ export async function importPack(raw: unknown, today: DayKey): Promise<{ ok: tru
   if (!save0) return { ok: false, errors: ['There is no football club yet.'] };
   const ids = new Set((await db.fbClubs.toArray()).map((c) => c.id));
   ids.add(OWN);
-  const r = checkPack(raw, ids);
+  const r = checkPack(raw, ids, save0.lastPlayed);
   if (!r.ok) return r;
   const { pack } = r;
   return db.transaction('rw', [...FB.map((t) => db.table(t)), db.fbSnapshots], async () => {
