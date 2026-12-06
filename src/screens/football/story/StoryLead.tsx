@@ -73,12 +73,14 @@ export function StoryLead({ s }: { s: Story }) {
   const olds = [...s.l.clubs.values()].filter((c) => c.old && !c.old.standIn).length + (s.l.save.retired?.length ?? 0);
   const view = (v: string) => () => go('/football/story', { view: v });
   const run = runOf(s.all);
+  const chapters = s.l.save.master?.chapters.length ?? 0;
   return (
     <div className="lt-story">
       {run && <RunCard run={run} />}
       {m && <TrackLead n={m.track} track={trackOf(worldOf(s.l.save))} />}
       <RivalPanel r={list[0]} matches={s.all} />
       <FamilyDoors two label="More of the story" groups={{ record: [
+        <Door key="chronicle" line icon="book" family="record" name="Chronicle" value={chapters ? `${chapters} chapter${chapters === 1 ? '' : 's'}` : 'No chapter yet'} onClick={view('chronicle')} />,
         <Door key="seasons" line icon="book" family="record" name="Seasons" value={`Season ${s.l.save.season}`} onClick={view('seasons')} />,
         <Door key="moments" line icon="pack" family="record" name="Moments" value={`${ups} upsets`} onClick={view('moments')} />,
         <Door key="rivals" line icon="shield" family="record" name="Rivals" value={`${list.length - 1} of ${MAX_EARNED} earned`} onClick={view('rivals')} />,
