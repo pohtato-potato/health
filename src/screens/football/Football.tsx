@@ -24,6 +24,8 @@ import { CardMomentRoute, PlayerPage, UnitRoute } from './players/Screens';
 import { BlendRoute, LimitBreakRoute, TeamSheetRoute } from './players/Rotation';
 import { FirstRun } from './FirstRun';
 import { BoardPage, EraMoment, EurekaMoment, ProjectsPage, StaffPage, TechPage } from './tree/TreeScreens';
+import { ChatPage } from './story/Chat';
+import { HistoryPage } from './story/History';
 import { BoonPage, BountiesPage, TrackPage } from './tree/SeasonScreens';
 import { AlbumPage } from './tree/PackScreens';
 import { AcademyPage, DutyPage, LoanFarewell, LoanMoment, LoansPage, TiePage, TrialsPage } from './world/WorldScreens';
@@ -198,6 +200,8 @@ export function Football() {
   if (path === '/football/cast') return <CastRoute />;
   if (path === '/football/wrapped') return <WrappedRoute season={Number(params.get('season') ?? 1)} />;
   if (path === '/football/rival') return <FootballHome section="story" inner={{ title: 'A rival', back: 'Rivals', to: '/football/story', params: { view: 'rivals' }, help: storyHow(legendName(save.rivals), trackOf(worldOf(save))) }}><RivalRoute id={params.get('id') ?? ''} /></FootballHome>;
+  if (path === '/football/story/chat') return <FootballHome section="story" inner={{ title: 'Dressing room', back: 'Story', to: '/football/story' }}><ChatPage /></FootballHome>;
+  if (path === '/football/story/history') return <FootballHome section="story" inner={{ title: 'History book', back: 'Story', to: '/football/story' }}><HistoryPage /></FootballHome>;
   if (path === '/football/player' && params.get('id')) return <PlayerFrame id={params.get('id')!} />;
   if (path === '/football/player') return <FootballHome section="club" inner={{ title: 'Squad member', back: 'Squad', to: '/football/club', params: { view: 'squad' }, help: MEMBER_HOW }}><PlayerRoute axis={params.get('axis') ?? ''} /></FootballHome>;
   if (path === '/football/unit') return <FootballHome section="club" inner={{ title: params.get('u') ?? 'A unit', back: 'Squad', to: '/football/club', params: { view: 'squad' }, help: UNIT_HOW }}><UnitRoute unit={params.get('u') ?? ''} /></FootballHome>;

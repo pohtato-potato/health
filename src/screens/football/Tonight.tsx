@@ -210,6 +210,7 @@ export function TonightView({ t }: { t: TonightData }) {
       {headOf(t.save) && <Action wide onClick={() => watchWaiting(headOf(t.save)!.id)}>Watch last night’s match</Action>}
       {t.tieNote && <Panel ink="#93c3dc"><span className="k-q">{t.tieNote}</span></Panel>}
       {t.nemesisNote && <Panel ink="#93c3dc"><span className="k-q">{t.nemesisNote}</span></Panel>}
+      {t.rivalNote && <Panel ink="#93c3dc"><span className="k-q">{t.rivalNote}</span></Panel>}
       <AssistantNotes lines={t.notices} />
       {headOf(t.save) && <WaitingMatch save={t.save} />}
       <MorningCards m={t.morning} only="rest" />

@@ -7,8 +7,11 @@ import { PLACES } from '../../../football/players/places';
 import type { FbPlayer, Unit, XiPlace } from '../../../football/players/types';
 import { habitFor } from '../../../football/squad';
 import { LEGEND_APPS, LEGEND_RECORD_DAYS, LEGEND_SEASONS, membersOf } from '../../../football/store/players';
-import { usePlayer, usePlayerRating, usePlayers, useSheet } from '../../../football/store/hooks';
+import { usePlayer, usePlayerRating, usePlayers, useSave, useSheet } from '../../../football/store/hooks';
 import { seeMoment } from '../../../football/store/save';
+import { on4 } from '../../../football/store/switch4';
+import type { FbSave } from '../../../football/store/tables';
+import { legendMark } from '../../../football/story4/legends';
 import { AXES } from '../../../football/types';
 import { daysBetween, dayOfLogging } from '../../../domain/dates';
 import { go } from '../../../router';
@@ -240,9 +243,32 @@ export function UnitRoute({ unit }: { unit: string }) {
 }
 
 function legendProgress(p: FbPlayer): string {
-  if (p.clubLegend) return `Club legend since ${fmtDate(p.clubLegend.on)}: ${p.clubLegend.why === 'apps' ? `${LEGEND_APPS} appearances` : p.clubLegend.why === 'record' ? 'held the record for 26 weeks' : `${LEGEND_SEASONS} seasons`}.`;
+  if (p.clubLegend) {
+    const reasons = {
+      apps: `${LEGEND_APPS} appearances`, record: 'held the record for 26 weeks', seasons: `${LEGEND_SEASONS} seasons`,
+      years: 'two years at the club', sessions: '300 sessions', matches: '100 matches for Brabo',
+    };
+    return `Club legend since ${fmtDate(p.clubLegend.on)}: ${reasons[p.clubLegend.why]}.`;
+  }
   const held = p.recordSince ? Math.floor(daysBetween(p.recordSince, dayOfLogging(Date.now())) / 7) : 0;
   return `${p.apps} of ${LEGEND_APPS} appearances · ${p.seasons.length} of ${LEGEND_SEASONS} seasons${p.recordSince ? ` · record held ${held} of ${LEGEND_RECORD_DAYS / 7} weeks` : ''}.`;
+}
+
+function ClubLegendPanel({ p, save }: { p: FbPlayer; save?: FbSave | null }) {
+  const today = dayOfLogging(Date.now());
+  const mark = save && on4(save, today) && !p.clubLegend && (p.status === 'squad' || p.status === 'reserve')
+    ? legendMark(p, { today, founded: save.founded, sessions: save.part4?.sessions?.[p.id] ?? 0 })
+    : undefined;
+  if (p.realId && !p.clubLegend && !mark) return null;
+  return (
+    <Panel ink="#f2c46d">
+      <PanelTop name="Club legend" c="#f2c46d" right={p.realId ? undefined : `best ${p.best} on ${fmtDate(p.bestOn)}`} />
+      {mark ? <>
+        <Bar pct={mark.progress * 100} c="#f2c46d" label={mark.label} />
+        <span className="k-q">{mark.label}</span>
+      </> : <span className="k-q">{legendProgress(p)}{p.status === 'academy' ? ' Waiting in the academy for its youngster.' : p.status === 'left' && !p.realId ? ' No longer logged.' : ''}</span>}
+    </Panel>
+  );
 }
 
 /** Why a card sits below its number: the top tiers need time held (owner, 9 Nov). */
@@ -305,6 +331,7 @@ export function CardHistory({ p }: { p: HistoryOf }) {
 export function PlayerPage({ id }: { id: string }) {
   const p = usePlayer(id);
   const r = usePlayerRating(id);
+  const save = useSave();
   if (p === undefined) return null;
   if (!p) return <p className="k-q">No such player.</p>;
   if (p.realId) return (
@@ -315,6 +342,7 @@ export function PlayerPage({ id }: { id: string }) {
         <PanelTop name={p.unit} c={UNIT_COLOUR[p.unit]} right={`${realRatingShown(p.overall)} / 20`} />
         <span className="k-q">{p.status === 'left' ? 'Retired' : rowWords(p, false)} · {p.apps} {p.apps === 1 ? 'appearance' : 'appearances'}</span>
       </Panel>
+      <ClubLegendPanel p={p} save={save} />
       {p.status !== 'left' && <LoanOutControls player={p} />}
     </div>
   );
@@ -355,10 +383,7 @@ export function PlayerPage({ id }: { id: string }) {
         <span><b className="tn">{p.saves}</b>saves</span>
         <span><b className="tn">{p.kind === 'exercise' ? p.fresh ?? 100 : p.best}</b>{p.kind === 'exercise' ? 'freshness' : 'best'}</span>
       </div>
-      <Panel ink="#f2c46d">
-        <PanelTop name="Club legend" c="#f2c46d" right={`best ${p.best} on ${fmtDate(p.bestOn)}`} />
-        <span className="k-q">{legendProgress(p)}{p.status === 'academy' ? ' Waiting in the academy for its youngster.' : p.status === 'left' ? ' No longer logged.' : ''}</span>
-      </Panel>
+      <ClubLegendPanel p={p} save={save} />
       <PlayerRotation p={p} />
       {p.status !== 'left' && <LoanOutControls player={p} />}
       <CardHistory p={p} />

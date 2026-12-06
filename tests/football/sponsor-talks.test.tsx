@@ -28,8 +28,8 @@ const saveWith = (o = offer): FbSave => ({
   id: 'save', world: 2, season: 3, phase: 'season', founded: '2026-11-01', switch2a: { on: ON }, offers: [o], budget: 1,
 } as FbSave);
 const switchWorld = (save: FbSave): World => {
-  const rows: Pick<World, 'people' | 'worldMatches' | 'stories'> = {
-    people: new Map(), worldMatches: [], stories: [],
+  const rows: Pick<World, 'people' | 'worldMatches' | 'stories' | 'chat' | 'chatUsed'> = {
+    people: new Map(), worldMatches: [], stories: [], chat: [], chatUsed: [],
   };
   return { save, season: { tierOf: {} }, bundles: new Map(), ...rows } as World;
 };

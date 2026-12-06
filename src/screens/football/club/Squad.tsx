@@ -14,6 +14,7 @@ import type { FbSquadRow } from '../../../football/store/tables';
 import { MAX_SLOTS } from '../../../football/squad';
 import type { Axis } from '../../../football/types';
 import { go } from '../../../router';
+import { armbandOf } from '../../../football/story4/leaders';
 import { AXIS_INK, VALUE_INK, valueTier } from '../../../ui/inks';
 import { Panel, Sect } from '../../../ui/kit/Kit';
 import { GOLD, LAV, Note, PanelTop } from './Bits';
@@ -123,7 +124,7 @@ export function SquadView({ c, onCaptain, onEquip }: { c: Club; onCaptain?: (a: 
         <PanelTop name="The armband" c={LAV} right="this week" />
         <div className="kb-chiprow">
           {c.members.map((m) => (
-            <button key={m.axis} type="button" className="kb-chipbtn" style={{ ['--ink' as string]: LAV }} aria-pressed={c.save.captain === m.axis} onClick={() => onCaptain?.(m.axis)}>{m.label}</button>
+            <button key={m.axis} type="button" className="kb-chipbtn" style={{ ['--ink' as string]: LAV }} aria-pressed={armbandOf(c.save, c.today) === m.axis} onClick={() => onCaptain?.(m.axis)}>{m.label}</button>
           ))}
         </div>
         <span className="k-q">Four different captains in four weeks earns Harmony: +1 on every axis for one match. The same captain two weeks running restarts the count.</span>

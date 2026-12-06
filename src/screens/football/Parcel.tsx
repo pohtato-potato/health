@@ -30,6 +30,7 @@ import { Icon } from '../../ui/Icon';
 import { PARCEL_HOW } from './howDaily';
 import type { ResearchGain } from '../../football/tree/types';
 import { WHY_WORDS } from '../../football/tree/words';
+import { speakerTag } from './story/Chat';
 import '../../styles/look-tonight.css';
 
 function Art({ svg, className }: { svg: string; className?: string }) {
@@ -121,6 +122,7 @@ export function ParcelView({ t, p: live }: { t: Tonight; p: Parcel }) {
           </div>
           <Next onNext={next} last={last} />
         </>}
+        {k === 'chat' && <ChatTile lines={p.chat} onNext={next} last={last} />}
         {k === 'table' && <TableTile date={t.date} onNext={next} last={last} />}
         {k === 'talks' && <TalksTile offers={p.talks} date={t.date} onNext={next} last={last} />}
         {k === 'scout' && <ScoutTile t={t} scouts={p.scouts} onNext={next} last={last} />}
@@ -379,6 +381,20 @@ function CastTile({ note, onNext, last }: { note: CastNote; onNext: () => void; 
 
 /** The tour's or the museum's research, paid yesterday (ledger O40). */
 /** O41 11 (O42): who and what arrived at the club yesterday, each in its own line. */
+function ChatTile({ lines, onNext, last }: { lines: Parcel['chat']; onNext: () => void; last: boolean }) {
+  return (
+    <>
+      <div className="md-tile col" style={{ '--ink': TILE.chat.ink } as React.CSSProperties}>
+        <ul className="lt-list">{lines.map((l) => <li key={l.id}><b style={{ color: TILE.chat.ink }}>{speakerTag(l.speaker)}</b> {l.text}</li>)}</ul>
+      </div>
+      <div className="md-btns">
+        <Action wide quiet onClick={() => go('/football/story/chat')}>The dressing room</Action>
+        <Next onNext={onNext} last={last} />
+      </div>
+    </>
+  );
+}
+
 function ClubTile({ news, onNext, last }: { news: FbNews[]; onNext: () => void; last: boolean }) {
   return (
     <>

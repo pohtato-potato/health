@@ -152,6 +152,8 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/football/club/scouts': { el: () => <Football />, tab: 'football' },
   '/football/club/talks': { el: () => <Football />, tab: 'football' },
   '/football/rival': { el: () => <Football />, tab: 'football' },
+  '/football/story/chat': { el: () => <Football />, tab: 'football' },
+  '/football/story/history': { el: () => <Football />, tab: 'football' },
   '/football/wrapped': { el: () => <Football />, tab: 'football' },
   // O42 route sort: no page of its own; old links land on League's cups.
   '/football/cups': { el: () => <Moved to="/football/league" params={{ view: 'cups' }} /> },

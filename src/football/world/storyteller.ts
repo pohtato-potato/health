@@ -81,6 +81,12 @@ export function storyFact(f: StoryFacts, name: Names): string {
     case 'nemesis': return `${name(f.who)} has been a thorn in Brabo’s side.`;
     case 'watching': return `A big club is watching ${name(f.habitId)}.`;
     case 'mentor': return `${name(f.habitId)} ${f.done ? 'completed' : 'missed'} day ${f.day} of work with ${name(f.mentorId)}.`;
+    // Part 4's own kinds: the chat tells these; the front page only needs a plain fact.
+    case 'storyline': return `${name(f.habitId)}: ${f.beat}.`;
+    case 'captain': return `${name(f.habitId)} is Brabo's new captain.`;
+    case 'legend': return `${name(f.subject)} became a Brabo legend.`;
+    case 'era': return `${f.name} (${f.from} to ${f.to}).`;
+    case 'old-self': return `${f.month} was founded as an Old Self.`;
   }
 }
 

@@ -25,6 +25,8 @@ import { on3a } from './switch3a';
 import { morningReports } from './fog';
 import { isPending } from './known';
 import { headOf } from './waiting';
+import { loadChat } from './story4';
+import type { ChatLine } from '../story4/types';
 import type { AroundUser, FbNews, FbSave, PausedMatch, StoredMatch } from './tables';
 
 export const aroundOf = (s: Pick<FbSave, 'around'> | undefined | null): AroundUser => s?.around ?? {};
@@ -148,6 +150,8 @@ export interface Parcel {
   /** O41 11 (O42): what arrived at the club on the day just played. */
   club: FbNews[];
   squad: FbNews[];
+  /** The latest two visible chat lines of the day just played. */
+  chat: ChatLine[];
   talks: TalkOffer[];
   packs: number;
   /** Research the tour or the museum paid on the day just played (ledger O40). */
@@ -166,6 +170,12 @@ export interface Parcel {
 export function packsWaiting(save: FbSave): number {
   const opened = new Set((save.treeUser?.opened ?? []).map((o) => o.id));
   return (save.tree?.packs ?? []).filter((p) => !opened.has(p.id)).length;
+}
+
+/** The latest two visible chat lines of the day just played (the fold date is yesterday). */
+export async function parcelChat(date: DayKey): Promise<ChatLine[]> {
+  const y = addDays(date, -1);
+  return (await loadChat({ since: y })).filter((l) => l.date === y).slice(0, 2);
 }
 
 /** What the morning holds: the parcel's tiles and whether it is due now. */
@@ -195,11 +205,13 @@ export async function loadParcel(t: Tonight): Promise<Parcel> {
     ? await db.fbNews.where('date').between(since, date, true, false).filter((n) => n.parcel === 'squad').toArray()
     : [];
   const world = on3a(t.save, date) ? (await loadWorldDesk(date, true)).parcel : undefined;
+  const chat = await parcelChat(date);
   const tiles = parcelTiles({
     result: Boolean(waiting || result),
     world: Boolean(world),
     club: club.length > 0,
     squad: squad.length > 0,
+    chat: chat.length > 0,
     table: physioDue(day),
     talks: talks.length > 0,
     scout: scouts.reports.length > 0 || scouts.leads.length > 0,
@@ -209,7 +221,7 @@ export async function loadParcel(t: Tonight): Promise<Parcel> {
     research: research.length > 0,
     pack: packs > 0,
   }, date, t.save.switch2a?.on);
-  return { tiles, due: parcelDue(aroundOf(t.save).parcel, date, shut, tiles), shut, waiting, result, others, world, club, squad, talks, packs, research, scouts, cast, today: day, sealAt: day.seal?.at };
+  return { tiles, due: parcelDue(aroundOf(t.save).parcel, date, shut, tiles), shut, waiting, result, others, world, club, squad, chat, talks, packs, research, scouts, cast, today: day, sealAt: day.seal?.at };
 }
 
 /** True from Close the day until the 4 am roll-over: packs and results wait for the morning. */

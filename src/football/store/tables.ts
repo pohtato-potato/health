@@ -12,6 +12,7 @@ import type { Rival } from '../rivals';
 import type { Contract } from '../contracts';
 import type { Offer } from '../money';
 import type { HabitId } from '../squad';
+import type { Part4State } from '../story4/types';
 import type { Played, Row } from '../table';
 import type { Axis, AxisFlags, AxisValues, Comp, MatchEvents, Result, Tier } from '../types';
 import type { Continental } from '../continental';
@@ -168,6 +169,8 @@ export interface FbSave {
   nemesisNamed?: string;
   /** Days each habit player has been in the top 5% of his division's form. */
   watchRun?: Record<string, number>;
+  switch4?: { on: DayKey };
+  part4?: Part4State;
   weeklyLoans?: { date: DayKey; ids: string[] };
   builds?: BuildState;
   videoLog?: { day: DayKey; club: string }[];

@@ -23,6 +23,11 @@ import { strongDay } from '../habitDay';
 import { deskDayScore, diceFrozen } from './desk';
 import { on2b, switchTo2b } from './switch2b';
 import { on3a, switchTo3a } from './switch3a';
+import { on4, switchTo4 } from './switch4';
+import { markLegends4, pruneChat, reviewLeaders, story4Night } from './story4';
+import type { ChatEvent } from '../story4/chat';
+import { armbandOf } from '../story4/leaders';
+import type { ChatLine } from '../story4/types';
 import { atClub, loanPlayerId } from '../globe/loans';
 import { loggedOn } from '../globe/duty';
 import { mentorDay, refreshRealPlayers, refreshWeeklyLoans, retieRealPlayers, rollWorldLoans } from '../world/loans';
@@ -110,6 +115,9 @@ export const penaltyComps: ReadonlySet<Comp> = new Set<Comp>(['bigcup', 'tiercup
 const resultOf = (s: [number, number], pens?: [number, number]): Result => (s[0] > s[1] || (pens && pens[0] > pens[1]) ? 'W' : s[0] < s[1] || (pens && pens[0] < pens[1]) ? 'L' : 'D');
 
 export interface World {
+  foldUntil?: DayKey;
+  habitIndex?: Map<string, Set<DayKey>>;
+  chatEvents?: ChatEvent[];
   recordingDay?: DayKey;
   /** Power rule 2: when Brabo's last match was set up in this run (epoch ms). */
   lastSetup?: number;
@@ -128,6 +136,8 @@ export interface World {
   people: Map<string, Person>;
   worldMatches: WorldMatch[];
   stories: Story[];
+  chat: ChatLine[];
+  chatUsed: { id: string; date: DayKey }[];
   /** Additional match reports considered for the space left in the day's feed. */
   worldMatchReports?: Story[];
   /** Recent stored stories are read for editions without putting them back in the write queue. */
@@ -215,6 +225,7 @@ export async function tonightInput(date: DayKey, snapshot?: FbSave): Promise<{ d
     return { date, input: all[0].input, all, ...(usual ? { usual } : {}) };
   }
   w.probe = [];
+  w.foldUntil = date;
   // Fold through the same match setup as "Close the day", including the opponent XI selected for each fixture.
   for (let d = start; d <= date; d = addDays(d, 1)) foldNight(w, d, d !== date);
   const all = w.probe.filter((x) => x.date === date).map(({ input, comp, oppId, round }) => ({ input, comp, oppId, round }));
@@ -283,6 +294,7 @@ async function playThrough(until: DayKey, closed: DayKey | null, attempt = 0): P
   let start = from;
   if (daysBetween(from, until) + 1 > CATCH_UP_CAP) start = addDays(until, -(CATCH_UP_CAP - 1));
   const w = await loadWorld(save, start);
+  w.foldUntil = until;
   // Matches still waiting stay waiting; the night finishes one only when a later fixture needs its result (dependents.ts).
   creditArrivalIn(w);
   for (let d = start; d <= until; d = addDays(d, 1)) foldNight(w, d, d !== closed);
@@ -333,6 +345,9 @@ export async function loadWorld(save: FbSave, start: DayKey, peopleScope: 'all' 
     matches: [], news: [], h, past: await db.fbMatches.orderBy('date').toArray(),
     people: new WorldPeople(people),
     worldMatches: [], stories: [], worldDeskHistory,
+    chat: [],
+    chatUsed: (await db.fbChat.where('date').aboveOrEqual(addDays(start, -31)).toArray())
+      .map(({ lineId, date }) => ({ id: lineId, date })),
     used: (await db.fbNews.where('date').aboveOrEqual(addDays(start, -31)).toArray()).filter((n) => n.lineId).map((n) => ({ id: n.lineId!, date: n.date })),
   };
 }
@@ -375,7 +390,7 @@ function fallenDeals(now: FbSave['desk'], was: FbSave['desk']): { id: string; e:
 export async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undefined) => boolean): Promise<boolean> {
   const tables = [
     db.fbSave, db.fbSeasons, db.fbClubs, db.fbMatches, db.fbNews, db.fbSquad, db.fbBundles, db.fbPlayers,
-    db.fbPeople, db.fbWorldMatches, db.fbStories,
+    db.fbPeople, db.fbWorldMatches, db.fbStories, db.fbChat,
   ];
   return db.transaction('rw', tables, async () => {
     const cur = await db.fbSave.get('save');
@@ -433,6 +448,7 @@ export async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undef
     if (people.length) await db.fbPeople.bulkPut(people);
     if (w.worldMatches.length) await db.fbWorldMatches.bulkPut(w.worldMatches);
     if (w.stories.length) await db.fbStories.bulkPut(w.stories);
+    if (w.chat.length) await db.fbChat.bulkPut(w.chat);
     if (w.squad.length) {
       // A trialist tied (or let go) by a tap while the days played keeps the tap.
       const now = new Map((await db.fbSquad.toArray()).map((y) => [y.id, y]));
@@ -440,6 +456,7 @@ export async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undef
     }
     if (w.bundles.size) await db.fbBundles.bulkPut([...w.bundles.values()]);
     if (w.oldSeasons.length && on3a(w.save, w.season.start)) await prune({ season: w.season.id });
+    if (w.oldSeasons.length && on4(w.save, w.season.start)) await pruneChat(w.season.id);
     return true;
   });
 }
@@ -927,6 +944,7 @@ function friendly(w: World, date: DayKey, plan: DayPlan, auto: boolean) {
  */
 function endSeason2(w: World, date: DayKey) {
   assistAll(w); // the tables, cups and playoffs need every result
+  if (on4(w.save, date)) reviewLeaders(w, date);
   if (on2b(w.save, date)) {
     const best = playerOfSeason([...w.past, ...w.matches], w.season.id);
     if (best) awardCard(w, date, best.event, best.note, String(w.season.id));
@@ -1036,7 +1054,7 @@ export function levelNightIn(w: Pick<World, 'h' | 'save' | 'bundles'>, date: Day
   const loans = globeOf(save).loans.map((l) => l.key);
   return {
     values, nights: nights.length,
-    captain: slots.has('armband') ? save.captain : undefined,
+    captain: slots.has('armband') ? armbandOf(save, date) : undefined,
     stack: slots.has('stack') ? save.earned.filter((e) => e.date > addDays(date, -7)).length : 0,
     abilities: [...braboAbilities(save.slots), ...groundAbilities(done), ...treeAbilities({ save, bundles: w.bundles }, ctx, true).abilities, ...loanAbilities(save, loans, date, globeRules(save, w.bundles.values()).loan)],
   };
@@ -1243,7 +1261,7 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
     parity: 2,
     fog: AXES.filter((a) => flags[a] === 'not-logged'),
     fuelSpread: rotation || flags.Fuel ? 0 : nightOutSpread(w.h, date, night.input.targets),
-    captain: slots.has('armband') ? w.save.captain : undefined,
+    captain: slots.has('armband') ? armbandOf(w.save, date) : undefined,
     stack: slots.has('stack') ? w.save.earned.filter((e) => e.date > addDays(date, -7)).length : 0,
     // Engine 2: a player's traits play while it starts (an Awakening's trait became its player's first limit break).
     abilities: [...braboAbilities(w.save.slots), ...(w.save.engine === 2 ? traitAbilities(team.xi, w.roster) : awakenedTraits(w.save)), ...groundAbilities(doneBundles(w)), ...tree.abilities, ...loanAbilities(w.save, team.loansPlayed, date, globeRules(w.save, w.bundles.values()).loan)],
@@ -1512,6 +1530,7 @@ export function foldNight(w: World, date: DayKey, auto: boolean): void {
 
 /** After the night's matches, send the staff report and prepare the next opponent's report. */
 function nightAfter(w: World, date: DayKey) {
+  const staffToday = [...(w.staffEvents?.[date] ?? [])];
   if (!on2b(w.save, date)) return;
   if (on3a(w.save, date)) {
     const tomorrow = addDays(date, 1);
@@ -1519,6 +1538,7 @@ function nightAfter(w: World, date: DayKey) {
     outboundLoans(w, date, true);
     refreshWeeklyLoans(w, tomorrow);
   }
+  if (on4(w.save, date)) story4Night(w, date, staffToday, date.endsWith('-01') ? monthsFromHealth2(w.h, date) : []);
   if (w.staffEvents?.[date] && !waitingOf(w.save).some((p) => p.date === date)) {
     staffReport(w, date, w.staffEvents[date]);
     delete w.staffEvents[date];
@@ -1532,6 +1552,7 @@ function clubDay(w: World, date: DayKey) {
   if (!w.save.switch2a) switchTo2a(w, date);
   if (!w.save.switch2b) switchTo2b(w, date);
   if (!w.save.switch3a && w.save.switch2b) switchTo3a(w, date);
+  if (!w.save.switch4 && w.save.switch3a) switchTo4(w, date);
   if (w.save.switch2a && date >= w.save.switch2a.on) {
     const scouts = w.save.scouts ?? seedScouts(w.save, nextLeagueTier(w.save, w.season));
     const score = deskDayScore(w.save, w.h, date);
@@ -1572,16 +1593,18 @@ function clubDay(w: World, date: DayKey) {
   const away = part3a ? loanOutIds(w.save, date) : undefined;
   const rules = rotationOf(w.save, w.bundles.values()).rules;
   const playerNews: FbNews[] = [];
+  const part4 = on4(w.save, date);
   do {
     w.ctx = playerCtx(w.h, w.save, w.squad);
     playerNews.length = 0;
-    w.roster = playersDay(before, w.h, w.ctx, date, academyIds(w.squad), false, rules, w.save.switch2a?.on, w.squad, playerNews, part3a ? globeOf(w.save).loans : [], away);
+    w.roster = playersDay(before, w.h, w.ctx, date, academyIds(w.squad), false, rules, w.save.switch2a?.on, w.squad, playerNews, part3a ? globeOf(w.save).loans : [], away, part4);
     // Removing a link can free a senior from the academy or change a promoted player's rating.
   } while (switching && dropDepartedYouthLinks(w));
   w.news.push(...playerNews);
   if (part3a) retieRealPlayers(w, date, (p, day) => loggedOn(w.h, p, day));
   if (w.save.switch2a && date >= w.save.switch2a.on) cleanSquadPicks(w, date, switching);
   if (on2b(w.save, date)) rotationStaffEvents(treeCtx(w), date, w.ctx, before, w.roster, rules);
+  if (part4) markLegends4(w, date);
   const legends = [...w.roster.values()].filter((p) => p.clubLegend && !before.get(p.id)?.clubLegend).map((p) => ({ id: p.id, name: p.name, why: p.clubLegend!.why }));
   if (legends.length) treeLegends(treeCtx(w), date, legends);
   // Departed players sign for a club in our division (spec §6).

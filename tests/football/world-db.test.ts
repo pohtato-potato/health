@@ -16,7 +16,7 @@ beforeEach(() => {
 
 it('declares the v19 world tables and includes them in backups', async () => {
   await db.open();
-  expect(db.verno).toBe(19);
+  expect(db.verno).toBe(20);
   const schemas = {
     fbPeople: ['id', 'clubId', 'kind'],
     fbWorldMatches: ['id', 'season', 'day', 'comp'],
@@ -29,7 +29,7 @@ it('declares the v19 world tables and includes them in backups', async () => {
   }
 });
 
-it('keeps existing news when opening a v18 database at v19', async () => {
+it('keeps existing news when opening a v18 database at v20', async () => {
   const legacy = new Dexie(db.name);
   legacy.version(18).stores({ fbNews: 'id, date, kind' });
   const news: FbNews = { id: 'old-news', date: first, kind: 'club', text: 'The ground opens.' };
@@ -40,7 +40,7 @@ it('keeps existing news when opening a v18 database at v19', async () => {
   }
 
   await db.open();
-  expect(db.verno).toBe(19);
+  expect(db.verno).toBe(20);
   expect(await db.fbNews.get(news.id)).toEqual(news);
 });
 

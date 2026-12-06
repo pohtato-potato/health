@@ -83,6 +83,8 @@ export function StoryLead({ s }: { s: Story }) {
         <Door key="moments" line icon="pack" family="record" name="Moments" value={`${ups} upsets`} onClick={view('moments')} />,
         <Door key="rivals" line icon="shield" family="record" name="Rivals" value={`${list.length - 1} of ${MAX_EARNED} earned`} onClick={view('rivals')} />,
         <Door key="olds" line icon="kit" family="record" name="Old selves" value={`${olds} met`} onClick={view('olds')} />,
+        <Door key="chat" line icon="list" family="record" name="Dressing room" value="The chat" onClick={() => go('/football/story/chat')} />,
+        <Door key="history" line icon="book" family="record" name="History book" value="Honours and eras" onClick={() => go('/football/story/history')} />,
         <Door key="bounties" line icon="list" family="record" name="Bounties" value={`${picked} picked`} count={picked < BOUNTIES_PICKED ? `${BOUNTIES_PICKED - picked} to pick this week` : undefined} onClick={() => go('/football/bounties')} />,
       ] }} />
       <Doors two label="Settings">

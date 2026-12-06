@@ -34,6 +34,7 @@ import { ratingOf } from '../players/attributes';
 import { dutyBonus } from '../globe/duty';
 import { globeNight } from './globe';
 import { morningFor, type Morning } from './globeActions';
+import { callbackLine, isMemoryRival, rivalMemory } from '../story4/memory';
 
 export const useSave = () => useLiveQuery(async () => {
   const save = (await db.fbSave.get('save')) ?? null;
@@ -105,6 +106,7 @@ export interface Tonight {
   tieNote?: string;
   /** The person, club or manager who has beaten Brabo most in two seasons, when he is in tonight's opposition. */
   nemesisNote?: string;
+  rivalNote?: string;
 }
 
 /** One line per match the assistant finished: why it had to (a cup, continental or play-off round needed it, or the season was ending). */
@@ -146,9 +148,9 @@ export async function nemesisNoteOf(save: FbSave, date: DayKey, opp: string | un
 }
 
 /** The Power rule and record window a match set up now would use (the same as the night's own, so what is shown is what plays). */
-async function powerOptsNow(save: FbSave): Promise<PowerOpts> {
+function powerOptsNow(save: FbSave, matches: StoredMatch[]): PowerOpts {
   const now = Date.now();
-  return { rule: powerRuleFor(save.season), sinceMs: previousSetupMs([...waitingOf(save), ...(await db.fbMatches.toArray())], now), untilMs: now };
+  return { rule: powerRuleFor(save.season), sinceMs: previousSetupMs([...waitingOf(save), ...matches], now), untilMs: now };
 }
 export async function loadTonight(date: DayKey): Promise<Tonight | null> {
   const save = await db.fbSave.get('save');
@@ -156,10 +158,11 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
   rememberClubs(await db.fbClubs.toArray());
   const season = await db.fbSeasons.get(save.season);
   const h = await loadHealth();
-  const night = nightFor(h, date, await powerOptsNow(save));
+  const matches = await db.fbMatches.orderBy('date').toArray();
+  const night = nightFor(h, date, powerOptsNow(save, matches));
   const roster = new Map((await db.fbPlayers.toArray()).map((p) => [p.id, p]));
-  const played = await db.fbMatches.where('date').equals(date).toArray();
-  const past = await db.fbMatches.where('date').below(date).sortBy('date');
+  const played = matches.filter((m) => m.date === date);
+  const past = matches.filter((m) => m.date < date);
   const ahead = season ? fixturesFor(save, season) : [];
   // A fixture is only drawn as tonight's when it can still play tonight.
   const waiting = on3a(save, date) ? waitingOf(save).filter((p) => p.date === date) : [];
@@ -202,6 +205,7 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
     lowLog: lowLogOn(save.lowLog, date) ? save.lowLog.axis : undefined,
     tieNote: await tieNoteOf(save, season, date, fixture, next, roster),
     nemesisNote: await nemesisNoteOf(save, date, fixture?.opp),
+    rivalNote: opp && isMemoryRival(save, opp.id) ? callbackLine(rivalMemory(matches, opp.id)) : undefined,
     notices: save.notices?.length ? noticeLines((await db.fbMatches.bulkGet(save.notices.flatMap((x) => x.ids))).filter((m): m is StoredMatch => Boolean(m))) : undefined,
   };
 }
@@ -258,7 +262,7 @@ export async function loadSheet(date: DayKey): Promise<SheetData | null> {
   const h = await loadHealth();
   const rot = rotationOf(save, await db.fbBundles.toArray());
   const youth = save.switch2a && date >= save.switch2a.on ? await db.fbSquad.toArray() : [];
-  const o = nightOptsFor(save, roster, h, date, undefined, nightFor(h, date, await powerOptsNow(save)).values, rot, undefined, youth);
+  const o = nightOptsFor(save, roster, h, date, undefined, nightFor(h, date, powerOptsNow(save, await db.fbMatches.toArray())).values, rot, undefined, youth);
   const members = membersOf(roster, o.opts.places);
   return { save, capped: o.opts.places !== undefined, players, members, xi: sheetEleven(members, o.opts.sheet, o.opts.latest), captains: o.captains, setPiece: o.setPiece, latest: o.opts.latest, rot, formation: formationFor(save.sheet, rot) };
 }

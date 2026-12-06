@@ -18,6 +18,7 @@ import { hashSeed, rng } from '../rng';
 import type { MatchCtx } from '../engine';
 import type { Ctx } from '../players/attributes';
 import { playersOn } from '../players/catalogue';
+import type { FbPlayer } from '../players/types';
 import { freshnessOn } from '../rotation/condition';
 import { breakToday } from '../rotation/limitBreak';
 import { BASE_RULES, type RotationRules } from '../rotation/rules';
@@ -306,13 +307,21 @@ export function treeDay(c: TreeCtx, date: DayKey, youthDays: number) {
  * from now on: a legend from before the tech gets nothing back.
  */
 export const TESTIMONIALS_TECH = 'n-testimonials';
-export function treeLegends(c: PackContext & Pick<TreeCtx, 'news'>, date: DayKey, legends: { id: string; name: string; why: 'apps' | 'record' | 'seasons' }[]) {
+export const LEGEND_REASONS: Record<NonNullable<FbPlayer['clubLegend']>['why'], string> = {
+  apps: '100 appearances',
+  record: 'a club record held for 26 weeks',
+  seasons: 'three seasons in the squad',
+  years: 'two years at the club',
+  sessions: '300 sessions',
+  matches: '100 matches for Brabo',
+};
+
+export function treeLegends(c: PackContext & Pick<TreeCtx, 'news'>, date: DayKey, legends: { id: string; name: string; why: keyof typeof LEGEND_REASONS }[]) {
   const s = c.save;
   const owned = researchedOf(s).includes(TESTIMONIALS_TECH);
   const eng: TreeEngine = structuredClone(engineOf(s));
   for (const p of legends) {
-    const how = p.why === 'apps' ? '100 appearances' : p.why === 'record' ? 'a club record held for 26 weeks' : 'three seasons in the squad';
-    c.news.push({ id: `${date}:legend:${p.id}`, date, kind: 'club', text: `${p.name} is a Club legend: ${how}.` });
+    c.news.push({ id: `${date}:legend:${p.id}`, date, kind: 'club', text: `${p.name} is a Club legend: ${LEGEND_REASONS[p.why]}.` });
     if (!owned) continue;
     const id = `testimonial:${p.id}`;
     if (eng.packs.some((x) => x.id === id) || eng.testimonialsPaid?.includes(p.id)) continue;
