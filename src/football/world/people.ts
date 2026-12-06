@@ -13,6 +13,8 @@ export interface SnapPerson {
 
 export interface Snapshot {
   taken: string;
+  /** The club-rating -> player-rating line the ratings sit on (player = a + b x club rating). */
+  scale?: { a: number; b: number };
   clubs: Record<string, { manager: SnapPerson; xi: SnapPerson[]; youth: SnapPerson[] }>;
   free: SnapPerson[];
 }

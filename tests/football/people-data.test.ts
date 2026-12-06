@@ -35,3 +35,14 @@ describe('the people snapshot', () => {
     }
   });
 });
+
+describe('the EA FC 27 ratings (owner, round 19)', () => {
+  it('carries the fitted club-to-player line, and most XIs sit within the ±6 the game allows', () => {
+    expect(snap.scale).toBeDefined();
+    const { a, b } = snap.scale!;
+    const rating = new Map(world.clubs.map((c) => [c.id, c.rating]));
+    const off = Object.entries(snap.clubs).map(([id, c]) =>
+      Math.abs(c.xi.reduce((s, p) => s + p.rating, 0) / c.xi.length - (a + b * rating.get(id)!)));
+    expect(off.filter((d) => d > 6).length).toBeLessThanOrEqual(3);
+  });
+});

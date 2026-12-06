@@ -102,7 +102,7 @@ import { arrivalMoneyNews, arrivalOffers, startingBudget } from '../pyramid/redr
 import { isWorld2Save, toWorld2 } from './toWorld2';
 import { applyMatch, serveBans, worldMatch } from '../world/match';
 import { estimatedBirth, peopleAt, personFromSnapshot, WorldPeople, xiOf } from '../world/people';
-import { bandExpected, xiStrength } from '../world/strength';
+import { bandExpected, playerExpected, xiStrength } from '../world/strength';
 import type { Person, Story, WorldMatch } from '../world/types';
 
 export const CATCH_UP_CAP = 42;
@@ -628,9 +628,10 @@ const assistAll = (w: World) => assist(w, waitingOf(w.save).filter((p) => p.seas
 const WAITS: ReadonlySet<Comp> = new Set<Comp>(['league', 'bigcup', 'tiercup', 'continental', 'playoff', 'friendly']);
 
 const rating = (w: World, id: string) => w.clubs.get(id)?.rating ?? clubById(id).rating ?? 50;
+/** The XI average expected for this club, on the player scale (the band's midpoint, or the club's own rating). */
 function expectedRating(w: World, clubId: string, base: number): number {
   const tier = w.season.tierOf[clubId];
-  return tier && tier < POOL ? bandExpected(tier) : base;
+  return playerExpected(tier && tier < POOL ? bandExpected(tier) : base);
 }
 
 function matchXi(w: World, clubId: string, date: DayKey): Person[] {

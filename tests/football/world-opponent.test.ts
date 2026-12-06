@@ -16,7 +16,7 @@ import { OWN } from '../../src/football/store/season';
 import { waitingOf } from '../../src/football/store/waiting';
 import { allAxes, type ChanceEvent, type MatchEvents } from '../../src/football/types';
 import { personFromSnapshot, xiOf } from '../../src/football/world/people';
-import { axisAdjust, bandExpected } from '../../src/football/world/strength';
+import { axisAdjust, bandExpected, playerExpected } from '../../src/football/world/strength';
 import * as market from '../../src/football/world/market';
 import { visibleStories } from '../../src/football/world/stories';
 import { GoalView } from '../../src/screens/football/match/Live';
@@ -32,7 +32,8 @@ async function fixture(switchDate = date) {
   const tie = w.season.fixtures[tier][0].find((pair) => pair.includes(OWN))!;
   const oppId = tie.find((id) => id !== OWN)!;
   for (const p of w.people.values()) if (p.clubId === oppId) w.people.delete(p.id);
-  const expected = bandExpected(tier);
+  // XIs are measured on the player scale (the snapshot's line), not the club bands.
+  const expected = playerExpected(bandExpected(tier));
   const base = w.clubs.get(oppId)!.rating;
   const players = [...squad.xi, ...squad.youth].map((p, i) => personFromSnapshot(
     { ...p, rating: expected + 8, name: `Fixture Player ${i}` },
