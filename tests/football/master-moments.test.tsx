@@ -1,4 +1,10 @@
-import 'fake-indexeddb/auto';import { renderToStaticMarkup as html } from 'react-dom/server';import { db } from '../../src/db/db';import { clearBigMoment } from '../../src/football/master/importPack';import { emptyMaster } from '../../src/football/master/state';import { foldNight } from '../../src/football/store/play';import { BigMomentView } from '../../src/screens/football/BigMomentCard';import { beforeEach, describe, expect, it } from 'vitest';
+import 'fake-indexeddb/auto';
+import { renderToStaticMarkup as html } from 'react-dom/server';
+import { db } from '../../src/db/db';
+import { clearBigMoment } from '../../src/football/master/importPack';
+import { emptyMaster } from '../../src/football/master/state';
+import { BigMomentView } from '../../src/screens/football/BigMomentCard';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { bigMomentOn } from '../../src/football/master/moments';
 import type { Result } from '../../src/football/types';
 import type { World } from '../../src/football/store/play';
