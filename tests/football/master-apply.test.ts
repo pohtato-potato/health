@@ -69,8 +69,8 @@ describe('forced scores', () => {
 describe('moves', () => {
   it('a move that throws is logged ok:false and the night carries on', () => {
     const c = clubsOtherThanBrabo()[0];
-    // A hand-edited queue with a number where a name belongs: lowercasing it would throw.
-    queue(ev(DAY, { type: 'hire', club: c, person: 42, from: 'free' } as unknown as Move), ev(DAY, { type: 'form', club: c, delta: 2, days: 3, why: 'x' }));
+    // A hand-edited queue with a string where the list of clubs belongs: mapping over it would throw.
+    queue(ev(DAY, { type: 'news', where: 'roundup', headline: 'h', text: 't', clubs: 'sev' } as unknown as Move), ev(DAY, { type: 'form', club: c, delta: 2, days: 3, why: 'x' }));
     expect(() => applyMasterDay(w, DAY)).not.toThrow();
     expect(log()[0]).toMatchObject({ ok: false });
     expect(log()[1]).toMatchObject({ ok: true });
@@ -171,5 +171,92 @@ describe('moves', () => {
   it('an empty master changes nothing', () => {
     foldNight(w, DAY, true);
     expect(w.save.master).toBeUndefined();
+  });
+});
+
+describe('fix wave', () => {
+  it('injury and transfer refuse one of the owner’s own people (a habit player or a former one)', () => {
+    const [c1, c2] = clubsOtherThanBrabo().filter((c) => playerAt(c));
+    const mine = playerAt(c1), former = playerAt(c2);
+    mine.habitId = 'steps' as never;
+    former.former = true;
+    queue(
+      ev(DAY, { type: 'injury', person: mine.name, club: c1, days: 60, what: 'x' }),
+      ev(DAY, { type: 'injury', person: former.name, club: c2, days: 60, what: 'x' }),
+      ev(DAY, { type: 'transfer', person: former.name, from: c2, to: c1, fee: 1 }),
+    );
+    applyMasterDay(w, DAY);
+    expect(log().map((l) => l.ok)).toEqual([false, false, false]);
+    expect(log()[0].why).toMatch(/one of yours/);
+    expect(mine.banned ?? 0).toBe(0);
+    expect(former.banned ?? 0).toBe(0);
+    expect(former.clubId).toBe(c2);
+  });
+  it('a master saved without some fields still applies and counts form', () => {
+    const c = clubsOtherThanBrabo()[0];
+    w.save.master = { chapter: 1, queue: [ev(DAY, { type: 'form', club: c, delta: 3, days: 2, why: 'x' })] } as never;
+    expect(() => applyMasterDay(w, DAY)).not.toThrow();
+    expect(formDelta(w, c, DAY)).toBe(3);
+    w.save.master = { chapter: 1 } as never;
+    expect(formDelta(w, c, DAY)).toBe(0);
+    expect(forcedScore(w, DAY, 'league', c, 'x')).toBeUndefined();
+  });
+  it('a cup score also lands on a play-off match', () => {
+    const [h, a2] = clubsOtherThanBrabo();
+    queue(ev(DAY, { type: 'score', home: h, away: a2, comp: 'cup', score: [3, 1] }));
+    expect(forcedScore(w, DAY, 'playoff', h, a2)).toEqual([3, 1]);
+  });
+  it('two chapters that reuse an event id on the same day do not overwrite each other', () => {
+    const c = clubsOtherThanBrabo()[0];
+    const e = (chapter: number): PackEvent => ({ id: 'e1', on: DAY, chapter, move: { type: 'news', where: 'press', headline: 'Same', text: 'Same.', clubs: [c] } });
+    const chat = (chapter: number): PackEvent => ({ id: 'e2', on: DAY, chapter, move: { type: 'chat', speaker: 'Dana', text: 'Hi' } });
+    queue(e(1), e(2), chat(1), chat(2));
+    applyMasterDay(w, DAY);
+    expect(masterStories()).toHaveLength(2);
+    expect(new Set(w.news.filter((x) => x.id.includes(':master:')).map((x) => x.id)).size).toBe(2);
+    expect(new Set(w.chat.filter((x) => x.id.startsWith('master:')).map((x) => x.id)).size).toBe(2);
+  });
+  it('a loan return carries its chapter', () => {
+    const [x, y] = clubsOtherThanBrabo().filter((c) => playerAt(c));
+    const p = playerAt(y);
+    queue({ id: 'l1', on: DAY, chapter: 4, move: { type: 'loan', person: p.name, from: y, to: x, until: '2026-12-20' } });
+    applyMasterDay(w, DAY);
+    expect(w.save.master!.queue[0].id).toBe('c4:l1:return');
+    expect(w.save.master!.queue[0].chapter).toBe(4);
+  });
+  it('invented managers whose names are all in another script get different ids', () => {
+    const [x, y] = clubsOtherThanBrabo().filter((c) => managerAt(c));
+    queue(
+      ev(DAY, { type: 'hire', club: x, person: 'Иван Петров', from: 'free' }),
+      ev(DAY, { type: 'hire', club: y, person: 'Олег Сидоров', from: 'free' }),
+    );
+    applyMasterDay(w, DAY);
+    const ids = [...w.people.values()].filter((p) => p.id.startsWith('master:mgr:')).map((p) => p.id);
+    expect(new Set(ids).size).toBe(2);
+    expect(ids.every((id) => id.includes(':') && !id.endsWith(':-'))).toBe(true);
+  });
+  it('a dry run (probe) does not play the queued moves of tonight', () => {
+    const c = clubsOtherThanBrabo()[0];
+    queue(ev(DAY, { type: 'form', club: c, delta: 4, days: 3, why: 'x' }));
+    w.probe = [];
+    foldNight(w, DAY, true);
+    expect(w.save.master!.forms).toEqual([]);
+    expect(w.save.master!.queue).toHaveLength(1);
+  });
+  it('expired forms and front entries older than 30 days are dropped, and the log keeps its last 500', () => {
+    const c = clubsOtherThanBrabo()[0];
+    w.save.master = {
+      ...emptyMaster(), chapter: 1,
+      forms: [{ club: c, delta: 2, until: '2026-12-01' }, { club: c, delta: 5, until: '2026-12-30' }],
+      front: [{ on: '2026-10-01', headline: 'old', text: 'o', clubs: [] }, { on: '2026-12-01', headline: 'new', text: 'n', clubs: [] }],
+      log: Array.from({ length: 499 }, (_, i) => ({ chapter: 1, eventId: `l${i}`, on: '2026-12-01', ok: true })),
+      queue: [ev(DAY, { type: 'form', club: c, delta: 1, days: 1, why: 'x' }), ev(DAY, { type: 'form', club: c, delta: 1, days: 1, why: 'y' })],
+    };
+    applyMasterDay(w, DAY);
+    const m = w.save.master!;
+    expect(m.forms.map((f) => f.delta)).toEqual([5, 1, 1]);
+    expect(m.front.map((f) => f.headline)).toEqual(['new']);
+    expect(m.log).toHaveLength(500);
+    expect(m.log[0].eventId).toBe('l1');
   });
 });

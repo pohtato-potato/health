@@ -5,6 +5,7 @@ import type { Comp } from '../types';
 import { OWN } from '../store/season';
 import type { World } from '../store/play';
 import type { ChatLine } from '../story4/types';
+import { hashSeed } from '../rng';
 import { changeClub, peopleAt, personFromSnapshot } from '../world/people';
 import { pushStory, story } from '../world/stories';
 import type { Person } from '../world/types';
@@ -15,7 +16,9 @@ import { emptyMaster, type MasterState } from './state';
 const norm = (id: string): string => (id === 'brabo' ? OWN : id);
 const CLUB_FIELDS = ['home', 'away', 'club', 'from', 'to', 'a', 'b'] as const;
 const OPEN_TO_BRABO = new Set(['rival', 'news', 'storyline']);
-const CUPS = new Set<string>(['bigcup', 'tiercup', 'continental', 'clubworld', 'worldcup']);
+/** A pack's `cup` also means a play-off match. */
+const CUPS = new Set<string>(['bigcup', 'tiercup', 'continental', 'clubworld', 'worldcup', 'playoff']);
+const MAX_LOG = 500, KEEP_FRONT_DAYS = 30;
 
 const clubsOf = (m: Move): string[] => {
   const rec = m as unknown as Record<string, unknown>;
@@ -34,20 +37,24 @@ function findAt(w: World, name: string, club: string): Person | undefined {
   return undefined;
 }
 
-function say(w: World, date: DayKey, headline: string, text: string, o: { lead?: boolean; weight?: number; clubs?: string[]; people?: string[] } = {}) {
-  pushStory(w, story(date, { kind: 'master', headline, text, ...(o.lead ? { lead: true } : {}) }, {
+function say(w: World, date: DayKey, headline: string, text: string, o: { lead?: boolean; weight?: number; clubs?: string[]; people?: string[]; chapter?: number } = {}) {
+  const s = story(date, { kind: 'master', headline, text, ...(o.lead ? { lead: true } : {}) }, {
     weight: o.weight ?? (o.lead ? 95 : 60), subjects: { clubs: (o.clubs ?? []).map(norm), people: o.people ?? [], habits: [] },
-  }));
+  });
+  // Two chapters can say the same thing on the same day: the chapter keeps their stories apart.
+  pushStory(w, o.chapter ? { ...s, id: `c${o.chapter}:${s.id}` } : s);
 }
 
 function log(m: MasterState, ev: PackEvent, r: Result): void {
   m.log.push({ chapter: ev.chapter ?? m.chapter, eventId: ev.id, on: ev.on, ok: r.ok, ...(r.ok ? {} : { why: r.why }) });
+  if (m.log.length > MAX_LOG) m.log = m.log.slice(-MAX_LOG);
 }
 
 const fresh = (w: World): MasterState | undefined => {
-  const cur = w.save.master;
-  if (!cur) return undefined;
-  return { ...emptyMaster(), ...cur, log: [...cur.log], queue: [...cur.queue], forms: [...cur.forms], rivalries: [...cur.rivalries], storylines: [...cur.storylines] };
+  if (!w.save.master) return undefined;
+  // Copy from the merged state, so a restored or hand-edited master that lacks a field still works.
+  const base = { ...emptyMaster(), ...w.save.master };
+  return { ...base, log: [...base.log], queue: [...base.queue], forms: [...base.forms], rivalries: [...base.rivalries], storylines: [...base.storylines], front: [...base.front] };
 };
 
 /** Applies tonight's queued moves; a move dated earlier is logged as already played. */
@@ -55,8 +62,12 @@ export function applyMasterDay(w: World, date: DayKey): void {
   const m = fresh(w);
   if (!m) return;
   // A pack's front entry leads the front page on its own date.
-  for (const f of m.front) if (f.on === date) say(w, date, f.headline, f.text, { lead: true, clubs: f.clubs });
-  if (!m.queue.length) return;
+  for (const f of m.front) if (f.on === date) say(w, date, f.headline, f.text, { lead: true, clubs: f.clubs, chapter: f.chapter });
+  // Tidy: a form move that has run out, and a front entry more than 30 days old, are done with.
+  const oldest = addDays(date, -KEEP_FRONT_DAYS);
+  const tidy = m.forms.some((f) => date >= f.until) || m.front.some((f) => f.on < oldest);
+  if (tidy) { m.forms = m.forms.filter((f) => date < f.until); m.front = m.front.filter((f) => f.on >= oldest); }
+  if (!m.queue.length) { if (tidy) w.save.master = m; return; }
   const keep: PackEvent[] = [];
   const later: PackEvent[] = [];
   for (const ev of [...m.queue]) {
@@ -99,9 +110,10 @@ function apply(w: World, m: MasterState, ev: PackEvent, date: DayKey, later: Pac
       if (!known(mv.club)) return fail(`no such club "${mv.club}"`);
       const p = findAt(w, mv.person, mv.club);
       if (!p) return fail(`${mv.person} is not at ${mv.club}`);
+      if (p.habitId || p.former) return fail(`${mv.person} is one of yours`);
       p.banned = mv.days;
       w.people.set(p.id, p);
-      say(w, date, `${p.name} out for ${mv.days} days`, `${p.name} out for ${mv.days} days: ${mv.what}`, { clubs: [mv.club], people: [p.id], weight: 55 });
+      say(w, date, `${p.name} out for ${mv.days} days`, `${p.name} out for ${mv.days} days: ${mv.what}`, { clubs: [mv.club], people: [p.id], weight: 55, chapter: ev.chapter });
       return OK;
     }
     case 'sack': {
@@ -122,7 +134,7 @@ function apply(w: World, m: MasterState, ev: PackEvent, date: DayKey, later: Pac
       if (incumbent) release(w, incumbent, date);
       if (boss) { boss.kind = 'manager'; changeClub(boss, mv.club, date); }
       else {
-        const id = `master:mgr:${mv.person.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+        const id = `master:mgr:${mv.club}:${hashSeed(mv.person).toString(36)}`;
         let nation = '';
         try { nation = clubById(mv.club).country ?? ''; } catch { /* a club the data does not know */ }
         boss = personFromSnapshot({ name: mv.person, nation, rating: 60, potential: 60, invented: true }, id, 'manager', mv.club, date);
@@ -136,14 +148,14 @@ function apply(w: World, m: MasterState, ev: PackEvent, date: DayKey, later: Pac
       for (const c of [mv.from, mv.to]) if (!known(c)) return fail(`no such club "${c}"`);
       const p = findAt(w, mv.person, mv.from);
       if (!p || (p.kind !== 'player' && p.kind !== 'youth')) return fail(`${mv.person} is not at ${mv.from}`);
-      if (p.habitId) return fail(`${mv.person} is one of yours`);
+      if (p.habitId || p.former) return fail(`${mv.person} is one of yours`);
       changeClub(p, mv.to, date);
       w.people.set(p.id, p);
       const fee = mv.type === 'transfer' ? mv.fee * 1_000_000 : 0;
       pushStory(w, story(date, { kind: 'transfer', personId: p.id, from: mv.from, to: mv.to, deadline: false, size: fee >= 10_000_000 ? 'big' : 'small', fee }, {
         weight: fee >= 10_000_000 ? 80 : 40, subjects: { clubs: [mv.from, mv.to], people: [p.id], habits: [] },
       }));
-      if (mv.type === 'loan' && mv.until > date) later.push({ id: `${ev.id}:return`, on: mv.until, chapter: ev.chapter, move: { type: 'transfer', person: mv.person, from: mv.to, to: mv.from, fee: 0 } });
+      if (mv.type === 'loan' && mv.until > date) later.push({ id: `c${ev.chapter ?? 0}:${ev.id}:return`, on: mv.until, chapter: ev.chapter, move: { type: 'transfer', person: mv.person, from: mv.to, to: mv.from, fee: 0 } });
       return OK;
     }
     case 'form': {
@@ -155,7 +167,7 @@ function apply(w: World, m: MasterState, ev: PackEvent, date: DayKey, later: Pac
       const a = norm(mv.a), b = norm(mv.b);
       if (!known(a) || !known(b)) return fail('no such club');
       if (!m.rivalries.some((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a))) m.rivalries.push({ a, b, why: mv.why, since: date, ...(ev.chapter ? { chapter: ev.chapter } : {}) });
-      say(w, date, `${nameOf(a)} and ${nameOf(b)}: a rivalry`, mv.why, { clubs: [a, b], weight: 50 });
+      say(w, date, `${nameOf(a)} and ${nameOf(b)}: a rivalry`, mv.why, { clubs: [a, b], weight: 50, chapter: ev.chapter });
       return OK;
     }
     case 'storyline': {
@@ -164,17 +176,17 @@ function apply(w: World, m: MasterState, ev: PackEvent, date: DayKey, later: Pac
       const prev = i >= 0 ? m.storylines[i] : undefined;
       const next = { id: mv.id, title: mv.title, text: mv.text, clubs, people, open: mv.action !== 'close', since: prev?.since ?? date, last: date, ...(ev.chapter ? { chapter: ev.chapter } : {}) };
       if (i >= 0) m.storylines[i] = next; else m.storylines.push(next);
-      if (mv.action !== 'advance') say(w, date, mv.title, mv.text, { clubs, people, weight: 55 });
+      if (mv.action !== 'advance') say(w, date, mv.title, mv.text, { clubs, people, weight: 55, chapter: ev.chapter });
       return OK;
     }
     case 'news': {
       const clubs = (mv.clubs ?? []).map(norm);
-      say(w, date, mv.headline, mv.text, { lead: mv.where === 'front', clubs, people: mv.people ?? [], weight: mv.where === 'front' ? 95 : 55 });
-      if (mv.where === 'press' || mv.where === 'club') w.news.push({ id: `${date}:master:${ev.id}`, date, kind: mv.where, text: `${mv.headline}. ${mv.text}`, ...(clubs[0] ? { clubId: clubs[0] } : {}) });
+      say(w, date, mv.headline, mv.text, { lead: mv.where === 'front', clubs, people: mv.people ?? [], weight: mv.where === 'front' ? 95 : 55, chapter: ev.chapter });
+      if (mv.where === 'press' || mv.where === 'club') w.news.push({ id: `${date}:master:c${ev.chapter ?? 0}:${ev.id}`, date, kind: mv.where, text: `${mv.headline}. ${mv.text}`, ...(clubs[0] ? { clubId: clubs[0] } : {}) });
       return OK;
     }
     case 'chat': {
-      const line: ChatLine = { id: `master:${date}:${ev.id}`, date, season: w.season.id, speaker: { role: 'habit', name: mv.speaker }, text: mv.text, lineId: 'master', thread: 'master', spoils: null };
+      const line: ChatLine = { id: `master:c${ev.chapter ?? 0}:${date}:${ev.id}`, date, season: w.season.id, speaker: { role: 'habit', name: mv.speaker }, text: mv.text, lineId: 'master', thread: 'master', spoils: null };
       w.chat.push(line);
       return OK;
     }
@@ -196,7 +208,7 @@ function nameOf(club: string): string {
 /** The queued score for this match tonight, consumed; undefined when there is none. */
 export function forcedScore(w: World, date: DayKey, comp: Comp, home: string, away: string): [number, number] | undefined {
   const cur = w.save.master;
-  if (!cur?.queue.length) return undefined;
+  if (!cur?.queue?.length) return undefined;
   const i = cur.queue.findIndex((ev) => {
     const mv = ev.move;
     if (mv.type !== 'score' || ev.on !== date || touchesBrabo(mv)) return false;
@@ -214,7 +226,7 @@ export function forcedScore(w: World, date: DayKey, comp: Comp, home: string, aw
 
 /** The sum of live form moves for a club on a date. */
 export function formDelta(w: World, club: string, date: DayKey): number {
-  const forms = w.save.master?.forms;
+  const forms = w.save.master ? { ...emptyMaster(), ...w.save.master }.forms : undefined;
   if (!forms?.length) return 0;
   let sum = 0;
   for (const f of forms) if (f.club === club && date < f.until) sum += f.delta;

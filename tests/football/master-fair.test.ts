@@ -16,7 +16,7 @@ async function setup(form?: number) {
   // Fresh world, same night, with the opponent in the pool and, in one run, a +10 form move on it.
   await worldWithPeople(DAY);
   const season = (await db.fbSeasons.toArray())[0];
-  await db.fbSeasons.put({ ...season, tierOf: { ...season.tierOf, [opp]: POOL } });
+  await db.fbSeasons.put({ ...season, tierOf: { ...season.tierOf, [opp]: POOL as never } });
   if (form !== undefined) {
     const save = (await db.fbSave.get('save'))!;
     await db.fbSave.put({ ...save, master: { ...emptyMaster(), chapter: 1, forms: [{ club: opp, delta: form, until: '2027-12-31' }] } });

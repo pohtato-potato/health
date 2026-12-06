@@ -1533,7 +1533,7 @@ function saveStaffReports(w: World, pending: FbSave['pendingStaffEvents']) {
 export function foldNight(w: World, date: DayKey, auto: boolean): void {
   const reports: Story[] | undefined = w.probe ? undefined : [];
   w.worldMatchReports = reports;
-  applyMasterDay(w, date);
+  if (!w.probe) applyMasterDay(w, date); // the Chance dry run never plays tonight's queued moves
   // The 1st: last month's awards, from the matches up to last night.
   if (on3a(w.save, date) && date.endsWith('-01')) monthAwardsDay(w, date);
   clubDay(w, date);
@@ -1541,7 +1541,7 @@ export function foldNight(w: World, date: DayKey, auto: boolean): void {
   const moment = bigMomentOn(w, date);
   if (moment) w.save.master = { ...(w.save.master ?? emptyMaster()), bigMoment: moment };
   nightAfter(w, date);
-  closeMasterDay(w, date);
+  if (!w.probe) closeMasterDay(w, date);
   delete w.worldMatchReports;
   if (reports && on3a(w.save, date)) {
     const available = Math.max(0, STORIES_PER_DAY - w.stories.filter((s) => s.date === date).length);
