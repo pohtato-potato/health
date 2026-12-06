@@ -42,7 +42,8 @@ function factsOf(event: ChatEvent): Record<string, string | undefined> {
     case 'staff': return { name, staff: event.name, report: event.text };
     case 'captain': return { name, by: event.old ?? undefined };
     case 'former-goal': return { name, club: event.club };
-    case 'match': return { name, opp: event.opp, score: event.score.join('–'), callback: event.callback };
+    // Spoken scores put the winner first ("lost 2–1"), as football talk does.
+    case 'match': return { name, opp: event.opp, score: (event.result === 'L' ? [...event.score].reverse() : event.score).join('–'), callback: event.callback };
     case 'old-self': return { name, month: event.month };
     case 'era': return { name, era: event.name };
     default: return { name };

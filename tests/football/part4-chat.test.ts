@@ -60,6 +60,13 @@ describe('dressing-room chat', () => {
     expect(lines.every((line) => line.spoils === 'match-20')).toBe(true);
   });
 
+  it('says a defeat winner-first, as football talk does', () => {
+    const lost: ChatEvent = { ...match, score: [1, 2], result: 'L' };
+    const lines = chatDay([lost], opts);
+    expect(lines[0].text).toContain('2–1');
+    expect(lines[0].text).not.toContain('1–2');
+  });
+
   it('can answer the current result with a line about the previous meeting', () => {
     const callback = 'Last time: 1–1 at Fern Vale.';
     const lines = chatDay([{ ...match, callback }], opts);
