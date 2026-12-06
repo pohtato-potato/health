@@ -45,7 +45,7 @@ describe('story pack import', () => {
 
 describe('the chronicle', () => {
   it('lists chapters newest first and hides future pages', () => {
-    const out = html(<ChronicleView master={master()} today="2026-12-12" />);
+    const out = html(<ChronicleView master={master()} lastPlayed="2026-12-12" />);
     expect(out.indexOf('Second wind')).toBeGreaterThan(-1);
     expect(out.indexOf('Second wind')).toBeLessThan(out.indexOf('First days'));
     expect(out).toContain('Past page');
@@ -53,11 +53,17 @@ describe('the chronicle', () => {
     expect(out).not.toContain('Future page');
     expect(out).not.toContain('Future text.');
   });
+  it('shows a page only once its night is played, never on the day itself', () => {
+    const m = master();
+    expect(html(<ChronicleView master={m} lastPlayed="2026-12-09" />)).not.toContain('Past page');
+    expect(html(<ChronicleView master={m} lastPlayed="2026-12-10" />)).toContain('Past page');
+    expect(html(<ChronicleView master={m} />)).not.toContain('Early page');
+  });
   it('says so when there is nothing yet', () => {
-    expect(html(<ChronicleView master={undefined} today="2026-12-12" />)).toContain('The storymaster has not written a chapter yet.');
+    expect(html(<ChronicleView master={undefined} lastPlayed="2026-12-12" />)).toContain('The storymaster has not written a chapter yet.');
   });
   it('chronicle never renders notebook or wishlist text', () => {
-    const out = html(<ChronicleView master={master()} today="2026-12-31" />);
+    const out = html(<ChronicleView master={master()} lastPlayed="2026-12-31" />);
     expect(out).not.toContain('SECRET');
   });
 });
