@@ -18,7 +18,7 @@ export interface MasterState {
   storylines: { id: string; title: string; text: string; clubs: string[]; people: string[]; open: boolean; since: DayKey; last: DayKey; chapter?: number }[];
   bigMoment?: BigMoment;
   /** What the last import replaced, so a narrow undo can put the notebook and wishlist back. */
-  lastImport?: { chapter: number; on: DayKey; prevNotebook: string; prevWishlist: MasterState['wishlist'] };
+  lastImport?: { chapter: number; on: DayKey; at: number; prevNotebook: string; prevWishlist: MasterState['wishlist'] };
 }
 
 export function emptyMaster(): MasterState {

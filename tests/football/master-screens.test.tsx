@@ -36,7 +36,7 @@ describe('story pack import', () => {
     expect(out).toContain('Undo chapter 2: removes what it hasn&#x27;t played yet; what already happened stays.');
   });
   it('undo appears only within 7 days', () => {
-    const save = { master: { ...master(), lastImport: { chapter: 2, on: '2026-12-08', prevNotebook: '', prevWishlist: [] } } } as unknown as FbSave;
+    const save = { master: { ...master(), lastImport: { chapter: 2, on: '2026-12-08', at: 0, prevNotebook: '', prevWishlist: [] } } } as unknown as FbSave;
     expect(html(<StoryPackImport save={save} today="2026-12-15" />)).toContain('Undo chapter 2');
     expect(html(<StoryPackImport save={save} today="2026-12-16" />)).not.toContain('Undo chapter');
     expect(html(<StoryPackImport save={{} as FbSave} today="2026-12-09" />)).not.toContain('Undo chapter');

@@ -33,7 +33,7 @@ export async function importPack(raw: unknown, today: DayKey): Promise<{ ok: tru
       wishlist: [...m.wishlist, ...(pack.wishlist ?? []).map((w) => ({ ...w, chapter: c }))],
       chapters: [...m.chapters, { chapter: c, importedOn: today, title: pack.chronicle.title, opening: pack.chronicle.opening, pages: pack.chronicle.pages ?? [] }],
       front: [...m.front, ...(pack.front ? [{ ...pack.front, clubs: pack.front.clubs ?? [], chapter: c }] : [])],
-      lastImport: { chapter: c, on: today, prevNotebook: m.notebook, prevWishlist: m.wishlist },
+      lastImport: { chapter: c, on: today, at: Date.now(), prevNotebook: m.notebook, prevWishlist: m.wishlist },
     };
     await db.fbSave.put({ ...save, master: next });
     return { ok: true as const, chapter: c };

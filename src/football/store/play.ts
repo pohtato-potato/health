@@ -398,6 +398,14 @@ export async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undef
   return db.transaction('rw', tables, async () => {
     const cur = await db.fbSave.get('save');
     if (!ok(cur) || cur?.loanOutRevision !== save.loanOutRevision) return false;
+    // An import or an undo landed while the days played: play them again from the stored save so the chapter survives.
+    if (cur && (cur.master?.chapter !== save.master?.chapter || JSON.stringify(cur.master?.lastImport) !== JSON.stringify(save.master?.lastImport))) return false;
+    // "Not now" on the big-moment card while the days played stays cleared, unless the fold set a new one.
+    if (cur && save.master?.bigMoment && !cur.master?.bigMoment && w.save.master?.bigMoment
+      && JSON.stringify(w.save.master.bigMoment) === JSON.stringify(save.master.bigMoment)) {
+      const { bigMoment: _cleared, ...kept } = w.save.master;
+      w.save.master = kept;
+    }
     // Re-fold with any reply or opened lead recorded while the night played.
     if (JSON.stringify(cur?.talks) !== JSON.stringify(save.talks)
       || JSON.stringify(cur?.loanTalks) !== JSON.stringify(save.loanTalks)
