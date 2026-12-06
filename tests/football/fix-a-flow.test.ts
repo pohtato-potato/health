@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { addDays } from '../../src/domain/dates';
+import { armbandOf } from '../../src/football/story4/leaders';
 import { seasonLength } from '../../src/football/calendar';
 import { playMatch } from '../../src/football/engine';
 import { worldOf } from '../../src/football/pyramid/shape';
@@ -38,7 +39,7 @@ describe('C3: what is watched is what is stored', () => {
     expect(first.input.pre.filter((m) => m.why === SINCE_4AM)).toEqual([]);
     const started = (await startWatching(first.id))!;
     expect(started.kicked).toBe(true);
-    expect(started.input.pre.filter((m) => m.why === SINCE_4AM)).toEqual([{ axis: 'Pace', d: 1, why: SINCE_4AM, kind: 'ability' }]);
+    expect(started.input.pre.filter((m) => m.why === SINCE_4AM)).toEqual([{ axis: armbandOf(await save()), d: 1, why: SINCE_4AM, kind: 'ability' }]);
     const p = headOf(await save())!;
     const s = await save();
     const live = playMatch(pausedInput(p, s, { watch: false }));

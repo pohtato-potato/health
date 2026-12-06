@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { expect, it } from 'vitest';
 import { db, HealthDB, setDatabase } from '../../src/db/db';
 import { addDays, atOn } from '../../src/domain/dates';
+import { armbandOf } from '../../src/football/story4/leaders';
 import { emptyDesk } from '../../src/football/desk/types';
 import { factsOf } from '../../src/football/fog/fog';
 import { TILE } from '../../src/football/parcel';
@@ -104,7 +105,8 @@ it('switches once, cleans up squad references, and preserves historic matches an
   expect(save.switch2a).toEqual({ on: date });
   expect(players.filter((p) => p.status === 'left')).toHaveLength(11);
   expect(AXES.map((axis) => members.filter((p) => p.unit === axis).length)).toEqual([4, 4, 4, 4, 4, 4]);
-  expect(save.captain).toBe('Power');
+  // Part 4 switched on the same morning: the automatic captain took the armband (owner, round 19).
+  expect(armbandOf(save, date)).toBe(save.switch4 ? save.part4?.captain?.unit : 'Power');
   expect(save.sheet?.picks?.Power ?? []).toEqual([]);
   expect(save.sheet?.picks?.Routine).toEqual([good]);
   expect(save.sheet?.captains).toEqual({ Routine: good });

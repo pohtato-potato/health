@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { patchDay, setTargets } from '../../src/db/actions';
 import { HealthDB, db, setDatabase } from '../../src/db/db';
 import { addDays } from '../../src/domain/dates';
+import { armbandOf } from '../../src/football/story4/leaders';
 import { playMatch } from '../../src/football/engine';
 import { standings } from '../../src/football/table';
 import { CONT2 } from '../../src/football/continental';
@@ -107,7 +108,7 @@ describe('what carries between waiting matches', () => {
     await db.fbSave.put({ ...(await save()), morale: 2 });
     const t = { input: (await waitingInput(first.id))! };
     expect(t.input.values).toEqual(first.input.values);
-    expect(t.input.pre.filter((m) => m.why === SINCE_4AM)).toEqual([{ axis: 'Pace', d: 1, why: SINCE_4AM, kind: 'ability' }]);
+    expect(t.input.pre.filter((m) => m.why === SINCE_4AM)).toEqual([{ axis: armbandOf(await save()), d: 1, why: SINCE_4AM, kind: 'ability' }]);
     // It is the very input the match is finished with.
     const m = (await finishPaused({ how: 'assistant' }))!;
     const expected = playMatch(t.input);
