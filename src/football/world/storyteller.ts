@@ -82,11 +82,29 @@ export function storyFact(f: StoryFacts, name: Names): string {
     case 'watching': return `A big club is watching ${name(f.habitId)}.`;
     case 'mentor': return `${name(f.habitId)} ${f.done ? 'completed' : 'missed'} day ${f.day} of work with ${name(f.mentorId)}.`;
     // Part 4's own kinds: the chat tells these; the front page only needs a plain fact.
-    case 'storyline': return `${name(f.habitId)}: ${f.beat}.`;
+    case 'storyline': return storylineFact(f, name(f.habitId));
     case 'captain': return `${name(f.habitId)} is Brabo's new captain.`;
     case 'legend': return `${name(f.subject)} became a Brabo legend.`;
     case 'era': return `${f.name} (${f.from} to ${f.to}).`;
     case 'old-self': return `${f.month} was founded as an Old Self.`;
+  }
+}
+
+// A plain sentence for each storyline beat; kind about slumps and broken streaks (part 4's tone rule).
+function storylineFact(f: Extract<StoryFacts, { kind: 'storyline' }>, who: string): string {
+  const days = f.n ? `${f.n} days` : 'days';
+  switch (f.line) {
+    case 'streak':
+      if (f.beat === 'ended') return `${who}'s run ended${f.n ? ` at ${f.n} days` : ''}. A rest, then go again.`;
+      return `${who} has trained ${days} in a row.`;
+    case 'slump':
+      return f.beat === 'back' ? `${who} is back to his old level.` : `${who} has dipped a little. There's a way back.`;
+    case 'best': return `${who} set a personal best.`;
+    case 'pushing':
+      if (f.beat === 'took') return `${who} has won a place in the side.`;
+      return `${who} is closing in on a place in the side.`;
+    case 'arrival':
+      return f.beat === 'settled' ? `${who} has settled in at Brabo.` : `${who} has arrived at Brabo.`;
   }
 }
 

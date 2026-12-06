@@ -69,3 +69,18 @@ it('no contradictions', () => {
   expect(lineFor(hiring, used, names, { managerOf: () => 'boss' }).lineId).toBe(current.id);
   expect(lineFor(hiring, used, names, { managerOf: () => 'replacement' })).toEqual({ text: 'Northbridge appointed Alex Vale as manager.' });
 });
+
+it('tells storyline beats as sentences, never "habit: beat"', async () => {
+  const { storyFact } = await import('../../src/football/world/storyteller');
+  const n = (id: string) => (id === 'h1' ? 'Squats' : id);
+  const say = (line: 'streak' | 'slump' | 'best' | 'pushing' | 'arrival', beat: string, k?: number) =>
+    storyFact({ kind: 'storyline', habitId: 'h1', line, beat, n: k }, n);
+  expect(say('pushing', 'closing')).toBe('Squats is closing in on a place in the side.');
+  expect(say('pushing', 'took')).toBe('Squats has won a place in the side.');
+  expect(say('streak', 'milestone', 10)).toBe('Squats has trained 10 days in a row.');
+  expect(say('streak', 'ended', 12)).toContain('A rest, then go again.');
+  expect(say('slump', 'open')).toContain('way back');
+  for (const line of ['streak', 'slump', 'best', 'pushing', 'arrival'] as const)
+    for (const beat of ['open', 'milestone', 'ended', 'back', 'closing', 'took', 'settled'])
+      expect(say(line, beat)).not.toMatch(/: \w+\.$/);
+});
