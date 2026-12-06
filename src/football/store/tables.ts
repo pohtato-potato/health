@@ -256,7 +256,9 @@ export interface FbSeason {
     /** World 2: Division Eight's bottom three out to the pool, and the pool clubs in. */
     pool?: { out: string[]; in: string[] };
   };
-  summary?: { tables: Record<Tier, Row[]>; topScorers: { personId: string; goals: number }[] };
+  summary?: { tables: Record<Tier, Row[]>; topScorers: { personId: string; goals: number }[];
+    /** News folded from older rows: counts by kind and the heaviest headlines. */
+    news?: { counts: Record<string, number>; top: string[] } };
   /** Player records taken at season end, before the new season resets goals and changes ratings. */
   playerSummary?: Record<string, { goals: number; rating: number }>;
   dates: Record<number, DayKey>;

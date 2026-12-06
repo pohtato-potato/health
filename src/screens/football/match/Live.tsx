@@ -53,6 +53,7 @@ import { firstLandingOk } from './Replay';
 import { roll, rollSeed } from './roll';
 import { crowdGlow, crowdLevel, goalRamp, momentumOf } from '../../../football/crowd';
 import { startMatchSound, type MatchSound } from '../../../football/matchSound';
+import { WdTicker } from '../world/WdTicker';
 import { setFbSetting } from '../../../football/store/save';
 
 const run = (st: MatchState) => { while (nextChance(st)) { /* to the next stop */ } return st; };
@@ -311,6 +312,7 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
         </ErrorBoundary>
       </div>
       <div className="mx-corner"><LiveBug p={p} save={save} score={shown} minute={minute} /></div>
+      {p.prep.comp === 'league' && <div className="mx-ticker" style={{ position: 'absolute', left: 8, right: 8, bottom: 48, fontSize: 12, pointerEvents: 'none' }}><WdTicker minute={minute} compact /></div>}
       <span className="mx-sr" role="status">{verdict}</span>
       <div className="mx-foot"><button type="button" className="ms-sound" aria-pressed={soundOn} onClick={toggleSound}>{soundOn ? 'Sound on' : save.matchSound ? 'Tap for sound' : 'Sound off'}</button><button type="button" className="ms-skip" onClick={onEnd}>Skip to the result</button></div>
     </Fit>

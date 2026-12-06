@@ -7,6 +7,7 @@ import { loadWorldDesk, type PrintedIssue } from '../../../football/world/desk';
 import { go } from '../../../router';
 import { FAMILIES } from '../../../ui/kit/families';
 import { Door, Doors, Panel, Title } from '../../../ui/kit/Kit';
+import { WdTicker } from './WdTicker';
 
 export function WdHomeView({ front, taken }: { front: PrintedIssue | null; taken?: string }) {
   const items = front?.items ?? [];
@@ -23,6 +24,7 @@ export function WdHomeView({ front, taken }: { front: PrintedIssue | null; taken
           </Panel>
         )}
       </section>
+      <WdTicker />
       <Doors label="Explore World">
         <Door icon="list" name="Round-up" value="Every 3 days" line family="world" onClick={() => go('/football/world/roundup')} />
         <Door icon="ground" name="Clubs" value="By division" line family="world" onClick={() => go('/football/world/clubs')} />
