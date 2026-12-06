@@ -6,7 +6,6 @@ import type { Moment } from '../domain/earned';
 import type { Sighting } from '../domain/creatures';
 import Dexie, { type EntityTable } from 'dexie';
 import type { Snapshot } from './snapshots';
-import type { FbSnapshot } from '../football/master/state';
 import type { FbBundle, FbClub, FbNews, FbSave, FbSeason, FbSquadRow, StoredMatch } from '../football/store/tables';
 import type { FbPlayer } from '../football/players/types';
 import type { ChatLine } from '../football/story4/types';
@@ -95,8 +94,6 @@ export class HealthDB extends Dexie {
   fbWorldMatches!: EntityTable<WorldMatch, 'id'>;
   fbStories!: EntityTable<Story, 'id'>;
   fbChat!: EntityTable<ChatLine, 'id'>;
-  /** The pre-import copy of the football tables, for one undo. Never in a backup. */
-  fbSnapshots!: EntityTable<FbSnapshot, 'id'>;
   body!: EntityTable<BodyEntry, 'id'>;
   cupRuns!: EntityTable<CupRun, 'id'>;
   cupBook!: EntityTable<CupBook, 'id'>;
@@ -205,9 +202,6 @@ export class HealthDB extends Dexie {
     });
     this.version(20).stores({
       fbChat: 'id, date, season',
-    });
-    this.version(21).stores({
-      fbSnapshots: 'id',
     });
   }
 }

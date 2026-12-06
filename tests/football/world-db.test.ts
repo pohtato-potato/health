@@ -16,7 +16,7 @@ beforeEach(() => {
 
 it('declares the v19 world tables and includes them in backups', async () => {
   await db.open();
-  expect(db.verno).toBe(21);
+  expect(db.verno).toBe(20);
   const schemas = {
     fbPeople: ['id', 'clubId', 'kind'],
     fbWorldMatches: ['id', 'season', 'day', 'comp'],
@@ -40,7 +40,7 @@ it('keeps existing news when opening a v18 database at v20', async () => {
   }
 
   await db.open();
-  expect(db.verno).toBe(21);
+  expect(db.verno).toBe(20);
   expect(await db.fbNews.get(news.id)).toEqual(news);
 });
 

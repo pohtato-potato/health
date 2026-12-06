@@ -7,25 +7,18 @@ export interface BigMoment { kind: 'title' | 'promotion' | 'relegation' | 'sacki
 export interface MasterState {
   chapter: number;
   notebook: string;
-  lore: { id: string; clubs: string[]; people: string[]; text: string }[];
+  lore: { id: string; clubs: string[]; people: string[]; text: string; chapter?: number }[];
   queue: PackEvent[];
   wishlist: { want: string; why?: string; chapter: number }[];
   log: { chapter: number; eventId: string; on: DayKey; ok: boolean; why?: string }[];
   chapters: { chapter: number; importedOn: DayKey; title: string; opening: string; pages: { on: DayKey; title: string; text: string }[] }[];
-  front: { on: DayKey; headline: string; text: string; clubs: string[] }[];
-  forms: { club: string; delta: number; until: DayKey }[];
-  rivalries: { a: string; b: string; why: string; since: DayKey }[];
-  storylines: { id: string; title: string; text: string; clubs: string[]; people: string[]; open: boolean; since: DayKey; last: DayKey }[];
+  front: { on: DayKey; headline: string; text: string; clubs: string[]; chapter?: number }[];
+  forms: { club: string; delta: number; until: DayKey; chapter?: number }[];
+  rivalries: { a: string; b: string; why: string; since: DayKey; chapter?: number }[];
+  storylines: { id: string; title: string; text: string; clubs: string[]; people: string[]; open: boolean; since: DayKey; last: DayKey; chapter?: number }[];
   bigMoment?: BigMoment;
-  lastImport?: { chapter: number; on: DayKey; snapshotId: string };
-}
-
-/** The one pre-import copy of every fb* table (and the save), kept for the undo. Never in a backup. */
-export interface FbSnapshot {
-  id: string;
-  takenOn: DayKey;
-  chapter: number;
-  tables: Record<string, unknown[]>;
+  /** What the last import replaced, so a narrow undo can put the notebook and wishlist back. */
+  lastImport?: { chapter: number; on: DayKey; prevNotebook: string; prevWishlist: MasterState['wishlist'] };
 }
 
 export function emptyMaster(): MasterState {

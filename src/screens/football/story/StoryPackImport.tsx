@@ -21,11 +21,11 @@ export function StoryPackImportView({ result, undoChapter, confirming, onFile, o
           <ul>{result.errors.map((e) => <li key={e} className="fb-s">{e}</li>)}</ul>
         </div>
       )}
-      {result && 'undone' in result && <p className="fb-s" role="status">{result.undone ? 'The last chapter is undone. The days replay without it.' : result.why}</p>}
+      {result && 'undone' in result && <p className="fb-s" role="status">{result.undone ? 'The last chapter is undone. What had already happened stays.' : result.why}</p>}
       {undoChapter !== undefined && !confirming && <button type="button" className="fb-btn sm" onClick={onAsk}>Undo chapter {undoChapter}</button>}
       {undoChapter !== undefined && confirming && (
         <>
-          <p className="fb-s">This puts the world back to before chapter {undoChapter}. Days since then replay without it.</p>
+          <p className="fb-s">Undo chapter {undoChapter}: removes what it hasn't played yet; what already happened stays.</p>
           <div className="fb-btns">
             <button type="button" className="fb-btn pri sm" onClick={onConfirm}>Undo chapter {undoChapter}</button>
             <button type="button" className="fb-btn sm" onClick={onCancel}>Keep it</button>

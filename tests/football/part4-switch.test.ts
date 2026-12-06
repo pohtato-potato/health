@@ -24,7 +24,7 @@ afterEach(() => vi.restoreAllMocks());
 
 it('declares the v20 chat table and includes it in backups', async () => {
   await db.open();
-  expect(db.verno).toBe(21);
+  expect(db.verno).toBe(20);
   const { primKey, indexes } = db.fbChat.schema;
   expect([primKey.name, ...indexes.map((index) => index.name)]).toEqual(['id', 'date', 'season']);
   expect(TABLES).toContain('fbChat');
@@ -45,7 +45,7 @@ it('keeps existing stories when opening a v19 database at v20', async () => {
   }
 
   await db.open();
-  expect(db.verno).toBe(21);
+  expect(db.verno).toBe(20);
   expect(await db.fbStories.get(story.id)).toEqual(story);
 });
 

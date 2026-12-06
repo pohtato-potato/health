@@ -148,13 +148,13 @@ function apply(w: World, m: MasterState, ev: PackEvent, date: DayKey, later: Pac
     }
     case 'form': {
       if (!known(mv.club)) return fail(`no such club "${mv.club}"`);
-      m.forms.push({ club: mv.club, delta: mv.delta, until: addDays(date, mv.days) });
+      m.forms.push({ club: mv.club, delta: mv.delta, until: addDays(date, mv.days), ...(ev.chapter ? { chapter: ev.chapter } : {}) });
       return OK;
     }
     case 'rival': {
       const a = norm(mv.a), b = norm(mv.b);
       if (!known(a) || !known(b)) return fail('no such club');
-      if (!m.rivalries.some((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a))) m.rivalries.push({ a, b, why: mv.why, since: date });
+      if (!m.rivalries.some((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a))) m.rivalries.push({ a, b, why: mv.why, since: date, ...(ev.chapter ? { chapter: ev.chapter } : {}) });
       say(w, date, `${nameOf(a)} and ${nameOf(b)}: a rivalry`, mv.why, { clubs: [a, b], weight: 50 });
       return OK;
     }
@@ -162,7 +162,7 @@ function apply(w: World, m: MasterState, ev: PackEvent, date: DayKey, later: Pac
       const clubs = (mv.clubs ?? []).map(norm), people = mv.people ?? [];
       const i = m.storylines.findIndex((s) => s.id === mv.id);
       const prev = i >= 0 ? m.storylines[i] : undefined;
-      const next = { id: mv.id, title: mv.title, text: mv.text, clubs, people, open: mv.action !== 'close', since: prev?.since ?? date, last: date };
+      const next = { id: mv.id, title: mv.title, text: mv.text, clubs, people, open: mv.action !== 'close', since: prev?.since ?? date, last: date, ...(ev.chapter ? { chapter: ev.chapter } : {}) };
       if (i >= 0) m.storylines[i] = next; else m.storylines.push(next);
       if (mv.action !== 'advance') say(w, date, mv.title, mv.text, { clubs, people, weight: 55 });
       return OK;
