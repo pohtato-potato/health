@@ -13,7 +13,7 @@ import { foundClub } from '../../src/football/store/save';
 import { fixture2a } from './fixture2a';
 
 describe('former players after 28 days', () => {
-  it('signs the 11 unused Power players elsewhere on switch night and reports them together', async () => {
+  it('before 3a, signs the 11 unused Power players elsewhere and keeps the buy-back clause', async () => {
     const { date, h, roster } = fixture2a();
     setDatabase(new HealthDB('fb-departures'));
     await db.settings.put(h.settings);
@@ -21,7 +21,7 @@ describe('former players after 28 days', () => {
     await db.sessions.bulkPut(h.sessions);
     await db.sets.bulkPut(h.sets);
     await foundClub(date, { shirt: 'H1', crest: 'a' });
-    await db.fbSave.update('save', { switch2a: { on: date }, budget: 10 });
+    await db.fbSave.update('save', { switch2a: { on: date }, switch3a: { on: addDays(date, 3) }, budget: 10 });
     await db.fbPlayers.bulkPut([...roster.values()]);
 
     await kickOff(date);

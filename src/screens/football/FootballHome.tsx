@@ -3,10 +3,11 @@ import { go, useRoute } from '../../router';
 import type { Family } from '../../ui/kit/families';
 import { HelpButton, PageHead, type HowThisWorks } from '../../ui/kit/Kit';
 
-export type FbSection = 'tonight' | 'club' | 'league' | 'story';
+export type FbSection = 'tonight' | 'club' | 'league' | 'story' | 'world';
 export const SECTIONS: { id: FbSection; label: string; path: string }[] = [
   { id: 'tonight', label: 'Tonight', path: '/football' },
   { id: 'club', label: 'Club', path: '/football/club' },
+  { id: 'world', label: 'World', path: '/football/world' },
   { id: 'league', label: 'League', path: '/football/league' },
   { id: 'story', label: 'Story', path: '/football/story' },
 ];
@@ -43,6 +44,7 @@ const PATH_FAMILY: Record<string, Family> = {
   '/football/market': 'money', '/football/loans': 'money', '/football/loan': 'money', '/football/loan-bye': 'money', '/football/album': 'record',
   '/football/tech': 'plans', '/football/era': 'plans', '/football/eureka': 'plans', '/football/board': 'plans', '/football/boon': 'plans', '/football/blend': 'plans',
   '/football/atlas': 'world', '/football/cup': 'world', '/football/congress': 'world', '/football/club-page': 'world', '/football/redrawn': 'world',
+  '/football/world': 'world',
   '/football/rival': 'record', '/football/track': 'record', '/football/bounties': 'record', '/football/wrapped': 'record',
 };
 const VIEW_FAMILY: Record<string, Family> = {
@@ -59,7 +61,7 @@ export function familyOf(path: string, view: string | null): Family | undefined 
 const Headed = createContext(false);
 export const useHeaded = () => useContext(Headed);
 
-/** Navigation A (look pass): four words across the top, underlined where you are. Everything else is a door. */
+/** Section names across the top, underlined where you are. Everything else is a door. */
 export function FootballNav({ section, help }: { section: FbSection; help?: HowThisWorks }) {
   return (
     <nav className="k-nav" aria-label="Football">
@@ -79,7 +81,7 @@ export function FootballNav({ section, help }: { section: FbSection; help?: HowT
 }
 
 /**
- * Football's frame. A section's own page shows the four words; a page inside a section shows only its way back and its
+ * Football's frame. A section's own page shows the nav; a page inside a section shows only its way back and its
  * name (pass `inner`).
  */
 export function FootballHome({ section, children, night, inner, help }: { section: FbSection; children?: ReactNode; night?: boolean; inner?: FbInner; help?: HowThisWorks }) {

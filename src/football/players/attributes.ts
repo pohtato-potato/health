@@ -100,6 +100,7 @@ function attrsOf(c: Ctx, p: PlayerDef, date: DayKey, days: DayKey[], r: (v: numb
   const tgt = (d: DayKey) => ratedTargets(targetsFor(h.settings, d), c.talks, d);
   const goal = (d: DayKey) => stepsGoal(tgt(d), Boolean(day(d)?.eased) || placeFor(day(d), h.settings).eased);
   switch (p.kind) {
+    case 'real': return null;
     case 'exercise': return exerciseAttrs(c, p, date, days, r, base);
     case 'steps': {
       const real = days.filter((d) => day(d)?.steps != null && !day(d)?.stepsEstimated);

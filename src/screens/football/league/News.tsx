@@ -1,10 +1,8 @@
 // News (spec §8.10): the back page with memory, the week's roundup, and the world's stories.
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../../../db/db';
-import { dayOfLogging } from '../../../domain/dates';
 import { fmtDayShort } from '../../../domain/format';
-import { backPage } from '../../../football/store/league';
+import { backPage, loadLeagueNews, visibleNews } from '../../../football/store/league';
 import type { FbNews, StoredMatch } from '../../../football/store/tables';
 import { go } from '../../../router';
 import { PressWords } from '../../../ui/motion/PressWords';
@@ -67,10 +65,10 @@ export function NewsFeed({ news, today, start = 'all' }: { news: FbNews[]; today
   );
 }
 
-export function NewsView({ news, today }: { news: FbNews[]; matches: StoredMatch[]; today: string }) {
-  return <NewsFeed news={news} today={today} />;
+export function NewsView({ news, matches, today }: { news: FbNews[]; matches: StoredMatch[]; today: string }) {
+  return <NewsFeed news={visibleNews(news, matches)} today={today} />;
 }
 
 export function useNews() {
-  return useLiveQuery(async () => ({ news: await db.fbNews.orderBy('date').reverse().toArray(), matches: await db.fbMatches.orderBy('date').toArray(), today: dayOfLogging(Date.now()) }), []);
+  return useLiveQuery(() => loadLeagueNews(), []);
 }

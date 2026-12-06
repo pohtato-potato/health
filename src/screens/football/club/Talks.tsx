@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { dayOfLogging } from '../../../domain/dates';
 import { REPLY_LABEL, SPONSOR_HIT, SPONSOR_LABEL, SPONSOR_MISS, SPONSOR_OPEN } from '../../../football/content/desk';
-import { MOOD_NAME, ROUNDS, type LoanPush, type LoanTerms, type SponsorPush } from '../../../football/market/market';
+import { MOOD_NAME, ROUNDS, type LoanPush, type LoanTerms, type SignTerms, type SponsorPush } from '../../../football/market/market';
 import { SPONSOR_PREFIX, type LoanRound, type SponsorRound } from '../../../football/market/talks';
 import { euros } from '../../../football/money';
 import { loadLoanRound, loadSponsorRound, noteLoanLeadOpened, tapLoanReply, tapSponsorReply, useSponsorOffersSeen } from '../../../football/store/market';
@@ -49,15 +49,18 @@ export function TalksView({ model, onReply, busy, last }: { model: SponsorRound;
   );
 }
 
-const loanTerms = (t: LoanTerms) => `${t.days} days · ${euros(t.fee)} · ${t.promise ? 'Starts every match' : 'No promise of minutes'}`;
+const loanTerms = (t: LoanTerms | SignTerms) => t.kind === 'sign'
+  ? `${euros(t.fee)} transfer fee`
+  : `${t.days} days · ${t.world ? 'Free loan' : euros(t.fee)} · ${t.promise ? 'Starts every match' : 'No promise of minutes'}`;
 
 export function LoanTalksView({ model, onReply, busy, last }: { model: LoanRound; onReply: (reply: Reply) => void; busy: boolean; last?: LastRound }) {
   const { name, who, state, options } = model;
+  const signing = state.terms.kind === 'sign';
   return (
     <>
       <h2 className="k-title">Round {state.round} of {ROUNDS}</h2>
       <Panel ink={GOLD}>
-        <b>{name} on loan from {who}</b>
+        <b>{signing ? `Sign ${name} from ${who}` : `${name} on loan from ${who}`}</b>
         <p className="km-say">{loanTerms(state.terms)}</p>
         <span className="k-q">{who}’s mood · {state.mood ? MOOD_NAME[state.mood] : 'Frustrated'}</span>
       </Panel>
@@ -65,13 +68,13 @@ export function LoanTalksView({ model, onReply, busy, last }: { model: LoanRound
       <div className="kb-rows" role="group" aria-label="Your reply">
         {options.map((o) => {
           const push = o.reply !== 'agree' && o.reply !== 'walk';
-          const label = o.reply === 'walk' ? 'Walk away' : o.reply === 'agree' ? 'Accept loan'
-            : REPLY_LABEL[o.reply as LoanPush].replace('{days}', String(o.terms.kind === 'loan' ? o.terms.days : state.terms.days));
+          const label = o.reply === 'walk' ? 'Walk away' : o.reply === 'agree' ? (signing ? 'Sign for good' : 'Accept loan')
+            : REPLY_LABEL[o.reply as LoanPush].replace('{days}', String(o.terms.kind === 'loan' ? o.terms.days : ''));
           return (
             <button key={o.reply} type="button" className="k-panel k-tap" disabled={busy || !o.ok} onClick={() => onReply(o.reply)}>
               <span className="k-row"><b>{label}</b>{push && <b className="k-num">{o.pct}%</b>}</span>
-              {o.reply === 'agree' && <span className="k-q">{o.why ?? 'Pay the fee now. The player arrives at the next 4 am.'}</span>}
-              {push && o.terms.kind === 'loan' && <span className="k-q">{loanTerms(o.terms)}</span>}
+              {o.reply === 'agree' && <span className="k-q">{o.why ?? (signing ? 'Pay from the club budget.' : 'The player arrives at the next 4 am.')}</span>}
+              {push && o.terms.kind !== 'sponsor' && <span className="k-q">{loanTerms(o.terms)}</span>}
               {o.edges.length > 0 && <span className="k-q">{o.edges.map(({ why, d }) => `${why} ${d > 0 ? '+' : '−'}${Math.abs(d)}`).join(' · ')}</span>}
             </button>
           );
@@ -113,10 +116,10 @@ export function TalksRoute({ talk }: { talk: string }) {
   };
   return (
     <FootballHome section="club" inner={sponsor ? { title: 'Sponsor talks', back: 'Deals', to: '/football/club', params: { view: 'deals' } }
-      : { title: 'Loan talks', back: 'Market', to: '/football/market' }}>
+      : { title: talk.startsWith('sign:') ? 'Signing talks' : 'Loan talks', back: 'Market', to: '/football/market' }}>
       <div className="k-page">
         {sponsor && result?.end === 'deal' && save?.signed && <SigningView save={save} />}
-        {result?.end ? <Note>{!sponsor && result.end === 'deal' ? 'Loan agreed. The fee is paid and the player arrives at the next 4 am.' : last?.news?.text ?? 'You walked away.'}</Note>
+        {result?.end ? <Note>{result.terms.kind === 'loan' && result.end === 'deal' ? 'Loan agreed. The player arrives at the next 4 am.' : last?.news?.text ?? 'You walked away.'}</Note>
           : model ? ('offer' in model
             ? <TalksView model={model} last={last} busy={busy} onReply={(reply) => void replyTo(reply)} />
             : <LoanTalksView model={model} last={last} busy={busy} onReply={(reply) => void replyTo(reply)} />)

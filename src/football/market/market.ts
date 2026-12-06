@@ -105,9 +105,10 @@ export function ratingShown(key: string, tier: LoanTier, studied: number): { lo:
 }
 
 // ---------- terms ----------
-export interface LoanTerms { kind: 'loan'; days: number; fee: number; promise: boolean }
+export interface LoanTerms { kind: 'loan'; days: number; fee: number; promise: boolean; world?: true }
+export interface SignTerms { kind: 'sign'; fee: number }
 export interface SponsorTerms { kind: 'sponsor'; perSeason: number; seasons: number; bonus: number }
-export type Terms = LoanTerms | SponsorTerms;
+export type Terms = LoanTerms | SignTerms | SponsorTerms;
 
 /** A friend at +100 asks a fifth less; a club at −100 a fifth more. */
 export const feeFactor = (opinion: number) => 1 - clamp(-100, 100, opinion) / 500;
@@ -116,12 +117,14 @@ export function openingLoan(tier: LoanTier, ownTier: Tier, opinion: number, shar
   // `share`: the season's loan-market fees (0.8 in a season the congress voted the `loan-cap`).
   return { kind: 'loan', days: OPEN_DAYS, fee: r3(wage(FEE_UNITS[tier], ownTier) * feeFactor(opinion) * share), promise: true };
 }
+export const openingWorldLoan = (days: number): LoanTerms => ({ kind: 'loan', days, fee: 0, promise: true, world: true });
 export const openingSponsor = (o: { perSeason: number; seasons: number }): SponsorTerms => ({ kind: 'sponsor', perSeason: o.perSeason, seasons: o.seasons, bonus: 0 });
 export const startMood = (opinion: number) => clamp(1, MOOD_MAX, MOOD_START + (opinion >= 25 ? 1 : 0) - (opinion <= -25 ? 1 : 0));
 
 /** The pushes still open: a term already won is off the table. */
 export function pushesFor(t: Terms, won: Push[]): Push[] {
-  if (t.kind === 'loan') return LOAN_PUSHES.filter((p) => !won.includes(p));
+  if (t.kind === 'loan') return t.world ? (won.includes('promise') ? [] : ['promise']) : LOAN_PUSHES.filter((p) => !won.includes(p));
+  if (t.kind === 'sign') return won.includes('fee') ? [] : ['fee'];
   return SPONSOR_PUSHES.filter((p) => !won.includes(p) && (p !== 'longer' || t.seasons < MAX_SEASONS));
 }
 /** The terms after a push that came off. */
@@ -132,16 +135,17 @@ export function improved(t: Terms, p: Push): Terms {
     if (p === 'promise') return { ...t, promise: false };
     return t;
   }
+  if (t.kind === 'sign') return p === 'fee' ? { ...t, fee: r3(t.fee * FEE_CUT) } : t;
   if (p === 'more') return { ...t, perSeason: r3(t.perSeason * MORE_SHARE) };
   if (p === 'longer') return { ...t, seasons: Math.min(MAX_SEASONS, t.seasons + 1) };
   if (p === 'bonus') return { ...t, bonus: r3(t.perSeason * BONUS_SHARE) };
   return t;
 }
 /** What the deal costs the club now (a loan's fee); a sponsor pays, so it costs nothing. */
-export const costOf = (t: Terms) => (t.kind === 'loan' ? t.fee : 0);
+export const costOf = (t: Terms) => (t.kind === 'sponsor' ? 0 : t.fee);
 
 // ---------- odds ----------
-export interface OddsCtx { goodWeek: boolean; studied: number; secrets?: Secrets; opinion: number; mood: number; fails: number }
+export interface OddsCtx { goodWeek: boolean; studied: number; scouting?: number; secrets?: Secrets; opinion: number; mood: number; fails: number }
 type DieOddsCtx = Omit<OddsCtx, 'goodWeek'> & { die: number };
 /** One edge on the odds of a push, for the screen's "why". */
 export interface Edge { why: string; d: number }
@@ -160,6 +164,7 @@ function oddsWith(p: Push, c: Omit<OddsCtx, 'goodWeek'>, first: Edge): { pct: nu
   const add = (why: string, d: number) => { if (d) edges.push({ why, d }); };
   add(first.why, first.d);
   add('What you studied', STUDY_EDGE * studiedOf(c.studied));
+  add('What the scouts know', STUDY_EDGE * studiedOf(c.scouting ?? 0));
   if (c.secrets && c.studied >= STUDY_CLOCK) {
     if (c.secrets.soft === p) add('Their soft spot', SPOT_EDGE);
     if (c.secrets.sore === p) add('Their sore spot', -SPOT_EDGE);
@@ -262,13 +267,13 @@ export function playRound(s: TalkState, reply: TalkRound['reply'], pct: number, 
 // ---------- the market slot ----------
 /** A market loan at the club or on its way (a deal not yet folded in). One at a time, in its own slot. */
 export interface SlotBusy { name: string; until: DayKey }
-export interface MarketStay { loan: string; until: DayKey; market?: boolean }
+export interface MarketStay { loan: string; until: DayKey; market?: boolean; world?: { name: string } }
 export function marketSlot(stays: MarketStay[], pending: { loan: string; days: number; day: DayKey }[], date: DayKey): SlotBusy | undefined {
   const here = stays.filter((s) => s.market && s.until >= date);
-  const all = [...here.map((s) => ({ loan: s.loan, until: s.until })), ...pending.map((p) => ({ loan: p.loan, until: addDays(p.day, p.days) }))];
+  const all = [...here.map((s) => ({ loan: s.loan, until: s.until, name: s.world?.name })), ...pending.map((p) => ({ loan: p.loan, until: addDays(p.day, p.days), name: undefined }))];
   if (all.length < MARKET_SLOTS) return undefined;
   const first = all.reduce((a, b) => (b.until < a.until ? b : a));
-  return { name: loanById(first.loan)?.name ?? 'A loan', until: first.until };
+  return { name: first.name ?? loanById(first.loan)?.name ?? 'A loan', until: first.until };
 }
 /** The stay a deal makes: from the day after the deal's day plays, for the days agreed. */
 export function marketStay(deal: { talk: string; n: number; club: string; loan: string; days: number; fee: number; promise: boolean }, unit: Unit, tier: LoanTier, dealDay: DayKey) {

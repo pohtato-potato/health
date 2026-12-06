@@ -1,12 +1,13 @@
 // Football engine 2, layer 1: players (spec §2–4, §7, §8, §16). Pure shapes, no React, no Dexie.
 import type { DayKey } from '../../domain/dates';
 import type { Unit } from '../content/types';
+import type { Position } from '../world/types';
 
 export type { Unit };
 
 /** What a player is: the real thing logged. The id says it too (`ex:rdl`, `habit:<item id>`, `fuel:lunch`). */
 export type PlayerKind =
-  | 'exercise'
+  | 'exercise' | 'real'
   | 'steps' | 'big-days' | 'commuter' | 'long-walk' | 'route-walker'
   | 'calories' | 'protein' | 'meal'
   | 'habit'
@@ -111,8 +112,14 @@ export interface FbPlayer {
   recordSince?: DayKey;
   /** First day of the current run at 95+ (Legend needs 28 days held). */
   at95Since?: DayKey;
-  clubLegend?: { on: DayKey; why: 'apps' | 'record' | 'seasons' };
+  clubLegend?: { on: DayKey; why: 'apps' | 'record' | 'seasons' | 'years' | 'sessions' | 'matches' };
   limitBreaks: LimitBreak[];
+  mentorGain?: number;
+  noLoan?: boolean;
+  loanFormUntil?: DayKey;
+  realId?: string;
+  /** Roster id of the habit player whose day scales this player's match rating. */
+  tiedHabit?: string;
   // ---- Layer 2: rotation (spec §3.2, §3.3, §6) ----
   /** Freshness tonight, 60–100 (%); only exercises tire. */
   fresh?: number;
@@ -130,7 +137,7 @@ export interface FbPlayer {
   /** Past his best since this day: the overall slips 1 every 2 weeks toward its peak minus 8. */
   pastBest?: DayKey;
   /** A free agent: the club it signed for, and the day. Re-added and paid for, it comes home. */
-  freeAgent?: { club: string; on: DayKey; readded?: boolean };
+  freeAgent?: { club: string | null; on: DayKey; readded?: boolean };
   /** Exercises: every exercise id this player has been (see PlayerDef.refs). */
   refs?: string[];
   // ---- Layer 4: the world (spec §9.4) ----
@@ -138,15 +145,14 @@ export interface FbPlayer {
   duty?: { on: DayKey; nation: string; trait?: string; attr?: string; d?: number }[];
 }
 
-/** A named goal or save in a stored match (spec §8). */
-export interface Credit {
+/** A named match event (spec §8). */
+export type Credit = {
   /** Index into the match's chances. */
   i: number;
-  kind: 'goal' | 'save';
   player: string;
   name: string;
-  unit: Unit;
   line: string;
-}
+} & ({ kind: 'goal' | 'save'; unit: Unit } | { kind: 'opp-goal' | 'opp-miss'; unit?: never });
+export interface OppXiPlayer { id: string; name: string; position: Position; rating: number; standInKeeper?: true }
 /** One place in the eleven on a match night. */
 export interface XiPlace { player: string; unit: Unit; place: string; name: string; rating: number }

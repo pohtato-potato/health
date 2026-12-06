@@ -25,7 +25,7 @@ export function defaultPool(members: SquadMember[], latest: string[] | undefined
   if (!latest?.length) return members;
   const fromLatest = members.filter((m) => m.unit === 'Power' && m.refs?.some((r) => latest.includes(r)));
   if (!fromLatest.length) return members;
-  return members.filter((m) => m.unit !== 'Power' || m.youth || fromLatest.includes(m));
+  return members.filter((m) => m.unit !== 'Power' || m.youth || m.real || fromLatest.includes(m));
 }
 
 /** A unit's starters after a tap: a bench player comes in for the lowest starter; a starter makes way for the best of the bench. */

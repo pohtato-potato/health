@@ -6,10 +6,15 @@
 //   globeMatch    after a match: loan appearances and goals
 //   globeSeasonEnd at the season's end: youngsters not promoted leave, kindly
 // Taps (moments seen, tying a trialist) are in store/globeActions.ts.
+import { db } from '../../db/db';
+import { loanOutIds, loanOutNight } from '../world/former';
+import type { World } from './play';
+import { on3a } from './switch3a';
+import { staffAtWork } from './tree';
 import { perkValue } from '../cast/bonds';
 import { perksOfSave } from './cast';
 import { worldOf } from '../pyramid/shape';
-import { daysBetween, type DayKey } from '../../domain/dates';
+import { addDays, daysBetween, type DayKey } from '../../domain/dates';
 import { DUTY_LINES, DUTY_QUIET, FAREWELLS } from '../content/words';
 import { nationByCode } from '../content/nations';
 import { traitById } from '../content/traits';
@@ -39,6 +44,34 @@ import { activeFor, engineOf, userOf } from './tree';
 import type { FbBundle, FbNews, FbSave, FbSeason, FbSquadRow, StoredMatch } from './tables';
 import { OWN } from './season';
 import { on2b } from './switch2b';
+
+export function outboundLoans(w: World, date: DayKey, afterMatches = false): void {
+  loanOutNight(w, date, { manager: staffAtWork(w.save, 'loan-manager'), afterMatches });
+}
+
+export async function recallLoanOut(id: string, date: DayKey): Promise<void> {
+  await db.transaction('rw', db.fbSave, async () => {
+    const save = await db.fbSave.get('save');
+    const stays = save?.globe?.loanOuts;
+    if (!save?.globe || !on3a(save, date) || !stays?.some((s) => s.habitId === id && s.until >= date && !s.recallOn)) return;
+    const recallOn = save.lastPlayed && save.lastPlayed >= date ? addDays(save.lastPlayed, 1) : date;
+    const loanOuts = stays.map((s) => s.habitId === id && s.until >= date && !s.recallOn ? { ...s, recallOn } : s);
+    await db.fbSave.put({ ...save, loanOutRevision: (save.loanOutRevision ?? 0) + 1, globe: { ...save.globe, loanOuts } });
+  });
+}
+
+export async function setNoLoan(id: string, noLoan: boolean): Promise<void> {
+  await db.transaction('rw', db.fbSave, db.fbPlayers, db.fbSquad, async () => {
+    const save = await db.fbSave.get('save');
+    if (!save?.switch3a) return;
+    const player = await db.fbPlayers.get(id);
+    const youth = player ? undefined : await db.fbSquad.get(id);
+    if (player) await db.fbPlayers.update(id, { noLoan });
+    else if (youth) await db.fbSquad.update(id, { noLoan });
+    else return;
+    await db.fbSave.update('save', { loanOutRevision: (save.loanOutRevision ?? 0) + 1 });
+  });
+}
 
 export const globeOf = (s: FbSave): GlobeEngine => s.globe ?? emptyGlobe();
 export const globeUserOf = (s: FbSave): GlobeUser => s.globeUser ?? emptyGlobeUser();
@@ -144,7 +177,7 @@ export function globeDay(w: GlobeWorld, date: DayKey, season: number) {
   // Fork 3: a market loan with a promise of minutes goes home with the days the promise broke (relations read it).
   if (g.loans.some((st) => st.market && st.promise && st.missed === undefined && st.until < date)) {
     g = { ...g, loans: g.loans.map((st) => (st.market && st.promise && st.missed === undefined && st.until < date
-      ? { ...st, missed: missedDays(st.from, st.until, (d) => Boolean(nightFor(w.h, d).flags[st.unit]), (d) => (FORM_STATUSES as readonly string[]).includes(w.h.days.get(d)?.status ?? '')) }
+      ? { ...st, missed: st.world ? 0 : missedDays(st.from, st.until, (d) => Boolean(nightFor(w.h, d).flags[st.unit]), (d) => (FORM_STATUSES as readonly string[]).includes(w.h.days.get(d)?.status ?? '')) }
       : st)) };
   }
   const started = startLoans(g.loans, userOf(s).opened, g.met, date, rules.loan);
@@ -165,7 +198,9 @@ export function globeDay(w: GlobeWorld, date: DayKey, season: number) {
 
   // 3. Youngsters: sessions from their habit, growth from kept bedtimes and, from the switch, each night.
   const nightly = s.switch2a !== undefined && date >= s.switch2a.on;
+  const away = on3a(s, date) ? loanOutIds(s, date) : new Set<string>();
   w.squad = w.squad.map((y) => {
+    if (away.has(y.id)) return y;
     const next = youthDay(w.h, y, date, s.bedtime, { mult: mentorFor(g.loans, date, y.axis), extra: rules.growthExtra, sessions: rules.promoteSessions, nightly });
     if (next.status === 'promoted' && y.status !== 'promoted') w.news.push({ id: `${date}:youth:${y.id}`, date, kind: 'club', text: `${y.name} joins the squad after ${next.sessions?.length ?? 0} sessions${nightly ? '' : ' and a run of kept bedtimes'}.` });
     return next;
@@ -263,8 +298,8 @@ export function globeSeasonEnd(w: Pick<GlobeWorld, 'squad' | 'news'>, date: DayK
   w.squad = w.squad.map((y) => {
     if (y.status === 'trial') return { ...y, status: 'left' as const, leftOn: date };
     if (y.status !== 'growing' || y.season > season) return y;
-    const arrived = y.id.match(/(\d{4}-\d{2}-\d{2})$/)?.[1];
-    if (y.link && arrived && daysBetween(arrived, date) < 28) return { ...y, season: season + 1 };
+    const arrived = y.arrivedOn ?? y.id.match(/(\d{4}-\d{2}-\d{2})$/)?.[1];
+    if ((y.link || y.realId) && arrived && daysBetween(arrived, date) < 28) return { ...y, season: season + 1 };
     w.news.push({ id: `${date}:farewell:${y.id}`, date, kind: 'club', text: farewell(y) });
     return { ...y, status: 'left' as const, leftOn: date };
   });

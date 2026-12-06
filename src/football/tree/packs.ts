@@ -14,6 +14,7 @@ import { emptyUser, type PackEarned, type PackItem, type PackOpened, type TreeUs
 import { iconOdds, loanItem, loansOpened } from '../globe/loans';
 import type { DayKey } from '../../domain/dates';
 import type { FbSave } from '../store/tables';
+import { on3a } from '../store/switch3a';
 import { ruleValue, type Active } from './research';
 
 /** A big pack (the track's day 28) holds three more album cards. */
@@ -85,6 +86,7 @@ export function openPack(pack: Pick<PackEarned, 'id' | 'size'>, user: TreeUser, 
 export function openEarnedPack(pack: PackEarned, save: FbSave, active: Active, on: DayKey): TreeUser {
   const user = save.treeUser ?? emptyUser();
   const items = ruleValue(active, 'packs-items', PACK_ITEMS);
+  if (on3a(save, on)) return recordOpen(pack, user, openPack(pack, user, items), on);
   const met = [...(save.globe?.met ?? []), ...loansOpened(user.opened).map((loan) => loan.loan)];
   const loans = { iconPct: iconOdds(user.opened, (save.tree?.iconOdds ?? 0) + ruleValue(active, 'icon-odds', 0)), met };
   return recordOpen(pack, user, openPack(pack, user, items, loans), on);

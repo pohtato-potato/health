@@ -3,8 +3,9 @@ import { GOAL_LINES, SAVE_LINES } from '../content/words';
 import { TYPES } from '../engine';
 import { hashSeed, rng } from '../rng';
 import type { MatchEvents } from '../types';
+import { pickScorer } from '../world/match';
 import { isYouthId } from './eleven';
-import type { Credit, Unit, XiPlace } from './types';
+import type { Credit, OppXiPlayer, Unit, XiPlace } from './types';
 
 /** A pick among starters, weighted by match rating (stronger players score more, everyone can). */
 function weighted(xs: XiPlace[], r: () => number): XiPlace | undefined {
@@ -20,12 +21,21 @@ const fill = (line: string, v: Record<string, string>) => line.replace(/\{(\w+)\
  * starter, the set-piece taker until the team sheet picks one); long shots to any outfield starter. Saves on crosses
  * and long-range efforts go to the keeper; blocks on corners and breaks to the Routine and Shape starters.
  */
-export function creditsFor(events: MatchEvents, xi: XiPlace[], opp: string, club = 'Brabo United', setPieceTaker?: string): Credit[] {
+export function creditsFor(events: MatchEvents, xi: XiPlace[], opp: string, club = 'Brabo United', setPieceTaker?: string, oppXi?: OppXiPlayer[]): Credit[] {
   const out: Credit[] = [];
-  if (!xi.length) return out;
+  if (!xi.length && !oppXi?.length) return out;
   const r = rng(hashSeed(String(events.seed), 'credit'));
+  const opponentDraw = rng(hashSeed(String(events.seed), 'opp-credit'));
   const keeper = xi.find((x) => x.unit === 'Rest' && x.place === 'Keeper') ?? xi.find((x) => x.unit === 'Rest');
   events.chances.forEach((c, i) => {
+    // On defence, pct is Brabo's chance to stop the shot.
+    if (oppXi?.length && c.side === 'def' && !c.kept && (!c.ok || c.pct <= 30)) {
+      const who = pickScorer(oppXi, opponentDraw);
+      if (who) out.push({
+        i, kind: c.ok ? 'opp-miss' : 'opp-goal', player: who.id, name: who.name,
+        line: c.ok ? `${who.name} misses a big chance for ${opp}.` : `${who.name} scores for ${opp}.`,
+      });
+    }
     const axis = TYPES[c.side].find(([t]) => t === c.type)?.[1] ?? null;
     if (c.side === 'atk' && c.ok) {
       let who: XiPlace | undefined;

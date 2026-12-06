@@ -7,6 +7,7 @@ import { loreOf, DIVISION_REPORTS, SCOUT_REPORT, SCOUT_THIN, STILL_HIDDEN, type 
 
 export interface ScoutReport {
   target: string;
+  people?: string[];
   /** The club or the division, in words. */
   name: string;
   /** For a club: its id (crest, page), and its division this season (0 = abroad), when the store knows it. */

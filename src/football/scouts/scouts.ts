@@ -8,7 +8,7 @@ import type { FbSave } from '../store/tables';
 import type { Tier } from '../types';
 
 export interface Scout { id: 's1' | 's2' | 's3'; name: string; target: string; filled: number }
-export interface ScoutWorld { clubs: { id: string; name: string; tier: number; facts: Set<Fact> }[]; ownTier: number }
+export interface ScoutWorld { clubs: { id: string; name: string; tier: number; facts: Set<Fact> }[]; ownTier: number; people?: boolean }
 
 export function covered(world: ScoutWorld, target: string): ScoutWorld['clubs'] {
   const scope = scopeOf(target);
@@ -26,6 +26,7 @@ export function targetName(world: ScoutWorld, target: string): string {
 
 function findable(world: ScoutWorld, target: string): boolean {
   const clubs = covered(world, target);
+  if (world.people && (target === 'abroad' || clubs.length > 0)) return true;
   return clubs.length > 0 && Object.values(revealFor(target, clubs)).some((facts) => facts.length > 0);
 }
 
@@ -34,7 +35,7 @@ export function scoutTargets(world: ScoutWorld): { id: string; name: string }[] 
     .sort((a, b) => pctOf(a.facts) - pctOf(b.facts) || a.name.localeCompare(b.name));
   const others = world.clubs.filter((c) => c.tier !== world.ownTier)
     .sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
-  const divisions = [1, 2, 3, 4, 5, 6].filter((tier) => tier !== world.ownTier);
+  const divisions = [1, 2, 3, 4, 5, 6, 7, 8].filter((tier) => tier !== world.ownTier);
   return [
     `div:${world.ownTier}`, ...mine.map((c) => c.id), ...divisions.map((tier) => `div:${tier}`), 'abroad', ...others.map((c) => c.id),
   ].filter((id) => findable(world, id)).map((id) => ({ id, name: targetName(world, id) }));

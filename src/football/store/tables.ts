@@ -4,6 +4,7 @@ import type { BondState } from '../cast/bonds';
 import type { CastId } from '../content/desk/types';
 import type { LevelMove } from '../pyramid/movement';
 import type { DayKey } from '../../domain/dates';
+import type { Headline } from '../world/storyteller';
 import type { Bracket } from '../pyramid/cups';
 import type { EventId, EventState } from '../events';
 import type { OldSelf } from '../pyramid/oldSelves';
@@ -11,10 +12,11 @@ import type { Rival } from '../rivals';
 import type { Contract } from '../contracts';
 import type { Offer } from '../money';
 import type { HabitId } from '../squad';
+import type { Part4State } from '../story4/types';
 import type { Played, Row } from '../table';
 import type { Axis, AxisFlags, AxisValues, Comp, MatchEvents, Result, Tier } from '../types';
 import type { Continental } from '../continental';
-import type { Credit, XiPlace } from '../players/types';
+import type { Credit, OppXiPlayer, XiPlace } from '../players/types';
 import type { YouthLink } from '../players/youth';
 import type { TreeEngine, TreeUser } from '../tree/types';
 import type { StaffEvent } from '../tree/staffLines';
@@ -35,6 +37,7 @@ import type { Move } from '../market/relations';
 
 export type CrestOpt = 'a' | 'b' | 'c' | 'd' | 'e';
 export interface FbSave {
+  loanOutRevision?: number;
   id: 'save';
   founded: DayKey;
   switch2a?: { on: DayKey };
@@ -154,6 +157,21 @@ export interface FbSave {
   /** The manager's desk (desk spec, step 4): dice handed over, dice spent, clocks, courses. A user key in play.ts. */
   desk?: DeskState;
   switch2b?: { on: DayKey };
+  switch3a?: { on: DayKey; season?: number; seedDate?: DayKey };
+  worldDesk?: WorldDesk;
+  /** The winners and top threes of the season and monthly awards, this season and the last. */
+  worldAwards?: AwardIssue[];
+  /** Last seen nemesis, so a story is written only when it changes. */
+  nemesis?: { id: string; as: 'person' | 'club' | 'manager' } | null;
+  /** The last day a big club was said to be watching a habit player (one a fortnight). */
+  watchedOn?: DayKey;
+  /** The last nemesis a story was written for. */
+  nemesisNamed?: string;
+  /** Days each habit player has been in the top 5% of his division's form. */
+  watchRun?: Record<string, number>;
+  switch4?: { on: DayKey };
+  part4?: Part4State;
+  weeklyLoans?: { date: DayKey; ids: string[] };
   builds?: BuildState;
   videoLog?: { day: DayKey; club: string }[];
   /** Reports from nights that still have fixtures waiting to be settled. */
@@ -184,6 +202,9 @@ export interface FbSave {
 export interface PausedPrep {
   day: number; matchday?: number; comp: Comp; round?: string; home: string; away: string; oppId: string; braboHome: boolean;
   values: AxisValues; flags: AxisFlags; xi: XiPlace[]; setPiece?: string; tactic: { pick: Tactic; by: 'you' | 'assistant' };
+  /** Opponent starters and their ratings when the fixture was set up. */
+  oppXi?: OppXiPlayer[];
+  worldRatings?: [number, number]; // Home and away club ratings at setup, for result stories.
   /** The unit captains and the session the starters came from at 4 am: a refresh keeps them (a late log never changes a set-up match). */
   captains?: Partial<Record<Axis, string>>; latest?: string[];
   nudges?: { axis: Axis; d: number; why: string }[]; loansPlayed?: string[]; rotation: boolean; sick: boolean; auto: boolean;
@@ -240,9 +261,18 @@ export interface FbSeason {
     /** World 2: Division Eight's bottom three out to the pool, and the pool clubs in. */
     pool?: { out: string[]; in: string[] };
   };
+  summary?: { tables: Record<Tier, Row[]>; topScorers: { personId: string; goals: number }[];
+    /** News folded from older rows: counts by kind and the heaviest headlines. */
+    news?: { counts: Record<string, number>; top: string[] } };
+  /** Player records taken at season end, before the new season resets goals and changes ratings. */
+  playerSummary?: Record<string, { goals: number; rating: number }>;
   dates: Record<number, DayKey>;
+  /** Division places at the opening of the current world transfer window. */
+  worldWindow?: { start: number; places: Record<string, number> };
   /** League pace (O36): the league stopped here for every division once the title was safe (matchdays played, the day). */
   leagueEnded?: { matchday: number; date: DayKey };
+  /** Where each person stood at the last monthly award: games, marks and goals so far this season. */
+  awardBase?: Record<string, [number, number, number]>;
   /** Points deductions decided at this season's end, applied to the next. */
   nextDeductions?: Record<string, number>;
 }
@@ -308,8 +338,38 @@ export interface FbSquadRow {
   link?: YouthLink;
   sessions?: DayKey[];
   growth?: number;
+  realId?: string;
+  arrivedOn?: DayKey;
+  noLoan?: boolean;
+  loanFormUntil?: DayKey;
   /** Nights that added growth. */
   grown?: DayKey[];
 }
-export interface FbNews { id: string; date: DayKey; kind: 'back' | 'world' | 'roundup' | 'club' | 'press' | 'studio'; text: string; clubId?: string; lineId?: string; matchId?: string; answered?: number; parcel?: 'squad' }
+export interface WorldIssue {
+  date: DayKey;
+  ids: string[];
+  /** Freeze the typeset lines. Older issue records can still render from their story IDs. */
+  lines?: Record<string, string>;
+  /** No eligible headline kind today; the items still run as briefs. */
+  headline?: boolean;
+}
+
+export interface AwardIssue {
+  date: DayKey;
+  season: number;
+  period: 'season' | 'month';
+  awards: { award: 'player' | 'boot' | 'young' | 'manager'; tier?: number; ranked: { id: string; name: string; habit: boolean; value: number }[] }[];
+}
+
+export interface WorldDesk {
+  front: WorldIssue;
+  roundups: WorldIssue[];
+  used: { id: string; date: DayKey }[];
+  dotSeen?: DayKey;
+  /** World was opened on this day: stories dated that day (a signing made today) are seen. */
+  dotToday?: DayKey;
+  headlines?: Headline[];
+}
+
+export interface FbNews { id: string; date: DayKey; kind: 'back' | 'world' | 'roundup' | 'club' | 'press' | 'studio'; text: string; clubId?: string; lineId?: string; matchId?: string; answered?: number; parcel?: 'squad'; matchIds?: string[] }
 export type FbBundle = BundleState;

@@ -8,6 +8,11 @@ import { markWatched } from '../../football/store/save';
 import { LiveRoute } from './match/Live';
 import { useRoute } from '../../router';
 import { Aurora, FootballHome, SECTIONS, type FbInner, type FbSection } from './FootballHome';
+import { WdHome } from './world/WdHome';
+import { WdRoundup } from './world/WdRoundup';
+import { WdPerson } from './world/WdPerson';
+import { WdClubs } from './world/WdClubs';
+import { WdAwards } from './world/WdAwards';
 import { TonightView } from './Tonight';
 import { LEAGUE_VIEWS, LeagueHome } from './league/LeagueHome';
 import { ClubPage } from './league/ClubPage';
@@ -19,6 +24,8 @@ import { CardMomentRoute, PlayerPage, UnitRoute } from './players/Screens';
 import { BlendRoute, LimitBreakRoute, TeamSheetRoute } from './players/Rotation';
 import { FirstRun } from './FirstRun';
 import { BoardPage, EraMoment, EurekaMoment, ProjectsPage, StaffPage, TechPage } from './tree/TreeScreens';
+import { ChatPage } from './story/Chat';
+import { HistoryPage } from './story/History';
 import { BoonPage, BountiesPage, TrackPage } from './tree/SeasonScreens';
 import { AlbumPage } from './tree/PackScreens';
 import { AcademyPage, DutyPage, LoanFarewell, LoanMoment, LoansPage, TiePage, TrialsPage } from './world/WorldScreens';
@@ -172,12 +179,29 @@ export function Football() {
       : <TalkRoute key={talk} talk={talk} />;
   }
   if (path === '/football/redrawn') return <FootballHome section="tonight" inner={{ title: 'New world', back: 'Tonight', to: '/football' }}><Redrawn /></FootballHome>;
+  if (path === '/football/world') return <FootballHome section="world"><WdHome /></FootballHome>;
+  if (path === '/football/world/roundup') return <FootballHome section="world" inner={{ title: 'Round-up', back: 'World', to: '/football/world' }}><WdRoundup /></FootballHome>;
+  if (path === '/football/world/person') {
+    const club = params.get('club');
+    const inner = club
+      ? { title: 'Player', back: 'Club page', to: '/football/club-page', params: { id: club, from: 'world' } }
+      : { title: 'Player', back: 'World', to: '/football/world' };
+    return <FootballHome section="world" inner={inner}><WdPerson id={params.get('id') ?? ''} /></FootballHome>;
+  }
+  if (path === '/football/world/awards') return <FootballHome section="world" inner={{ title: 'Awards', back: 'World', to: '/football/world' }}><WdAwards /></FootballHome>;
+  if (path === '/football/world/clubs') return <FootballHome section="world" inner={{ title: 'Clubs', back: 'World', to: '/football/world' }}><WdClubs /></FootballHome>;
   if (path === '/football/atlas') return <FootballHome section="league" inner={{ title: 'The atlas', back: 'League', to: '/football/league' }}><Atlas /></FootballHome>;
-  if (path === '/football/club-page') return <FootballHome section="league" inner={{ title: 'A club', back: 'League', to: '/football/league' }}><ClubPage id={params.get('id') ?? ''} wiki={params.get('wiki') === '1'} /></FootballHome>;
+  if (path === '/football/club-page') {
+    const world = params.get('from') === 'world';
+    const inner = { title: 'A club', back: world ? 'Clubs' : 'League', to: world ? '/football/world/clubs' : '/football/league' };
+    return <FootballHome section={world ? 'world' : 'league'} inner={inner}><ClubPage id={params.get('id') ?? ''} wiki={params.get('wiki') === '1'} /></FootballHome>;
+  }
   if (path === '/football/congress') return <CongressRoute />;
   if (path === '/football/cast') return <CastRoute />;
   if (path === '/football/wrapped') return <WrappedRoute season={Number(params.get('season') ?? 1)} />;
   if (path === '/football/rival') return <FootballHome section="story" inner={{ title: 'A rival', back: 'Rivals', to: '/football/story', params: { view: 'rivals' }, help: storyHow(legendName(save.rivals), trackOf(worldOf(save))) }}><RivalRoute id={params.get('id') ?? ''} /></FootballHome>;
+  if (path === '/football/story/chat') return <FootballHome section="story" inner={{ title: 'Dressing room', back: 'Story', to: '/football/story' }}><ChatPage /></FootballHome>;
+  if (path === '/football/story/history') return <FootballHome section="story" inner={{ title: 'History book', back: 'Story', to: '/football/story' }}><HistoryPage /></FootballHome>;
   if (path === '/football/player' && params.get('id')) return <PlayerFrame id={params.get('id')!} />;
   if (path === '/football/player') return <FootballHome section="club" inner={{ title: 'Squad member', back: 'Squad', to: '/football/club', params: { view: 'squad' }, help: MEMBER_HOW }}><PlayerRoute axis={params.get('axis') ?? ''} /></FootballHome>;
   if (path === '/football/unit') return <FootballHome section="club" inner={{ title: params.get('u') ?? 'A unit', back: 'Squad', to: '/football/club', params: { view: 'squad' }, help: UNIT_HOW }}><UnitRoute unit={params.get('u') ?? ''} /></FootballHome>;

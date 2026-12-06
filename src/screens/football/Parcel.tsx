@@ -30,6 +30,7 @@ import { Icon } from '../../ui/Icon';
 import { PARCEL_HOW } from './howDaily';
 import type { ResearchGain } from '../../football/tree/types';
 import { WHY_WORDS } from '../../football/tree/words';
+import { speakerTag } from './story/Chat';
 import '../../styles/look-tonight.css';
 
 function Art({ svg, className }: { svg: string; className?: string }) {
@@ -70,7 +71,7 @@ export function ParcelView({ t, p: live }: { t: Tonight; p: Parcel }) {
   const [clubAt, setClubAt] = useState<number>();
   const staff = live.club.filter((line) => line.id.includes(':staff:') && !fixed.club.some((n) => n.id === line.id));
   if (staff.length && clubAt === undefined && at < PARCEL_MAX - 1 && !fixed.tiles.includes('club')) {
-    setClubAt(Math.max(at + 1, fixed.tiles[0] === 'result' ? 1 : 0));
+    setClubAt(Math.max(at + 1, fixed.tiles.indexOf('world') + 1, fixed.tiles[0] === 'result' ? 1 : 0));
   }
   const tiles = [...fixed.tiles];
   if (clubAt !== undefined) tiles.splice(clubAt, 0, 'club');
@@ -106,6 +107,14 @@ export function ParcelView({ t, p: live }: { t: Tonight; p: Parcel }) {
         <div key={at} className="lt-unseal" style={{ '--ink': TILE[k].ink } as React.CSSProperties}>
         {k === 'result' && (p.waiting || p.result) && <ResultTile waiting={p.waiting} m={p.result} save={t.save} today={t.date} onNext={next} last={last} />}
         {k === 'result' && live.others.length > 0 && <NightResults ms={live.others} />}
+        {k === 'world' && p.world && <>
+          <h2 className="md-h">{TILE.world.title}</h2>
+          <div className="md-tile col">
+            {p.world.headline && <b>{p.world.headline}</b>}
+            {p.world.related && <span>{p.world.related}</span>}
+          </div>
+          <Next onNext={next} last={last} />
+        </>}
         {k === 'club' && <ClubTile news={p.club} onNext={next} last={last} />}
         {k === 'squad' && <>
           <div className="md-tile col" style={{ '--ink': TILE.squad.ink } as React.CSSProperties}>
@@ -113,6 +122,7 @@ export function ParcelView({ t, p: live }: { t: Tonight; p: Parcel }) {
           </div>
           <Next onNext={next} last={last} />
         </>}
+        {k === 'chat' && <ChatTile lines={p.chat} onNext={next} last={last} />}
         {k === 'table' && <TableTile date={t.date} onNext={next} last={last} />}
         {k === 'talks' && <TalksTile offers={p.talks} date={t.date} onNext={next} last={last} />}
         {k === 'scout' && <ScoutTile t={t} scouts={p.scouts} onNext={next} last={last} />}
@@ -274,7 +284,7 @@ function TalksTile({ offers, date, onNext, last }: { offers: TalkOffer[]; date: 
 function ScoutTile({ t, scouts, onNext, last }: { t: Tonight; scouts: Parcel['scouts']; onNext: () => void; last: boolean }) {
   return (
     <>
-      {scouts.reports.map((r, i) => <ScoutReportCard key={`${r.target}:${i}`} r={r} t={t} day={t.date} />)}
+      {scouts.reports.map((r, i) => <ScoutReportCard key={`${r.target}:${i}`} r={r} t={t} day={t.date} people={scouts.people} />)}
       {scouts.leads.map((l) => <p key={`${l.club}:${l.player}`} style={{ margin: 0 }}>Your scout also spotted {l.player} at {l.clubName}: a loan target, kept for the loan market.</p>)}
       <Next onNext={onNext} last={last} />
     </>
@@ -290,14 +300,19 @@ function VideoTile({ lines, onNext, last }: { lines: string[]; onNext: () => voi
   );
 }
 
-function ScoutReportCard({ r, t, day }: { r: ScoutReport; t: Tonight; day: string }) {
+function ScoutReportCard({ r, t, day, people }: { r: ScoutReport; t: Tonight; day: string; people: Parcel['scouts']['people'] }) {
+  const names = r.people?.flatMap((id) => people[id] ? [{ id, ...people[id] }] : []) ?? [];
+  const players = names.length > 0 && (
+    <ul>{names.map((p) => <li key={p.id}>{p.name} · Rating {p.rating} · Potential {p.potential}</li>)}</ul>
+  );
   if (!r.club) {
     return (
       <>
         <div className="md-tile col fg" style={{ '--ink': TILE.scout.ink } as React.CSSProperties}>
           <div className="md-row"><b className="md-h" style={{ fontSize: 22 }}>{r.name}</b></div>
           <Known pct={r.after} from={r.before} label="Seen" />
-          <p className="md-q" style={{ margin: 0 }}>{r.clubs ? `${r.clubs} ${r.clubs === 1 ? 'club' : 'clubs'} gave up ${r.thin ? 'their crest and rating' : 'their crest, rating and style'}.` : 'Nothing new turned up.'}</p>
+          <p className="md-q" style={{ margin: 0 }}>{names.length ? null : r.clubs ? `${r.clubs} ${r.clubs === 1 ? 'club' : 'clubs'} gave up ${r.thin ? 'their crest and rating' : 'their crest, rating and style'}.` : 'Nothing new turned up.'}</p>
+          {players}
           <button type="button" className="md-btn ghost" onClick={() => go('/football/atlas', { layer: r.target === 'abroad' ? 'abroad' : r.target.slice(4) })}>See the atlas</button>
         </div>
         <p style={{ margin: 0 }}>“{r.line}” <span className="md-q">Your scout</span></p>
@@ -318,6 +333,7 @@ function ScoutReportCard({ r, t, day }: { r: ScoutReport; t: Tonight; day: strin
         </div>
         <Known pct={r.after} from={r.before} />
         {r.found.filter((f) => f !== 'kit').map((f) => <FactRow key={f} label={factLabel(f)} known num={f === 'rating'}>{factText(id, f)}</FactRow>)}
+        {players}
         {hiddenNow.map((f) => <FactRow key={f} label={factLabel(f)} known={false} />)}
       </div>
       <p style={{ margin: 0 }}>“{r.line}” <span className="md-q">Your scout</span></p>
@@ -365,6 +381,20 @@ function CastTile({ note, onNext, last }: { note: CastNote; onNext: () => void; 
 
 /** The tour's or the museum's research, paid yesterday (ledger O40). */
 /** O41 11 (O42): who and what arrived at the club yesterday, each in its own line. */
+function ChatTile({ lines, onNext, last }: { lines: Parcel['chat']; onNext: () => void; last: boolean }) {
+  return (
+    <>
+      <div className="md-tile col" style={{ '--ink': TILE.chat.ink } as React.CSSProperties}>
+        <ul className="lt-list">{lines.map((l) => <li key={l.id}><b style={{ color: TILE.chat.ink }}>{speakerTag(l.speaker)}</b> {l.text}</li>)}</ul>
+      </div>
+      <div className="md-btns">
+        <Action wide quiet onClick={() => go('/football/story/chat')}>The dressing room</Action>
+        <Next onNext={onNext} last={last} />
+      </div>
+    </>
+  );
+}
+
 function ClubTile({ news, onNext, last }: { news: FbNews[]; onNext: () => void; last: boolean }) {
   return (
     <>

@@ -1,10 +1,12 @@
 // Football engine 2, layer 4: the world (spec §9.3–9.5, §10, §16; rounds seven to nine as pinned).
 // Loans from packs, sleep-style trials and the academy, international duty, and the morning on Tonight.
 // The aurora look with glowing outlines; words in Atkinson Hyperlegible Next, numbers and titles in Fraunces.
+import { LoanOutControls } from '../players/LoanOutControls';
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { go } from '../../../router';
 import { loadHealth } from '../../../football/store/gather';
+import { on3a } from '../../../football/store/switch3a';
 import { letTrialistGo, seeFarewell, seeLoan, seeTrials, tieToOwnHabit, tieTrialist, useWorld, type BreakView, type Morning } from '../../../football/store/globeActions';
 import { linkOptions, PROMOTE_GROWTH, type YouthLink } from '../../../football/players/youth';
 import { loanById, LOAN_DAYS, LOAN_MENTOR, LOAN_TIER_NAME } from '../../../football/globe/loans';
@@ -96,10 +98,17 @@ export function LoanMoment({ k }: { k: string }) {
   const w = useWorld();
   if (!w) return null;
   const st = [...w.here, ...w.g.loans].find((s) => s.key === k);
+  const done = () => { void seeLoan(k).then(() => go('/football', undefined, { replace: true })); };
+  if (st?.world) return (
+    <TreePage>
+      <Back to="/football/loans" label="Loans" />
+      <StayCard st={st} left={w.here.find((s) => s.key === k)?.left} />
+      <button type="button" className="fbt-btn gold wide" onClick={done}>Carry on</button>
+    </TreePage>
+  );
   const def = st ? loanById(st.loan) : undefined;
   if (!st || !def) return <TreePage><Back to="/football/loans" label="Loans" /><p className="fbt-line">That loan isn't at the club.</p></TreePage>;
   const days = Math.round((Date.parse(`${st.until}T12:00:00Z`) - Date.parse(`${st.from}T12:00:00Z`)) / 86400000) + 1;
-  const done = () => { void seeLoan(k).then(() => go('/football', undefined, { replace: true })); };
   return <LoanMomentView def={def} days={days} done={done} />;
 }
 
@@ -159,6 +168,13 @@ export function LoanFarewellView({ def, done }: { def: LoanDef; done: () => void
 }
 
 function StayCard({ st, left, past }: { st: LoanStay; left?: number; past?: boolean }) {
+  if (st.world) return (
+    <div className="k-col">
+      <b>{st.world.name}</b>
+      <span className="k-q">{st.unit}{past ? ` · Left ${fmtDate(st.until)}` : left === 1 ? ' · Last day today' : left !== undefined ? ` · ${left} days left` : ''}</span>
+      {st.world.menteeName && <span className="k-q">Mentor to {st.world.menteeName} · {plural(st.world.done.length, 'day')} done</span>}
+    </div>
+  );
   const def = loanById(st.loan);
   if (!def) return null;
   const c = TIER_COLOUR[def.tier];
@@ -179,24 +195,28 @@ function StayCard({ st, left, past }: { st: LoanStay; left?: number; past?: bool
 export function LoansPage() {
   const w = useWorld();
   if (!w) return null;
+  const world = on3a(w.save, w.today);
   return (
     <div className="k-page">
       <div className="kb-lead">
         <Hero value={w.here.length} ink="#c4abff" label={`of ${w.rules.loan.slots} at the club`} />
         <span className="k-r k-q">{w.rules.loan.days} days each</span>
       </div>
-      {w.here.length === 0 && <Empty icon="deal" ink="#c4abff" title="Nobody on loan right now" line="Loans come from packs. The next one arrives when a pack brings one." />}
+      {w.here.length === 0 && <Empty icon="deal" ink="#c4abff" title="Nobody on loan right now" line={world ? 'The loan manager’s shortlist is in the market.' : 'Loans come from packs. The next one arrives when a pack brings one.'} />}
+      {world && <Action quiet wide onClick={() => go('/football/market')}>Open the market</Action>}
       <div className="kb-rows">
         {w.here.map((st) => {
           const d = loanById(st.loan);
           return (
-            <Panel key={st.key} ink={d ? TIER_COLOUR[d.tier] : undefined} onClick={() => go('/football/loan', { key: st.key })} label={`${d?.name}: open the arrival`}>
+            <Panel key={st.key} ink={d ? TIER_COLOUR[d.tier] : undefined} onClick={() => go('/football/loan', { key: st.key })} label={`${st.world?.name ?? d?.name}: open the arrival`}>
               <StayCard st={st} left={st.left} />
             </Panel>
           );
         })}
       </div>
-      <Note>Each loan stays {w.rules.loan.days} days in its unit and takes the lowest starter's place on days you log that unit's habit; that player sits and rests. One at a time{w.rules.loan.slots > 1 ? ` per slot (${w.rules.loan.slots} slots)` : ''}.</Note>
+      {world
+        ? <Note>Each world loan mentors a teammate. Log that teammate’s habit on five days of the stay for a breakthrough.</Note>
+        : <Note>Each loan stays {w.rules.loan.days} days in its unit and takes the lowest starter's place on days you log that unit's habit; that player sits and rests. One at a time{w.rules.loan.slots > 1 ? ` per slot (${w.rules.loan.slots} slots)` : ''}.</Note>}
       {w.waiting.length > 0 && (
         <>
           <Sect>Waiting to come</Sect>
@@ -214,7 +234,7 @@ export function LoansPage() {
           </div>
         </>
       )}
-      <Note>Real footballers, for this club only: no club badges, and nothing said about them beyond how they play. Icon loans are retired greats.</Note>
+      {!world && <Note>Real footballers, for this club only: no club badges, and nothing said about them beyond how they play. Icon loans are retired greats.</Note>}
     </div>
   );
 }
@@ -361,6 +381,7 @@ export function AcademyCard({ y, need, tonight, lead, nightly }: { y: FbSquadRow
         <div><Ring frac={n / need} c={UNIT_COLOUR[y.axis as Unit]} mid={`${n}/${need}`} /><span>{n} of {need} sessions</span></div>
         <div><Ring frac={g / PROMOTE_GROWTH} c="#ffe27a" mid={String(g)} /><span>{g} of {PROMOTE_GROWTH} growth</span></div>
       </div>
+      <LoanOutControls player={y} />
       {!y.link && <Action quiet={!lead} onClick={() => go('/football/club', { view: 'deals' })}>Tie to a habit</Action>}
     </YouthCard>
   );
@@ -495,6 +516,11 @@ export function MorningCards({ m, only }: { m: Morning; only?: 'academy' | 'rest
   return (
     <>
       {show('rest') && m.arrivals.map((s) => {
+        if (s.world) return (
+          <button key={s.key} type="button" className="fbt-banner fbg-arrive" style={col(UNIT_COLOUR[s.unit])} onClick={() => go('/football/loan', { key: s.key })}>
+            <span className="fbt-lb">On loan</span><b className="fbt-t2">{s.world.name} has arrived</b><small>{s.unit}</small>
+          </button>
+        );
         const d = loanById(s.loan);
         return d ? (
           <button key={s.key} type="button" className="fbt-banner fbg-arrive" style={col(TIER_COLOUR[d.tier])} onClick={() => go('/football/loan', { key: s.key })}>

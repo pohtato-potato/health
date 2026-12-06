@@ -13,6 +13,7 @@ import { emptyGlobeUser, type DutyRow, type GlobeEngine, type GlobeUser, type Lo
 import { opponentFor } from '../opponent';
 import type { ScoutLine } from '../globe/scout';
 import type { VideoReport } from '../globe/video';
+import { loanOutIds } from '../world/former';
 import { academyList, placesOf } from '../players/places';
 import type { YouthLink } from '../players/youth';
 import type { FbPlayer } from '../players/types';
@@ -163,7 +164,7 @@ export async function loadWorld(now = Date.now()): Promise<WorldView | null> {
   const g = globeOf(save);
   const rules = globeRules(save, bundles, today);
   const here = loansOn(save, today, rules.loan).map((s) => ({ ...s, left: daysLeft(s, today) }));
-  const filled = save.switch2a && today >= save.switch2a.on ? placesOf(new Map(players.map((p) => [p.id, p])), squad, today).filled : undefined;
+  const filled = save.switch2a && today >= save.switch2a.on ? placesOf(new Map(players.map((p) => [p.id, p])), squad, today, loanOutIds(save, today)).filled : undefined;
   return {
     save, noBreaks: season?.noBreaks, g, rules, today, here, h, players, squad,
     waiting: loansWaiting([...g.loans, ...here], userOf(save).opened),

@@ -139,7 +139,14 @@ button.k-panel, a.k-panel { cursor: pointer; text-decoration: none; min-height: 
 .k-nav a[aria-current='page'] { color: #fff; font-weight: 700; }
 .k-nav a[aria-current='page']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 6px; height: 3px; border-radius: 2px; background: var(--act); }
 .k-nav .k-help { margin-left: auto; }
-@media (max-width: 350px) { .k-nav { gap: 4px 13px; } }
+@media (max-width: 390px) {
+  .k-nav { gap: 4px 5px; flex-wrap: wrap; }
+  .k-nav a { font-size: 14px; }
+}
+.wd-clubs { list-style: none; padding: 0; margin: 0; width: 100%; }
+.wd-clubs li + li { border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+.wd-clubs a { display: flex; align-items: center; min-height: 44px; }
+.wd-clubs a:hover, .wd-clubs a:focus-visible { text-decoration: underline; }
 
 /* ---- an empty page: one picture, one line, one thing to do ---- */
 .k-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 18px 0 8px; }

@@ -2,6 +2,8 @@
 import { daysBetween, type DayKey } from '../../domain/dates';
 import { CARD_TIERS, type CardMoment, type CardStep, type CardTier, type CardVersion, type FbPlayer } from './types';
 
+export const realRatingShown = (overall: number): number => Math.max(1, Math.min(20, Math.round(overall / 5)));
+
 /** Lowest overall of each tier. */
 export const TIER_FLOOR: Record<CardTier, number> = { bronze: 0, silver: 60, gold: 70, prism: 80, icon: 90, legend: 95 };
 /** Where each step starts, per tier (spec §16): three a tier, Icon two, Legend one. */

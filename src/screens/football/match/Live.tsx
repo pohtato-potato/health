@@ -53,6 +53,7 @@ import { firstLandingOk } from './Replay';
 import { roll, rollSeed } from './roll';
 import { crowdGlow, crowdLevel, goalRamp, momentumOf } from '../../../football/crowd';
 import { startMatchSound, type MatchSound } from '../../../football/matchSound';
+import { WdTicker } from '../world/WdTicker';
 import { setFbSetting } from '../../../football/store/save';
 
 const run = (st: MatchState) => { while (nextChance(st)) { /* to the next stop */ } return st; };
@@ -203,7 +204,7 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
   const [badArt, setBadArt] = useState<string[]>([]);
   const stage = c ? stageFor(c, (kind) => { const id = liveArt(kind); return id && !badArt.includes(id) ? id : undefined; }) : undefined;
   const painted = Boolean(stage);
-  const credits = useMemo(() => creditsFor({ seed: p.input.seed, chances: st.chances, score: [0, 0], xg: [0, 0], moments: [] }, p.prep.xi, clubById(p.prep.oppId).name, undefined, p.prep.setPiece), [st, p]);
+  const credits = useMemo(() => creditsFor({ seed: p.input.seed, chances: st.chances, score: [0, 0], xg: [0, 0], moments: [] }, p.prep.xi, clubById(p.prep.oppId).name, undefined, p.prep.setPiece, p.prep.oppXi), [st, p]);
   // The two possible rolls of this chance, the same as its replay will roll them.
   const rolls = useMemo(() => {
     if (!c || c.kept) return null;
@@ -262,7 +263,7 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
   useEffect(() => { if (soundOn && !c && !st.stop) sound.current?.whistle(3); }, [soundOn, c, st]);
   useEffect(() => { if (soundOn && k === 0 && phase === 'enter') sound.current?.whistle(1); }, [soundOn]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (goal !== null && st.chances[goal].tag === 'WONDER SAVE') return <WonderSaveView c={st.chances[goal]} p={p} save={save} score={score} credit={credits.find((x) => x.i === goal)} onOn={() => { setGoal(null); setK(goal + 1); setPhase('enter'); }} />;
+  if (goal !== null && st.chances[goal].tag === 'WONDER SAVE') return <WonderSaveView c={st.chances[goal]} p={p} save={save} score={score} credit={credits.find((x) => x.i === goal && x.kind === 'save')} onOn={() => { setGoal(null); setK(goal + 1); setPhase('enter'); }} />;
   if (goal !== null) return <GoalView c={st.chances[goal]} p={p} save={save} score={score} chances={st.chances.slice(0, goal + 1)} credit={credits.find((x) => x.i === goal)} mine={credits.filter((x) => x.kind === 'goal' && x.i <= goal && x.player === credits.find((y) => y.i === goal)?.player).map((x) => st.chances[x.i].minute)} onOn={() => { setGoal(null); setK(goal + 1); setPhase('enter'); }} />;
   if (!c) {
     if (st.stop?.kind === 'call') return <CallView offer={st.stop.offer} p={p} save={save} chances={st.chances} onPick={(pick) => once(() => recordLive({ pick }, p.id))} />;
@@ -280,7 +281,8 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
     );
   }
   const cam = eventCamera(c);
-  const verdict = phase === 'result' ? (isGoal(c) ? (c.side === 'atk' ? 'Goal.' : 'They score.') : c.side === 'atk' ? 'It stays out.' : 'Stopped.') : null;
+  const opponentLine = credits.find((credit) => credit.i === k && (credit.kind === 'opp-goal' || credit.kind === 'opp-miss'))?.line;
+  const verdict = phase === 'result' ? (opponentLine ?? (isGoal(c) ? (c.side === 'atk' ? 'Goal.' : 'They score.') : c.side === 'atk' ? 'It stays out.' : 'Stopped.')) : null;
   const rolling = phase === 'shot' || phase === 'shot2';
   // A goal's own digit lands in the goal sequence that follows, so the bug holds the score before it until then.
   const shown: [number, number] = verdict && isGoal(c) ? [score[0] - (c.side === 'atk' ? 1 : 0), score[1] - (c.side === 'def' ? 1 : 0)] : score;
@@ -310,6 +312,7 @@ export function LivePlay({ p, save, onEnd }: { p: PausedMatch; save: FbSave; onE
         </ErrorBoundary>
       </div>
       <div className="mx-corner"><LiveBug p={p} save={save} score={shown} minute={minute} /></div>
+      {p.prep.comp === 'league' && <div className="mx-ticker" style={{ position: 'absolute', left: 8, right: 8, bottom: 48, fontSize: 12, pointerEvents: 'none' }}><WdTicker minute={minute} compact /></div>}
       <span className="mx-sr" role="status">{verdict}</span>
       <div className="mx-foot"><button type="button" className="ms-sound" aria-pressed={soundOn} onClick={toggleSound}>{soundOn ? 'Sound on' : save.matchSound ? 'Tap for sound' : 'Sound off'}</button><button type="button" className="ms-skip" onClick={onEnd}>Skip to the result</button></div>
     </Fit>
@@ -428,7 +431,7 @@ export function GoalView({ c, p, save, score, credit, mine, built, onOn }: { c: 
   const tag = !ours ? undefined : late ? 'LATE WINNER' : nth === 3 ? 'HAT-TRICK' : c.tag === 'SCREAMER' ? 'SCREAMER' : undefined;
   return (
     <GoalDark art={art} theirs={!ours} minute={c.minute} tag={tag}
-      line={ours ? credit?.line ?? 'Brabo score.' : `${name} score. ${c.type}.`}
+      line={credit?.line ?? (ours ? 'Brabo score.' : `${name} score. ${c.type}.`)}
       crest={ours ? crestSvg(save.crest.step, save.crest.opt, 112) : clubCrestHtml(opp, 112)}
       sides={home ? [own, them] : [them, own]} drop={{ side: (ours === home ? 0 : 1), from: ours ? from[0] : from[1] }}
       onBeat={() => buzz(save.buzz, ours ? [60, 40, 120] : 80)} onOn={onOn} />

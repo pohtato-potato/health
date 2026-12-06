@@ -1,8 +1,8 @@
 // A player card (round 8, bare): the drawing of the habit in its tier's glass frame. No text on the face; the
 // overall, name and step sit beside it. Chevrons mark the step inside a tier. Prism, Icon and Legend tilt.
 import { useMemo, useRef, type PointerEvent, type ReactNode } from 'react';
-import { Viewable, type CardView } from '../../../ui/CardViewer';
-import { rarityClass, stepName } from '../../../football/players/cards';
+import { Crest, Viewable, type CardView } from '../../../ui/CardViewer';
+import { rarityClass, realRatingShown, stepName } from '../../../football/players/cards';
 import { artSvg } from '../../../football/players/art';
 import { cardBack, cardPainting } from '../../../football/art/cardArt';
 import { Painting } from '../../../ui/Painting';
@@ -46,10 +46,11 @@ const SHARDS: [number, number, number][] = [[4, 8, 20], [80, 16, -30], [8, 52, 5
 export const TILTS = new Set<CardTier>(['prism', 'icon', 'legend']);
 
 /** The card itself. `label` is what a screen reader hears (the face has no text). */
-type CardProps = { card: CardStep; art: string; seed: string; label?: string; className?: string; artNode?: ReactNode; player?: Pick<FbPlayer, 'name' | 'overall' | 'best' | 'versions' | 'kind'>; back?: ReactNode; noView?: boolean };
+type CardProps = { card: CardStep; art: string; seed: string; label?: string; className?: string; artNode?: ReactNode; player?: Pick<FbPlayer, 'name' | 'overall' | 'best' | 'versions' | 'kind' | 'realId'>; back?: ReactNode; noView?: boolean };
 
 /** The card's back in the full-screen viewer: name, tier and step, rating and its history. */
 export function playerBack(card: CardStep, label: string | undefined, p?: CardProps['player'], seed?: string): ReactNode {
+  if (p?.realId) return <><h2>{p.name}</h2><p><span className="cv-big tn">{realRatingShown(p.overall)}</span> <span className="cv-k">of 20</span></p></>;
   const back = seed === undefined ? undefined : cardBack(seed);
   const when = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   return (
@@ -81,7 +82,21 @@ export function PlayerCard(props: CardProps) {
 /** The card full screen, for a button that opens it without tapping the card (a player's page). */
 export const playerCardView = (props: CardProps): CardView => ({ face: <CardFace {...props} />, back: props.back ?? playerBack(props.card, props.label, props.player, props.seed), label: props.player ? `${props.player.name}, ${stepName(props.card)} card` : (props.label ?? `${stepName(props.card)} card`) });
 
-function CardFace({ card, art, seed, label, className = '', artNode, player }: CardProps) {
+function CardFace(props: CardProps) {
+  const { player, className = '' } = props;
+  if (player?.realId) return (
+    <div className={`k6 bare8 ${className}`.trim()} role="img" aria-label={`${player.name}, rated ${realRatingShown(player.overall)} of 20`}>
+      <div className="k6in">
+        <div className="k6art" style={{ ['--ink' as string]: '#c4abff' }}>
+          <span className="crest-ground sm" style={{ width: '100%' }}><Crest /></span>
+        </div>
+      </div>
+    </div>
+  );
+  return <HabitCardFace {...props} />;
+}
+
+function HabitCardFace({ card, art, seed, label, className = '', artNode, player }: CardProps) {
   const paint = cardPainting(seed, player?.name ?? label);
   const svg = useMemo(() => glass(card.tier, seed), [card.tier, seed]);
   const r = card.tier === 'icon' || card.tier === 'legend';

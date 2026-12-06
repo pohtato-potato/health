@@ -27,6 +27,20 @@ export interface LoanStay {
   fee?: number;
   promise?: true;
   missed?: number;
+  /** World-market loans use the person's rating and keep a record of mentoring days. */
+  world?: { name: string; rating: number; mentee: string; menteeName?: string; done: DayKey[]; started?: true; ended?: true };
+}
+
+/** A linked habit player spending these days at a world club. */
+export interface LoanOutStay {
+  habitId: string;
+  personId?: string;
+  recallOn?: DayKey;
+  appsAtStart?: number;
+  goalsAtStart?: number;
+  clubId: string;
+  from: DayKey;
+  until: DayKey;
 }
 
 /** One international break this season (spec §9.4): three days with no league matches. */
@@ -40,6 +54,8 @@ export type SleepStyle = 'early' | 'long' | 'short' | 'mixed';
 export interface GlobeEngine {
   /** Every loan stay, oldest first. */
   loans: LoanStay[];
+  /** Outbound stays. Older saves only keep the incoming loans above. */
+  loanOuts?: LoanOutStay[];
   /** Loan ids met at least once (the running-low notice counts these). */
   met: string[];
   /** Player id → nation code, given once and for good (spec §9.4). */

@@ -166,14 +166,17 @@ export const BOARD_HOW: HowThisWorks = {
   chips: [{ text: '2 goals', ink: BLUE }, { text: '+10 each', ink: GOLD }],
 };
 
-export const MARKET_HOW = (slots: number, days: number, rounds: number, retired: boolean): HowThisWorks => ({
+export const MARKET_HOW = (slots: number, days: number, rounds: number, retired: boolean, world = false): HowThisWorks => ({
   title: 'How the loan market works',
   steps: [
-    ...(retired ? [{ icon: 'scope' as const, ink: GREEN, head: 'Open a lead', line: 'The market keeps past scouting leads until their expiry. Open talks to keep working a lead.' }]
+    ...(world ? [{ icon: 'scope' as const, ink: GREEN, head: 'A new shortlist every week', line: 'The loan manager looks for players for your weakest unit.' }]
+      : retired ? [{ icon: 'scope' as const, ink: GREEN, head: 'Open a lead', line: 'The market keeps past scouting leads until their expiry. Open talks to keep working a lead.' }]
       : [{ icon: 'scope' as const, ink: GREEN, head: 'A scout finds names', line: 'A 6 on a scouting job can bring one back by morning.' },
         { icon: 'tree' as const, ink: LAV, head: 'Study before you bid', line: 'A die narrows his rating and shows what his club wants.' }]),
     { icon: 'deal', ink: GOLD, head: `${rounds === 3 ? 'Three' : rounds} rounds of talks`, line: 'Each reply shows its odds. A deal uses the market slot.' },
-    { icon: 'sheet', ink: CORAL, head: 'He plays for a week', line: 'In his unit, for the lowest starter. Break a promise of minutes and his club cools on you.' },
+    world
+      ? { icon: 'sheet', ink: CORAL, head: `A free ${days}-day loan`, line: 'He mentors a teammate and becomes available to sign when the stay ends.' }
+      : { icon: 'sheet', ink: CORAL, head: 'He plays for a week', line: 'In his unit, for the lowest starter. Break a promise of minutes and his club cools on you.' },
   ],
   chips: [{ text: `${slots} slot`, ink: GREEN }, { text: `${days} days`, ink: GOLD }, { text: `${rounds} rounds`, ink: CORAL }],
 });

@@ -3,8 +3,8 @@ import { loanById } from '../globe/loans';
 import { emptyGlobe } from '../globe/types';
 import { applyLoanDeal } from './deal';
 import {
-  coolingUntil, dieReplies, openingLoan, openingSponsor, playRound, replies, secretsOf, startMood, talkState,
-  type LoanTerms, type OddsCtx, type ReplyOption, type Reply, type Secrets, type SponsorTerms, type TalkRound, type TalkRow, type TalkState, type Terms,
+  coolingUntil, dieReplies, marketStay, openingLoan, openingSponsor, openingWorldLoan, playRound, replies, secretsOf, startMood, talkState,
+  type LoanTerms, type OddsCtx, type ReplyOption, type Reply, type Secrets, type SignTerms, type SponsorTerms, type TalkRound, type TalkRow, type TalkState, type Terms,
 } from './market';
 import { MOVE } from './relations';
 import type { Tier } from '../types';
@@ -174,7 +174,7 @@ export function lapseTalks(save: FbSave, date: DayKey): FbNews[] {
 /** A talk's fixed context: who, the opening terms, the starting mood, what is known. */
 export interface TalkCtx {
   talk: string;
-  kind: 'loan' | 'sponsor';
+  kind: 'loan' | 'sign' | 'sponsor';
   name: string;
   /** Their club (a loan), or the brand (a sponsor). */
   who: string;
@@ -183,6 +183,7 @@ export interface TalkCtx {
   opinion: number;
   poach: boolean;
   studied: number;
+  scouting?: number;
   secrets?: Secrets;
   opening: Terms;
   state: TalkState;
@@ -201,6 +202,14 @@ export function talkCtx(v: TalkView, talk: string): TalkCtx | undefined {
     return { talk, kind: 'sponsor', name: o.brand, who: o.brand, opinion: 0, poach: false, studied: 0, opening, state: talkState(m.talks, talk, opening, startMood(0)) };
   }
   const lead = m.leads.find((l) => l.key === talk);
+  if (lead?.world) {
+    const opening: LoanTerms | SignTerms = lead.sign ? { kind: 'sign', fee: lead.sign.fee } : openingWorldLoan(lead.world.days);
+    return {
+      talk, kind: opening.kind, name: lead.world.name, who: lead.clubName, club: lead.club, loan: lead.loan,
+      opinion: lead.opinion, poach: lead.poach, studied: studiedIn(v, talk), scouting: lead.world.scouting, secrets: secretsOf(talk),
+      opening, state: talkState(m.talks, talk, opening, startMood(lead.opinion)),
+    };
+  }
   const def = lead && loanById(lead.loan);
   if (!lead || !def) return undefined;
   const opening = openingLoan(def.tier, (m.ownStage ?? m.ownTier) as Tier, lead.opinion, m.feeShare ?? 1);
@@ -219,7 +228,7 @@ export function liveTalk(v: TalkView): TalkCtx | undefined {
 
 /** Why a talk can't start now, or undefined when it can. */
 export function talkBlocked(v: TalkView, c: TalkCtx): string | undefined {
-  if (c.kind === 'loan' && leadTaken(v, c.talk)) return `${c.name} is already signed`;
+  if (c.kind !== 'sponsor' && leadTaken(v, c.talk)) return `${c.name} is already signed`;
   const live = liveTalk(v);
   if (live && live.talk !== c.talk) return `Talks with ${live.who} are open: finish them first`;
   const cool = coolingUntil(c.state);
@@ -231,23 +240,25 @@ export function talkBlocked(v: TalkView, c: TalkCtx): string | undefined {
 export interface LoanRound {
   name: string;
   who: string;
-  state: TalkState & { terms: LoanTerms };
+  state: TalkState & { terms: LoanTerms | SignTerms };
   options: (Omit<ReplyOption, 'reply'> & { reply: TalkRound['reply'] })[];
 }
 
 export function loanRound(save: FbSave, view: TalkView, talk: string, goodWeek = false): LoanRound | undefined {
-  if (!on2b(save, view.date) || save.loanLeadStatus?.[talk] === 'lapsed' || !view.market || view.market.slot) return undefined;
+  if (!on2b(save, view.date) || save.loanLeadStatus?.[talk] === 'lapsed' || !view.market) return undefined;
   const v = { ...view, market: { ...view.market, talks: loanTalkRows(save) } };
   const c = talkCtx(v, talk);
-  if (!c || c.state.terms.kind !== 'loan' || talkBlocked(v, c)) return undefined;
-  const { state, name, who, studied, secrets, opinion } = c;
+  if (!c || c.state.terms.kind === 'sponsor' || (c.kind === 'loan' && view.market.slot) || talkBlocked(v, c)) return undefined;
+  const { state, name, who, studied, scouting, secrets, opinion } = c;
   return { name, who, state: { ...state, terms: c.state.terms },
-    options: [...replies(state, { goodWeek, studied, secrets, opinion }, save.budget),
+    options: [...replies(state, { goodWeek, studied, scouting, secrets, opinion }, save.budget),
       { reply: 'walk', pct: 100, edges: [], terms: state.terms, ok: true }],
   };
 }
 
-export function tapLoanRound(save: FbSave, view: TalkView, talk: string, reply: TalkRound['reply'], goodWeek = false): { row: TalkRow; news?: FbNews } {
+export function tapLoanRound(save: FbSave, view: TalkView, talk: string, reply: TalkRound['reply'], goodWeek = false): {
+  row: TalkRow; news?: FbNews; signing?: { personId: string; fee: number };
+} {
   const model = loanRound(save, view, talk, goodWeek);
   const option = model?.options.find((o) => o.reply === reply && o.ok);
   const c = talkCtx(view, talk);
@@ -256,20 +267,32 @@ export function tapLoanRound(save: FbSave, view: TalkView, talk: string, reply: 
   const e = drawRound(model.state, reply, option.pct, save.budget);
   const row = { day: date, e };
   let news: FbNews | undefined;
+  let signing: { personId: string; fee: number } | undefined;
   if (e.end === 'deal' && e.terms.kind === 'loan') {
     const globe = save.globe ?? emptyGlobe();
     const club = { budget: save.budget, loans: globe.loans };
     const { days, fee, promise } = e.terms;
-    const outcome = applyLoanDeal(club, { kind: 'deal', talk, n: e.n, club: c.club, loan: c.loan, days, fee, promise }, date);
-    if (!outcome || outcome.fell) throw new Error('That deal is off the table.');
+    const deal = { kind: 'deal' as const, talk, n: e.n, club: c.club, loan: c.loan, days, fee, promise };
+    const world = view.market?.leads.find((l) => l.key === talk)?.world;
+    if (world) {
+      const stay = marketStay(deal, world.unit, 'gold', date);
+      club.loans = [...club.loans, { ...stay, world: { name: world.name, rating: world.rating, mentee: world.mentee, done: [] } }];
+    } else {
+      const outcome = applyLoanDeal(club, deal, date);
+      if (!outcome || outcome.fell) throw new Error('That deal is off the table.');
+      news = outcome.news;
+    }
     save.budget = club.budget;
     save.globe = { ...globe, loans: club.loans };
-    news = outcome.news;
+  }
+  if (e.end === 'deal' && e.terms.kind === 'sign') {
+    signing = { personId: c.loan, fee: e.terms.fee };
+    save.budget = Math.round((save.budget - e.terms.fee) * 1000) / 1000;
   }
   const moves = loanOpinionEffects({ ...c, state: model.state }, e);
   if (moves.length) save.loanTalkMoves = [...(save.loanTalkMoves ?? []), ...moves.map((m) => ({ club: m.club, day: date, d: m.d, why: m.why, kind: m.move }))];
   save.loanTalks = [...(save.loanTalks ?? []), row];
-  return { row, news };
+  return { row, news, ...(signing ? { signing } : {}) };
 }
 
 /** Every talk that could be held: open targets and sponsor offers. */
@@ -277,7 +300,7 @@ export function talkList(v: DeskView): TalkCtx[] {
   const m = v.market;
   if (!m) return [];
   const all = [...m.leads.map((l) => l.key), ...m.offers.map((o) => sponsorTalk(o.slot, o.brand))];
-  return all.map((t) => talkCtx(v, t)).filter((c): c is TalkCtx => !!c && !(c.kind === 'loan' && leadTaken(v, c.talk)));
+  return all.map((t) => talkCtx(v, t)).filter((c): c is TalkCtx => !!c && !(c.kind !== 'sponsor' && leadTaken(v, c.talk)));
 }
 
 /** The replies this round for a die, with their odds. */

@@ -42,7 +42,8 @@ export function formOf(trail: [DayKey, number][] = [], date: DayKey, signed?: Da
 }
 
 /** The match rating (spec §3.2): overall × freshness + form. */
-export const matchRating = (p: Pick<FbPlayer, 'overall' | 'fresh' | 'form'>) => Math.max(1, Math.round((p.overall * (p.fresh ?? 100)) / 100 + (p.form ?? 0)));
+export const matchRating = (p: Pick<FbPlayer, 'overall' | 'fresh' | 'form' | 'loanFormUntil'>, date?: DayKey) => Math.max(1, Math.round((p.overall * (p.fresh ?? 100)) / 100 + (p.form ?? 0)
+  + (date && p.loanFormUntil && date <= p.loanFormUntil ? 1 : 0)));
 
 /** Players that age (spec §3.3): exercises and walks. */
 export const AGES: PlayerKind[] = ['exercise', 'long-walk', 'route-walker'];

@@ -101,7 +101,7 @@ describe('a deal that falls through frees its target (football revamp, task 3)',
         { id: `${DAY}:Pace`, day: DAY, axis: 'Pace', value: 4, job: 'negotiate', effects: [round, { kind: 'deal', talk: KEY, n: 1, club: 'c1', loan: 'doku', days: 7, fee: 0.3, promise: true }] },
       ],
     } as never as NonNullable<typeof save0.desk>;
-    const save = { ...save0, desk, budget: 1 };
+    const save = { ...save0, desk, budget: 1, switch3a: { on: '2026-11-01' } };
     const rel = relationSourceOf(save, []);
     const viewOf = (s: typeof save, date: string) => ({ date, market: marketViewOf(s, date, undefined, rel), clocks: [] }) as never;
     // Before the fold the deal stands: the target is taken.

@@ -25,16 +25,16 @@ describe('tab bar A', () => {
 
   it('every Football route lives under the football tab', () => {
     const app = readFileSync('src/App.tsx', 'utf8');
-    for (const r of ['/football', '/football/club', '/football/league', '/football/story', '/football/match', '/football/player', '/football/club-page'])
+    for (const r of ['/football', '/football/club', '/football/world', '/football/world/roundup', '/football/world/clubs', '/football/league', '/football/story', '/football/match', '/football/player', '/football/club-page'])
       expect(app).toContain(`'${r}': { el: () => <Football />, tab: 'football' }`);
   });
 
-  it('the Football home renders the four words, underlined where you are', () => {
+  it('the Football home renders five sections, underlined where you are', () => {
     const out = html(<FootballHome section="league" />);
-    expect([...out.matchAll(/<a [^>]*href="#\/football[^"]*"/g)]).toHaveLength(4);
+    expect([...out.matchAll(/<a [^>]*href="#\/football[^"]*"/g)]).toHaveLength(5);
     expect(out).toMatch(/aria-current="page"[^>]*>League</);
   });
-  it('a page inside a section shows one way back and its name, not the four words', () => {
+  it('a page inside a section shows one way back and its name', () => {
     const out = html(<FootballHome section="club" inner={{ title: 'The tree', back: 'Club', to: '/football/club' }} />);
     expect([...out.matchAll(/<a [^>]*href="#\/football[^"]*"/g)]).toHaveLength(0);
     expect(out).toContain('k-back');
