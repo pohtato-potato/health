@@ -53,7 +53,10 @@ const fresh = (w: World): MasterState | undefined => {
 /** Applies tonight's queued moves; a move dated earlier is logged as already played. */
 export function applyMasterDay(w: World, date: DayKey): void {
   const m = fresh(w);
-  if (!m || !m.queue.length) return;
+  if (!m) return;
+  // A pack's front entry leads the front page on its own date.
+  for (const f of m.front) if (f.on === date) say(w, date, f.headline, f.text, { lead: true, clubs: f.clubs });
+  if (!m.queue.length) return;
   const keep: PackEvent[] = [];
   const later: PackEvent[] = [];
   for (const ev of [...m.queue]) {
