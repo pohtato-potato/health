@@ -32,6 +32,8 @@ import { atClub, loanPlayerId } from '../globe/loans';
 import { loggedOn } from '../globe/duty';
 import { mentorDay, refreshRealPlayers, refreshWeeklyLoans, retieRealPlayers, rollWorldLoans } from '../world/loans';
 import { byClubRating, managerCheck, windowDay } from '../world/market';
+import { bigMomentOn } from '../master/moments';
+import { emptyMaster } from '../master/state';
 import { applyMasterDay, closeMasterDay, forcedScore, formDelta } from '../master/apply';
 import { pushStory, recordGoalStory, recordResultStory, STORIES_PER_DAY, story } from '../world/stories';
 import { monthAwardsDay, seasonAwardsDay } from '../world/awards';
@@ -972,6 +974,7 @@ function endSeason2(w: World, date: DayKey) {
     return winRate(lv, live.filter((c) => !c.pool && c.tier === d && c.id !== OWN).map((c) => ({ id: c.id, rating: c.rating, style: c.style }))).w;
   };
   const moves = seasonEnd2(tables, winners, { own: OWN, pool, rateIn, upDown: rulesOf(w).upDown });
+  w.season.endedOn = date;
   w.season.final = { tables, up: moves.up, down: moves.down, ...(moves.level ? { level: moves.level } : {}), pool: moves.pool };
   const from = w.season.tierOf[OWN];
   if (moves.level) {
@@ -1522,6 +1525,8 @@ export function foldNight(w: World, date: DayKey, auto: boolean): void {
   if (on3a(w.save, date) && date.endsWith('-01')) monthAwardsDay(w, date);
   clubDay(w, date);
   playDay(w, date, auto);
+  const moment = bigMomentOn(w, date);
+  if (moment) w.save.master = { ...(w.save.master ?? emptyMaster()), bigMoment: moment };
   nightAfter(w, date);
   closeMasterDay(w, date);
   delete w.worldMatchReports;

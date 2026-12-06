@@ -257,6 +257,8 @@ export interface FbSeason {
   /** The Club World Cup, played in the event days after this season, when Brabo won the Continental Cup. */
   clubworld?: Bracket;
   playoffs: Partial<Record<Tier, { semis: [string, string][]; semiWinners?: string[]; final?: [string, string]; winner?: string }>>;
+  /** The night this season's end was settled (the big-moment check reads it). */
+  endedOn?: DayKey;
   final?: {
     tables: Record<Tier, Row[]>; up: Partial<Record<Tier, string[]>>; down: Partial<Record<Tier, string[]>>; /** A double promotion (11 Nov). */ double?: DoubleUp;
     /** World 2: Brabo's level check moved it one extra step, and who made room. */

@@ -69,3 +69,13 @@ export async function undoLastChapter(today: DayKey): Promise<{ ok: true } | { o
     return { ok: true as const };
   });
 }
+
+/** Drops the big moment card (sent, or not now). */
+export async function clearBigMoment(): Promise<void> {
+  await db.transaction('rw', db.fbSave, async () => {
+    const save = await db.fbSave.get('save');
+    if (!save?.master?.bigMoment) return;
+    const { bigMoment: _gone, ...rest } = save.master;
+    await db.fbSave.put({ ...save, master: rest });
+  });
+}
