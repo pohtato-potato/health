@@ -10,6 +10,7 @@ import type { EventId, EventState } from '../events';
 import type { OldSelf } from '../pyramid/oldSelves';
 import type { Rival } from '../rivals';
 import type { Contract } from '../contracts';
+import type { MasterState } from '../master/state';
 import type { Offer } from '../money';
 import type { HabitId } from '../squad';
 import type { Part4State } from '../story4/types';
@@ -37,6 +38,8 @@ import type { Move } from '../market/relations';
 
 export type CrestOpt = 'a' | 'b' | 'c' | 'd' | 'e';
 export interface FbSave {
+  /** The weekly Storymaster's story, queued moves and chronicle (never shown raw). */
+  master?: MasterState;
   loanOutRevision?: number;
   id: 'save';
   founded: DayKey;
