@@ -118,7 +118,7 @@ Fill colours for colour fields. Home sessions take night hues, gym sessions eart
 | G1 | `#17847e` teal | `#ffffff` | `#2d9792` |
 | G2 | `#b8862b` ochre | `#0e1020` | `#b8862b` |
 
-Text on a fill uses the `-on` colour; a workout's colour used as text on the page uses the `-text` variant. All pairs are at least 4.5:1 (guarded in `tests/design-tokens.test.ts`, which also checks that `tokens.css` mirrors `inks.ts`).
+Text on a fill uses the `-on` colour; a workout's colour used as text on the page uses the `-text` variant. All pairs are at least 4.5:1 (guarded in `tests/design-tokens.test.ts`, which also checks that `src/styles/tokens.css` mirrors `src/ui/inks.ts`).
 
 ### Card tiers
 Quiet inks, always beside the tier's word: First light `#8e8ba6`, Clean `#6fe0b0`, Even `#7fc4f0`, Plated `#d9e2ec`.
@@ -210,7 +210,7 @@ The frozen picture framed (22 px), the question set into it in Fraunces on a dar
 The studio painting clear in the top half, the score on a dark plate, the words on their own scrim. Full time after a played night puts the crests on the plate.
 
 ### Doors, panels and actions (pages not yet redesigned)
-Club, League, Story, Walk, You and any page not yet redesigned still use the shared kit (`src/styles/kit.css`, `src/ui/kit/Kit.tsx`): `Panel`, `Door` and `Doors` in family colours (`ui/kit/families.ts`, `FamilyDoors`), `Action` (the one glowing action a page), `HelpButton` (a "?" that opens the rules), `Empty`, `PageHead`. Door families: Football has People pink, The place coral, Money gold, Plans lavender, The world blue and The record green; the rest of the app has Food, Training, The walk, Looking back, Earned, Body and Settings. A family door is filled with its colour with its name in it; anything waiting gets a count chip with words; a locked door is dimmed with a dashed edge and says why. Orange stays for the one action. Guarded by `tests/football/door-families.test.ts` and `tests/door-families-app.test.ts`. When those pages are redesigned on Scene and the plain ground, retire this section.
+Club, League, Story, Walk, You and any page not yet redesigned still use the shared kit (`src/styles/kit.css`, `src/ui/kit/Kit.tsx`): `Panel`, `Door` and `Doors` in family colours (`src/ui/kit/families.ts`, `FamilyDoors`), `Action` (the one glowing action a page), `HelpButton` (a "?" that opens the rules), `Empty`, `PageHead`. Door families: Football has People pink, The place coral, Money gold, Plans lavender, The world blue and The record green; the rest of the app has Food, Training, The walk, Looking back, Earned, Body and Settings. A family door is filled with its colour with its name in it; anything waiting gets a count chip with words; a locked door is dimmed with a dashed edge and says why. Orange stays for the one action. Guarded by `tests/football/door-families.test.ts` and `tests/door-families-app.test.ts`. When those pages are redesigned on Scene and the plain ground, retire this section.
 
 ## Motion
 
