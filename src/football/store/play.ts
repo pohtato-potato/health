@@ -28,8 +28,10 @@ import { loggedOn } from '../globe/duty';
 import { mentorDay, refreshRealPlayers, refreshWeeklyLoans, retieRealPlayers, rollWorldLoans } from '../world/loans';
 import { byClubRating, managerCheck, windowDay } from '../world/market';
 import { pushStory, recordGoalStory, recordResultStory, STORIES_PER_DAY, story } from '../world/stories';
+import { monthAwardsDay, seasonAwardsDay } from '../world/awards';
 import { buildFront, buildRoundup } from '../world/desk';
 import { prune } from '../world/retention';
+import { giantKillers, seasonStories, type CupTie } from '../world/seasonStories';
 import { seasonTurn } from '../world/time';
 import { isScouted, pausedInput, readFor, readScouted, scoutLevel } from './paused';
 import { pickOffer } from '../matchday';
@@ -565,6 +567,7 @@ function settle(w: World, p: PausedMatch, m: StoredMatch) {
     if (!b || ri < 0) return;
     const next = afterAdvance(w, advance(b, ri, res), ri);
     if (comp === 'bigcup') tier.bigcup = next; else tier.tiercups[next.id] = next;
+    if (on3a(w.save, p.date)) for (const g of giantKillers([{ matchId: m.id, home, away, score: m.score, pens: m.pens, spoils: m.id }], w.season.tierOf, p.date)) pushStory(w, g);
   } else if (comp === 'continental') {
     const c = tier.continental;
     if (!c) return;
@@ -760,20 +763,25 @@ function cupRounds(w: World, date: DayKey, plan: DayPlan, auto: boolean, bracket
       for (let ri = 0; ri < b.rounds.length; ri++) {
         if (b.rounds[ri].day !== plan.day) continue;
         const res: Record<string, { score: [number, number]; pens?: [number, number] }> = {};
+        const ties: CupTie[] = [];
         for (const t of b.rounds[ri].ties) {
           if (!t.away || t.winner) continue;
           const neutral = b.rounds[ri].name === 'Final';
           let score: [number, number], pens: [number, number] | undefined;
+          let matchId = `${w.season.id}:${date}:${comp}:${t.home}:${t.away}`, spoils: string | undefined;
           if (t.home === OWN || t.away === OWN) {
             const m = braboW(w, date, plan, comp, t.home, t.away, auto, `${b.name}, ${b.rounds[ri].name}`, ++played as 1 | 2, neutral);
             if (!m) continue; // waiting: the tie is decided when the match is finished (settle)
             score = m.score; pens = m.pens;
+            matchId = spoils = m.id;
           } else {
             score = otherResult(w, date, comp, t.home, t.away, `${b.id}:${ri}`, neutral, true);
             if (score[0] === score[1]) pens = penalties(rating(w, t.home), rating(w, t.away), rng(hashSeed(sd(w, date), 'pens', t.home, t.away)));
           }
           res[`${t.home}-${t.away}`] = { score, pens };
+          ties.push({ matchId, home: t.home, away: t.away, score, pens, spoils });
         }
+        if (on3a(w.save, date)) for (const g of giantKillers(ties, w.season.tierOf, date)) pushStory(w, g);
         // World 2 (league spec §6): each Big Cup round is drawn "up" once the one before it is complete.
         b = afterAdvance(w, advance(b, ri, res), ri);
         // Brabo's tie in the next round of this very night needs this result now: the assistant finishes it.
@@ -921,6 +929,11 @@ function endSeason2(w: World, date: DayKey) {
     if (best) awardCard(w, date, best.event, best.note, String(w.season.id));
   }
   const tables = tablesNow(w);
+  if (on3a(w.save, date)) {
+    const expected = new Map<string, number>();
+    for (const rows of Object.values(tables)) for (const [id, place] of ratingRanks(w, rows)) expected.set(id, place);
+    seasonAwardsDay(w, date, tables, expected);
+  }
   const shape = shapeOf(w.season);
   const winners: Partial<Record<Tier, string>> = {};
   for (const t of shape.divisions) if (w.season.playoffs[t]?.winner) winners[t] = w.season.playoffs[t]!.winner;
@@ -1479,6 +1492,8 @@ function saveStaffReports(w: World, pending: FbSave['pendingStaffEvents']) {
 export function foldNight(w: World, date: DayKey, auto: boolean): void {
   const reports: Story[] | undefined = w.probe ? undefined : [];
   w.worldMatchReports = reports;
+  // The 1st: last month's awards, from the matches up to last night.
+  if (on3a(w.save, date) && date.endsWith('-01')) monthAwardsDay(w, date);
   clubDay(w, date);
   playDay(w, date, auto);
   nightAfter(w, date);
@@ -1486,6 +1501,7 @@ export function foldNight(w: World, date: DayKey, auto: boolean): void {
   if (reports && on3a(w.save, date)) {
     const available = Math.max(0, STORIES_PER_DAY - w.stories.filter((s) => s.date === date).length);
     for (const s of reports.sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id)).slice(0, available)) pushStory(w, s);
+    seasonStories(w, date);
     buildFront(w, date);
     buildRoundup(w, date);
   }

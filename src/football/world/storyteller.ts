@@ -73,11 +73,19 @@ export function storyFact(f: StoryFacts, name: Names): string {
     case 'signed': return `Brabo signed ${name(f.personId)} for ${money(f.fee)}.`;
     case 're-tied': return f.habitId ? `Brabo tied ${name(f.personId)} to ${name(f.habitId)}.` : `Brabo removed ${name(f.personId)}’s habit link.`;
     case 'facing': return `${name(f.personId)} could face Brabo for ${name(f.clubId)} on ${f.matchDate}.`;
+    case 'award': return `${name(f.id)} ${f.place === 1 ? 'won' : f.place === 2 ? 'came second for' : 'came third for'} the ${f.period === 'month' ? 'monthly ' : ''}${AWARD_NAME[f.award]} award.`;
+    case 'milestone': return `${name(f.personId)} ${MILESTONE[f.what]}.`;
+    case 'giant': return `${name(f.winner)} beat ${name(f.loser)} ${scoreOf(f.score)} in the cup.`;
+    case 'nemesis': return `${name(f.who)} has been a thorn in Brabo’s side.`;
+    case 'watching': return `A big club is watching ${name(f.habitId)}.`;
     case 'mentor': return `${name(f.habitId)} ${f.done ? 'completed' : 'missed'} day ${f.day} of work with ${name(f.mentorId)}.`;
   }
 }
 
-const NAME_FIELDS = new Set(['home', 'away', 'personId', 'clubId', 'managerId', 'currentManagerId', 'to', 'from', 'mentorId', 'habitId', 'menteeHabit']);
+const AWARD_NAME = { player: 'player of the season', boot: 'Golden Boot', young: 'young player', manager: 'manager of the season' };
+const MILESTONE = { hundred: 'reached 100 career goals', 'hat-trick': 'scored a hat-trick', 'big-move': 'made a big move', 'tenth-season': 'began a tenth season at one club' };
+
+const NAME_FIELDS = new Set(['id', 'winner', 'loser', 'who', 'home', 'away', 'personId', 'clubId', 'managerId', 'currentManagerId', 'to', 'from', 'mentorId', 'habitId', 'menteeHabit']);
 
 export function lineFor(s: Story, used: { id: string; date: DayKey }[], names: Names, ctx: LineContext = {}): { text: string; lineId?: string } {
   const f = s.facts;

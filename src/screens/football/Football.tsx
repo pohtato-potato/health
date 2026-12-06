@@ -12,6 +12,7 @@ import { WdHome } from './world/WdHome';
 import { WdRoundup } from './world/WdRoundup';
 import { WdPerson } from './world/WdPerson';
 import { WdClubs } from './world/WdClubs';
+import { WdAwards } from './world/WdAwards';
 import { TonightView } from './Tonight';
 import { LEAGUE_VIEWS, LeagueHome } from './league/LeagueHome';
 import { ClubPage } from './league/ClubPage';
@@ -185,6 +186,7 @@ export function Football() {
       : { title: 'Player', back: 'World', to: '/football/world' };
     return <FootballHome section="world" inner={inner}><WdPerson id={params.get('id') ?? ''} /></FootballHome>;
   }
+  if (path === '/football/world/awards') return <FootballHome section="world" inner={{ title: 'Awards', back: 'World', to: '/football/world' }}><WdAwards /></FootballHome>;
   if (path === '/football/world/clubs') return <FootballHome section="world" inner={{ title: 'Clubs', back: 'World', to: '/football/world' }}><WdClubs /></FootballHome>;
   if (path === '/football/atlas') return <FootballHome section="league" inner={{ title: 'The atlas', back: 'League', to: '/football/league' }}><Atlas /></FootballHome>;
   if (path === '/football/club-page') {

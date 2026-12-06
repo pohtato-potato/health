@@ -158,6 +158,14 @@ export interface FbSave {
   switch2b?: { on: DayKey };
   switch3a?: { on: DayKey; season?: number; seedDate?: DayKey };
   worldDesk?: WorldDesk;
+  /** The winners and top threes of the season and monthly awards, this season and the last. */
+  worldAwards?: AwardIssue[];
+  /** Last seen nemesis, so a story is written only when it changes. */
+  nemesis?: { id: string; as: 'person' | 'club' | 'manager' } | null;
+  /** The last day a big club was said to be watching a habit player (one a fortnight). */
+  watchedOn?: DayKey;
+  /** Days each habit player has been in the top 5% of his division's form. */
+  watchRun?: Record<string, number>;
   weeklyLoans?: { date: DayKey; ids: string[] };
   builds?: BuildState;
   videoLog?: { day: DayKey; club: string }[];
@@ -256,6 +264,8 @@ export interface FbSeason {
   worldWindow?: { start: number; places: Record<string, number> };
   /** League pace (O36): the league stopped here for every division once the title was safe (matchdays played, the day). */
   leagueEnded?: { matchday: number; date: DayKey };
+  /** Where each person stood at the last monthly award: games, marks and goals so far this season. */
+  awardBase?: Record<string, [number, number, number]>;
   /** Points deductions decided at this season's end, applied to the next. */
   nextDeductions?: Record<string, number>;
 }
@@ -335,6 +345,13 @@ export interface WorldIssue {
   lines?: Record<string, string>;
   /** No eligible headline kind today; the items still run as briefs. */
   headline?: boolean;
+}
+
+export interface AwardIssue {
+  date: DayKey;
+  season: number;
+  period: 'season' | 'month';
+  awards: { award: 'player' | 'boot' | 'young' | 'manager'; tier?: number; ranked: { id: string; name: string; habit: boolean; value: number }[] }[];
 }
 
 export interface WorldDesk {

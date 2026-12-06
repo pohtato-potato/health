@@ -23,9 +23,10 @@ export function WdHomeView({ front, taken }: { front: PrintedIssue | null; taken
           </Panel>
         )}
       </section>
-      <Doors two label="Explore World">
+      <Doors label="Explore World">
         <Door icon="list" name="Round-up" value="Every 3 days" line family="world" onClick={() => go('/football/world/roundup')} />
         <Door icon="ground" name="Clubs" value="By division" line family="world" onClick={() => go('/football/world/clubs')} />
+        <Door icon="list" name="Awards" value="Season and month" line family="world" onClick={() => go('/football/world/awards')} />
       </Doors>
       {taken && <p aria-label="About the World" className="fb-s">Real squads as of the snapshot taken on {taken}; the world has gone its own way since.</p>}
     </>

@@ -15,7 +15,7 @@ export interface Person {
   rating: number;
   potential: number;
   form: number[]; // Last 5 marks, 1–10.
-  season: { goals: number; yellows: number; reds: number; apps: number };
+  season: { goals: number; yellows: number; reds: number; apps: number; marks?: number };
   total: { goals: number; apps: number };
   clubs: { clubId: string; from: string; to?: string }[];
   retired: number | null; // Season id.
@@ -66,7 +66,12 @@ export type StoryFacts =
   | { kind: 'signed'; personId: string; habitId: string; fee: number }
   | { kind: 're-tied'; personId: string; habitId: string; from?: string }
   | { kind: 'facing'; personId: string; habitId: string; clubId: string; matchDate: DayKey }
-  | { kind: 'mentor'; mentorId: string; habitId: string; day: number; done: boolean };
+  | { kind: 'mentor'; mentorId: string; habitId: string; day: number; done: boolean }
+  | { kind: 'award'; award: 'player' | 'boot' | 'young' | 'manager'; place: number; id: string; habit: boolean; season: number; period?: 'month' }
+  | { kind: 'milestone'; personId: string; what: 'hundred' | 'hat-trick' | 'big-move' | 'tenth-season'; clubId: string; from?: string }
+  | { kind: 'giant'; matchId: string; winner: string; loser: string; gap: number; score: [number, number] }
+  | { kind: 'nemesis'; who: string; as: 'person' | 'club' | 'manager' }
+  | { kind: 'watching'; habitId: string; clubId: string };
 
 export type StoryKind = StoryFacts['kind'];
 

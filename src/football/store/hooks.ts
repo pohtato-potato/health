@@ -3,6 +3,7 @@ import { lastDivision, stageIn, worldOf } from '../pyramid/shape';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { OWN } from './season';
 import { facingNote } from '../world/former';
+import { managerAt, nemesisHistory, nemesisMeets, nemesisOf } from '../world/seasonStories';
 import { on3a } from './switch3a';
 import { db } from '../../db/db';
 import { addDays, dayOfLogging, type DayKey } from '../../domain/dates';
@@ -102,6 +103,8 @@ export interface Tonight {
   notices?: string[];
   /** Tonight's fixture depends on a waiting tie: watch it before 4 am or the assistant plays it. */
   tieNote?: string;
+  /** The person, club or manager who has beaten Brabo most in two seasons, when he is in tonight's opposition. */
+  nemesisNote?: string;
 }
 
 /** One line per match the assistant finished: why it had to (a cup, continental or play-off round needed it, or the season was ending). */
@@ -122,6 +125,23 @@ async function tieNoteOf(save: FbSave, season: Parameters<typeof needsFinished>[
     ? facingNote(await db.fbPeople.where('clubId').equals(opp).toArray(), opp, roster)
     : undefined;
   return [waiting, next && facing ? facing.replace(' tonight ', ' tomorrow ') : facing].filter(Boolean).join(' ') || undefined;
+}
+
+/** Tonight's preview: the one who has done most against Brabo in two seasons, when he meets him. Watched matches only. */
+export async function nemesisNoteOf(save: FbSave, date: DayKey, opp: string | undefined): Promise<string | undefined> {
+  if (!opp || !on3a(save, date)) return undefined;
+  const matches = (await db.fbMatches.where('season').between(save.season - 1, save.season, true, true).toArray()).filter((m) => m.date < date);
+  const people = await db.fbPeople.toArray();
+  const found = nemesisOf(nemesisHistory(matches, managerAt(people)), { season: save.season });
+  const there = people.filter((p) => p.clubId === opp);
+  const manager = there.find((p) => p.kind === 'manager')?.id;
+  if (!found || !nemesisMeets(found, opp, { people: there, manager })) return undefined;
+  if (found.kind === 'club') return `${clubById(opp).name} have beaten you more than anyone since last season.`;
+  const name = people.find((p) => p.id === found.id)?.name;
+  if (!name) return undefined;
+  return found.kind === 'manager'
+    ? `${name} is in their dugout. No manager has beaten you more often since last season.`
+    : `${name} plays for them. Nobody has scored more against you since last season.`;
 }
 
 /** The Power rule and record window a match set up now would use (the same as the night's own, so what is shown is what plays). */
@@ -180,6 +200,7 @@ export async function loadTonight(date: DayKey): Promise<Tonight | null> {
     respond: dressingRoom(past.at(-1))?.axis,
     lowLog: lowLogOn(save.lowLog, date) ? save.lowLog.axis : undefined,
     tieNote: await tieNoteOf(save, season, date, fixture, next, roster),
+    nemesisNote: await nemesisNoteOf(save, date, fixture?.opp),
     notices: save.notices?.length ? noticeLines((await db.fbMatches.bulkGet(save.notices.flatMap((x) => x.ids))).filter((m): m is StoredMatch => Boolean(m))) : undefined,
   };
 }

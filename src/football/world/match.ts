@@ -83,7 +83,9 @@ export function applyMatch(people: Map<string, Person>, m: WorldMatch, xiH: Pers
       p.total.apps++;
       p.season.goals += n;
       p.total.goals += n;
-      p.form = [...p.form.slice(-4), markOf(p.rating, n, conceded, result)];
+      const mark = markOf(p.rating, n, conceded, result);
+      p.season.marks = Math.round(((p.season.marks ?? 0) + mark) * 10) / 10;
+      p.form = [...p.form.slice(-4), mark];
       people.set(p.id, p);
     }
   };

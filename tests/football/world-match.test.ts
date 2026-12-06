@@ -69,7 +69,7 @@ describe('world matches', () => {
     m.cards = [{ personId: player.id, minute: 60, red: true }];
     player.form = [1, 2, 3, 4, 5];
     applyMatch(people, m, xiH, xiA);
-    expect(player.season).toEqual({ goals: 1, yellows: 0, reds: 1, apps: 1 });
+    expect(player.season).toMatchObject({ goals: 1, yellows: 0, reds: 1, apps: 1 });
     expect(player.total).toEqual({ goals: 1, apps: 1 });
     const mark = markOf(player.rating, 1, 1, 'W');
     expect(mark).toBeGreaterThanOrEqual(1);

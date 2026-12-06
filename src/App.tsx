@@ -138,6 +138,7 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/football/world/roundup': { el: () => <Football />, tab: 'football' },
   '/football/world/person': { el: () => <Football />, tab: 'football' },
   '/football/world/clubs': { el: () => <Football />, tab: 'football' },
+  '/football/world/awards': { el: () => <Football />, tab: 'football' },
   '/football/league': { el: () => <Football />, tab: 'football' },
   '/football/story': { el: () => <Football />, tab: 'football' },
   '/football/match': { el: () => <Football />, tab: 'football' },

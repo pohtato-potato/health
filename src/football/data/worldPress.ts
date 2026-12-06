@@ -211,4 +211,34 @@ export const WORLD_PRESS: WorldPressLine[] = [
     '{habitId} missed day {day} of work with {mentorId}.',
     'Day {day} with {mentorId} went unlogged for {habitId}.',
   ], (f) => f.kind === 'mentor' && !f.done),
+  ...lines('award', 'player-win', [
+    '{id} was named player of the season in the division.',
+    '{id} took the player of the season award.',
+  ], (f) => f.kind === 'award' && f.award === 'player' && f.place === 1 && !f.period),
+  ...lines('award', 'player-top', [
+    '{id} finished in the top three for player of the season.',
+    '{id} made the player of the season shortlist.',
+  ], (f) => f.kind === 'award' && f.award === 'player' && f.place > 1 && !f.period),
+  ...lines('award', 'boot-win', [
+    '{id} won the Golden Boot.',
+    '{id} finished the season as the top scorer of all.',
+  ], (f) => f.kind === 'award' && f.award === 'boot' && f.place === 1 && !f.period),
+  ...lines('award', 'boot-top', [
+    '{id} finished in the top three for the Golden Boot.',
+    '{id} was among the season’s three top scorers.',
+  ], (f) => f.kind === 'award' && f.award === 'boot' && f.place > 1 && !f.period),
+  ...lines('award', 'young-win', [
+    '{id} was named young player of the season.',
+    '{id} took the young player of the season award.',
+  ], (f) => f.kind === 'award' && f.award === 'young' && f.place === 1 && !f.period),
+  ...lines('award', 'young-top', [
+    '{id} was in the top three for young player of the season.',
+  ], (f) => f.kind === 'award' && f.award === 'young' && f.place > 1 && !f.period),
+  ...lines('award', 'month-win', [
+    '{id} was named player of the month.',
+    '{id} took the month’s top award.',
+  ], (f) => f.kind === 'award' && f.place === 1 && f.period === 'month'),
+  ...lines('award', 'month-top', [
+    '{id} was among the best three of the month.',
+  ], (f) => f.kind === 'award' && f.place > 1 && f.period === 'month'),
 ];
