@@ -641,21 +641,23 @@ const assistAll = (w: World) => assist(w, waitingOf(w.save).filter((p) => p.seas
 /** Comps whose Brabo match waits to be watched. Event nights (the World Cup, the Club World Cup, Old Selves…) play on the spot. */
 const WAITS: ReadonlySet<Comp> = new Set<Comp>(['league', 'bigcup', 'tiercup', 'continental', 'playoff', 'friendly']);
 
-const rating = (w: World, id: string) => (w.clubs.get(id)?.rating ?? clubById(id).rating ?? 50) + formDelta(w, id, w.recordingDay ?? '');
+/** The club's own rating, without any storymaster form move: a Brabo match never sees one. */
+const baseRating = (w: World, id: string) => w.clubs.get(id)?.rating ?? clubById(id).rating ?? 50;
+const rating = (w: World, id: string) => baseRating(w, id) + formDelta(w, id, w.recordingDay ?? '');
 /** The XI average expected for this club, on the player scale (the band's midpoint, or the club's own rating). */
 function expectedRating(w: World, clubId: string, base: number): number {
   const tier = w.season.tierOf[clubId];
   return playerExpected(tier && tier < POOL ? bandExpected(tier) : base);
 }
 
-function matchXi(w: World, clubId: string, date: DayKey): Person[] {
+function matchXi(w: World, clubId: string, date: DayKey, form = true): Person[] {
   const squad = [...peopleAt(w.people, clubId)];
   const xi = xiOf(squad, clubId);
   if (!squad.length || xi.length === 11) return xi;
 
   // Keep emergency academy players in the world so their appearances, goals and cards are recorded.
   const club = clubById(clubId);
-  const floor = WORLD.bands[w.season.tierOf[clubId]]?.[0] ?? Math.max(1, rating(w, clubId) - 8);
+  const floor = WORLD.bands[w.season.tierOf[clubId]]?.[0] ?? Math.max(1, (form ? rating(w, clubId) : baseRating(w, clubId)) - 8);
   const origin = w.save.switch3a;
   const ageOffset = Math.floor((w.season.id - (origin?.season ?? w.season.id)) / 2);
   const born = estimatedBirth(origin?.seedDate ?? origin?.on ?? date, 17 - ageOffset);
@@ -1238,8 +1240,8 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
   const def = clubById(oppId);
   const rival = w.save.rivals.find((r) => r.clubId === oppId);
   const derby = isDerby(w.save.rivals, oppId);
-  const xi = on3a(w.save, date) ? matchXi(w, oppId, date) : undefined;
-  const opp = opponentFor(def, { rating: club?.rating, derby, xi, expected: xi && expectedRating(w, oppId, rating(w, oppId)) });
+  const xi = on3a(w.save, date) ? matchXi(w, oppId, date, false) : undefined; // a form move never reaches Brabo's own match
+  const opp = opponentFor(def, { rating: club?.rating, derby, xi, expected: xi && expectedRating(w, oppId, baseRating(w, oppId)) });
   const oppXi: PausedPrep['oppXi'] = xi?.map(({ id, name, position, rating, standInKeeper }) => ({
     id, name, position: position ?? 'MF', rating, ...(standInKeeper ? { standInKeeper } : {}),
   }));
