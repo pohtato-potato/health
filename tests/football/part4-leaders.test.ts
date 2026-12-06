@@ -149,13 +149,16 @@ it('never makes a real signing captain or unit leader', () => {
   expect(pickLeaders([players[0]], logged, first, day(3))).toEqual({ captain: undefined, leaders: {} });
 });
 
-it('lets the quiet switch pick leave the owner armband alone but a season turn moves it', async () => {
+it('hands the armband to the automatic captain at the switch, replacing the founding pick (owner, round 19)', async () => {
   const w = await worldWithPeople(first);
   const steps = player('pace:steps', 'Pace', 50, 'Steps');
   w.roster.set(steps.id, steps);
   w.habitIndex = new Map([[steps.id, loggedDays(0)]]);
+  w.save.captain = 'Shape';
   switchTo4(w, first);
   expect(w.save.captain).toBeUndefined();
+  expect(armbandOf(w.save, first)).toBe('Pace');
+  expect(w.news.at(-1)?.text).toContain('Steps wears the armband.');
   w.save.part4 = { ...w.save.part4!, captain: undefined };
   reviewLeaders(w, day(1));
   expect(w.save.captain).toBe('Pace');

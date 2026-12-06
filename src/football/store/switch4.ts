@@ -20,7 +20,11 @@ export function switchTo4(w: World, date: DayKey): void {
   w.save.part4.chatted = [...w.past, ...w.matches]
     .filter((m) => (m.home === OWN || m.away === OWN) && m.date < before).map((m) => m.id).slice(-60);
   reviewLeaders(w, date, true);
+  // Owner, round 19: the first automatic captain takes the armband at once. Clearing the founding pick lets the
+  // armband follow him (armbandOf); the owner can still change it for a match, as today.
+  const captain = w.save.part4.captain && w.roster.get(w.save.part4.captain.id);
+  if (captain) delete w.save.captain;
   w.news.push({
-    id: `${date}:switch4`, date, kind: 'club', text: 'The dressing room opens: the squad has a group chat now.',
+    id: `${date}:switch4`, date, kind: 'club', text: `The dressing room opens: the squad has a group chat now.${captain ? ` ${captain.name} wears the armband.` : ''}`,
   });
 }
