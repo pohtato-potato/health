@@ -32,6 +32,7 @@ import { atClub, loanPlayerId } from '../globe/loans';
 import { loggedOn } from '../globe/duty';
 import { mentorDay, refreshRealPlayers, refreshWeeklyLoans, retieRealPlayers, rollWorldLoans } from '../world/loans';
 import { byClubRating, managerCheck, windowDay } from '../world/market';
+import { applyMasterDay, closeMasterDay, forcedScore, formDelta } from '../master/apply';
 import { pushStory, recordGoalStory, recordResultStory, STORIES_PER_DAY, story } from '../world/stories';
 import { monthAwardsDay, seasonAwardsDay } from '../world/awards';
 import { buildFront, buildRoundup } from '../world/desk';
@@ -627,7 +628,7 @@ const assistAll = (w: World) => assist(w, waitingOf(w.save).filter((p) => p.seas
 /** Comps whose Brabo match waits to be watched. Event nights (the World Cup, the Club World Cup, Old Selves…) play on the spot. */
 const WAITS: ReadonlySet<Comp> = new Set<Comp>(['league', 'bigcup', 'tiercup', 'continental', 'playoff', 'friendly']);
 
-const rating = (w: World, id: string) => w.clubs.get(id)?.rating ?? clubById(id).rating ?? 50;
+const rating = (w: World, id: string) => (w.clubs.get(id)?.rating ?? clubById(id).rating ?? 50) + formDelta(w, id, w.recordingDay ?? '');
 /** The XI average expected for this club, on the player scale (the band's midpoint, or the club's own rating). */
 function expectedRating(w: World, clubId: string, base: number): number {
   const tier = w.season.tierOf[clubId];
@@ -670,7 +671,9 @@ function knockoutSpoils(w: World, comp: Comp, home: string, away: string): strin
 function otherResult(w: World, date: DayKey, comp: Comp, home: string, away: string, detail = '', neutral = false, knockout = false): [number, number] {
   const homeRating = rating(w, home), awayRating = rating(w, away);
   const homeAdv = neutral ? 0 : 3;
+  const forced = forcedScore(w, date, comp, home, away);
   if (!on3a(w.save, date)) {
+    if (forced) return forced;
     const seed = detail ? `${date}:${detail}` : date;
     return simResult({ rating: homeRating }, { rating: awayRating }, rng(hashSeed(seed, home, away, ...slotKey(w.slot))), homeAdv);
   }
@@ -680,7 +683,7 @@ function otherResult(w: World, date: DayKey, comp: Comp, home: string, away: str
   const xiH = matchXi(w, home, date), xiA = matchXi(w, away, date);
   const h = xiStrength(homeRating, expectedRating(w, home, homeRating), xiH);
   const a = xiStrength(awayRating, expectedRating(w, away, awayRating), xiA);
-  const score = simResult({ rating: h }, { rating: a }, rng(hashSeed('world', id, 'score')), homeAdv);
+  const score = forced ?? simResult({ rating: h }, { rating: a }, rng(hashSeed('world', id, 'score')), homeAdv);
   const match = worldMatch({ id, season, day: w.save.day, comp, home, away, score, xiH, xiA, seed: hashSeed('world', id) });
   const goals = applyMatch(w.people, match, xiH, xiA);
   w.worldMatches.push(match);
@@ -1514,11 +1517,13 @@ function saveStaffReports(w: World, pending: FbSave['pendingStaffEvents']) {
 export function foldNight(w: World, date: DayKey, auto: boolean): void {
   const reports: Story[] | undefined = w.probe ? undefined : [];
   w.worldMatchReports = reports;
+  applyMasterDay(w, date);
   // The 1st: last month's awards, from the matches up to last night.
   if (on3a(w.save, date) && date.endsWith('-01')) monthAwardsDay(w, date);
   clubDay(w, date);
   playDay(w, date, auto);
   nightAfter(w, date);
+  closeMasterDay(w, date);
   delete w.worldMatchReports;
   if (reports && on3a(w.save, date)) {
     const available = Math.max(0, STORIES_PER_DAY - w.stories.filter((s) => s.date === date).length);

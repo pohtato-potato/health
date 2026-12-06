@@ -87,6 +87,7 @@ export function storyFact(f: StoryFacts, name: Names): string {
     case 'legend': return `${name(f.subject)} became a Brabo legend.`;
     case 'era': return `${f.name} (${f.from} to ${f.to}).`;
     case 'old-self': return `${f.month} was founded as an Old Self.`;
+    case 'master': return f.text;
   }
 }
 
@@ -115,6 +116,7 @@ const NAME_FIELDS = new Set(['id', 'winner', 'loser', 'who', 'home', 'away', 'pe
 
 export function lineFor(s: Story, used: { id: string; date: DayKey }[], names: Names, ctx: LineContext = {}): { text: string; lineId?: string } {
   const f = s.facts;
+  if (f.kind === 'master') return { text: f.headline };
   const since = addDays(s.date, -30);
   const recent = new Set(used.filter((u) => u.date > since && u.date <= s.date).map((u) => u.id));
   const currentManagerId = f.kind === 'hiring' ? ctx.managerOf?.(f.clubId) : undefined;

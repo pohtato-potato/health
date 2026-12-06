@@ -18,7 +18,8 @@ export type Move =
   | { type: 'news'; where: 'front' | 'roundup' | 'press' | 'club'; headline: string; text: string; clubs?: string[]; people?: string[] }
   | { type: 'chat'; speaker: string; text: string };
 
-export interface PackEvent { id: string; on: DayKey; move: Move }
+/** `chapter` is added by the import, so the log can say which chapter a move came from. */
+export interface PackEvent { id: string; on: DayKey; move: Move; chapter?: number }
 
 export interface StoryPack {
   app: 'health';

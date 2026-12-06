@@ -34,7 +34,7 @@ export async function importPack(raw: unknown, today: DayKey): Promise<{ ok: tru
       chapter: pack.chapter,
       notebook: pack.notebook ?? '',
       lore: [...lore.values()],
-      queue: [...m.queue, ...(pack.events ?? [])],
+      queue: [...m.queue, ...(pack.events ?? []).map((e) => ({ ...e, chapter: pack.chapter }))],
       wishlist: [...m.wishlist, ...(pack.wishlist ?? []).map((w) => ({ ...w, chapter: pack.chapter }))],
       chapters: [...m.chapters, { chapter: pack.chapter, importedOn: today, title: pack.chronicle.title, opening: pack.chronicle.opening, pages: pack.chronicle.pages ?? [] }],
       front: [...m.front, ...(pack.front ? [{ ...pack.front, clubs: pack.front.clubs ?? [] }] : [])],
