@@ -8,7 +8,7 @@ import { Panel, Sect } from '../../../ui/kit/Kit';
 import { FAMILIES } from '../../../ui/kit/families';
 
 const NAMES = { player: 'Player', boot: 'Golden Boot', young: 'Young player', manager: 'Manager' } as const;
-const UNIT = { player: 'pts', boot: 'goals', young: 'pts', manager: 'places' } as const;
+const UNIT = { player: 'marks', boot: 'goals', young: 'marks', manager: 'places' } as const;
 
 export async function loadWorldAwards(): Promise<AwardIssue[]> {
   const save = await db.fbSave.get('save');

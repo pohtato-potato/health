@@ -15,13 +15,15 @@ const report = (date: string, facts: StoryFacts, weight = 40, spoils: string | n
 const result = (date: string, n: number, weight = n, spoils: string | null = null) =>
   report(date, { kind: 'result', matchId: `m${n}`, home: 'oakfield', away: 'fenwick', score: [2, 1], upset: false }, weight, spoils);
 
-it('the front page holds up to five, leads with the highest-ranked story and stays fixed all day', async () => {
+it('the front page shows up to five, keeps three in reserve, leads with the highest-ranked story and stays fixed all day', async () => {
   const w = await worldWithPeople(start);
   const stories = Array.from({ length: 8 }, (_, n) => result(start, n + 1));
-  w.stories.push(...stories, result(start, 99, 100, 'brabo-waiting'));
+  const waiting = result(start, 99, 100, 'brabo-waiting');
+  w.stories.push(...stories, waiting);
   buildFront(w, start);
   const desk = structuredClone(w.save.worldDesk!);
-  expect(desk.front.ids).toEqual(stories.slice(-5).reverse().map((s) => s.id));
+  // A story that spoils Brabo's match leads the issue; readers drop it until the match is watched (I2).
+  expect(desk.front.ids).toEqual([waiting, ...stories.slice(-7).reverse()].map((s) => s.id));
   expect(new Set(desk.used.map((u) => u.id)).size).toBe(desk.used.length);
   w.stories.push(result(start, 100));
   buildFront(w, start);
@@ -88,7 +90,9 @@ it('the real fold publishes other grounds while Brabo is waiting', async () => {
   expect(ids.length).toBeGreaterThan(0);
   const rows = await db.fbStories.bulkGet(ids);
   expect(rows.some((s) => s?.kind === 'result')).toBe(true);
-  expect(rows.every((s) => s && !s.spoils && !s.subjects.clubs.includes(OWN))).toBe(true);
+  const shown = (await loadWorldDesk(addDays(start, 1))).front!.items.map((item) => item.id);
+  expect(shown.length).toBeLessThanOrEqual(5);
+  expect(rows.filter((s) => s && shown.includes(s.id)).every((s) => s && !s.spoils && !s.subjects.clubs.includes(OWN))).toBe(true);
 
   const hidden = result(start, 99, 1000, save.waiting![0].id);
   const desk = save.worldDesk!;
@@ -98,7 +102,6 @@ it('the real fold publishes other grounds while Brabo is waiting', async () => {
     front: { ...desk.front, ids: [hidden.id, ...ids], lines: { ...desk.front.lines, [hidden.id]: 'Brabo won 8–1.' } },
   } });
   const printed = (await loadWorldDesk(addDays(start, 1))).front!;
-  expect(printed.items.map((item) => item.id)).toEqual(ids);
-  expect(printed.headline).toBe(false);
+  expect(printed.items.map((item) => item.id)).toEqual(shown);
   expect(printed.items.map((item) => item.text)).not.toContain('Brabo won 8–1.');
 });

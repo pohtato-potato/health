@@ -72,7 +72,7 @@ export const WORLD_PRESS: WorldPressLine[] = [
   ...lines('goals', 'multiple', [
     '{personId} scored {count} for {clubId}.',
     '{clubId} had {count} goals from {personId}.',
-    '{personId} was on the scoresheet {count} times for {clubId}.',
+    '{personId} was on the scoresheet for {clubId}: {count} in all.',
   ], (f) => f.kind === 'goals' && f.count >= 2),
   ...lines('goals', 'one', [
     '{personId} scored for {clubId}.',
@@ -133,7 +133,7 @@ export const WORLD_PRESS: WorldPressLine[] = [
     '{personId} retired at {age} after {apps} appearances.',
     '{personId} ended a playing career of {apps} appearances and {goals} goals.',
     'After {apps} appearances, {personId} retired from playing.',
-    '{personId} retired at {age}, with {goals} career goals.',
+    '{personId} retired at {age}; career goals: {goals}.',
     'At {age}, {personId} called time on a playing career.',
     '{personId} finished a playing career with {goals} goals in {apps} appearances.',
     '{personId} left the game as a player at {age}.',
@@ -167,12 +167,12 @@ export const WORLD_PRESS: WorldPressLine[] = [
     'A new trait for {habitId} after working with {mentorId}.',
   ], (f) => f.kind === 'breakthrough' && f.gain === 'trait'),
   ...lines('loan-out', 'return', [
-    '{habitId} returned from {clubId} after {apps} loan appearances.',
+    '{habitId} returned from {clubId}; loan appearances: {apps}.',
     '{habitId} completed a loan at {clubId} with {goals} goals in {apps} appearances.',
     'The {clubId} loan ended for {habitId} after {apps} appearances.',
     '{habitId} finished a spell on loan at {clubId}.',
     'Back from {clubId}, {habitId} brought {brought}.',
-    '{habitId} made {apps} appearances and scored {goals} times on loan at {clubId}.',
+    '{habitId} on loan at {clubId}: appearances {apps}, goals {goals}.',
     'The loan at {clubId} is over for {habitId}.',
   ]),
   ...lines('signed', 'arrival', [
@@ -194,12 +194,10 @@ export const WORLD_PRESS: WorldPressLine[] = [
     '{personId}’s habit link at Brabo was cleared.',
   ], (f) => f.kind === 're-tied' && !f.habitId),
   ...lines('facing', 'fixture', [
-    'Brabo could face {personId} of {clubId} on {matchDate}.',
-    '{personId} could line up for {clubId} against Brabo on {matchDate}.',
-    'A possible meeting with {personId} when Brabo face {clubId} on {matchDate}.',
-    '{clubId}’s {personId} could meet Brabo on {matchDate}.',
-    'Brabo’s {matchDate} fixture with {clubId} could feature {personId}.',
-    '{personId} has a possible reunion with Brabo on {matchDate}, this time with {clubId}.',
+    '{personId} lined up for {clubId} against Brabo.',
+    '{personId}, once of Brabo, played for {clubId} in the meeting.',
+    'A reunion: {personId} was in the {clubId} side that met Brabo.',
+    '{clubId}’s {personId} faced his old club.',
   ]),
   ...lines('mentor', 'done', [
     '{habitId} completed day {day} of work with {mentorId}.',
@@ -237,8 +235,11 @@ export const WORLD_PRESS: WorldPressLine[] = [
   ...lines('award', 'month-win', [
     '{id} was named player of the month.',
     '{id} took the month’s top award.',
-  ], (f) => f.kind === 'award' && f.place === 1 && f.period === 'month'),
+  ], (f) => f.kind === 'award' && f.award === 'player' && f.place === 1 && f.period === 'month'),
+  ...lines('award', 'month-boot', [
+    '{id} was the month’s top scorer.',
+  ], (f) => f.kind === 'award' && f.award === 'boot' && f.place === 1 && f.period === 'month'),
   ...lines('award', 'month-top', [
     '{id} was among the best three of the month.',
-  ], (f) => f.kind === 'award' && f.place > 1 && f.period === 'month'),
+  ], (f) => f.kind === 'award' && f.award === 'player' && f.place > 1 && f.period === 'month'),
 ];

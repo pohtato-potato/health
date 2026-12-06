@@ -6,6 +6,8 @@ import { awardCard } from '../store/tree';
 import type { World } from '../store/play';
 import type { AwardIssue } from '../store/tables';
 import { peopleAt } from './people';
+import { hiddenPlayerGoals } from '../store/league';
+import { braboMatchVisibility } from './spoilers';
 import { OWN } from '../store/season';
 import type { Person, Story } from './types';
 
@@ -117,14 +119,20 @@ export function writeAwards(w: AwardWorld, date: DayKey, awards: Award[], period
 /** A habit player's id is his habit id; a world person's is his own. */
 const keyOf = (p: Person) => p.habitId ?? p.id;
 
-type RowWorld = Pick<World, 'people' | 'season' | 'matches' | 'past' | 'squad' | 'save'>;
+type RowWorld = Pick<World, 'people' | 'season' | 'matches' | 'past' | 'squad' | 'save'> & Partial<Pick<World, 'roster'>>;
 
 /** Brabo's own matches this season: games, marks and goals for those who played, on `markOf`'s scale. */
 function braboRows(w: RowWorld): Map<string, { games: number; marks: number; goals: number; real: boolean }> {
   const rows = new Map<string, { games: number; marks: number; goals: number; real: boolean }>();
-  for (const m of [...w.past, ...w.matches]) {
-    if (m.season !== w.season.id || m.comp === 'friendly' || !m.xi?.length) continue;
+  const all = [...w.past, ...w.matches];
+  // A match the owner has not watched tells nothing: not its goals, not its marks.
+  const watched = braboMatchVisibility(all, w.save);
+  for (const m of all) {
+    if (m.season !== w.season.id || m.comp === 'friendly' || !m.xi?.length || !watched(m.id)) continue;
     for (const place of m.xi) {
+      // A loaned-in world player has his own row; only roster and academy players are habits.
+      const realId = place.player.match(/^(?:youth:)?real:(.+)$/)?.[1];
+      if (!realId && w.roster && !w.roster.has(place.player) && !w.squad.some((y) => y.id === place.player)) continue;
       const real = place.player.match(/^(?:youth:)?real:(.+)$/)?.[1];
       const key = real ?? place.player;
       const goals = (m.credits ?? []).filter((c) => c.kind === 'goal' && c.player === place.player).length;
@@ -153,16 +161,19 @@ export function awardRows(w: RowWorld): AwardRow[] {
     } else out.set(id, { id, habit, tier, games, marks, goals, age });
   };
   const brabo = braboRows(w);
+  const hidden = hiddenPlayerGoals([...w.past, ...w.matches], w.save).get(w.season.id);
   const braboTier = w.season.tierOf[OWN];
   for (const p of w.people.values()) {
     if ((p.kind !== 'player' && p.kind !== 'youth') || p.retired !== null) continue;
-    const here = p.clubId ? w.season.tierOf[p.clubId] : undefined;
+    const here = p.clubId === 'brabo' || p.clubId === OWN ? braboTier : p.clubId ? w.season.tierOf[p.clubId] : undefined;
     const age = seedDate ? ageAt(p, since, seedDate) : undefined;
     const real = brabo.get(p.id);
+    const goals = Math.max(0, p.season.goals - (hidden?.get(p.id) ?? 0));
     if (p.habitId) {
-      add(keyOf(p), true, here ?? braboTier, p.season.apps, p.season.marks ?? 0, p.season.goals, age);
+      add(keyOf(p), true, here ?? braboTier, p.season.apps, p.season.marks ?? 0, goals, age);
     } else {
-      add(p.id, false, here ?? (real ? braboTier : undefined), p.season.apps + (real?.games ?? 0), (p.season.marks ?? 0) + (real?.marks ?? 0), p.season.goals + (real?.goals ?? 0), age);
+      // His Brabo goals and games are already in `p.season` (3a records them); only his Brabo marks are not.
+      add(p.id, false, here ?? (real ? braboTier : undefined), p.season.apps, (p.season.marks ?? 0) + (real?.marks ?? 0), goals, age);
     }
   }
   const academy = new Set(w.squad.filter((y) => y.status === 'growing' || y.status === 'promoted').map((y) => y.id));

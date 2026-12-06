@@ -164,6 +164,8 @@ export interface FbSave {
   nemesis?: { id: string; as: 'person' | 'club' | 'manager' } | null;
   /** The last day a big club was said to be watching a habit player (one a fortnight). */
   watchedOn?: DayKey;
+  /** The last nemesis a story was written for. */
+  nemesisNamed?: string;
   /** Days each habit player has been in the top 5% of his division's form. */
   watchRun?: Record<string, number>;
   weeklyLoans?: { date: DayKey; ids: string[] };
@@ -361,6 +363,8 @@ export interface WorldDesk {
   roundups: WorldIssue[];
   used: { id: string; date: DayKey }[];
   dotSeen?: DayKey;
+  /** World was opened on this day: stories dated that day (a signing made today) are seen. */
+  dotToday?: DayKey;
   headlines?: Headline[];
 }
 

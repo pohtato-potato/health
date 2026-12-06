@@ -4,6 +4,7 @@ import type { World } from '../store/play';
 import { OWN } from '../store/season';
 import type { StoredMatch } from '../store/tables';
 import { markOf } from './match';
+import { braboMatchVisibility } from './spoilers';
 import { pushStory, story } from './stories';
 import type { Person, Story, WorldMatch } from './types';
 
@@ -21,6 +22,8 @@ export interface MilestoneNight {
   seasonStarts: DayKey[];
   /** `${personId}:${matchId}` for goal stories already written, so a hat-trick is not told twice. */
   told?: ReadonlySet<string>;
+  /** The Brabo match a world match would give away (the club that knocked Brabo out, still in the cup). */
+  spoilsOf?: (m: WorldMatch) => string | undefined;
 }
 
 const BIG_MOVE_RATING = 85;
@@ -39,9 +42,9 @@ export function milestones(n: MilestoneNight): Story[] {
       const p = n.people.get(id);
       if (!p?.clubId || n.told?.has(`${id}:${m.id}`)) continue;
       if (p.total.goals >= 100 && p.total.goals - count < 100) {
-        out.push(story(n.date, { kind: 'milestone', personId: id, what: 'hundred', clubId: p.clubId }, { weight: 75, subjects: subjects(p, p.clubId) }));
+        out.push(story(n.date, { kind: 'milestone', personId: id, what: 'hundred', clubId: p.clubId }, { weight: 75, subjects: subjects(p, p.clubId), spoils: n.spoilsOf?.(m) }));
       } else if (count >= 3) {
-        out.push(story(n.date, { kind: 'milestone', personId: id, what: 'hat-trick', clubId: p.clubId }, { weight: 60, subjects: subjects(p, p.clubId) }));
+        out.push(story(n.date, { kind: 'milestone', personId: id, what: 'hat-trick', clubId: p.clubId }, { weight: 60, subjects: subjects(p, p.clubId), spoils: n.spoilsOf?.(m) }));
       }
     }
   }
@@ -88,7 +91,9 @@ export function giantKillers(ties: CupTie[], tierOf: Record<string, number>, dat
     const winner = homeWon ? t.home : t.away, loser = homeWon ? t.away : t.home;
     const gap = (tierOf[winner] ?? 0) - (tierOf[loser] ?? 0);
     if (gap < GIANT_GAP || !tierOf[loser]) continue;
-    out.push(story(date, { kind: 'giant', matchId: t.matchId, winner, loser, gap, score: t.score }, {
+    // The winner's goals come first, so the line never reads the score backwards.
+    const score: [number, number] = homeWon ? [h, a] : [a, h];
+    out.push(story(date, { kind: 'giant', matchId: t.matchId, winner, loser, gap, score }, {
       weight: Math.min(100, 50 + 10 * gap), subjects: { clubs: [winner, loser], people: [], habits: [] }, spoils: t.spoils ?? null,
     }));
   }
@@ -219,19 +224,21 @@ export function bigClubWatching(o: {
 type NightWorld = Pick<World, 'people' | 'season' | 'oldSeasons' | 'stories' | 'worldMatches' | 'save' | 'past' | 'matches' | 'clubs'>;
 
 /** After each night when the world is on: milestones, a changed nemesis, and a big club watching. */
-export function seasonStories(w: NightWorld, date: DayKey): void {
+export function seasonStories(w: NightWorld, date: DayKey, spoilsOf?: (m: WorldMatch) => string | undefined): void {
   const tierOf = w.season.tierOf;
   const told = new Set(w.stories.flatMap((s) => s.facts.kind === 'goals' ? [`${s.facts.personId}:${s.facts.matchId}`] : []));
   const starts = [...w.oldSeasons.map((s) => s.start), w.season.start].sort();
   const tonight = w.worldMatches.filter((m) => m.id.split(':')[1] === date);
-  for (const s of milestones({ date, matches: tonight, people: w.people, tierOf, seasonStarts: starts, told })) pushStory(w, s);
+  for (const s of milestones({ date, matches: tonight, people: w.people, tierOf, seasonStarts: starts, told, spoilsOf })) pushStory(w, s);
 
   const history = nemesisHistory([...w.past, ...w.matches], managerAt(w.people.values()));
   const now = nemesisOf(history, { season: w.season.id });
   const before = w.save.nemesis ?? undefined;
   if (now?.id !== before?.id || now?.kind !== before?.as) {
     w.save.nemesis = now ? { id: now.id, as: now.kind } : null;
-    if (now) {
+    // The story is told once per named nemesis, not again when the lead dips below 2 and returns.
+    if (now && w.save.nemesisNamed !== `${now.kind}:${now.id}`) {
+      w.save.nemesisNamed = `${now.kind}:${now.id}`;
       pushStory(w, story(date, { kind: 'nemesis', who: now.id, as: now.kind }, {
         weight: 60, subjects: { clubs: [OWN, ...(now.kind === 'club' ? [now.id] : [])], people: now.kind === 'club' ? [] : [now.id], habits: [] },
       }));
@@ -244,11 +251,12 @@ export function seasonStories(w: NightWorld, date: DayKey): void {
       ? [{ id: p.id, clubId: p.clubId, tier, form: p.form, habitId: p.habitId }] : [];
   });
   // Brabo's own habit players have no world row: their form is the marks from Brabo's last five matches.
-  const seen = new Set(players.flatMap((p) => p.habitId ? [p.habitId] : []));
+  const inRows = new Set(players.flatMap((p) => p.habitId ? [p.habitId] : []));
   const marks = new Map<string, number[]>();
-  for (const m of [...w.past, ...w.matches].filter((x) => x.season === w.season.id && x.comp !== 'friendly' && x.xi?.length)) {
+  const seen = braboMatchVisibility([...w.past, ...w.matches], w.save);
+  for (const m of [...w.past, ...w.matches].filter((x) => x.season === w.season.id && x.comp !== 'friendly' && x.xi?.length && seen(x.id))) {
     for (const place of m.xi!) {
-      if (/^(?:youth:)?real:/.test(place.player) || seen.has(place.player)) continue;
+      if (/^(?:youth:)?real:/.test(place.player) || inRows.has(place.player)) continue;
       const goals = (m.credits ?? []).filter((c) => c.kind === 'goal' && c.player === place.player).length;
       marks.set(place.player, [...(marks.get(place.player) ?? []), markOf(place.rating, goals, m.score[1], m.result)].slice(-5));
     }

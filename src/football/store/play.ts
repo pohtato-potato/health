@@ -399,9 +399,11 @@ export async function saveWorld(w: World, save: FbSave, ok: (cur: FbSave | undef
     // A match can finish while another tab folds the night. Keep its newer reports.
     if (cur?.videoLog && w.save.videoLog === save.videoLog) w.save.videoLog = cur.videoLog;
     if (cur?.worldDesk && w.save.worldDesk === save.worldDesk) w.save.worldDesk = cur.worldDesk;
-    else if (cur?.worldDesk?.dotSeen && w.save.worldDesk) {
-      const latest = cur.worldDesk.dotSeen;
-      if (!w.save.worldDesk.dotSeen || latest > w.save.worldDesk.dotSeen) w.save.worldDesk.dotSeen = latest;
+    else if (cur?.worldDesk && w.save.worldDesk) {
+      for (const key of ['dotSeen', 'dotToday'] as const) {
+        const latest = cur.worldDesk[key];
+        if (latest && (!w.save.worldDesk[key] || latest > w.save.worldDesk[key]!)) w.save.worldDesk[key] = latest;
+      }
     }
     // What the fold wrote into the desk's log (a fallen deal) is kept even when the owner's desk wins below.
     const fell = fallenDeals(w.save.desk, save.desk);
@@ -776,6 +778,7 @@ function cupRounds(w: World, date: DayKey, plan: DayPlan, auto: boolean, bracket
             matchId = spoils = m.id;
           } else {
             score = otherResult(w, date, comp, t.home, t.away, `${b.id}:${ri}`, neutral, true);
+            spoils = knockoutSpoils(w, comp, t.home, t.away);
             if (score[0] === score[1]) pens = penalties(rating(w, t.home), rating(w, t.away), rng(hashSeed(sd(w, date), 'pens', t.home, t.away)));
           }
           res[`${t.home}-${t.away}`] = { score, pens };
@@ -1207,7 +1210,7 @@ function braboMaybe(w: World, date: DayKey, plan: DayPlan, comp: Comp, home: str
   if (xi) {
     for (const p of xi) if (p.habitId) {
       pushStory(w, story(date, { kind: 'facing', personId: p.id, habitId: p.habitId, clubId: oppId, matchDate: date }, {
-        weight: 100, subjects: { clubs: [OWN, oppId], people: [p.id], habits: [p.habitId] },
+        weight: 60, subjects: { clubs: [OWN, oppId], people: [p.id], habits: [p.habitId] },
       }));
     }
     serveBans(w.people, oppId);
@@ -1501,7 +1504,7 @@ export function foldNight(w: World, date: DayKey, auto: boolean): void {
   if (reports && on3a(w.save, date)) {
     const available = Math.max(0, STORIES_PER_DAY - w.stories.filter((s) => s.date === date).length);
     for (const s of reports.sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id)).slice(0, available)) pushStory(w, s);
-    seasonStories(w, date);
+    seasonStories(w, date, (m) => m.comp === 'league' ? undefined : knockoutSpoils(w, m.comp as Comp, m.home, m.away));
     buildFront(w, date);
     buildRoundup(w, date);
   }

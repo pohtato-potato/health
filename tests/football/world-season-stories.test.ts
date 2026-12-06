@@ -106,19 +106,26 @@ describe('the nemesis', () => {
     expect(nemesisOf(moved, now)).toEqual({ id: 'm', kind: 'manager' });
   });
 
-  it("is shown on Tonight's preview only when he meets Brabo, and only from watched matches", async () => {
+  it("is shown on Tonight's preview only when he meets Brabo, from the nemesis the fold kept", async () => {
     const w = await worldWithPeople('2026-12-06');
-    const save = { ...w.save, season: 3, switch3a: { on: '2026-12-06' } };
+    const save = { ...w.save, season: 3, switch3a: { on: '2026-12-06' }, nemesis: { id: 'pat', as: 'person' as const } };
     await db.fbPeople.bulkPut([person('pat', { name: 'Pat Orme', clubId: 'tarn' }), person('lee', { name: 'Lee Fox', clubId: 'elm' })]);
-    const hit = (id: string, o: Partial<StoredMatch>) => ({ id, date: '2027-01-0' + id.slice(-1), season: 3, comp: 'league', opp: 'tarn', result: 'D', watched: true,
-      credits: [{ i: 0, kind: 'opp-goal', player: 'pat', name: 'Pat Orme', line: '' }], ...o }) as unknown as StoredMatch;
-    await db.fbMatches.bulkPut([hit('m1', {}), hit('m2', {}), hit('m3', { watched: false })]);
-    // Two watched goals by Pat, and a third in a match not yet watched, which tells nothing.
     expect(await nemesisNoteOf(save, '2027-02-01', 'tarn')).toContain('Pat Orme plays for them');
     expect(await nemesisNoteOf(save, '2027-02-01', 'elm')).toBeUndefined();
     expect(await nemesisNoteOf(save, '2027-02-01', undefined)).toBeUndefined();
-    await db.fbMatches.update('m2', { watched: false });
-    expect(await nemesisNoteOf(save, '2027-02-01', 'tarn')).toBeUndefined(); // one goal: no clear lead
+    expect(await nemesisNoteOf({ ...save, nemesis: null }, '2027-02-01', 'tarn')).toBeUndefined();
+  });
+
+  it('the fold keeps the nemesis from watched matches only', async () => {
+    const w = await worldWithPeople('2026-12-06');
+    const hit = (id: string, watched: boolean) => ({ id, date: '2026-12-05', season: w.season.id, comp: 'league', opp: 'tarn', result: 'D', watched,
+      credits: [{ i: 0, kind: 'opp-goal', player: 'pat', name: 'Pat Orme', line: '' }] }) as unknown as StoredMatch;
+    w.past = [hit('m1', true), hit('m2', true), hit('m3', false)];
+    seasonStories(w, '2026-12-07');
+    expect(w.save.nemesis).toEqual({ id: 'pat', as: 'person' });
+    w.past = [hit('m1', true), hit('m3', false)];
+    seasonStories(w, '2026-12-08');
+    expect(w.save.nemesis).toBeNull();
   });
 });
 

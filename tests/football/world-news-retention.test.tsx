@@ -29,7 +29,8 @@ it('after the 3rd season turn only two seasons of news remain, older ones folded
   const news: FbNews[] = [1, 2, 3, 4].flatMap((s) => Array.from({ length: 14 }, (_, i) => ({
     id: `s${s}:n${i}`, date: addDays(start(s), i), kind: KINDS[i % 4], text: `Season ${s} item ${i}`,
   })));
-  await db.fbNews.bulkPut(news);
+  await db.fbMatches.put({ id: 'old-match', date: start(1), season: 1, comp: 'league', home: 'bra', away: 'oak', opp: 'oak', credits: [], xi: [] } as never);
+  await db.fbNews.bulkPut([...news, { id: 'old-match:papers', date: start(1), kind: 'club', text: 'The line for the papers', matchId: 'old-match', answered: 1 }]);
   const save = (await db.fbSave.get('save'))!;
   await db.fbSave.put({ ...save, season: 4, worldDesk: {
     front: { date: start(4), ids: [] },
@@ -39,8 +40,10 @@ it('after the 3rd season turn only two seasons of news remain, older ones folded
 
   await prune({ season: 4 });
   const left = await db.fbNews.toArray();
-  expect(left.every((x) => x.date >= start(3))).toBe(true);
-  expect(left).toHaveLength(28);
+  
+  // A pruned season's match keeps its own lines for its page; everything else older is folded away.
+  expect(left.filter((x) => x.date < start(3)).map((x) => x.id)).toEqual(['old-match:papers']);
+  expect(left).toHaveLength(29);
   const s1 = (await db.fbSeasons.get(1))!.summary!.news!;
   expect(s1.counts).toEqual({ world: 4, club: 4, roundup: 3, press: 3 });
   expect(s1.top).toHaveLength(10);

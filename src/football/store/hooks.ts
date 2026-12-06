@@ -3,7 +3,7 @@ import { lastDivision, stageIn, worldOf } from '../pyramid/shape';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { OWN } from './season';
 import { facingNote } from '../world/former';
-import { managerAt, nemesisHistory, nemesisMeets, nemesisOf } from '../world/seasonStories';
+import { nemesisMeets } from '../world/seasonStories';
 import { on3a } from './switch3a';
 import { db } from '../../db/db';
 import { addDays, dayOfLogging, type DayKey } from '../../domain/dates';
@@ -127,19 +127,20 @@ async function tieNoteOf(save: FbSave, season: Parameters<typeof needsFinished>[
   return [waiting, next && facing ? facing.replace(' tonight ', ' tomorrow ') : facing].filter(Boolean).join(' ') || undefined;
 }
 
-/** Tonight's preview: the one who has done most against Brabo in two seasons, when he meets him. Watched matches only. */
+/**
+ * Tonight's preview: the one who has done most against Brabo in two seasons, when he meets him. The fold keeps the
+ * nemesis in the save (from watched matches only), so this reads one club's people and nothing more.
+ */
 export async function nemesisNoteOf(save: FbSave, date: DayKey, opp: string | undefined): Promise<string | undefined> {
-  if (!opp || !on3a(save, date)) return undefined;
-  const matches = (await db.fbMatches.where('season').between(save.season - 1, save.season, true, true).toArray()).filter((m) => m.date < date);
-  const people = await db.fbPeople.toArray();
-  const found = nemesisOf(nemesisHistory(matches, managerAt(people)), { season: save.season });
-  const there = people.filter((p) => p.clubId === opp);
+  const n = save.nemesis;
+  if (!opp || !n || !on3a(save, date)) return undefined;
+  const there = await db.fbPeople.where('clubId').equals(opp).toArray();
   const manager = there.find((p) => p.kind === 'manager')?.id;
-  if (!found || !nemesisMeets(found, opp, { people: there, manager })) return undefined;
-  if (found.kind === 'club') return `${clubById(opp).name} have beaten you more than anyone since last season.`;
-  const name = people.find((p) => p.id === found.id)?.name;
+  if (!nemesisMeets({ id: n.id, kind: n.as }, opp, { people: there, manager })) return undefined;
+  if (n.as === 'club') return `${clubById(opp).name} have beaten you more than anyone since last season.`;
+  const name = there.find((p) => p.id === n.id)?.name;
   if (!name) return undefined;
-  return found.kind === 'manager'
+  return n.as === 'manager'
     ? `${name} is in their dugout. No manager has beaten you more often since last season.`
     : `${name} plays for them. Nobody has scored more against you since last season.`;
 }

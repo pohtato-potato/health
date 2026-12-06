@@ -118,8 +118,9 @@ export function hiddenPlayerGoals(matches: StoredMatch[], save?: FbSave): Map<nu
   for (const match of matches) {
     if (watched(match.id)) continue;
     for (const credit of match.credits ?? []) {
-      if (credit.kind !== 'goal') continue;
-      const person = credit.player.match(/^(?:youth:)?real:(.+)$/)?.[1];
+      // Brabo's own real players, and the opponents who scored against Brabo (their person id is the credit's player).
+      if (credit.kind !== 'goal' && credit.kind !== 'opp-goal') continue;
+      const person = credit.kind === 'opp-goal' ? credit.player : credit.player.match(/^(?:youth:)?real:(.+)$/)?.[1];
       if (!person) continue;
       const season = counts.get(match.season) ?? new Map<string, number>();
       season.set(person, (season.get(person) ?? 0) + 1);
@@ -139,10 +140,13 @@ export async function clubWorld(clubId: string): Promise<ClubWorld> {
     const watched = braboMatchVisibility(own, save);
     const publicOwn = new Set(hideUnwatched(own, (m) => m.id, watched).map((m) => m.id));
     const fixtures = new Map<string, ClubFixture>();
+    // A club that knocked Brabo out of a cup tells that by playing on: its later ties wait for the unseen match.
+    const knockedOut = own.filter((m) => !watched(m.id) && m.result === 'L' && (m.comp === 'bigcup' || m.comp === 'tiercup'));
+    const gives = (m: WorldMatch) => knockedOut.some((k) => k.season === m.season && k.comp === m.comp && (k.opp === m.home || k.opp === m.away));
     for (const m of await db.fbWorldMatches.filter(atClub).toArray()) {
       // World match IDs carry the logging date, including event days when the season day resets.
       const date = m.id.match(/^\d+:(\d{4}-\d{2}-\d{2}):/)?.[1];
-      fixtures.set(m.id, { ...m, date });
+      fixtures.set(m.id, gives(m) ? { ...m, date, score: undefined, scorers: [], cards: [] } : { ...m, date });
     }
     const names = new Map<string, string>();
     for (const m of own.filter(atClub)) {

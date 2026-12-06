@@ -13,6 +13,8 @@ export interface Papers { lines: [string, string, string]; answered?: number }
 export async function loadPapers(m: StoredMatch): Promise<Papers | null> {
   const save = await db.fbSave.get('save');
   if (!save || (m.home !== OWN && m.away !== OWN)) return null;
+  // The old match pages keep what was said; the papers do not come round again for a season two back.
+  if (m.season < save.season - 1) return null;
   const office = researchedOf(save).includes(PRESS_OFFICE_TECH);
   const box = builtOf(await db.fbBundles.toArray()).includes(PRESS_BOX);
   if (!papersDue(m, { office, box })) return null;

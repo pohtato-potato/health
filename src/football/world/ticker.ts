@@ -83,9 +83,14 @@ export function tablesBefore(season: FbSeason, matchday: number, awayWin = 3): R
   return out;
 }
 
+/** The side a scorer was on: the club of the stint that covers the match's day, not any club he has ever had. */
 export function sideOfPeople(people: Map<string, Person>): SideOf {
-  return (m, id) => people.get(id)?.clubs.some((c) => c.clubId === m.home) ? 0
-    : people.get(id)?.clubs.some((c) => c.clubId === m.away) ? 1 : 0;
+  return (m, id) => {
+    const day = m.id.split(':')[1] ?? '';
+    const stint = people.get(id)?.clubs.find((c) => c.from <= day && (c.to === undefined || c.to > day))
+      ?? people.get(id)?.clubs.at(-1);
+    return stint?.clubId === m.away ? 1 : 0;
+  };
 }
 
 /** The final day's matches that matter, when it is the last league matchday and Brabo's match is still to come or today. */

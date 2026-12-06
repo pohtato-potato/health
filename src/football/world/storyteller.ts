@@ -72,10 +72,12 @@ export function storyFact(f: StoryFacts, name: Names): string {
     case 'loan-out': return `${name(f.habitId)} finished a loan at ${name(f.clubId)} with ${f.goals} goals in ${f.apps} appearances.`;
     case 'signed': return `Brabo signed ${name(f.personId)} for ${money(f.fee)}.`;
     case 're-tied': return f.habitId ? `Brabo tied ${name(f.personId)} to ${name(f.habitId)}.` : `Brabo removed ${name(f.personId)}’s habit link.`;
-    case 'facing': return `${name(f.personId)} could face Brabo for ${name(f.clubId)} on ${f.matchDate}.`;
+    case 'facing': return `${name(f.personId)} lined up for ${name(f.clubId)} against Brabo.`;
     case 'award': return `${name(f.id)} ${f.place === 1 ? 'won' : f.place === 2 ? 'came second for' : 'came third for'} the ${f.period === 'month' ? 'monthly ' : ''}${AWARD_NAME[f.award]} award.`;
     case 'milestone': return `${name(f.personId)} ${MILESTONE[f.what]}.`;
-    case 'giant': return `${name(f.winner)} beat ${name(f.loser)} ${scoreOf(f.score)} in the cup.`;
+    case 'giant': return f.score[0] === f.score[1]
+      ? `${name(f.winner)} beat ${name(f.loser)} on penalties after a ${scoreOf(f.score)} draw in the cup.`
+      : `${name(f.winner)} beat ${name(f.loser)} ${scoreOf(f.score)} in the cup.`;
     case 'nemesis': return `${name(f.who)} has been a thorn in Brabo’s side.`;
     case 'watching': return `A big club is watching ${name(f.habitId)}.`;
     case 'mentor': return `${name(f.habitId)} ${f.done ? 'completed' : 'missed'} day ${f.day} of work with ${name(f.mentorId)}.`;

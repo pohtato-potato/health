@@ -10,10 +10,15 @@ import { OWN } from '../store/season';
 import { on3a } from '../store/switch3a';
 import type { FbSave, FbSeason, WorldDesk, WorldIssue } from '../store/tables';
 import { fixtureFor } from '../store/tonight';
+import { peopleAt } from './people';
 import { braboMatchVisibility } from './spoilers';
 import { visibleStories } from './stories';
 import { lineFor, nearnessOf, rank, storyFact, subjectsOf, type NearnessContext } from './storyteller';
 import type { Person, Story } from './types';
+
+/** Stories kept for the front page: 5 are shown, the rest wait in case the first ones spoil an unwatched match. */
+export const FRONT_SHOWN = 5;
+const FRONT_KEPT = 8;
 
 export const ROUNDUP_GROUPS = [
   { id: 'results', label: 'Results that mattered' },
@@ -30,7 +35,7 @@ function isFormer(person: Person | undefined): boolean {
 }
 
 export function roundupGroup(s: Story, former: (id: string) => boolean = () => false): Group {
-  if (s.kind === 'loan-out' || s.kind === 'facing' || s.subjects.people.some(former)) return 'former';
+  if (s.kind === 'loan-out' || s.kind === 'facing' || s.kind === 'watching' || s.subjects.people.some(former)) return 'former';
   switch (s.kind) {
     case 'transfer': case 'deadline': case 'loan-in': case 'signed': return 'moves';
     case 'hiring': case 'sacking': return 'managers';
@@ -48,14 +53,16 @@ function namesFor(people: ReadonlyMap<string, Person>, habits: ReadonlyMap<strin
   };
 }
 
+/**
+ * The day's stories. The fold runs while Brabo's match is still unwatched, so the stories that spoil it stay in: the
+ * issue holds them in reserve, and every reader drops them until the match is watched (`loadWorldDesk`).
+ */
 function candidates(w: World, from: DayKey, until: DayKey): Story[] {
   const rows = new Map<string, Story>();
   for (const s of [...(w.worldDeskHistory?.stories ?? []), ...w.stories]) {
     if (s.date >= from && s.date <= until) rows.set(s.id, s);
   }
-  // A 3a spoiler reference is an explicit dependency on a Brabo match.
-  const watched = new Set([...w.past, ...w.matches].filter((m) => m.watched).map((m) => m.id));
-  return visibleStories([...rows.values()], (id) => watched.has(id));
+  return [...rows.values()];
 }
 
 function nearnessContext(save: FbSave, season: FbSeason | undefined, people: Iterable<Person>, habitPeople: Set<string>): NearnessContext {
@@ -66,7 +73,7 @@ function nearnessContext(save: FbSave, season: FbSeason | undefined, people: Ite
     }
   }
   return {
-    braboTier: season?.tierOf[OWN] ?? 0, nextOpp, rivals: save.rivals.map((r) => r.clubId), tierOf: season?.tierOf ?? {},
+    braboTier: season?.tierOf[OWN] ?? 0, nextOpp, nemesis: save.nemesis?.id, rivals: save.rivals.map((r) => r.clubId), tierOf: season?.tierOf ?? {},
     habitPeople, formerPeople: new Set([...people].filter(isFormer).map((p) => p.id)),
   };
 }
@@ -89,7 +96,7 @@ function publish(w: World, desk: WorldDesk, date: DayKey, stories: Story[]): Wor
   const lines: Record<string, string> = {};
   for (const s of stories) {
     // Use the publication date for the cooldown, including a story reprinted in a later round-up.
-    const line = lineFor({ ...s, date }, desk.used, names);
+    const line = lineFor({ ...s, date }, desk.used, names, { managerOf: (clubId) => [...peopleAt(w.people, clubId)].find((p) => p.kind === 'manager')?.id });
     lines[s.id] = line.text;
     if (line.lineId) desk.used.push({ id: line.lineId, date });
   }
@@ -105,7 +112,7 @@ export function buildFront(w: World, date: DayKey): void {
   const desk = { ...prior, used: [...prior.used], headlines };
   const rows = ranked(w, candidates(w, date, date), desk);
   const headline = rows.find((s) => !headlines.some((h) => h.date > since && h.kind === s.kind));
-  const stories = headline ? [headline, ...rows.filter((s) => s !== headline).slice(0, 4)] : rows.slice(0, 5);
+  const stories = headline ? [headline, ...rows.filter((s) => s !== headline).slice(0, FRONT_KEPT - 1)] : rows.slice(0, FRONT_KEPT);
   desk.front = { ...publish(w, desk, date, stories), ...(headline ? {} : { headline: false }) };
   if (headline) headlines.push({ id: headline.id, date, kind: headline.kind, subjects: subjectsOf(headline) });
   w.save.worldDesk = desk;
@@ -184,11 +191,11 @@ export async function loadWorldDesk(today = dayOfLogging(Date.now()), forParcel 
     const names = namesFor(subjects.people, subjects.habits);
     const print = (issue: WorldIssue): PrintedIssue => ({
       date: issue.date,
-      headline: issue.headline !== false && byId.has(issue.ids[0]),
+      headline: issue.headline !== false && issue.ids.some((id) => byId.has(id)),
       items: issue.ids.flatMap((id) => {
         const s = byId.get(id);
         return s ? [{ id, text: issue.lines?.[id] ?? lineFor(s, desk.used, names).text, group: roundupGroup(s, (person) => isFormer(subjects.people.get(person))) }] : [];
-      }),
+      }).slice(0, issue === front ? FRONT_SHOWN : undefined),
     });
     const printed = front && print(front);
     let parcel: WorldParcelNews | undefined;

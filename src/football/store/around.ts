@@ -81,8 +81,13 @@ export async function openParcel(today: DayKey) {
   });
 }
 
-export function worldDot(save: FbSave, stories: Story[], date: DayKey, ctx?: NearnessContext, watched = (_id: string) => false): boolean {
-  if (!on3a(save, date) || (save.worldDesk?.dotSeen ?? '') >= date) return false;
+/** Has the owner seen the stories dated `date`? A folded issue is seen once World was opened at or after it. */
+const dotSeen = (save: FbSave, date: DayKey, today: DayKey) =>
+  [save.worldDesk?.dotSeen, date === today ? save.worldDesk?.dotToday : undefined].some((seen) => seen !== undefined && seen >= date);
+
+/** `date` is the day the stories are dated: the fold's day, which is the morning before the one the owner sees them on. */
+export function worldDot(save: FbSave, stories: Story[], date: DayKey, ctx?: NearnessContext, watched = (_id: string) => false, today: DayKey = date): boolean {
+  if (!on3a(save, date) || dotSeen(save, date, today)) return false;
   const nearness = ctx ?? { braboTier: 0, rivals: [], tierOf: {}, habitPeople: new Set<string>() };
   return visibleStories(stories, watched).some((s) => {
     if (s.date !== date || s.weight < 70) return false;
@@ -92,14 +97,23 @@ export function worldDot(save: FbSave, stories: Story[], date: DayKey, ctx?: Nea
   });
 }
 
-export async function loadWorldDot(date: DayKey): Promise<boolean> {
+/**
+ * The tab dot. The night for day D is folded on D+1, so its stories are dated D while the owner looks on D+1: the dates
+ * read are the latest folded issue's and today's own (a signing made today).
+ */
+export async function loadWorldDot(today: DayKey): Promise<boolean> {
   return db.transaction('r', [db.fbSave, db.fbStories, db.fbMatches, db.fbSeasons, db.fbPeople, db.fbPlayers, db.fbSquad], async () => {
     const save = await db.fbSave.get('save');
-    if (!save || !on3a(save, date) || (save.worldDesk?.dotSeen ?? '') >= date) return false;
-    const stories = await db.fbStories.where('date').equals(date).filter((s) => s.weight >= 70).toArray();
+    if (!save || !on3a(save, today)) return false;
+    const issue = save.worldDesk?.front.date;
+    const dates = [...new Set([today, ...(issue && issue >= addDays(today, -1) && issue <= today ? [issue] : [])])]
+      .filter((d) => !dotSeen(save, d, today));
+    if (!dates.length) return false;
+    const stories = await db.fbStories.where('date').anyOf(dates).filter((s) => s.weight >= 70).toArray();
     if (!stories.length) return false;
     const ctx = await readWorldNearness(save, await readStorySubjects(stories));
-    return worldDot(save, stories, date, ctx, await worldStoryVisibility(stories, save));
+    const watched = await worldStoryVisibility(stories, save);
+    return dates.some((d) => worldDot(save, stories, d, ctx, watched, today));
   });
 }
 
@@ -107,12 +121,16 @@ export function useWorldDot(date: DayKey): boolean {
   return useLiveQuery(() => loadWorldDot(date), [date], false);
 }
 
-export async function openWorld(date: DayKey): Promise<void> {
+/** World was opened: the latest folded issue is seen, and so is everything dated today. */
+export async function openWorld(today: DayKey): Promise<void> {
   await db.transaction('rw', db.fbSave, async () => {
     const save = await db.fbSave.get('save');
-    if (!save || (save.worldDesk?.dotSeen ?? '') >= date) return;
+    if (!save) return;
     const desk = save.worldDesk ?? { front: { date: '', ids: [] }, roundups: [], used: [] };
-    await db.fbSave.update('save', { worldDesk: { ...desk, dotSeen: date } });
+    const issue = desk.front.date <= today ? desk.front.date : '';
+    const seen = issue > (desk.dotSeen ?? '') ? issue : desk.dotSeen;
+    if (seen === desk.dotSeen && desk.dotToday === today) return;
+    await db.fbSave.update('save', { worldDesk: { ...desk, dotSeen: seen, dotToday: today } });
   });
 }
 

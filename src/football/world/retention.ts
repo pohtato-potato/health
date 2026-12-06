@@ -47,7 +47,11 @@ export async function prune({ season }: { season: number }): Promise<void> {
       await db.fbSeasons.update(row.id, { summary });
     }
     // News older than the previous season folds into the season it belongs to, then goes.
-    const stale = await db.fbNews.where('date').below(previous.start).toArray();
+    // A match's own lines (studio, press, the papers) go with the match, which stays in the history book.
+    const old = await db.fbNews.where('date').below(previous.start).toArray();
+    const kept = new Set((await db.fbMatches.bulkGet([...new Set(old.flatMap((n) => n.matchId ? [n.matchId] : []))]))
+      .flatMap((m) => m ? [m.id] : []));
+    const stale = old.filter((n) => !n.matchId || !kept.has(n.matchId));
     if (stale.length) {
       const seasons = (await db.fbSeasons.orderBy('id').toArray()).filter((row) => row.id < oldest);
       for (const row of seasons) {
