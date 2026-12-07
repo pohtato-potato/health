@@ -1,0 +1,38 @@
+/* Football pages (board 12). Every class here starts b12-; a figure sets font-family: var(--figure). */
+
+/* A crest plate: the round night plate, the crest at 76% of it. */
+.b12-plate.crest-ground { display: inline-grid; place-items: center; flex: none; padding: 0; border-radius: 50%; line-height: 0; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.14); }
+.b12-plate > svg, .b12-plate > .fb-crest-pw { display: block; }
+.b12-p30 { width: 30px; height: 30px; }
+.b12-p46 { width: 46px; height: 46px; }
+.b12-p58 { width: 58px; height: 58px; }
+.b12-p84 { width: 84px; height: 84px; box-shadow: 0 0 0 3px var(--t, rgba(255, 255, 255, 0.2)), 0 8px 20px rgba(0, 0, 0, 0.45); }
+
+/* A shirt. */
+.b12-shirt { flex: none; display: block; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45)); }
+.b12-shirt-n { font-family: var(--figure); }
+
+/* A result: its letter on its colour, dark text on all three. */
+.b12-res { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; font-family: var(--figure); font-weight: 800; font-size: 18px; line-height: 1; color: #0d0f20; }
+.b12-res-w { background: #3fbf7f; }
+.b12-res-d { background: #9aa0b4; }
+.b12-res-l { background: #e5484d; }
+
+/* The key under a coloured number. */
+.b12-key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; color: #d6d0e2; }
+.b12-key > span { display: flex; align-items: center; gap: 6px; }
+.b12-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; flex: none; }
+
+/* A name on a slab in the club's colour (--k main, --i text that reads on it). */
+.b12-slab { position: relative; display: flex; flex-direction: column; padding: 10px 16px 14px; background: var(--k); color: var(--i); }
+.b12-slab::before { content: ''; position: absolute; left: 0; right: 0; top: -26px; height: 27px; background: var(--k); clip-path: polygon(0 100%, 100% 0, 100% 100%); }
+.b12-slab > span { font-size: 17px; font-weight: 700; }
+.b12-slab-n { font-family: var(--figure); font-weight: 800; font-size: 52px; line-height: 1.02; margin-top: 8px; letter-spacing: 0.01em; text-transform: uppercase; overflow-wrap: anywhere; }
+.b12-slab-m { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 15px; font-weight: 700; }
+
+/* The arrival: rise 10 px and fade, once. Only the start is described, so a part that never animates is simply there. */
+.b12-rise { animation: b12-rise 0.45s cubic-bezier(.16, 1, .3, 1) backwards; }
+@keyframes b12-rise { from { opacity: 0; transform: translateY(10px); } }
+
+/* A name that opens its page keeps the text's own colour. */
+.b12-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
