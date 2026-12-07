@@ -50,7 +50,7 @@ export interface Plaque { id: string; name: string; reason: string; date: string
 const reasonOf = (why: string) => (LEGEND_REASONS as Record<string, string>)[why] ?? why;
 
 /** Legends, newest first: the reason in words, the day, and his shirt number when he is on the habit roster. */
-export function legendPlaques(honours: Part4State['honours'], roster: ReadonlyMap<string, number> = new Map()): Plaque[] {
+export function legendPlaques(honours: Part4State['honours'], roster: ReadonlyMap<string, number | undefined> = new Map()): Plaque[] {
   return [...honours].sort((a, b) => b.on.localeCompare(a.on)).map((h) => ({
     id: h.id, name: h.name, reason: reasonOf(h.why), date: fmtDayMonthFrom(h.on, h.on), num: roster.get(h.id), known: roster.has(h.id),
   }));

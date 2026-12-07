@@ -23,12 +23,12 @@ const HABIT_ROLES: Speaker['role'][] = ['habit', 'captain', 'signing', 'real'];
 
 /** A line links only its own speaker (when he is on the habit roster, so his page exists) and club names that match exactly. */
 const clubsIn = (text: string) => CLUBS.filter((c) => text.includes(c.name));
-const speakerPage = (s: Speaker, numbers: ReadonlyMap<string, number>): string | undefined => (s.ref !== undefined && HABIT_ROLES.includes(s.role) && numbers.has(s.ref) ? s.ref : undefined);
-function words(text: string, s: Speaker, numbers: ReadonlyMap<string, number>): ReactNode {
+const speakerPage = (s: Speaker, numbers: ReadonlyMap<string, number | undefined>): string | undefined => (s.ref !== undefined && HABIT_ROLES.includes(s.role) && numbers.has(s.ref) ? s.ref : undefined);
+function words(text: string, s: Speaker, numbers: ReadonlyMap<string, number | undefined>): ReactNode {
   const page = speakerPage(s, numbers);
   return linkText(text, [...clubsIn(text), ...(page ? [{ kind: 'habit' as const, id: page, name: s.name }] : [])]);
 }
-function tagOf(s: Speaker, numbers: ReadonlyMap<string, number>): ReactNode {
+function tagOf(s: Speaker, numbers: ReadonlyMap<string, number | undefined>): ReactNode {
   const tag = speakerTag(s), page = speakerPage(s, numbers);
   if (!tag.startsWith(s.name)) return tag;
   const rest = tag.slice(s.name.length);
@@ -36,7 +36,7 @@ function tagOf(s: Speaker, numbers: ReadonlyMap<string, number>): ReactNode {
 }
 
 /** The speaker's shirt at the edge, in his colour with his number; the Brabo crest for staff. */
-function Edge({ s, colour, numbers }: { s: Speaker; colour: string; numbers: ReadonlyMap<string, number> }) {
+function Edge({ s, colour, numbers }: { s: Speaker; colour: string; numbers: ReadonlyMap<string, number | undefined> }) {
   const wears = shirtFor(s, numbers);
   return wears.kind === 'crest' ? <CrestPlate id="brabo" size={46} /> : <Shirt id="brabo" colour={colour} num={wears.num} size={52} />;
 }
@@ -46,7 +46,7 @@ function Edge({ s, colour, numbers }: { s: Speaker; colour: string; numbers: Rea
  * come in before (a refresh) is simply there. The painting covers whatever height the lines make: never stretched, no gap.
  */
 export function RoomStage({ date, lines, numbers, arrived, colours }: {
-  date?: string; lines: ChatLine[]; numbers: ReadonlyMap<string, number>; arrived?: ReadonlySet<string>; colours: ReadonlyMap<string, string>;
+  date?: string; lines: ChatLine[]; numbers: ReadonlyMap<string, number | undefined>; arrived?: ReadonlySet<string>; colours: ReadonlyMap<string, string>;
 }) {
   const [fresh] = useState(() => { const seen = arrived ?? arrivedIds(); return new Set(lines.filter((l) => !seen.has(l.id)).map((l) => l.id)); });
   const key = lines.map((l) => l.id).join('|');

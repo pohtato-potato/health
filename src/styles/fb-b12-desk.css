@@ -32,10 +32,12 @@
 .b12-dc header span { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
 .b12-dc header time { font-size: 14px; color: #d6d0e2; white-space: nowrap; }
 .b12-dc > p { margin: 0; font-size: 15px; line-height: 1.4; }
-.b12-dp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.b12-dp { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.b12-dp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.b12-dp-more { margin: 0; font-size: 16px; font-weight: 700; color: #fff; }
+.b12-dp-more a { display: inline-flex; align-items: center; min-height: 44px; }
+.b12-dp { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .b12-dp > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.b12-dp b { font-family: var(--figure); font-weight: 800; font-size: 20px; line-height: 1.1; overflow-wrap: anywhere; }
+.b12-dp b { font-family: var(--figure); font-weight: 800; font-size: 19px; line-height: 1.1; overflow-wrap: anywhere; }
 .b12-dp span { font-size: 14px; line-height: 1.3; color: #e6e0ef; }
 .b12-dp-st { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .b12-stars { display: inline-flex; gap: 1px; }
@@ -57,7 +59,7 @@
 .b12-mood { display: flex; flex-direction: column; gap: 8px; }
 .b12-mood-now { margin: 0; font-size: 16px; color: #e6e0ef; }
 .b12-mood-now b { color: #fff; }
-.b12-mood-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.b12-mood-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px 3px; }
 .b12-mood-steps li { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 .b12-mood-steps i { display: block; width: 100%; height: 12px; border-radius: 6px; background: #2a2a48; }
 .b12-mood-steps .b12-on i { background: linear-gradient(90deg, #e5484d, #f2c46d, #3fbf7f); background-size: 500% 100%; }
@@ -66,7 +68,7 @@
 .b12-mood-steps li:nth-child(3).b12-on i { background-position: 50% 0; }
 .b12-mood-steps li:nth-child(4).b12-on i { background-position: 75% 0; }
 .b12-mood-steps li:nth-child(5).b12-on i { background-position: 100% 0; }
-.b12-mood-steps span { font-size: 14px; line-height: 1.2; color: #d6d0e2; overflow-wrap: anywhere; }
+.b12-mood-steps span { max-width: 100%; font-size: 14px; line-height: 1.2; color: #d6d0e2; overflow-wrap: normal; word-break: normal; hyphens: none; }
 .b12-mood-steps [aria-current] span { font-weight: 700; color: #fff; }
 .b12-tk-replies { display: flex; flex-direction: column; gap: 10px; }
 .b12-reply { display: flex; flex-direction: column; align-items: stretch; gap: 4px; box-sizing: border-box; width: 100%; min-height: 64px; padding: 12px 14px; border: 2px solid #f4f1fa; border-radius: 14px; background: #1c2040; color: #fff; font: inherit; text-align: left; cursor: pointer; }
@@ -79,4 +81,6 @@
 .b12-reply-sub { font-size: 15px; line-height: 1.35; color: #e6e0ef; overflow-wrap: anywhere; }
 
 /* A name that stands on its own is a 44 px target. */
-.b12-dp b a, .b12-tk-terms b a { display: inline-flex; align-items: center; min-height: 44px; }
+.b12-dp b a { display: inline-flex; align-items: center; min-height: 44px; }
+/* In a sentence the link stays inline, so it reads on the line; its tap area is grown around the words with padding and a matching negative margin. */
+.b12-tk-terms b a { display: inline; padding: 11px 6px; margin: -11px -6px; }

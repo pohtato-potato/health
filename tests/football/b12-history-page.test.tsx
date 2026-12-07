@@ -23,6 +23,12 @@ describe('the history book', () => {
     expect(out).toContain('300 sessions');
     expect(out).toContain('two years at the club');
   });
+  it('names season 0 as the founding weeks, never "Season 0"', () => {
+    const out = html(<HistoryView honours={[]} habit={[]} club={[]} names={(i) => i} board={[{ id: 'club:unbeaten:x', season: 0, text: '4 matches unbeaten', on: '2026-09-20' }, ...board]} />);
+    expect(out).toContain('The founding weeks');
+    expect(out).not.toContain('Season 0');
+    expect(out).toContain('Season 2');
+  });
   it('says the board is empty in one line, and still shows the legends and eras', () => {
     const out = html(<HistoryView honours={honours} habit={[]} club={[]} names={(i) => i} />);
     expect(out).toContain('The first line is still to be written.');
@@ -60,6 +66,7 @@ describe('the Chronicle', () => {
       { on: '2026-12-03', title: 'Early page', text: 'Early text.' }, { on: '2026-12-05', title: 'Later page', text: 'Later text.' }] }] });
     const out = html(<ChronicleView master={m} lastPlayed="2026-12-12" />);
     expect(out).toContain('Chapter 1');
+    expect(out.indexOf('First days</h2>')).toBeLessThan(out.indexOf('>Chapter 1<'));
     expect(out.indexOf('First days')).toBeLessThan(out.indexOf('It began.'));
     expect(out.indexOf('It began.')).toBeLessThan(out.indexOf('Later page'));
     expect(out.indexOf('Later page')).toBeLessThan(out.indexOf('Early page'));

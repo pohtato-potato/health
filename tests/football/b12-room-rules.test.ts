@@ -56,10 +56,22 @@ describe('the stage', () => {
 });
 
 describe('shirts', () => {
-  const numbers = habitNumbers(['p:b', 'p:a', 'p:c']);
-  it('numbers the habit roster in a fixed order, 2 up (no keeper among them)', () => {
+  const squad = (id: string, status = 'squad') => ({ id, status });
+  const numbers = habitNumbers([squad('p:b'), squad('p:a'), squad('p:c')]);
+  it('numbers the squad in a fixed order, 2 up (no keeper among them)', () => {
     expect([...numbers].sort()).toEqual([['p:a', 2], ['p:b', 3], ['p:c', 4]]);
-    expect(habitNumbers(['p:c', 'p:a', 'p:b'])).toEqual(numbers);
+    expect(habitNumbers([squad('p:c'), squad('p:a'), squad('p:b')])).toEqual(numbers);
+  });
+  it('numbers only the squad: a reserve, an academy player or one who left has a shirt with no number, and is still known', () => {
+    const all = habitNumbers([squad('p:a'), squad('p:r', 'reserve'), squad('p:y', 'academy'), squad('p:l', 'left'), squad('p:b')]);
+    expect(all.get('p:a')).toBe(2);
+    expect(all.get('p:b')).toBe(3);
+    for (const id of ['p:r', 'p:y', 'p:l']) { expect(all.has(id)).toBe(true); expect(all.get(id)).toBeUndefined(); }
+    expect(Math.max(...[...all.values()].filter((n): n is number => n !== undefined))).toBe(3);
+  });
+  it('never runs past the squad: eighty habit players, four in the squad, numbers 2 to 5', () => {
+    const many = Array.from({ length: 80 }, (_, i) => squad(`p:${i}`, i < 4 ? 'squad' : 'reserve'));
+    expect([...habitNumbers(many).values()].filter((n) => n !== undefined).sort()).toEqual([2, 3, 4, 5]);
   });
   it('gives a rostered habit speaker his number, others a shirt with none, and staff the Brabo crest', () => {
     expect(shirtFor(speaker('A', { ref: 'p:a' }), numbers)).toEqual({ kind: 'shirt', num: 2 });

@@ -12,8 +12,8 @@ export function ChronicleView({ master, lastPlayed }: { master?: MasterState; la
       {chapters.map((c) => (
         <section key={c.chapter} className="b12-ch" aria-label={`Chapter ${c.chapter}: ${c.title}`}>
           <header className="b12-ch-head">
-            <span>Chapter {c.chapter}</span>
             <h2>{c.title}</h2>
+            <span>Chapter {c.chapter}</span>
           </header>
           <div className="b12-ch-body">
             <p className="b12-ch-open">{c.opening}</p>

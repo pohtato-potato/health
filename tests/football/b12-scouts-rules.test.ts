@@ -107,6 +107,28 @@ describe('on your desk', () => {
     expect(shown[0].people[0].rating).toBe(70);
     expect(shown[0].people[0].stars).toBeUndefined();
   });
+  describe('a find that lists a whole eleven', () => {
+    const eleven = Array.from({ length: 11 }, (_, i) => person(`e${i}`, { rating: 60 + ((i * 7) % 11) }));
+    const ids = eleven.map((p) => p.id);
+    it('shows three people, the best rated first when ratings may show, and counts the rest', () => {
+      const [card] = deskFinds(input([entry('2026-12-02', 'ars', { people: ids })], { people: eleven, facts: { ars: ['rating'] } }));
+      const best = [...eleven].sort((a, b) => b.rating - a.rating).slice(0, 3).map((p) => p.id);
+      expect(card.people.map((p) => p.id)).toEqual(best);
+      expect(card.people.map((p) => p.rating)).toEqual([...card.people.map((p) => p.rating as number)].sort((a, b) => b - a));
+      expect(card.more).toBe(8);
+    });
+    it('keeps the listed order, and shows no rating, when the club has not been scouted for its rating', () => {
+      const [card] = deskFinds(input([entry('2026-12-02', 'ars', { people: ids })], { people: eleven }));
+      expect(card.people.map((p) => p.id)).toEqual(['e0', 'e1', 'e2']);
+      expect(card.people.every((p) => p.rating === undefined)).toBe(true);
+      expect(card.more).toBe(8);
+    });
+    it('has no "more" for three or fewer', () => {
+      const [card] = deskFinds(input([entry('2026-12-02', 'ars', { people: ids.slice(0, 3) })], { people: eleven }));
+      expect(card.people).toHaveLength(3);
+      expect(card.more).toBe(0);
+    });
+  });
   it('ignores a person the world cannot find, and a bad stars value', () => {
     const fills = [{ field: 'stars' as const, subject: 'Name a', value: '9', on: '2026-12-05', chapter: 1 }];
     const cards = deskFinds(input([entry('2026-12-02', 'ars', { people: ['missing', 'a'] })], { people: [person('a')], fills }));

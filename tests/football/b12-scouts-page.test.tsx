@@ -61,7 +61,7 @@ describe('on your desk', () => {
   it('says so when nothing has been found', () => {
     expect(view({ desk: [] })).toContain('Your scouts have not found anything yet.');
   });
-  const card = (o: Partial<DeskCard> = {}): DeskCard => ({ key: 'k', day: '2026-12-08', where: club.name, crest: club.id, kit: club.id, facts: 'Learned their kit and their rating.', people: [], ...o });
+  const card = (o: Partial<DeskCard> = {}): DeskCard => ({ key: 'k', day: '2026-12-08', where: club.name, crest: club.id, kit: club.id, facts: 'Learned their kit and their rating.', people: [], more: 0, ...o });
   it('shows finds in words: the facts, people by name in their club\'s shirt, ratings and stars only as given', () => {
     const out = view({ desk: [card({ people: [
       { id: 'p1', name: 'Alex Winger', position: 'FW', clubId: club.id, clubName: club.name, rating: 74, stars: 4, link: true },
@@ -77,6 +77,15 @@ describe('on your desk', () => {
     expect(out).toContain('4 of 5 stars');
     expect(out.match(/Rated /g)).toHaveLength(1);
     expect(out.match(/of 5 stars/g)).toHaveLength(1);
+  });
+  it('says "and 8 more" as a link to the club page when the find is one club, and as plain words for a division', () => {
+    const people = [{ id: 'p1', name: 'Alex Winger', clubId: club.id, link: false }];
+    const one = view({ desk: [card({ people, more: 8 })] });
+    expect(one).toMatch(/<a [^>]*href="#\/football\/club-page\?id=[^"]*"[^>]*>and 8 more<\/a>/);
+    const div = view({ desk: [card({ people, more: 8, crest: undefined, kit: 'brabo', where: 'Division 3' })] });
+    expect(div).toContain('and 8 more');
+    expect(div).not.toMatch(/<a [^>]*>and 8 more/);
+    expect(view({ desk: [card({ people })] })).not.toContain('more');
   });
   it('has no link inside a link, and no text under 14 px', () => {
     const out = view({ save, desk: [card({ people: [{ id: 'p1', name: 'A B', clubId: club.id, link: true }] })] });

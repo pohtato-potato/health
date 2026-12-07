@@ -40,14 +40,13 @@ export function ScoutTicket({ t, children }: { t: Ticket; children?: React.React
 }
 
 function Person({ p }: { p: DeskPerson }) {
-  const line = [p.position, p.clubName ?? 'Unattached prospect'].filter(Boolean).join(' · ');
+  const line = [p.position, p.clubName ?? 'Unattached prospect', p.rating !== undefined ? `Rated ${p.rating}` : undefined].filter(Boolean).join(' · ');
   return (
     <li className="b12-dp" style={kitVars(p.clubId ?? '')}>
-      <Shirt id={p.clubId ?? ''} size={44} />
+      <Shirt id={p.clubId ?? ''} size={36} />
       <div>
         <b>{p.link ? <NameLink kind="person" id={p.id}>{p.name}</NameLink> : p.name}</b>
         <span>{line}</span>
-        {p.rating !== undefined && <span>Rated {p.rating}</span>}
         {p.stars !== undefined && <span className="b12-dp-st">{p.stars} of 5 stars <Stars n={p.stars} /></span>}
       </div>
     </li>
@@ -70,6 +69,7 @@ export function DeskCards({ cards }: { cards: DeskCard[] }) {
               </header>
               {c.facts && <p>{c.facts}</p>}
               {c.people.length > 0 && <ul className="b12-dp-list">{c.people.map((p) => <Person key={p.id} p={p} />)}</ul>}
+              {c.more > 0 && <p className="b12-dp-more">{c.crest ? <NameLink kind="club" id={c.crest}>and {c.more} more</NameLink> : <>and {c.more} more</>}</p>}
             </li>
           ))}
         </ul>

@@ -69,7 +69,10 @@ export interface DeskCard {
   /** The watched club's crest, for a trip with no people to show. */
   crest?: string;
   kit: string;
+  /** At most `PEOPLE_SHOWN` of them. */
   people: DeskPerson[];
+  /** How many more the find named, not shown. */
+  more: number;
   facts: string;
 }
 
@@ -83,6 +86,8 @@ const factWords = (facts: Iterable<Fact>) => join(ORDER.filter((f) => new Set(fa
 
 /** How many newest finds the desk keeps. */
 export const DESK_MAX = 6;
+/** A find can list a whole eleven: the desk shows this many people of it, and counts the rest. */
+export const PEOPLE_SHOWN = 3;
 
 const nameOf = (id: string) => { try { return clubById(id).name; } catch { return undefined; } };
 
@@ -112,6 +117,8 @@ export function deskFinds(input: DeskInput): DeskCard[] {
         link: !!p.clubId && input.inXi(p.id, p.clubId),
       }];
     });
+    // Best rated first, but only those whose rating may show; everyone else stays in the order listed (a stable sort).
+    const ranked = people.map((p, n) => ({ p, n })).sort((a, b) => (b.p.rating ?? -1) - (a.p.rating ?? -1) || a.n - b.n).map((x) => x.p);
     const revealed = Object.entries(e.reveal).filter(([, f]) => f.length > 0);
     if (!people.length && !revealed.length) continue;
     const scope = scopeOf(e.target);
@@ -119,7 +126,7 @@ export function deskFinds(input: DeskInput): DeskCard[] {
     const facts = !revealed.length ? '' : club
       ? `Learned ${factWords(revealed.flatMap(([, f]) => f))}.`
       : `${revealed.length} ${revealed.length === 1 ? 'club' : 'clubs'} gave up ${factWords(revealed.flatMap(([, f]) => f))}.`;
-    cards.push({ key: `${day}:${e.target}:${i}`, day, where: scope.kind === 'club' ? (nameOf(scope.id) ?? 'a club') : scope.kind === 'div' ? `Division ${scope.tier}` : 'The clubs abroad', crest: club, kit: club ?? 'brabo', people, facts });
+    cards.push({ key: `${day}:${e.target}:${i}`, day, where: scope.kind === 'club' ? (nameOf(scope.id) ?? 'a club') : scope.kind === 'div' ? `Division ${scope.tier}` : 'The clubs abroad', crest: club, kit: club ?? 'brabo', people: ranked.slice(0, PEOPLE_SHOWN), more: Math.max(0, ranked.length - PEOPLE_SHOWN), facts });
     if (cards.length === DESK_MAX) break;
   }
   return cards;

@@ -17,7 +17,7 @@ export function HistoryView({ honours, habit, club, names, board = [], roster }:
   /** The club's honours from finished, watched things (`boardLines`). */
   board?: BoardLine[];
   /** The habit roster's shirt numbers: a legend or a best player on it gets his number and his link. */
-  roster?: ReadonlyMap<string, number>;
+  roster?: ReadonlyMap<string, number | undefined>;
 }) {
   const person = (id: string) => (roster?.has(id) ? <NameLink kind="habit" id={id}>{names(id)}</NameLink> : names(id));
   const era = (e: Era) => (
@@ -49,5 +49,5 @@ export function HistoryPage() {
   if (!d) return null;
   const p4 = d.save?.part4;
   return <HistoryView honours={p4?.honours ?? []} habit={p4?.eras ?? []} club={d.club} names={(id) => d.names.get(id) ?? id}
-    board={boardLines(d.seasons, d.matches)} roster={habitNumbers(d.players.map((p) => p.id))} />;
+    board={boardLines(d.seasons, d.matches)} roster={habitNumbers(d.players)} />;
 }

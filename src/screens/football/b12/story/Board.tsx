@@ -1,3 +1,4 @@
+import { seasonName } from '../../../../football/pyramid/redraw';
 import { NameLink } from '../NameLink';
 import { Shirt } from '../Parts';
 import type { BoardLine, Plaque } from '../../../../football/look/honours';
@@ -9,7 +10,7 @@ export function WoodBoard({ lines }: { lines: BoardLine[] }) {
       <h2 className="b12-wood-h" id="b12-wood-h">Honours</h2>
       {lines.length ? (
         <ul className="b12-wood-l">
-          {lines.map((l) => <li key={l.id}><span>Season {l.season}</span><b>{l.text}</b></li>)}
+          {lines.map((l) => <li key={l.id}><span>{seasonName(l.season)}</span><b>{l.text}</b></li>)}
         </ul>
       ) : <p className="b12-wood-none">The first line is still to be written.</p>}
     </section>

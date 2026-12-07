@@ -21,12 +21,12 @@ export function chatDays(lines: ChatLine[]): { date: string; threads: ChatLine[]
   return [...days].map(([date, t]) => ({ date, threads: [...t.values()] }));
 }
 
-const NONE: ReadonlyMap<string, number> = new Map();
+const NONE: ReadonlyMap<string, number | undefined> = new Map();
 
 export function ChatView({ lines, numbers = NONE, arrived }: {
   lines: ChatLine[];
   /** The habit roster's shirt numbers; a speaker on it gets his number and a link. */
-  numbers?: ReadonlyMap<string, number>;
+  numbers?: ReadonlyMap<string, number | undefined>;
   /** Lines that have come in before and so are not animated again; left out, the device's own memory is read. */
   arrived?: ReadonlySet<string>;
 }) {
@@ -54,7 +54,7 @@ export function ChatView({ lines, numbers = NONE, arrived }: {
 }
 
 export function ChatPage() {
-  const d = useLiveQuery(async () => ({ lines: await loadChat(), roster: (await db.fbPlayers.toArray()).map((p) => p.id) }), []);
+  const d = useLiveQuery(async () => ({ lines: await loadChat(), roster: (await db.fbPlayers.toArray()).map((p) => ({ id: p.id, status: p.status })) }), []);
   if (d === undefined) return null;
   return <ChatView lines={d.lines} numbers={habitNumbers(d.roster)} />;
 }

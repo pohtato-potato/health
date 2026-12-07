@@ -48,14 +48,18 @@ export function roomSplit(lines: ChatLine[]): { date?: DayKey; stage: ChatLine[]
   return { date, stage, below: lines.filter((l) => !on.has(l.id)) };
 }
 
-/** Shirt numbers over the habit roster: a fixed order from the ids alone, 2 up (a habit has no position, so no keeper). */
-export function habitNumbers(ids: string[]): Map<string, number> {
-  return shirtNumbers(ids.map((id) => ({ id, position: undefined })));
+/**
+ * The habit roster: every habit player is known (so his name links), but only the squad wears a number. Numbers go 2 up in a
+ * fixed order from the ids alone (a habit has no position, so no keeper); a reserve, an academy player or one who left has none.
+ */
+export function habitNumbers(players: { id: string; status: string }[]): Map<string, number | undefined> {
+  const numbers = shirtNumbers(players.filter((p) => p.status === 'squad').map((p) => ({ id: p.id, position: undefined })));
+  return new Map(players.map((p) => [p.id, numbers.get(p.id)]));
 }
 
 const WEARS_NUMBER: Speaker['role'][] = ['habit', 'captain', 'signing', 'real'];
 /** Staff have no shirt: the Brabo crest. Everyone else a shirt, numbered only when he is on the habit roster. */
-export function shirtFor(s: Speaker, numbers: ReadonlyMap<string, number>): { kind: 'crest' } | { kind: 'shirt'; num: number | undefined } {
+export function shirtFor(s: Speaker, numbers: ReadonlyMap<string, number | undefined>): { kind: 'crest' } | { kind: 'shirt'; num: number | undefined } {
   if (s.role === 'staff') return { kind: 'crest' };
   return { kind: 'shirt', num: WEARS_NUMBER.includes(s.role) && s.ref !== undefined ? numbers.get(s.ref) : undefined };
 }
