@@ -38,7 +38,7 @@
 .b12-cp-ring { background: transparent; box-shadow: inset 0 0 0 2px #f2c46d; border-radius: 50%; }
 
 /* A former Brabo player, first: he plays for them now. */
-.b12-cp-spot { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px; border-radius: 16px; background: linear-gradient(120deg, color-mix(in srgb, var(--k) 55%, #000), #17152a 75%); box-shadow: inset 0 0 0 2px #ff8a1f; }
+.b12-cp-spot { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px; border-radius: 16px; background: linear-gradient(120deg, color-mix(in srgb, var(--k) 25%, #000), #17152a 75%); box-shadow: inset 0 0 0 2px #ff8a1f; }
 .b12-cp-spot > div { display: flex; flex-direction: column; min-width: 0; }
 .b12-cp-spot > div > span { font-size: 14px; font-weight: 700; color: #ffb27a; }
 .b12-cp-spot b { font-family: var(--figure); font-size: 28px; line-height: 1.05; overflow-wrap: anywhere; }
