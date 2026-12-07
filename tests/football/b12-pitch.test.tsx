@@ -67,12 +67,12 @@ describe('Pitch', () => {
     expect(out).not.toContain('figcaption');
   });
 
-  it('shows each shirt number and surname at 3 units, which is 14 px at 340 px wide', () => {
+  it('shows each shirt number and surname at 3.2 units, which is over 14 px on a 308 px pitch (340 px page)', () => {
     const out = html(<Pitch club="bar" players={eleven('4-4-2')} />);
     expect(out).toContain('>Baumgartn…<');
     expect(out.match(/class="b12-pname"/g)).toHaveLength(11);
-    expect(out).toContain('font-size="3"');
-    expect(3 * (340 / 70)).toBeGreaterThanOrEqual(14);
+    expect(out).toContain('font-size="3.2"');
+    expect(3.2 * (308 / 68)).toBeGreaterThanOrEqual(14);
     expect(out).toContain('Given Baumgartner, number 1');
   });
 

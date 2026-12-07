@@ -4,7 +4,7 @@ import type { Position } from '../../../football/world/types';
 
 /**
  * The pitch of the Football pages: 68 × 105, seen from above, own goal at the bottom. Ported from board 12's builder.
- * At 340 px wide a unit is 4.86 px, so the names (3 units) are 14 px.
+ * On a 340 px page the pitch is 308 px wide, a unit is 4.53 px, so the names (3.2 units) are 14.5 px.
  */
 export interface PitchPlayer { id: string; x: number; y: number; num: number; name: string; star?: boolean }
 
@@ -15,7 +15,7 @@ const ZONE: Record<Position, { y: number; h: number; word: string }> = {
   FW: { y: 0, h: 33, word: 'attack' },
 };
 
-const NAME_SIZE = 3; // units: 14 px at 340 px wide
+const NAME_SIZE = 3.2; // units: 14.5 px on the 308 px pitch of a 340 px page
 const CHAR_W = 0.6 * NAME_SIZE; // a letter, as a share of the type size
 const PLATE_H = 4.4;
 const PLATE_PAD = 3;
