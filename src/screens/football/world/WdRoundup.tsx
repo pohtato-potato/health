@@ -1,8 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useRef, useState } from 'react';
 import { fmtDayLong, fmtDayMonth } from '../../../domain/format';
 import { Painting } from '../../../ui/Painting';
 import type { Highlight } from '../../../football/look/worldHighlights';
-import { loadWorldRoundup } from '../../../football/look/worldRoundup';
+import { loadIssueExtras, loadWorldRoundup } from '../../../football/look/worldRoundup';
 import type { Tile } from '../../../football/look/worldTiles';
 import { ROUNDUP_GROUPS, type PrintedIssue, type PrintedItem } from '../../../football/world/desk';
 import { Arrive } from '../b12/Parts';
@@ -20,12 +21,14 @@ function byDay(items: PrintedItem[]): { date?: string; items: PrintedItem[] }[] 
   return days.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
 }
 
-function Issue({ issue, open, tiles, highlights }: { issue: PrintedIssue; open: boolean; tiles: Record<string, Tile>; highlights: Highlight[] }) {
+/** An issue draws its body only while it is open; the others are a line each, read when they are opened. */
+function Issue({ issue, open: opened, tiles, highlights, onOpen }: { issue: PrintedIssue; open: boolean; tiles: Record<string, Tile>; highlights: Highlight[]; onOpen?: (issue: PrintedIssue) => void }) {
+  const [open, setOpen] = useState(opened);
   return (
     <section className="b12-issue">
-      <details open={open}>
+      <details open={open} onToggle={(e) => { const now = e.currentTarget.open; setOpen(now); if (now) onOpen?.(issue); }}>
         <summary className="b12-sum"><time dateTime={issue.date}>{rangeLabel(issue.date)}</time></summary>
-        <div className="b12-ib">
+        {open && <div className="b12-ib">
           {issue.items.length === 0 && <p className="b12-quiet">A quiet three days around the world.</p>}
           <Highlights list={highlights} />
           {ROUNDUP_GROUPS.map((group) => {
@@ -46,7 +49,7 @@ function Issue({ issue, open, tiles, highlights }: { issue: PrintedIssue; open: 
               </section>
             );
           })}
-        </div>
+        </div>}
       </details>
     </section>
   );
@@ -68,16 +71,25 @@ function NoneYet({ first }: { first?: string }) {
   );
 }
 
-export function WdRoundupView({ issues, tiles = {}, highlights = {}, first }: { issues: PrintedIssue[]; tiles?: Record<string, Tile>; highlights?: Record<string, Highlight[]>; first?: string }) {
+export function WdRoundupView({ issues, tiles = {}, highlights = {}, first, onOpen }: {
+  issues: PrintedIssue[]; tiles?: Record<string, Tile>; highlights?: Record<string, Highlight[]>; first?: string; onOpen?: (issue: PrintedIssue) => void;
+}) {
   if (!issues.length) return <NoneYet first={first} />;
   return (
     <Arrive>
-      {issues.map((issue, index) => <Issue key={issue.date} issue={issue} open={index === 0} tiles={tiles} highlights={highlights[issue.date] ?? []} />)}
+      {issues.map((issue, index) => <Issue key={issue.date} issue={issue} open={index === 0} tiles={tiles} highlights={highlights[issue.date] ?? []} onOpen={onOpen} />)}
     </Arrive>
   );
 }
 
 export function WdRoundup() {
   const data = useLiveQuery(() => loadWorldRoundup(), []);
-  return data ? <WdRoundupView issues={data.issues} tiles={data.tiles} highlights={data.highlights} first={data.first} /> : null;
+  const [more, setMore] = useState<{ tiles: Record<string, Tile>; highlights: Record<string, Highlight[]> }>({ tiles: {}, highlights: {} });
+  const read = useRef(new Set<string>());
+  const open = (issue: PrintedIssue) => {
+    if (read.current.has(issue.date)) return;
+    read.current.add(issue.date);
+    void loadIssueExtras(issue).then((x) => setMore((m) => ({ tiles: { ...m.tiles, ...x.tiles }, highlights: { ...m.highlights, [issue.date]: x.highlights } })));
+  };
+  return data ? <WdRoundupView issues={data.issues} tiles={{ ...more.tiles, ...data.tiles }} highlights={{ ...more.highlights, ...data.highlights }} first={data.first} onOpen={open} /> : null;
 }

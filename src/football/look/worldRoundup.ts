@@ -66,11 +66,16 @@ export async function loadHighlights(dates: DayKey[]): Promise<Record<string, Hi
   const save = await db.fbSave.get('save');
   const first = (await db.fbWorldMatches.orderBy('season').first())?.season;
   const kept = first === undefined ? undefined : (await db.fbSeasons.get(first))?.start;
-  const earliest = [...dates].sort()[0];
-  const from = issueDays(earliest)[0];
-  const rows = (await db.fbWorldMatches.where('season').aboveOrEqual(first ?? 0).toArray()).filter((m) => m.comp === 'league');
-  const mine = await db.fbMatches.where('date').between(from, [...dates].sort().at(-1)!, true, true).filter((m) => m.comp === 'league').toArray();
-  const visible = braboMatchVisibility(await db.fbMatches.toArray(), save);
+  const sorted = [...dates].sort();
+  const from = issueDays(sorted[0])[0], to = sorted.at(-1)!;
+  // Only the matches inside the issues' days: the date is in a world match's id, so the rest are never read for people.
+  const rows = (await db.fbWorldMatches.where('season').aboveOrEqual(first ?? 0).toArray()).filter((m) => {
+    const on = dateOfMatchId(m.id);
+    return m.comp === 'league' && on !== undefined && on >= from && on <= to;
+  });
+  const everyOwn = await db.fbMatches.toArray();
+  const mine = everyOwn.filter((m) => m.comp === 'league' && m.date >= from && m.date <= to);
+  const visible = braboMatchVisibility(everyOwn, save);
   const personIds = [...new Set(rows.flatMap((m) => m.scorers.map((s) => s.personId)))];
   const people = new Map<string, Person>((await db.fbPeople.bulkGet(personIds)).flatMap((p) => p ? [[p.id, p] as const] : []));
   const sideOf = sideOfPeople(people);
@@ -103,14 +108,21 @@ export interface WorldRoundupData {
   highlights: Record<string, Highlight[]>;
 }
 
+/** What one issue's body needs besides its items: its tiles and highlights. Read when the issue is opened. */
+export async function loadIssueExtras(issue: PrintedIssue): Promise<{ tiles: Record<string, Tile>; highlights: Highlight[] }> {
+  return { tiles: await loadTiles(issue.items), highlights: (await loadHighlights([issue.date]))[issue.date] ?? [] };
+}
+
+/** The round-up page: every issue's head, and the newest (the one that is open) with its tiles and highlights. */
 export async function loadWorldRoundup(today?: DayKey): Promise<WorldRoundupData> {
   const desk = await loadWorldDesk(today);
-  const items = desk.roundups.flatMap((issue) => issue.items);
+  const newest = desk.roundups.slice(0, 1);
+  const items = newest.flatMap((issue) => issue.items);
   const on = desk.roundups.length ? undefined : (await db.fbSave.get('save'))?.switch3a?.on;
   return {
     ...(on ? { first: nextRoundupDate(on, today ?? dayOfLogging(Date.now())) } : {}),
     issues: desk.roundups,
     tiles: await loadTiles(items),
-    highlights: await loadHighlights(desk.roundups.map((issue) => issue.date)),
+    highlights: await loadHighlights(newest.map((issue) => issue.date)),
   };
 }

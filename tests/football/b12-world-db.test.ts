@@ -7,7 +7,7 @@ import { loadWorldFront } from '../../src/football/look/worldFront';
 import { loadHighlights, loadTiles } from '../../src/football/look/worldRoundup';
 import type { PrintedItem } from '../../src/football/world/desk';
 
-const clear = () => Promise.all([db.fbWorldMatches, db.fbMatches, db.fbPeople, db.fbSave, db.fbSeasons, db.fbClubs].map((t) => t.clear()));
+const clear = () => Promise.all([db.fbWorldMatches, db.fbMatches, db.fbPeople, db.fbSave, db.fbSeasons, db.fbClubs, db.fbPlayers].map((t) => t.clear()));
 beforeEach(clear);
 
 const person = (id: string, name: string, clubId: string) => ({ id, name, clubs: [{ clubId, from: '2000-01-01' }] });
@@ -28,6 +28,7 @@ describe('the tiles', () => {
   });
 
   it('one of Brabo\'s matches gives its scorers from the credits, squad players and loaned-in real players linked to their own pages', async () => {
+    await db.fbPlayers.put({ id: 'habit-1', name: 'Oak' } as never); // habit-2 has no row: his name stays plain
     await db.fbMatches.put(stored({
       id: 'bm1', score: [3, 1], events: { chances: [{ minute: 10 }, { minute: 20 }, { minute: 30 }, { minute: 55 }] },
       credits: [
@@ -126,6 +127,8 @@ describe('who moved, on the front page', () => {
   const seed = async (third: object | null, waiting: object[] = []) => {
     await db.fbSave.put({ id: 'save', season: 2, phase: 'off', day: 1, waiting } as never);
     await db.fbSeasons.put({ id: 2, start: '2030-03-01', fixtures, results, tierOf: { bra: 8, b: 8, c: 8, d: 8 }, deductions: {} } as never);
+    // Matchdays 1 and 2 were watched; the first league match not watched is where the tables stop.
+    await db.fbMatches.bulkPut([stored({ id: 'm1', away: 'b', opp: 'b' }), stored({ id: 'm2', away: 'c', opp: 'c' })] as never);
     if (third) await db.fbMatches.put(third as never);
   };
   const names = async () => (await loadWorldFront('2030-03-12')).moved.flatMap((g) => g.rows.map((r) => `${r.id} ${r.words}`));
