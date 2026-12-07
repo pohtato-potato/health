@@ -4,8 +4,8 @@ import { dayOfLogging, type DayKey } from '../../../domain/dates';
 import { clubById, rememberClubs, tierName } from '../../../football/data/load';
 import { WORLD_CLUBS, worldClub } from '../../../football/data/world';
 import { formTiles, countryName, recordSince, stintsOf, timelineOf } from '../../../football/look/people';
-import { quoteFor, situationOf } from '../../../football/look/quotes';
-import { shirtNumbers } from '../../../football/look/numbers';
+import { managerQuote } from '../../../football/look/clubPageQuote';
+import { squadNumbers, wholeIn } from '../../../football/look/clubPageNumbers';
 import { fillFor, fillsFor } from '../../../football/master/fills';
 import { hiddenPlayerGoals, tablesFor } from '../../../football/store/league';
 import { OWN } from '../../../football/store/season';
@@ -35,12 +35,6 @@ const isOwn = (id: string | null | undefined) => id === OWN || id === 'brabo';
 const clubName = (id: string): string => {
   if (isOwn(id)) return 'Brabo United';
   try { return clubById(id).name; } catch { return id; }
-};
-/** A whole number in a range, from a storymaster's words; anything else is nothing. */
-const wholeIn = (text: string | undefined, lo: number, hi: number): number | undefined => {
-  if (text === undefined || !/^\s*\d{1,3}\s*$/.test(text)) return undefined;
-  const n = Number(text);
-  return n >= lo && n <= hi ? n : undefined;
 };
 
 /**
@@ -103,15 +97,11 @@ async function managerView(
     }
   }
   if (full && save) {
-    const said = fillFor(save, 'quote', p.name);
-    if (said?.value.trim()) view.quote = { text: said.value.trim(), fromFill: true };
-    else if (clubId) {
-      // Watched meetings only. A meeting the owner has not watched says nothing: not even "never met".
-      const met = matches.filter((m) => m.opp === clubId);
-      const meetings = met.filter((m) => watched(m.id)).map((m) => ({ date: m.date, result: m.result }));
-      const soon = waitingOf(save).some((w) => w.prep.home === clubId || w.prep.away === clubId);
-      view.quote = { text: quoteFor(p.name, situationOf(meetings.length === 0 && met.length > 0 ? undefined : meetings, soon), today), fromFill: false };
-    } else view.quote = { text: quoteFor(p.name, situationOf(undefined, false), today), fromFill: false };
+    // The same pick as his club's page makes, so both agree on the day.
+    view.quote = managerQuote({
+      save, name: p.name, clubId, today, matches, watched,
+      waitingClubs: waitingOf(save).flatMap((w) => [w.prep.home, w.prep.away]),
+    });
   }
   return view;
 }
@@ -182,8 +172,7 @@ export async function loadWorldPerson(id: string): Promise<PersonData | null> {
     const filled = save ? wholeIn(fillFor(save, 'number', person.name)?.value, 1, 99) : undefined;
     if (filled !== undefined) data.number = filled;
     else if (person.clubId && person.retired === null) {
-      const squad = await db.fbPeople.where('clubId').equals(person.clubId).toArray();
-      data.number = shirtNumbers(squad.filter((p) => (p.kind === 'player' || p.kind === 'youth') && p.retired === null)).get(person.id);
+      data.number = squadNumbers(await db.fbPeople.where('clubId').equals(person.clubId).toArray()).get(person.id);
     }
     return data;
   });

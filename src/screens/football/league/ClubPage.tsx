@@ -4,7 +4,6 @@
 import { stageIn } from '../../../football/pyramid/shape';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { dayOfLogging, daysBetween } from '../../../domain/dates';
-import { clubCrestHtml } from '../../../football/art/crest';
 import { clubById, STYLES, tierName } from '../../../football/data/load';
 import { groundFor, groundSvg } from '../../../football/grounds';
 import { realRatingShown } from '../../../football/players/cards';
@@ -22,6 +21,11 @@ import { ResultMark } from './Table';
 import { movesOf, opinionKnown, opinionOf, opinionWord, OPINION_INK, type Move } from '../../../football/market/relations';
 import { relationSourceOf } from '../../../football/store/market';
 import { Wiki } from './Wiki';
+import { kitVars } from '../../../football/look/colours';
+import { linesOf, lastThree, starOf } from '../../../football/look/clubPageLook';
+import { shirtNumberOf, squadNumbers } from '../../../football/look/clubPageNumbers';
+import { joinScore } from '../../../football/look/score';
+import { ClubBar, Eleven, ManagerNotes, Spotlight, SquadLines, StarCard, type Member } from '../b12/clubpage/Parts';
 import { ageAt } from '../../../football/world/time';
 import { storyFact } from '../../../football/world/storyteller';
 
@@ -40,7 +44,6 @@ export function ClubPageView({ d, wiki = false }: { d: ClubPageData; wiki?: bool
   // A drawn ground's shape is the club's stage (league spec §9): world 2's divisions map to the six old tiers.
   const ground = groundFor(c, stageIn(l.season, tier), rivals);
   const h = headToHead(d.all, id);
-  const own = { step: l.save.crest.step, opt: l.save.crest.opt };
   const live = l.clubs.get(id);
   const style = live?.style ?? c.style;
   const lore = loreOf(id);
@@ -48,20 +51,36 @@ export function ClubPageView({ d, wiki = false }: { d: ClubPageData; wiki?: bool
   const rel = relationSourceOf(l.save, d.all);
   const moves = movesOf(rel, id);
   if (wiki) return <Wiki d={d} />;
+  const { xi, squad, everyone, manager, pastManagers } = d.world;
+  const ownPage = id === OWN;
+  const activation = l.save.switch3a;
+  const ownTier = stageIn(l.season, l.season.tierOf[OWN]);
+  const numbers = squadNumbers(everyone);
+  const members = new Map<string, Member>(squad.map((p) => {
+    const small = ownPage || !!p.habitId; // Brabo's own players, and those who left it, stay on the 20-point scale
+    const age = ageAt(p, l.season.id - (activation?.season ?? l.season.id), activation?.seedDate ?? activation?.on ?? l.season.start);
+    return [p.id, { p, age, num: shirtNumberOf(l.save, p, numbers), of: small ? 20 : 100, rating: small ? shownRating(realRatingShown(p.rating), ownTier) : p.rating }];
+  }));
+  const star = !ownPage ? starOf(xi) : undefined;
+  const starMember = star && members.get(star.id);
+  const full = !ownPage && xi.length >= 11;
+  const former = !ownPage ? starOf(squad.filter((p) => p.habitId)) : undefined;
+  const formerMember = former && members.get(former.id);
+  const since = manager?.clubs.findLast((s) => s.clubId === id && !s.to)?.from;
+  const days = since ? Math.max(0, daysBetween(since, l.save.lastPlayed ?? dayOfLogging(Date.now()))) : 0;
   return (
-    <article className="fb-club fg" style={{ '--k': k.has('kit') ? c.colours[0] ?? '#888' : '#d6c4a0' } as React.CSSProperties}>
-      <header className="fb-clubhd">
-        <Art svg={clubCrestHtml(c, 64, own)} className="crest-ground" />
-        <div className="fb-col">
-          <h2 className="fb-t">{c.name}</h2>
-          <span className="fb-s">{[tierName(tier), pos ? nth(pos) : undefined, fog.met ? 'met' : 'never met'].filter(Boolean).join(' · ')}</span>
-        </div>
-      </header>
+    <article className="fb-club fg b12-cp" style={kitVars(id)}>
+      <ClubBar id={id} name={c.name} line={[tierName(tier), pos ? nth(pos) : undefined, fog.met ? 'met' : 'never met'].filter(Boolean).join(' · ')} last={row ? lastThree(row.form) : []} />
+      {(manager || pastManagers.length > 0) && (
+        <ManagerNotes club={id} manager={manager && { id: manager.id, name: manager.name }} days={days} since={since} quote={d.quote?.text} past={pastManagers} />
+      )}
+      {full && <Eleven club={id} xi={xi} members={members} starId={star?.id} />}
+      {starMember && <StarCard club={id} m={starMember} ringed={full} />}
+      {formerMember && <Spotlight club={id} m={formerMember} />}
+      {squad.length > 0 ? <SquadLines club={id} lines={linesOf(squad)} members={members} />
+        : activation && !ownPage && <p className="fg-note">No players on record.</p>}
       <Known pct={fog.pct} />
       <div className="fg-row"><span>Founded</span><b>{[c.founded, c.city].filter(Boolean).join(', ') || 'Not on record'}</b></div>
-      {row && (
-        <div className="fb-row"><span className="fb-lb">Form</span><span className="fb-form" aria-label={`Form: ${row.form.join(' ') || 'no games yet'}`}>{row.form.length ? row.form.map((r, i) => <ResultMark key={i} r={r} />) : <span className="fb-s">No games yet</span>}</span></div>
-      )}
       <section className="fb-card" aria-label="Ground">
         <span className="fb-lb">Ground</span>
         <Art svg={groundSvg(ground)} className="fb-groundart" />
@@ -73,10 +92,9 @@ export function ClubPageView({ d, wiki = false }: { d: ClubPageData; wiki?: bool
       <FactRow label="Known ability" known={k.has('known')}>{c.known.length ? c.known.map((a) => `${a.name}${a.data ? ' [data]' : ''}: ${a.text}`).join(' · ') : 'None'}</FactRow>
       <FactRow label="Hidden ability" known={k.has('hidden')}>{hidden ? `${hidden.name}${hidden.data ? ' [data]' : ''}: ${hidden.text}` : 'None found'}</FactRow>
       {!k.has('hidden') && lore?.hiddenTease && k.has('known') && <p className="fg-note">“{lore.hiddenTease}” · Your scout</p>}
-      {!d.world.manager && !d.world.pastManagers.length &&
+      {!manager && !pastManagers.length &&
         <FactRow label="Their manager" known={k.has('manager')}>{lore ? `${lore.manager.name}: ${lore.manager.line}` : 'Not on file yet'}</FactRow>}
       <FactRow label="History" known={k.has('history')}>{lore?.history ?? c.lore}</FactRow>
-      <FactRow label="Kit and crest" known={k.has('kit')}><span className="fb-swatches" aria-label="Their colours">{c.colours.slice(0, 3).map((x) => <i key={x} style={{ background: x }} aria-hidden="true" />)}</span></FactRow>
       <Opinion known={opinionKnown(k, moves)} value={opinionOf(rel, id)} moves={moves} />
       {fog.pct < 100 && <p className="fg-note">Playing them lifts some of this. A scout lifts more, sooner.</p>}
       <section className="fb-card" aria-label="Head to head">
@@ -106,12 +124,8 @@ const COMP: Record<string, string> = {
 };
 
 function ClubWorldSections({ d }: { d: ClubPageData }) {
-  const { fixtures, xi, manager, pastManagers, news, names } = d.world;
-  const { save, season } = d.league;
-  const activation = save.switch3a;
-  const tier = stageIn(season, season.tierOf[OWN]);
-  const since = manager?.clubs.findLast((s) => s.clubId === d.id && !s.to)?.from;
-  const days = since ? Math.max(0, daysBetween(since, save.lastPlayed ?? dayOfLogging(Date.now()))) : 0;
+  const { fixtures, news, names } = d.world;
+  const activation = d.league.save.switch3a;
   const name = (id: string) => {
     if (names.has(id)) return names.get(id)!;
     if (id === OWN || id === 'brabo') return 'Brabo United';
@@ -125,42 +139,13 @@ function ClubWorldSections({ d }: { d: ClubPageData }) {
         const context = <span className="fb-s">{m.round ?? COMP[m.comp] ?? m.comp} · Season {m.season}, day {m.day}</span>;
         if (!m.score) return <div key={m.id}><b>{name(m.home)} v {name(m.away)} · Watch first</b><br />{context}</div>;
         return <details key={m.id}>
-          <summary><b>{name(m.home)} {m.score.join('–')} {name(m.away)}</b><br />{context}</summary>
+          <summary><b>{name(m.home)} {joinScore(m.score[0], m.score[1])} {name(m.away)}</b><br />{context}</summary>
           {m.scorers.length > 0 ? <ul className="fb-moments">{m.scorers.map((s, i) =>
             <li key={i}>{name(s.personId)} {s.minute}′{s.own ? ' (own goal)' : ''}</li>)}</ul>
             : <span className="fb-s">No scorers on record.</span>}
         </details>;
       })}
     </section>
-    {(activation || xi.length > 0) && <section className="fb-card" aria-label="Squad">
-      <span className="fb-lb">Squad</span>
-      {xi.length === 0 && <span className="fb-s">No players on record.</span>}
-      {xi.map((p) => {
-        const age = ageAt(p, season.id - (activation?.season ?? season.id), activation?.seedDate ?? activation?.on ?? season.start);
-        const rating = shownRating(realRatingShown(p.rating), tier);
-        return <div key={p.id} className="fg-row">
-          <div>
-            <a href={`#/football/world/person?id=${encodeURIComponent(p.id)}&club=${encodeURIComponent(d.id)}`}>{p.name}</a>
-            <div className="fb-s">{p.position ?? 'MF'} · {p.approxAge ? 'about ' : ''}{age} · {p.season.goals} {p.season.goals === 1 ? 'goal' : 'goals'}{p.habitId && d.id !== OWN ? ' · Former Brabo' : ''}</div>
-          </div>
-          <div>
-            <b aria-label={`Rating ${rating} out of 20`}>{rating}/20</b>
-            {p.form.length > 0 && <span className="fb-form" role="img" aria-label={`Form: ${p.form.join(', ')}`}>
-              {p.form.map((mark, i) => <span key={i} aria-hidden="true" title={`${mark}/10`} style={{ opacity: 0.25 + 0.075 * mark }}>●</span>)}
-            </span>}
-          </div>
-        </div>;
-      })}
-    </section>}
-    {(manager || pastManagers.length > 0) && <section className="fb-card" aria-label="Manager">
-      <span className="fb-lb">Manager</span>
-      <b>{manager?.name ?? 'Vacant'}</b>
-      {since && <span className="fb-s">{days} {days === 1 ? 'day' : 'days'} in the job · Since {since}</span>}
-      {pastManagers.length > 0 && <>
-        <span className="fb-lb">Past managers</span>
-        <ul className="fb-moments">{pastManagers.map((p) => <li key={`${p.id}:${p.from}`}>{p.name} · {p.from} to {p.to}</li>)}</ul>
-      </>}
-    </section>}
     {(activation || news.length > 0 || d.news.length > 0) && <section className="fb-card" aria-label="News">
       <span className="fb-lb">News</span>
       {news.length === 0 && d.news.length === 0 ? <span className="fb-s">No news yet.</span> :
