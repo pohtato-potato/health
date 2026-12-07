@@ -80,7 +80,7 @@ describe('the history book', () => {
   });
   it('has empty states', () => {
     const out = html(<HistoryView honours={[]} habit={[]} club={[]} names={(i) => i} />);
-    expect(out).toContain('No honours yet.');
+    expect(out).toContain('The first line is still to be written.');
     expect(out).toContain('No eras yet.');
   });
 });

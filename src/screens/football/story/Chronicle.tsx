@@ -1,27 +1,31 @@
-// The Chronicle: the storymaster's chapters, newest first. Pages show once their night has been played. It never shows the queue,
-// the notebook or the wishlist.
+// The Chronicle: the storymaster's chapters, newest first, in the history book's wood and gold. Pages show once their night has been
+// played. It never shows the queue, the notebook or the wishlist.
 import type { DayKey } from '../../../domain/dates';
 import { fmtDayMonth } from '../../../domain/format';
 import type { MasterState } from '../../../football/master/state';
-import { Panel } from '../../../ui/kit/Kit';
 
 export function ChronicleView({ master, lastPlayed }: { master?: MasterState; lastPlayed?: DayKey }) {
   const chapters = [...(master?.chapters ?? [])].sort((a, b) => b.chapter - a.chapter);
-  if (!chapters.length) return <div className="lt-story"><p className="k-q">The storymaster has not written a chapter yet.</p></div>;
+  if (!chapters.length) return <div className="b12-ch-wrap"><p className="b12-ch-none">The storymaster has not written a chapter yet.</p></div>;
   return (
-    <div className="lt-story">
+    <div className="b12-ch-wrap">
       {chapters.map((c) => (
-        <Panel key={c.chapter} label={`Chapter ${c.chapter}: ${c.title}`}>
-          <h2 className="k-title">{c.title}</h2>
-          <p className="k-line">{c.opening}</p>
-          {c.pages.filter((p) => lastPlayed !== undefined && p.on <= lastPlayed).sort((a, b) => b.on.localeCompare(a.on)).map((p) => (
-            <div key={`${p.on}:${p.title}`} className="k-col">
-              <b>{p.title}</b>
-              <span className="k-q">{fmtDayMonth(p.on)}</span>
-              <p className="k-line">{p.text}</p>
-            </div>
-          ))}
-        </Panel>
+        <section key={c.chapter} className="b12-ch" aria-label={`Chapter ${c.chapter}: ${c.title}`}>
+          <header className="b12-ch-head">
+            <span>Chapter {c.chapter}</span>
+            <h2>{c.title}</h2>
+          </header>
+          <div className="b12-ch-body">
+            <p className="b12-ch-open">{c.opening}</p>
+            {c.pages.filter((p) => lastPlayed !== undefined && p.on <= lastPlayed).sort((a, b) => b.on.localeCompare(a.on)).map((p) => (
+              <article key={`${p.on}:${p.title}`} className="b12-ch-page">
+                <time dateTime={p.on}>{fmtDayMonth(p.on)}</time>
+                <h3>{p.title}</h3>
+                <p>{p.text}</p>
+              </article>
+            ))}
+          </div>
+        </section>
       ))}
     </div>
   );
