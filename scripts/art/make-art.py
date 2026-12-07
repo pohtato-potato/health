@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw
 
 # sprite: a painted cut-out, kept at its own size with its own alpha (width 0 = never resized, never keyed)
 KINDS = {'portrait': 720, 'plate': 1440, 'card': 480, 'crest': 256, 'sprite': 0}
-AREAS = ['walk', 'route', 'tonight', 'match', 'cards', 'parcel', 'today', 'train', 'you', 'moments', 'setup', 'portraits']
+AREAS = ['walk', 'route', 'tonight', 'match', 'cards', 'parcel', 'today', 'train', 'you', 'moments', 'setup', 'portraits', 'rooms']
 ID_RE = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
 QUALITY = 72
 # crest keying: pixels within KEY_LO of the corner colour are fully transparent, up to KEY_HI they ramp to opaque
@@ -113,11 +113,11 @@ def main():
             v = hashlib.sha1(f.read()).hexdigest()[:8]
         entries[id_] = (src, w, h, area, v)
 
-    # portraits come from import-portraits.py, not from the list: carry them over untouched
+    # portraits and rooms come from import-portraits.py and import-rooms.py, not from the list: carry them over untouched
     if os.path.isfile(os.path.join(SRC_ART, 'manifest.ts')):
         with open(os.path.join(SRC_ART, 'manifest.ts'), encoding='utf-8') as f:
-            for m in re.finditer(r"^  '([^']+)': \{ src: '([^']+)', w: (\d+), h: (\d+), area: 'portraits', v: '([0-9a-f]+)' \},$", f.read(), re.M):
-                entries.setdefault(m.group(1), (m.group(2), int(m.group(3)), int(m.group(4)), 'portraits', m.group(5)))
+            for m in re.finditer(r"^  '([^']+)': \{ src: '([^']+)', w: (\d+), h: (\d+), area: '(portraits|rooms)', v: '([0-9a-f]+)' \},$", f.read(), re.M):
+                entries.setdefault(m.group(1), (m.group(2), int(m.group(3)), int(m.group(4)), m.group(5), m.group(6)))
 
     keep = {os.path.normpath(os.path.join(PUBLIC, e[0])) for e in entries.values()}
     for root, _, files in os.walk(os.path.join(PUBLIC, 'art')):

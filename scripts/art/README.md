@@ -24,3 +24,12 @@ Repainting under the same id is fine: the manifest's content hash changes the UR
 - `src/art/manifest.ts` gains or refreshes one `fb-portrait-<slug>` entry (area `portraits`) each. Every other line stays as it is; nothing is deleted. Running it twice changes nothing.
 - `make-art.py` carries the portrait entries and files through a rebuild.
 - Portraits are never warmed or preloaded (`Portrait` does not), and `.webp` stays out of the install precache.
+
+## Rooms
+
+`import-rooms.py` adds the three room paintings of the Football pages (press room, dressing room, trophy cabinet).
+
+    python3 scripts/art/import-rooms.py <folder holding press-room, dressing-room, trophy-cabinet>
+
+- They become `public/art/rooms/fb-room-press.webp`, `fb-room-dressing.webp` and `fb-room-trophy.webp`, 720 wide.
+- `src/art/manifest.ts` gains or refreshes those entries (area `rooms`); every other line stays. `make-art.py` carries them through a rebuild.
