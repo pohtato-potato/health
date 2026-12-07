@@ -46,3 +46,8 @@
 .b12-star path { stroke: #f2c46d; stroke-width: 1.2; }
 .b12-star .b12-plate-bg { stroke: #f2c46d; stroke-width: 0.5; }
 .b12-pitchcap { font-size: 14px; color: #d6d0e2; }
+
+/* A portrait: 4:5, the painting fills it. With none, the crest or shirt sits on the club's colour, deepened for night. */
+.b12-portrait { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 12px; background: color-mix(in srgb, var(--k, #3a3f5c) 38%, #0d0f20); }
+.b12-portrait-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.b12-portrait-empty { display: grid; place-items: center; line-height: 0; }

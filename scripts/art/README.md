@@ -12,3 +12,15 @@
     python3 scripts/art/make-art.py <list.tsv> <art root>
 
 Repainting under the same id is fine: the manifest's content hash changes the URL, so phones fetch the new copy.
+
+## Portraits
+
+`import-portraits.py` adds people's paintings without the list or any other art's sources.
+
+    python3 scripts/art/import-portraits.py <folder of slug-named images>
+
+- Each file is named for the person's slug (`mikel-arteta.png`, see `slugOf` in `src/football/look/portraits.ts`).
+- Each becomes `public/art/portraits/fb-portrait-<slug>.webp`, 512 x 640 (cropped to 4:5 around the centre), at the highest quality up to 82 that fits 60 KB.
+- `src/art/manifest.ts` gains or refreshes one `fb-portrait-<slug>` entry (area `portraits`) each. Every other line stays as it is; nothing is deleted. Running it twice changes nothing.
+- `make-art.py` carries the portrait entries and files through a rebuild.
+- Portraits are never warmed or preloaded (`Portrait` does not), and `.webp` stays out of the install precache.
