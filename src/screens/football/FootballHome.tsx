@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { go, useRoute } from '../../router';
+import { BigMomentCard } from './BigMomentCard';
 import type { Family } from '../../ui/kit/families';
 import { HelpButton, PageHead, type HowThisWorks } from '../../ui/kit/Kit';
 
@@ -94,7 +95,7 @@ export function FootballHome({ section, children, night, inner, help }: { sectio
         ) : (
           <FootballNav section={section} help={help} />
         )}
-        <Headed.Provider value={Boolean(inner)}>{children}</Headed.Provider>
+        <Headed.Provider value={Boolean(inner)}>{section === 'tonight' && !inner && !night && <BigMomentCard />}{children}</Headed.Provider>
       </main>
     </Aurora>
   );

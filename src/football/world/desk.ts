@@ -110,9 +110,12 @@ export function buildFront(w: World, date: DayKey): void {
   const since = addDays(date, -3);
   const headlines = (prior.headlines ?? []).filter((h) => h.date >= since);
   const desk = { ...prior, used: [...prior.used], headlines };
-  const rows = ranked(w, candidates(w, date, date), desk);
-  const headline = rows.find((s) => !headlines.some((h) => h.date > since && h.kind === s.kind));
-  const stories = headline ? [headline, ...rows.filter((s) => s !== headline).slice(0, FRONT_KEPT - 1)] : rows.slice(0, FRONT_KEPT);
+  const today = candidates(w, date, date);
+  const rows = ranked(w, today, desk);
+  // The storymaster's lead for the day goes ahead of the ranking.
+  const lead = today.find((s) => s.facts.kind === 'master' && s.facts.lead);
+  const headline = lead ?? rows.find((s) => !headlines.some((h) => h.date > since && h.kind === s.kind));
+  const stories = headline ? [headline, ...rows.filter((s) => s.id !== headline.id).slice(0, FRONT_KEPT - 1)] : rows.slice(0, FRONT_KEPT);
   desk.front = { ...publish(w, desk, date, stories), ...(headline ? {} : { headline: false }) };
   if (headline) headlines.push({ id: headline.id, date, kind: headline.kind, subjects: subjectsOf(headline) });
   w.save.worldDesk = desk;
