@@ -28,6 +28,7 @@ import './styles/football-globe.css';
 import './styles/football-cup.css';
 import './styles/fb-b12.css';
 import './styles/fb-b12-people.css';
+import './styles/fb-b12-world.css';
 import './styles/kit.css';
 import './styles/train.css';
 import { StrictMode } from 'react';
