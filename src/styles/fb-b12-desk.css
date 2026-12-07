@@ -77,3 +77,6 @@
 .b12-reply-pct { flex: none; font-family: var(--figure); font-weight: 800; font-size: 32px; line-height: 1; color: #f2c46d; }
 .b12-reply:disabled .b12-reply-pct { color: #cfcbe0; }
 .b12-reply-sub { font-size: 15px; line-height: 1.35; color: #e6e0ef; overflow-wrap: anywhere; }
+
+/* A name that stands on its own is a 44 px target. */
+.b12-dp b a, .b12-tk-terms b a { display: inline-flex; align-items: center; min-height: 44px; }
