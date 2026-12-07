@@ -57,7 +57,7 @@ describe('shipped portraits', () => {
       expect(statSync('public/' + e.src).size, slug).toBeLessThanOrEqual(60 * 1024);
     }
     expect(Object.values(ART).filter((e) => e.area === 'portraits')).toHaveLength(SHIPPED.length);
-    expect(SHIPPED).toHaveLength(238);
+    expect(SHIPPED).toHaveLength(240);
   });
   it('is never warmed, preloaded or precached', () => {
     const cfg = readFileSync('vite.config.ts', 'utf8');
