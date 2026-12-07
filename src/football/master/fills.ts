@@ -14,7 +14,9 @@ type Readable = Pick<FbSave, 'master' | 'lastPlayed'>;
 /** The fills that have happened: nothing dated after the last day played, oldest first. Old saves have none. */
 const played = (save: Readable): Fill[] => {
   const last = save.lastPlayed;
-  return last ? (save.master?.fills ?? []).filter((f) => f.on <= last) : [];
+  const all: unknown = save.master?.fills;
+  if (!last || !Array.isArray(all)) return [];
+  return all.filter((f): f is Fill => !!f && typeof f === 'object' && typeof f.field === 'string' && typeof f.subject === 'string' && typeof f.value === 'string' && typeof f.on === 'string' && f.on <= last);
 };
 
 /** The newest fill for this field and subject (for `award`, the whole subject string), or undefined. */

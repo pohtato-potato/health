@@ -55,7 +55,7 @@ const fresh = (w: World): MasterState | undefined => {
   if (!w.save.master) return undefined;
   // Copy from the merged state, so a restored or hand-edited master that lacks a field still works.
   const base = { ...emptyMaster(), ...w.save.master };
-  return { ...base, log: [...base.log], queue: [...base.queue], forms: [...base.forms], rivalries: [...base.rivalries], storylines: [...base.storylines], front: [...base.front], ...(base.fills ? { fills: [...base.fills] } : {}) };
+  return { ...base, log: [...base.log], queue: [...base.queue], forms: [...base.forms], rivalries: [...base.rivalries], storylines: [...base.storylines], front: [...base.front], ...(Array.isArray(base.fills) ? { fills: [...base.fills] } : {}) };
 };
 
 /** Applies tonight's queued moves; a move dated earlier is logged as already played. */
@@ -202,7 +202,7 @@ const isMine = (p: Person): boolean => !!p.habitId || !!p.former || (p.clubId ==
 function applyFill(w: World, m: MasterState, ev: PackEvent, mv: Extract<Move, { type: 'fill' }>): Result {
   const put = (): Result => {
     const f: Fill = { field: mv.field, subject: mv.subject, value: mv.value, ...(mv.detail !== undefined ? { detail: mv.detail } : {}), on: ev.on, chapter: ev.chapter ?? m.chapter };
-    m.fills = addFill(m.fills ?? [], f);
+    m.fills = addFill(Array.isArray(m.fills) ? m.fills : [], f);
     return OK;
   };
   const kinds: Record<string, Person['kind'][]> = { quote: ['manager'], number: ['player', 'youth'], assists: ['player', 'youth'], stars: ['player', 'youth'], past: ['player', 'youth', 'manager'] };

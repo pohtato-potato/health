@@ -169,6 +169,16 @@ describe('fill: reading', () => {
     expect(fillFor(save(undefined, []), 'trip', 's1')).toBeUndefined();
     expect(fillsFor(save('2026-12-09', [{ field: 'trip', subject: 's1', value: 'v', on: '2026-12-08' }]), 'trip', 's2')).toEqual([]);
   });
+  it('a hand-edited save with fills not a list, or odd rows, gives nothing rather than throwing', () => {
+    const odd = (fills: unknown) => ({ lastPlayed: '2026-12-09', master: { chapter: 1, fills } }) as never;
+    for (const f of ['text', 7, { a: 1 }, null]) {
+      expect(fillsFor(odd(f), 'quote')).toEqual([]);
+      expect(fillFor(odd(f), 'quote', 'X')).toBeUndefined();
+    }
+    const rows = odd([null, 4, 'x', { field: 'quote' }, { field: 'quote', subject: 'X', value: 'ok', on: '2026-12-08', chapter: 1 }]);
+    expect(fillsFor(rows, 'quote').map((r) => r.value)).toEqual(['ok']);
+    expect(fillFor(rows, 'quote', 'X')!.value).toBe('ok');
+  });
   it('an old save without fills reads as empty', () => {
     expect(fillFor({ lastPlayed: DAY } as never, 'quote', 'X')).toBeUndefined();
     expect(fillsFor({ lastPlayed: DAY, master: { chapter: 1 } } as never, 'quote')).toEqual([]);
