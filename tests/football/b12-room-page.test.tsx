@@ -35,7 +35,7 @@ describe('the dressing room page', () => {
   });
   it('alternates the sides', () => {
     const out = view([line('a', '2026-12-05', sp('A')), line('b', '2026-12-05', sp('B')), line('c', '2026-12-05', sp('C'))]);
-    expect([...out.matchAll(/class="b12-rm-m ([lr])/g)].map((m) => m[1])).toEqual(['l', 'r', 'l']);
+    expect([...out.matchAll(/class="b12-rm-m b12-rm-([lr])/g)].map((m) => m[1])).toEqual(['l', 'r', 'l']);
   });
   it('brings lines in once, 60 ms apart, and not again once they have come in', () => {
     const lines = [line('a', '2026-12-05', sp('A')), line('b', '2026-12-05', sp('B')), line('c', '2026-12-05', sp('C'))];

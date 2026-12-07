@@ -8,10 +8,10 @@
 .b12-rm-quiet { margin: 60px 0 0; align-self: center; padding: 12px 16px; border-radius: 12px; background: rgba(8, 10, 14, 0.9); color: #f1e8d6; font-size: 16px; text-align: center; }
 .b12-rm-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 22px; }
 .b12-rm-m { display: flex; align-items: flex-end; gap: 6px; min-width: 0; }
-.b12-rm-m.r { flex-direction: row-reverse; }
+.b12-rm-m.b12-rm-r { flex-direction: row-reverse; }
 .b12-rm-m > :first-child { flex: none; }
 .b12-rm-plate { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 270px; padding: 10px 14px; border: 2px solid var(--c); border-radius: 4px 18px 4px 18px; background: rgba(8, 10, 14, 0.9); color: #f4f1fa; box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5); }
-.b12-rm-m.r .b12-rm-plate { border-radius: 18px 4px 18px 4px; }
+.b12-rm-m.b12-rm-r .b12-rm-plate { border-radius: 18px 4px 18px 4px; }
 .b12-rm-name { font-family: var(--figure); font-weight: 800; font-size: 18px; line-height: 1.15; letter-spacing: 0.01em; color: var(--c); overflow-wrap: anywhere; }
 .b12-rm-plate > span { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
 .b12-rm-before { display: flex; flex-direction: column; gap: 14px; }

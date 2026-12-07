@@ -65,7 +65,7 @@ export function RoomStage({ date, lines, numbers, arrived, colours }: {
               const comes = fresh.has(l.id);
               const style = { '--c': colour, ...(comes ? { animationDelay: `${Math.min(step++, 8) * ARRIVE_STEP_MS}ms` } : {}) } as CSSProperties;
               return (
-                <li key={l.id} className={`b12-rm-m ${i % 2 ? 'r' : 'l'}${comes ? ' b12-rise' : ''}`} style={style}>
+                <li key={l.id} className={`b12-rm-m ${i % 2 ? 'b12-rm-r' : 'b12-rm-l'}${comes ? ' b12-rise' : ''}`} style={style}>
                   <Edge s={l.speaker} colour={colour} numbers={numbers} />
                   <div className="b12-rm-plate">
                     <b className="b12-rm-name">{tagOf(l.speaker, numbers)}</b>
