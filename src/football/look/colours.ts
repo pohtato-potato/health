@@ -24,14 +24,39 @@ export function contrast(a: string, b: string): number {
 /** White or black text, whichever contrasts more with the colour: always 4.5:1 or better. */
 export const inkOn = (hex: string): '#ffffff' | '#000000' => (contrast(hex, '#ffffff') >= contrast(hex, '#000000') ? '#ffffff' : '#000000');
 
+/** The most black a club's main colour may be mixed with so that white text reads on it. */
+export const MAX_DARKEN = 0.14;
+const MIN_CONTRAST = 4.5;
+
+/** A colour mixed with a share of black, as #rrggbb. */
+function darken(hex: string, share: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `#${[16, 8, 0].map((s) => Math.round(((n >> s) & 255) * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * The colour a club's text sits on and the text colour for it. Where white falls under 4.5:1 but a little black (at most
+ * 14%) brings it there, the colour is darkened and takes white: a mid red or green stays itself and reads. Any other
+ * colour is kept, with whichever of white and black contrasts more.
+ */
+function readable(k: string): { k: string; i: string } {
+  if (contrast(k, '#ffffff') < MIN_CONTRAST) {
+    for (let share = 0.01; share <= MAX_DARKEN + 1e-9; share += 0.01) {
+      const darker = darken(k, share);
+      if (contrast(darker, '#ffffff') >= MIN_CONTRAST) return { k: darker, i: '#ffffff' };
+    }
+  }
+  return { k, i: inkOn(k) };
+}
+
 /** A club's main colour `k`, trim `t` and the text colour `i` that reads on `k`. An unknown id never throws. */
 export function kitOf(id: string): { k: string; t: string; i: string } {
-  if (id === OWN || id === 'brabo') return { ...BRABO, i: inkOn(BRABO.k) };
+  if (id === OWN || id === 'brabo') return { ...BRABO, ...readable(BRABO.k), t: BRABO.t };
   let colours: string[] = [];
   try { colours = clubById(id).colours ?? []; } catch { /* not a club we know: use the fallbacks */ }
   const k = HEX.test(colours[0] ?? '') ? colours[0] : FALLBACK_K;
   const t = HEX.test(colours[1] ?? '') ? colours[1] : FALLBACK_T;
-  return { k, t, i: inkOn(k) };
+  return { ...readable(k), t };
 }
 
 export type KitVars = CSSProperties & { '--k': string; '--t': string; '--i': string };

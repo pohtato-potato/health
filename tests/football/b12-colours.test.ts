@@ -27,7 +27,8 @@ describe('kitOf', () => {
   });
 
   it('gives a club its own two colours', () => {
-    const c = WORLD_CLUBS[0];
+    // A club that white text already reads on keeps its colours exactly.
+    const c = WORLD_CLUBS.find((x) => contrast(x.colours[0], '#ffffff') >= 4.5)!;
     expect(kitOf(c.id)).toMatchObject({ k: c.colours[0], t: c.colours[1] });
   });
 

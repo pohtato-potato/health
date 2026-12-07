@@ -63,9 +63,14 @@ describe('awards', () => {
   it('the awards page lists the top three and marks habits', () => {
     const out = html(<WdAwardsView issues={[{ date, season: 2, period: 'season', awards: [
       { award: 'boot', ranked: [{ id: 'walk', name: 'Morning Walk', habit: true, value: 22 }, { id: 'a', name: 'Ansel Cray', habit: false, value: 14 }] },
-    ] }]} />);
+    ] }]} extras={{ clubOf: { a: 'ars' } }} />);
     expect(out).toContain('Golden Boot');
-    expect(out).toContain('Morning Walk (a habit): 22 goals');
-    expect(html(<WdAwardsView issues={[]} />)).toContain('No awards yet');
+    const text = out.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    expect(text).toContain('Morning Walk');
+    expect(text).toContain('22 goals');
+    expect(text).toContain('Second · 14 goals');
+    expect(out).toContain('href="#/football/player?id=walk"'); // a habit winner links to his habit page
+    expect(out).toContain('href="#/football/world/person?id=a"');
+    expect(html(<WdAwardsView issues={[]} />)).toContain('The first awards are given on the 1st');
   });
 });

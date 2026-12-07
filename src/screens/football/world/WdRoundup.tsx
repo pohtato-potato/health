@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { fmtDayLong } from '../../../domain/format';
+import { fmtDayLong, fmtDayMonth } from '../../../domain/format';
+import { Painting } from '../../../ui/Painting';
 import type { Highlight } from '../../../football/look/worldHighlights';
 import { loadWorldRoundup } from '../../../football/look/worldRoundup';
 import type { Tile } from '../../../football/look/worldTiles';
@@ -51,8 +52,24 @@ function Issue({ issue, open, tiles, highlights }: { issue: PrintedIssue; open: 
   );
 }
 
-export function WdRoundupView({ issues, tiles = {}, highlights = {} }: { issues: PrintedIssue[]; tiles?: Record<string, Tile>; highlights?: Record<string, Highlight[]> }) {
-  if (!issues.length) return <Arrive><p className="b12-quiet">No round-up yet.</p></Arrive>;
+/** Before the first round-up: the press room, and when it comes. */
+function NoneYet({ first }: { first?: string }) {
+  return (
+    <Arrive>
+      <section aria-label="Round-up" className="b12-tv">
+        <figure className="b12-tvfig">
+          <Painting id="fb-room-press" className="b12-tvimg" />
+        </figure>
+        <div className="b12-lower">
+          <p className="b12-quiet">{first ? `The first round-up comes on ${fmtDayMonth(first)}.` : 'No round-up yet.'}</p>
+        </div>
+      </section>
+    </Arrive>
+  );
+}
+
+export function WdRoundupView({ issues, tiles = {}, highlights = {}, first }: { issues: PrintedIssue[]; tiles?: Record<string, Tile>; highlights?: Record<string, Highlight[]>; first?: string }) {
+  if (!issues.length) return <NoneYet first={first} />;
   return (
     <Arrive>
       {issues.map((issue, index) => <Issue key={issue.date} issue={issue} open={index === 0} tiles={tiles} highlights={highlights[issue.date] ?? []} />)}
@@ -62,5 +79,5 @@ export function WdRoundupView({ issues, tiles = {}, highlights = {} }: { issues:
 
 export function WdRoundup() {
   const data = useLiveQuery(() => loadWorldRoundup(), []);
-  return data ? <WdRoundupView issues={data.issues} tiles={data.tiles} highlights={data.highlights} /> : null;
+  return data ? <WdRoundupView issues={data.issues} tiles={data.tiles} highlights={data.highlights} first={data.first} /> : null;
 }

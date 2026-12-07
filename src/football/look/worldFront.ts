@@ -10,7 +10,7 @@ import { waitingOf } from '../store/waiting';
 import { loadWorldDesk, type PrintedIssue, type PrintedItem } from '../world/desk';
 import { braboMatchVisibility } from '../world/spoilers';
 import { loadTiles } from './worldRoundup';
-import { lastMatchday, moveWords, whoMoved } from './worldMoved';
+import { lastMatchday, moveWords, topMoves, whoMoved } from './worldMoved';
 import type { Tile } from './worldTiles';
 
 /** The World front page's data: the lead, who moved, Brabo's next match. The page only draws it. */
@@ -85,7 +85,7 @@ export async function loadWorldFront(today: DayKey = dayOfLogging(Date.now())): 
   const awayWin = season.final ? seasonRules(save.congress, season.id).awayWin : 3;
   const tiers: number[] = [...new Set<number>([own, leadTier].flatMap((t) => t === undefined ? [] : [t]))];
   const moved: MovedGroup[] = tiers.flatMap((tier) => {
-    const rows = whoMoved(season, tier, round, awayWin).map((m) => ({ id: m.id, name: clubName(m.id), from: m.from, to: m.to, words: moveWords(m), up: m.to < m.from }));
+    const rows = topMoves(whoMoved(season, tier, round, awayWin, 5), OWN).map((m) => ({ id: m.id, name: clubName(m.id), from: m.from, to: m.to, words: moveWords(m), up: m.to < m.from }));
     return rows.length ? [{ tier, name: shapeOf(season).name(tier as 1), rows }] : [];
   });
 

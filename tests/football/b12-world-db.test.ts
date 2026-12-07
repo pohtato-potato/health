@@ -132,14 +132,14 @@ describe('who moved, on the front page', () => {
 
   it('uses the matchday before when Brabo\'s match on the last one is not watched, in every division', async () => {
     await seed(stored({ id: 'm3', away: 'd', opp: 'd', watched: false }));
-    expect(await names()).toEqual(['b 4th to 2nd', 'bra 1st to 3rd', 'c 2nd to 1st', 'd 3rd to 4th']);
+    expect(await names()).toEqual(['bra 1st to 3rd', 'b 4th to 2nd', 'c 2nd to 1st']);
   });
 
   it('uses the matchday before when there is no row for Brabo\'s match, or it is waiting', async () => {
     await seed(null);
-    expect(await names()).toEqual(['b 4th to 2nd', 'bra 1st to 3rd', 'c 2nd to 1st', 'd 3rd to 4th']);
+    expect(await names()).toEqual(['bra 1st to 3rd', 'b 4th to 2nd', 'c 2nd to 1st']);
     await seed(stored({ id: 'm3', away: 'd', opp: 'd', watched: true }), [{ id: 'm3' }]);
-    expect(await names()).toEqual(['b 4th to 2nd', 'bra 1st to 3rd', 'c 2nd to 1st', 'd 3rd to 4th']);
+    expect(await names()).toEqual(['bra 1st to 3rd', 'b 4th to 2nd', 'c 2nd to 1st']);
   });
 
   it('uses the last matchday once Brabo\'s match on it is watched', async () => {

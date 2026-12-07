@@ -50,6 +50,15 @@ export function lastMatchday(season: Season, tier: number, own: string, watched:
 }
 
 /**
+ * The few that are shown: Brabo first when it moved (even if its move is not among the biggest), then the biggest
+ * moves, `limit` in all. `moves` is already ordered by size, as `whoMoved` gives it.
+ */
+export function topMoves(moves: Mover[], first?: string, limit = 3): Mover[] {
+  const own = first === undefined ? undefined : moves.find((m) => m.id === first);
+  return (own ? [own, ...moves.filter((m) => m !== own)] : moves).slice(0, limit);
+}
+
+/**
  * The clubs whose place changed between the tables before and after matchday `round`, the biggest moves first, then the
  * higher new place; at most `limit`. A club that stayed put is not listed.
  */

@@ -1,5 +1,5 @@
 import { db } from '../../db/db';
-import { addDays, type DayKey } from '../../domain/dates';
+import { addDays, dayOfLogging, daysBetween, type DayKey } from '../../domain/dates';
 import { rememberClubs } from '../data/load';
 import { braboMatchVisibility } from '../world/spoilers';
 import { loadWorldDesk, type PrintedIssue, type PrintedItem } from '../world/desk';
@@ -12,6 +12,16 @@ import { braboMatchTile, goalsOfWorldMatch, type Tile, type TileGoal } from './w
 
 /** A world match's date is part of its id: `season:YYYY-MM-DD:...`. */
 export const dateOfMatchId = (id: string): string | undefined => id.match(/^\d+:(\d{4}-\d{2}-\d{2}):/)?.[1];
+
+/**
+ * The day the next round-up comes out, from `today` on. The desk prints one on every third day from the day the world
+ * switched on: the day `on` is the first of three, so the first issue is `on` + 2 (the same rule as `buildRoundup`).
+ */
+export function nextRoundupDate(on: DayKey, today: DayKey): DayKey {
+  const from = today < on ? on : today;
+  const wait = (3 - ((daysBetween(on, from) + 1) % 3)) % 3;
+  return addDays(from, wait);
+}
 
 /** The days of an issue: the day it came out and the two before it. */
 export const issueDays = (date: DayKey): [DayKey, DayKey] => [addDays(date, -2), date];
@@ -84,6 +94,8 @@ export async function loadHighlights(dates: DayKey[]): Promise<Record<string, Hi
 }
 
 export interface WorldRoundupData {
+  /** When the first round-up comes, while none has. */
+  first?: DayKey;
   issues: PrintedIssue[];
   tiles: Record<string, Tile>;
   highlights: Record<string, Highlight[]>;
@@ -92,7 +104,9 @@ export interface WorldRoundupData {
 export async function loadWorldRoundup(today?: DayKey): Promise<WorldRoundupData> {
   const desk = await loadWorldDesk(today);
   const items = desk.roundups.flatMap((issue) => issue.items);
+  const on = desk.roundups.length ? undefined : (await db.fbSave.get('save'))?.switch3a?.on;
   return {
+    ...(on ? { first: nextRoundupDate(on, today ?? dayOfLogging(Date.now())) } : {}),
     issues: desk.roundups,
     tiles: await loadTiles(items),
     highlights: await loadHighlights(desk.roundups.map((issue) => issue.date)),

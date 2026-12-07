@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import './helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { joinScore } from '../../src/football/look/score';
 import { deciding, mattering, tickerAt, type FinalDay } from '../../src/football/world/ticker';
 import type { Row } from '../../src/football/table';
 import type { WorldMatch } from '../../src/football/world/types';
@@ -43,14 +44,14 @@ describe('the final-day ticker', () => {
     const day: FinalDay = { date: '2031-05-01', matches: [m], sideOf, names: (id) => id,
       brabo: { id: 'b1', home: 'brabo', away: 'zur' } };
     const at30 = html(<WdTickerView day={day} minute={30} compact />);
-    expect(at30).toContain('oak 1–0 fen');
-    expect(at30).not.toContain('1–1');
+    expect(at30).toContain(`oak ${joinScore(1, 0)} fen`);
+    expect(at30).not.toContain(joinScore(1, 1));
     expect(at30).not.toContain('brabo');
     const at40 = html(<WdTickerView day={day} minute={40} compact />);
-    expect(at40).toContain('oak 1–1 fen');
+    expect(at40).toContain(`oak ${joinScore(1, 1)} fen`);
     const world = html(<WdTickerView day={day} />);
     expect(world).toContain('brabo v zur: playing');
-    expect(world).toContain('oak 2–2 fen');
-    expect(html(<WdTickerView day={{ ...day, brabo: { ...day.brabo!, score: [2, 0] } }} />)).toContain('brabo 2–0 zur');
+    expect(world).toContain(`oak ${joinScore(2, 2)} fen`);
+    expect(html(<WdTickerView day={{ ...day, brabo: { ...day.brabo!, score: [2, 0] } }} />)).toContain(`brabo ${joinScore(2, 0)} zur`);
   });
 });

@@ -1,0 +1,147 @@
+/* Football pages (board 12): a player, a manager and the awards. Every class starts b12-; a figure sets font-family: var(--figure). */
+
+.b12-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------------------------------------------------------------- a person */
+.b12-pp { display: flex; flex-direction: column; gap: 18px; padding-bottom: 12px; color: #f4f0fa; }
+.b12-pp-top { display: flex; flex-direction: column; gap: 12px; }
+.b12-pp-sec { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.b12-pp-h { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.2; }
+.b12-pp-h2 { margin-top: 8px; font-size: 18px; }
+.b12-pp-note { margin: 0; font-size: 14px; line-height: 1.4; color: #d6d0e2; }
+.b12-pp-say { margin: 4px 0 0; font-size: 20px; font-weight: 700; }
+
+/* The hero: the painting, then his name on the club's solid colour. The slab's point cuts up into the painting. */
+.b12-pp-hero { position: relative; border-radius: 18px; overflow: hidden; background: var(--k); }
+.b12-pp-hero .b12-pp-portrait { aspect-ratio: auto; height: 300px; border-radius: 0; }
+.b12-pp-hero .b12-portrait-img { object-position: 50% 18%; }
+.b12-pp-name .b12-slab { padding: 10px 16px 16px; }
+.b12-pp-name .b12-slab > span { overflow-wrap: anywhere; }
+.b12-pp-name .b12-slab-m { flex-wrap: wrap; }
+.b12-pp-name .b12-slab-line { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.b12-slab-line .b12-link { display: inline-block; padding: 12px 0; margin: -12px 0; }
+.b12-pp-name[data-fit="2"] .b12-slab-n { font-size: 44px; }
+.b12-pp-name[data-fit="3"] .b12-slab-n { font-size: 36px; }
+.b12-pp-name[data-fit="4"] .b12-slab-n { font-size: 30px; }
+
+/* Rating and role. */
+.b12-pp-badges { display: flex; gap: 8px; align-items: stretch; }
+.b12-pp-rate { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; min-width: 96px; padding: 8px 14px 6px; border-radius: 14px; background: #17152a; box-shadow: inset 0 4px 0 var(--band, #f2c46d); }
+.b12-pp-rate b { font-family: var(--figure); font-size: 40px; line-height: 1.05; color: var(--band, #f2c46d); }
+.b12-pp-rate span { font-size: 14px; color: #d6d0e2; }
+.b12-pp-role { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 14px; border-radius: 14px; background: #17152a; }
+.b12-pp-role b { font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
+.b12-pp-role span { font-size: 14px; color: #d6d0e2; overflow-wrap: anywhere; }
+
+/* Tiles: four of one size, two across. */
+.b12-pp-tiles { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 8px; }
+.b12-pp-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 88px; padding: 12px 6px 8px; border-radius: 14px; background: #17152a; box-shadow: inset 0 4px 0 var(--k, #3a3f5c); text-align: center; }
+.b12-pp-tile b { font-family: var(--figure); font-size: 36px; line-height: 1.05; }
+.b12-pp-tile span { font-size: 14px; color: #d6d0e2; overflow-wrap: anywhere; }
+.b12-pp-t-w { box-shadow: inset 0 4px 0 #3fbf7f; }
+.b12-pp-t-d { box-shadow: inset 0 4px 0 #9aa0b4; }
+.b12-pp-t-l { box-shadow: inset 0 4px 0 #e5484d; }
+
+/* The last five marks: five places, as many filled as there are. */
+.b12-pp-form { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.b12-pp-mark { display: grid; place-items: center; height: 48px; border-radius: 10px; color: #0d0f20; }
+.b12-pp-mark b { font-family: var(--figure); font-size: 21px; }
+.b12-pp-gr { background: #3fbf7f; }
+.b12-pp-gd { background: #9ed36a; }
+.b12-pp-ok { background: #f2c46d; }
+.b12-pp-pr { background: #e5484d; }
+
+/* Where he plays. */
+.b12-pp-where { display: grid; grid-template-columns: 1fr 128px; gap: 14px; align-items: center; }
+.b12-pp-mini { width: 128px; }
+
+/* His clubs, as bars in their colours: the longest stay widest. */
+.b12-pp-bars { display: flex; flex-direction: column; gap: 6px; }
+.b12-pp-bar { box-sizing: border-box; max-width: 100%; min-height: 56px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--k); color: var(--i); }
+.b12-pp-bar > div { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.b12-pp-bar > div > span, .b12-pp-bar > div > b { font-size: 14px; font-weight: 700; }
+.b12-pp-bar .b12-link { align-self: flex-start; display: inline-block; min-width: 44px; padding: 12px 0; margin: -12px 0; font-size: 16px; font-weight: 700; }
+
+/* Season record. */
+.b12-pp-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 10px 0; font-size: 15px; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1); }
+.b12-pp-row > span { color: #d6d0e2; }
+
+/* A manager's time: what the world recorded, with its key. */
+.b12-pp-tl { margin: 0; padding: 0 0 0 6px; list-style: none; display: flex; flex-direction: column; }
+.b12-pp-tl li { position: relative; display: flex; flex-direction: column; padding: 0 0 14px 26px; }
+.b12-pp-tl li::after { content: ''; position: absolute; left: 6px; top: 12px; bottom: -4px; width: 3px; background: #2e2b46; }
+.b12-pp-tl li:last-child::after { display: none; }
+.b12-pp-tl li::before { content: ''; position: absolute; left: 0; top: 2px; z-index: 1; width: 15px; height: 15px; border-radius: 50%; background: #7fb8ef; box-shadow: 0 0 0 3px #0d0f20; }
+.b12-pp-tl-gold::before { background: #f2c46d; }
+.b12-pp-tl-win::before { background: #3fbf7f; }
+.b12-pp-tl li > span { font-size: 14px; font-weight: 700; color: #bfb8cf; }
+.b12-pp-tl li > b { font-size: 16px; font-weight: 400; line-height: 1.35; overflow-wrap: anywhere; }
+
+/* His line about Brabo or a match. */
+.b12-pp-q { margin: 0; padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--k, #3a3f5c) 25%, #17152a); color: #fff; font-family: var(--serif); font-size: 19px; line-height: 1.35; }
+.b12-pp-q p { margin: 0; overflow-wrap: anywhere; }
+.b12-pp-q footer { margin-top: 8px; font-family: var(--sans); font-size: 14px; color: #d6d0e2; }
+
+/* ---------------------------------------------------------------- awards */
+.b12-aw-page { display: flex; flex-direction: column; gap: 16px; padding-bottom: 12px; color: #f4f0fa; }
+.b12-aw-page > .b12-rise, .b12-aw-page > .b12-aw-note { min-width: 0; }
+.b12-aw-sec { display: flex; flex-direction: column; gap: 10px; }
+.b12-aw-h { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.2; }
+.b12-aw-note { margin: 0; font-size: 14px; line-height: 1.4; color: #d6d0e2; }
+
+/* The trophy cabinet: the painting, and its words on a solid band under it. Without the painting the band still stands. */
+.b12-aw-cab { margin: 0; border-radius: 16px; overflow: hidden; background: #1d1220; }
+.b12-aw-art { position: relative; height: 150px; background: radial-gradient(ellipse at 50% 120%, #7a5a22 0%, #2a1a1f 55%, #130c18 100%); }
+.b12-aw-tall .b12-aw-art { height: 340px; }
+.b12-aw-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
+.b12-aw-cab figcaption { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px 12px; border-top: 3px solid #f2c46d; }
+.b12-aw-cab figcaption b { font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.2; }
+.b12-aw-cab figcaption span { font-size: 15px; color: #e6d9c0; }
+
+/* An issue folds; the newest is open. */
+.b12-aw-issue > summary { display: flex; align-items: center; min-height: 44px; padding: 6px 4px; font-family: var(--serif); font-size: 20px; font-weight: 600; cursor: pointer; }
+.b12-aw-list { display: flex; flex-direction: column; gap: 14px; padding-top: 8px; }
+.b12-aw-more > summary { display: flex; align-items: center; min-height: 44px; padding: 6px 4px; font-size: 16px; font-weight: 700; color: #f2c46d; cursor: pointer; }
+
+/* An award: a gold title band, the winner on his club's colour, second and third under him. */
+.b12-aw { overflow: hidden; border-radius: 16px; background: #1a1220; box-shadow: 0 0 0 2px #f2c46d, 0 10px 22px rgba(0, 0, 0, 0.45); }
+.b12-aw-t { display: block; padding: 7px 14px; background: linear-gradient(90deg, #c8963a, #f6d98a, #c8963a); color: #2a1a04; font-family: var(--figure); font-size: 19px; line-height: 1.25; letter-spacing: 0.03em; overflow-wrap: anywhere; }
+.b12-aw-b { display: grid; grid-template-columns: 112px 1fr; background: var(--k, #3a3f5c); color: var(--i, #fff); }
+.b12-aw-b .b12-aw-face { aspect-ratio: auto; width: 112px; height: 100%; min-height: 140px; border-radius: 0; }
+.b12-aw-b .b12-portrait-img { object-position: 50% 15%; }
+.b12-aw-face { display: grid; place-items: center; background: color-mix(in srgb, var(--k, #3a3f5c) 70%, #000); }
+.b12-aw-n { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-width: 0; padding: 10px 12px; }
+.b12-aw-who { display: flex; flex-direction: column; min-width: 0; color: inherit; }
+.b12-aw-first { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.b12-aw-last { font-family: var(--figure); font-size: 32px; font-weight: 800; line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere; }
+.b12-aw-n[data-fit="2"] .b12-aw-last { font-size: 28px; }
+.b12-aw-n[data-fit="3"] .b12-aw-last { font-size: 24px; }
+.b12-aw-n[data-fit="4"] .b12-aw-last { font-size: 20px; }
+.b12-aw-club { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+.b12-aw-club-n { min-width: 0; overflow-wrap: anywhere; }
+.b12-aw-v { margin: 0; padding: 10px 14px; font-size: 16px; font-weight: 700; color: #f6d98a; }
+.b12-aw-ru { margin: 0; padding: 0 14px 10px; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.b12-aw-ru li { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.b12-aw-ru li > div { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.b12-aw-ru li > div > b, .b12-aw-ru .b12-link { font-size: 16px; font-weight: 700; }
+.b12-aw-ru li > div > span { font-size: 14px; color: #d6d0e2; }
+.b12-aw-nocrest { flex: none; width: 30px; height: 30px; }
+
+/* An award not given yet. */
+.b12-aw-open { box-shadow: 0 0 0 2px rgba(242, 196, 109, 0.55); }
+.b12-aw-empty { margin: 0; padding: 18px 14px; font-size: 17px; color: #e6d9c0; }
+
+/* Before the first awards: days to go, and who leads the goals. */
+.b12-aw-count { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.b12-aw-count > div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 12px; border-radius: 14px; background: #1d1220; box-shadow: inset 0 0 0 1.5px rgba(242, 196, 109, 0.6); text-align: center; }
+.b12-aw-count b { font-family: var(--figure); font-size: 30px; line-height: 1.1; overflow-wrap: anywhere; }
+.b12-aw-count span { font-size: 15px; color: #e6d9c0; }
+
+/* The race for top scorer. */
+.b12-aw-race { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.b12-aw-race li { display: flex; align-items: center; gap: 10px; }
+.b12-aw-race li > div { display: flex; flex: 1 1 0; flex-direction: column; gap: 2px; min-width: 0; }
+.b12-aw-race .b12-link { align-self: flex-start; display: inline-block; min-width: 44px; padding: 10px 0 2px; margin: -10px 0 -2px; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.b12-aw-race i { display: block; font-style: normal; height: 28px; border-radius: 8px; background: #211a2a; overflow: hidden; }
+.b12-aw-race u { display: flex; align-items: center; justify-content: flex-end; box-sizing: border-box; height: 100%; padding-right: 8px; border-radius: 8px; background: var(--k); box-shadow: inset 0 -3px 0 var(--t); text-decoration: none; }
+.b12-aw-race u b { font-family: var(--figure); font-size: 19px; color: var(--i); }

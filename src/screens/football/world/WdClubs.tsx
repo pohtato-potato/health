@@ -6,14 +6,15 @@ import { patternCss } from '../../../football/look/patterns';
 import { loadWorldClubs, tabAfterKey } from '../../../football/look/worldClubs';
 import { OWN } from '../../../football/store/season';
 import type { WorldDivision } from '../../../football/world/desk';
+import { openOnClick } from '../b12/NameLink';
 import { Arrive, CrestPlate } from '../b12/Parts';
 
 /** One sticker: the crest on the club's own shirt pattern, its name on a plate. The whole of it opens the club's page. */
-function Sticker({ club, pale }: { club: { id: string; name: string }; pale: boolean }) {
+export function Sticker({ club, pale }: { club: { id: string; name: string }; pale: boolean }) {
   const you = club.id === OWN;
   return (
     <li>
-      <a className={`b12-stk${you ? ' b12-you' : ''}${pale ? ' b12-pale' : ''}`} href={`${hrefFor({ kind: 'club', id: club.id })}&from=world`} style={kitVars(club.id)}>
+      <a className={`b12-stk${you ? ' b12-you' : ''}${pale ? ' b12-pale' : ''}`} href={`${hrefFor({ kind: 'club', id: club.id })}&from=world`} onClick={openOnClick} style={kitVars(club.id)}>
         <span className="b12-stk-bg" style={{ background: patternCss(club.id) } as CSSProperties} aria-hidden="true" />
         <CrestPlate id={club.id} size={58} />
         <span className="b12-stk-n">{club.name}{pale && <small>not played</small>}</span>

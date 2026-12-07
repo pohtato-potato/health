@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { clubById } from '../../../../football/data/load';
 import { kitVars } from '../../../../football/look/colours';
 import { linkText } from '../../../../football/look/linkText';
+import { joinScores } from '../../../../football/look/score';
 import { clubsOf } from '../../../../football/look/worldFront';
 import type { PrintedItem, PrintedWho } from '../../../../football/world/desk';
 import { CrestPlate } from '../Parts';
@@ -19,7 +20,8 @@ export function shortOf(id: string): string {
 
 /** A story's own line, with the names it holds that have pages turned into links. */
 export function Words({ text, who }: { text: string; who?: PrintedWho[] }): ReactNode {
-  return <>{who?.length ? linkText(text, who) : text}</>;
+  const joined = joinScores(text);
+  return <>{who?.length ? linkText(joined, who) : joined}</>;
 }
 
 /** A story as a horizontal card on its club's colour: the crest plate left, the line right, text in the colour made for it. */

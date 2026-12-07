@@ -8,6 +8,7 @@ import * as league from '../../src/football/store/league';
 import { finishPaused, kickOff, saveWorld } from '../../src/football/store/play';
 import { story } from '../../src/football/world/stories';
 import type { Person } from '../../src/football/world/types';
+import { joinScore } from '../../src/football/look/score';
 import { ClubPageView } from '../../src/screens/football/league/ClubPage';
 import { worldWithPeople } from './fixture3a';
 
@@ -31,7 +32,7 @@ it('lists results from other grounds and opens the scorers', async () => {
   const out = await renderClub(home);
   expect(out).toContain('Fixtures and results');
   expect(out).toContain(clubById(away).name);
-  expect(out).toContain('4–2');
+  expect(out).toContain(joinScore(4, 2));
   expect(out).toMatch(/<details[^>]*><summary/);
   expect(out).toContain(`${scorer.name} 57`);
   expect((await league.clubWorld(away)).fixtures[0].id).toBe('round-12');

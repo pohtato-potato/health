@@ -113,7 +113,7 @@ export function Pitch({ players = [], club, zone, className }: { players?: Pitch
           </g>
         ))}
       </svg>
-      {word && <figcaption className="b12-pitchcap">The lit band is {word}.</figcaption>}
+      {word && <figcaption className="b12-pitchcap b12-sr">The lit band is {word}.</figcaption>}
     </figure>
   );
 }
