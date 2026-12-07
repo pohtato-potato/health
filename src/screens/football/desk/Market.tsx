@@ -29,7 +29,7 @@ import type { Tier } from '../../../football/types';
 import { go } from '../../../router';
 import { AXIS_INK } from '../../../ui/inks';
 import { ClubBadge } from '../world/Fog';
-import { NameLink } from '../b12/NameLink';
+import { NameLink, openOnClick } from '../b12/NameLink';
 import { UNATTACHED } from '../../../football/world/loans';
 import '../../../styles/matchday.css';
 import '../../../styles/desk.css';
@@ -92,7 +92,7 @@ export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?
   }
   return (
     <Page {...MARKET} help={help}>
-      {live && (live.kind === 'sign' || !(retired && mk?.slot)) && <a className="k-act wide" href={talksHref(live.talk)}>Back to talks with {live.who} · round {live.state.round} of {ROUNDS}</a>}
+      {live && (live.kind === 'sign' || !(retired && mk?.slot)) && <a className="k-act wide" href={talksHref(live.talk)} onClick={openOnClick}>Back to talks with {live.who} · round {live.state.round} of {ROUNDS}</a>}
       <div className="kb-rows">
         {leads.filter((l) => !l.sign).map((l) => {
           const def = l.world ? undefined : loanById(l.loan);
@@ -125,7 +125,7 @@ export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?
               {!taken && (
                 <div className="kb-btns">
                   {block ? <span className="k-q">{block}</span>
-                    : <a className="k-act quiet" href={talksHref(l.key)}>{c?.state.live ? 'Back to talks' : 'Open talks'}</a>}
+                    : <a className="k-act quiet" href={talksHref(l.key)} onClick={openOnClick}>{c?.state.live ? 'Back to talks' : 'Open talks'}</a>}
                 </div>
               )}
             </Panel>
@@ -146,7 +146,7 @@ export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?
                   <PanelTop name={c.name} c={u ? AXIS_INK[u] : GOLD} right={euros(c.state.terms.fee)} />
                   <span className="k-q">{l.key.startsWith('academy:') ? 'Academy prospect' : l.club === UNATTACHED ? l.clubName : <NameLink kind="club" id={l.club}>{l.clubName}</NameLink>} · {u}</span>
                   <div className="kb-btns">
-                    {block ? <span className="k-q">{block}</span> : <a className="k-act quiet" href={talksHref(l.key)}>{c.state.live ? 'Back to talks' : 'Open signing talks'}</a>}
+                    {block ? <span className="k-q">{block}</span> : <a className="k-act quiet" href={talksHref(l.key)} onClick={openOnClick}>{c.state.live ? 'Back to talks' : 'Open signing talks'}</a>}
                   </div>
                 </Panel>
               );

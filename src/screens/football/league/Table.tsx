@@ -12,7 +12,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { ordinal } from '../../../football/habitLines';
 import { useSeenBefore } from '../../../ui/motion/motion';
 import { Roll } from '../../../ui/motion/Roll';
-import { NameLink } from '../b12/NameLink';
+import { NameLink, openOnClick } from '../b12/NameLink';
 
 /**
  * The table rearranges (motion board one, O44): when the order changed since the table was last seen here, every row
@@ -108,7 +108,7 @@ export function Table({ tier, rows, day, waiting = false, limit, onAll, own }: {
 
 /** A table row: a link to the club's page, or (in a tappable preview, which is itself the button) a plain row. */
 function Row({ href, label, children }: { href?: string; label: string; children: React.ReactNode }) {
-  return href ? <a href={href} aria-label={label}>{children}</a> : <span className="fb-trow-in" aria-label={label}>{children}</span>;
+  return href ? <a href={href} aria-label={label} onClick={openOnClick}>{children}</a> : <span className="fb-trow-in" aria-label={label}>{children}</span>;
 }
 
 /** The final table (board 23, s23-final): the champions in their own row, the top eight with crests, then "All N
