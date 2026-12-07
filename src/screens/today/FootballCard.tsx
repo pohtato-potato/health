@@ -16,6 +16,7 @@ import { back, go } from '../../router';
 import { Aurora } from '../football/FootballHome';
 import { Radar } from '../football/Radar';
 import { Art } from '../football/Tonight';
+import { NameLink } from '../football/b12/NameLink';
 
 export type FootballCardState = 'sealed' | 'halftime' | 'evening' | 'none';
 export const HALF_TIME_HOUR = 18;
@@ -149,7 +150,7 @@ export function PlayedCard({ ms, date }: { ms: StoredMatch[]; date: string }) {
           const h = m.home === OWN ? m.score : [m.score[1], m.score[0]];
           return (
             <span key={m.id} className="fb-s">
-              {m.watched ? <b>{name(m.home)} {h[0]}–{h[1]} {name(m.away)}</b> : <b>{name(m.home)} v {name(m.away)}</b>}
+              {m.watched ? <b><NameLink kind="club" id={m.home}>{name(m.home)}</NameLink> {h[0]}–{h[1]} <NameLink kind="club" id={m.away}>{name(m.away)}</NameLink></b> : <b>{name(m.home)} v {name(m.away)}</b>}
               {m.round ? ` · ${m.round}` : ''}
             </span>
           );

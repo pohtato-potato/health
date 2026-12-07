@@ -19,7 +19,7 @@ export function resultsByDay(matches: StoredMatch[], season: number): Map<number
 }
 
 /** Tonight leads the calendar (board 21, c21-cal): both crests, who it is, and the day and round in words. */
-export function TonightLead({ us, them, name, line }: { us: string; them?: string; name: string; line: string }) {
+export function TonightLead({ us, them, name, line }: { us: string; them?: string; name: React.ReactNode; line: string }) {
   return (
     <div className="tn21">
       <span className="vs" aria-hidden="true"><Art svg={us} className="crest-ground sm" />{them && <><i>v</i><Art svg={them} className="crest-ground sm" /></>}</span>

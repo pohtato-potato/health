@@ -23,6 +23,7 @@ import { LiftBody, TrophyLift, useLift } from './TrophyLift';
 import { ArtDefs, Crest, HeirloomDrawing, LevelMarks, MarkIcon, MoveCard, Silhouette, StopMark, Trophy, type MarkKind } from './CupArt';
 import { CupAct, CupHead, MAP_HOW } from './CupKit';
 import { MatchScreen, ScoreRow, Sheet, Speaker } from './CupMatch';
+import { NameLink } from '../b12/NameLink';
 
 const FIT_MAX = TUNE.fitness;
 const MARK_INK: Record<StopKind, string> = { match: '#d9e8f3', elite: '#f2c46d', rest: '#93c3dc', market: '#f4aedb', event: '#f4aedb', final: '#e9a46a' };
@@ -441,7 +442,7 @@ function RunEnd({ r, end }: { r: RunState; end: CupRun['end'] }) {
       {last && outcome(last) === 'L' && (
         <>
           <ScoreRow s={last} />
-          <h2 className="cup-h">{last.club.name} {last.score[1]}–{last.score[0]}{last.pens ? ` (${last.pens.them.filter(Boolean).length}–${last.pens.us.filter(Boolean).length} on penalties)` : ''}.</h2>
+          <h2 className="cup-h"><NameLink kind="club" id={last.club.id}>{last.club.name}</NameLink> {last.score[1]}–{last.score[0]}{last.pens ? ` (${last.pens.them.filter(Boolean).length}–${last.pens.us.filter(Boolean).length} on penalties)` : ''}.</h2>
           <p className="cup-under">The run ends here, in {cup.name}.</p>
         </>
       )}
@@ -485,7 +486,7 @@ export function CupWon({ r, keep, onLeave }: { r: RunState; keep: ReactNode; onL
         <div className="cup-centre">
           <h2 className="cup-h1" style={{ color: cup.colour }}>{cup.name}</h2>
           <p className="cup-sc sm"><Crest id={OWN} size={30} own={save?.crest} />Brabo United · {wins <= 1 ? 'first win' : `won ${wins} times`}</p>
-          {last && <p className="cup-under">Final: Brabo {last.score[0]}–{last.score[1]} {last.club.name}{last.pens ? `, ${last.pens.us.filter(Boolean).length}–${last.pens.them.filter(Boolean).length} on penalties` : ''}.</p>}
+          {last && <p className="cup-under">Final: Brabo {last.score[0]}–{last.score[1]} <NameLink kind="club" id={last.club.id}>{last.club.name}</NameLink>{last.pens ? `, ${last.pens.us.filter(Boolean).length}–${last.pens.them.filter(Boolean).length} on penalties` : ''}.</p>}
         </div>
       </div>
       {nextCup && (

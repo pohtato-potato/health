@@ -154,6 +154,16 @@ describe('loan market routes', () => {
     expect(html).not.toContain('/football/desk/');
   });
 
+  it('opens the lending club from the lead, with no link inside a link', () => {
+    const save = saveWith();
+    const m = { date: ON, view: viewOf(save), desk: save.desk!, dice: [], left: [], shut: true };
+    const html = renderToStaticMarkup(<MarketPage m={m} stays={[]} retired />);
+    expect(html).toMatch(/from <a class="b12-link" href="#\/football\/club-page\?id=bar"/);
+    let depth = 0, nested = false;
+    for (const t of html.matchAll(/<(\/?)(a|button)\b/g)) { if (t[1]) depth = Math.max(0, depth - 1); else if (depth++ > 0) nested = true; }
+    expect(nested).toBe(false);
+  });
+
   it('redirects an old Desk link with the talk parameter intact', () => {
     route.params = new URLSearchParams({ talk: TALK });
     expect(renderToStaticMarkup(<Football />)).toContain('#/football/club/talks?talk=bar%3Adoku');

@@ -13,6 +13,7 @@ import { headOf } from '../../football/store/waiting';
 import type { Tonight as TonightData } from '../../football/store/hooks';
 import type { StoredMatch } from '../../football/store/tables';
 import { go } from '../../router';
+import { NameLink } from './b12/NameLink';
 import { SeasonChangeView } from './moments/SeasonChange';
 import { levelUpCrest, markAwakeSeen, markOpened, markRivalSeen, markSeasonSeen } from '../../football/store/save';
 import { RivalBornView } from './moments/RivalBorn';
@@ -100,11 +101,12 @@ const LOG_FOR: Record<Axis, string> = { Pace: 'your steps are in', Power: 'a ses
 export function NoMatchTonight({ t, next }: { t: Pick<TonightData, 'save'>; next: NonNullable<TonightData['next']> }) {
   const opp = next.opp ? clubById(next.opp) : undefined;
   const first = t.save.phase === 'season' && t.save.day === 1;
-  const vs = opp ? (next.braboHome ? `at home to ${opp.name}` : `away at ${opp.name}`) : (next.round ?? next.label);
+  const them = opp && <NameLink kind="club" id={opp.id}>{opp.name}</NameLink>;
+  const vs = opp ? (next.braboHome ? <>at home to {them}</> : <>away at {them}</>) : (next.round ?? next.label);
   return (
     <Panel ink="#93c3dc">
       <b className="k-lb">No match tonight</b>
-      <span>{first ? `${seasonName(t.save.season)} kicks off tomorrow, ${vs}.` : `Next up tomorrow: ${next.round ?? next.label}, ${vs}.`}</span>
+      <span>{first ? <>{seasonName(t.save.season)} kicks off tomorrow, {vs}.</> : <>Next up tomorrow: {next.round ?? next.label}, {vs}.</>}</span>
       <span className="k-q">A match is only shown as tonight’s when it plays tonight.</span>
     </Panel>
   );
@@ -351,7 +353,7 @@ function NightList({ t, chances }: { t: TonightData; chances: NightChance[] }) {
               {opp ? <Art svg={clubCrestHtml(opp, 40)} className="lt-ncrest crest-ground" /> : <span className="lt-ncrest lt-unknown" aria-hidden="true" />}
               <span className="lt-ntext">
                 <span className="k-q">{f.round ?? f.label}{f.opp ? ` · ${f.braboHome ? 'home' : 'away'}` : ''}</span>
-                <b>{opp ? `v ${opp.name}` : 'Drawn on the night'}</b>
+                <b>{opp ? <>v <NameLink kind="club" id={opp.id}>{opp.name}</NameLink></> : 'Drawn on the night'}</b>
               </span>
             </div>
             {c && opp && !t.morning.intl && <ChanceBar c={c} oppName={shortName(opp.id)} oppId={opp.id} date={t.date} values={t.liveValues} />}

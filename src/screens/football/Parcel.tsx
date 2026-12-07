@@ -18,6 +18,7 @@ import type { FbNews, FbSave, PausedMatch, StoredMatch } from '../../football/st
 import { cupLabel } from '../../football/store/waiting';
 import { TALK_AGENT, talkTarget, type TalkPick } from '../../football/talks';
 import { RunLine } from './RunCard';
+import { NameLink } from './b12/NameLink';
 import { go } from '../../router';
 import { AXIS_INK } from '../../ui/inks';
 import '../../styles/matchday.css';
@@ -183,8 +184,8 @@ export function ResultTile({ waiting, m, save, today, onNext, last }: { waiting?
         <span><Art svg={crest(save, m.home, 30)} className="crest-ground sm" />{shortName(m.home)} {h[0]}</span>
         <span>{h[1]} {shortName(m.away)}<Art svg={crest(save, m.away, 30)} className="crest-ground sm" /></span>
       </div>
-      <h2 className="md-h">You {WORD[m.result]} against {nameOf(opp)}.</h2>
-      <p style={{ margin: 0 }}>{m.round ?? 'League'}{m.pens ? `, ${m.pens[0]}–${m.pens[1]} on penalties` : ''}{scorer ? `. ${scorer.name} scored.` : '.'}</p>
+      <h2 className="md-h">You {WORD[m.result]} against <NameLink kind="club" id={opp}>{nameOf(opp)}</NameLink>.</h2>
+      <p style={{ margin: 0 }}>{m.round ?? 'League'}{m.pens ? `, ${m.pens[0]}–${m.pens[1]} on penalties` : ''}{scorer ? <>. <NameLink kind="habit" id={scorer.player}>{scorer.name}</NameLink> scored.</> : '.'}</p>
       <RunLine upTo={m.date} />
       <div className="md-btns">
         <Action wide quiet onClick={() => go('/football/match', { id: m.id })}>Watch it</Action>
@@ -451,7 +452,7 @@ export function NightGround({ t, packs, sealAt }: { t: Tonight; packs: number; s
         <rect x="150" y="118" width="14" height="12" fill="#f2c46d" /><circle cx="286" cy="26" r="12" fill="none" stroke="#93c3dc" strokeWidth="2" />
       </svg>
       <h1 className="md-h">The ground is shut for the night.</h1>
-      <p style={{ margin: 0 }}>The line-up is set{t.opp ? ` for ${t.opp.name}` : ''}. The result, any pack and whatever the scouts find wait for the morning.</p>
+      <p style={{ margin: 0 }}>The line-up is set{t.opp ? <> for <NameLink kind="club" id={t.opp.id}>{t.opp.name}</NameLink></> : ''}. The result, any pack and whatever the scouts find wait for the morning.</p>
       <div className="md-tile" style={{ '--ink': '#3a4460', boxShadow: 'none' } as React.CSSProperties}>
         <span className="seal" style={{ color: '#8fa0c8', borderColor: '#3a4460' }}>{held}</span><b>{forTheMorning(held)}</b><span className="md-q">sealed</span>
       </div>

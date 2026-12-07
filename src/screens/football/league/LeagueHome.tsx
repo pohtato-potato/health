@@ -6,6 +6,7 @@ import { clubCrestHtml, crestSvg } from '../../../football/art/crest';
 import { ordinal } from '../../../football/habitLines';
 import type { Row } from '../../../football/table';
 import { Art } from '../world/Fog';
+import { NameLink } from '../b12/NameLink';
 import { loadLeague, type League } from '../../../football/store/league';
 import { OWN } from '../../../football/store/season';
 import type { Tier } from '../../../football/types';
@@ -52,7 +53,7 @@ export function LeagueView({ l, view, tier, extra, n }: { l: League; view: Leagu
             const f = fixtureFor(l.save, l.season);
             if (!f) return null;
             const us = crestSvg(l.save.crest.step, l.save.crest.opt, 44);
-            const name = f.opp ? clubById(f.opp).name : f.round ?? f.label;
+            const name = f.opp ? <NameLink kind="club" id={f.opp}>{clubById(f.opp).name}</NameLink> : f.round ?? f.label;
             return <TonightLead us={us} them={f.opp ? clubCrestHtml(clubById(f.opp), 44) : undefined} name={name} line={[f.label, f.opp ? f.round : undefined, f.opp ? (f.braboHome ? 'at home' : 'away') : undefined].filter(Boolean).join(' · ')} />;
           })()}
         />

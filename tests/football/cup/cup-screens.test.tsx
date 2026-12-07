@@ -117,6 +117,16 @@ describe('trophies on plinths and lifted (Phase 3, task 9)', () => {
     expect(out).not.toContain('cup-won-trophy');
     expect(out).toContain('class="tl-body tl-hold"');
   });
+  it('the cup-won page opens the club it beat in the final, and nothing sits inside a link', async () => {
+    const rec = await startCupRun(1, T);
+    const won = { ...ended(rec.run, 14, 'won'), cup: 8, stop: { node: 14, match: { club: { id: 'ars', name: 'Northgate' }, score: [2, 1] } } } as never;
+    const out = html(<CupWon r={won} keep={null} onLeave={() => {}} />);
+    expect(out).toContain('<a class="b12-link" href="#/football/club-page?id=ars"');
+    expect(out).toContain('>Northgate</a>');
+    let depth = 0, nested = false;
+    for (const t of out.matchAll(/<(\/?)(a|button)\b/g)) { if (t[1]) depth = Math.max(0, depth - 1); else if (depth++ > 0) nested = true; }
+    expect(nested).toBe(false);
+  });
   it('with no lift painting the page has no hold-back wrapper', () => {
     const none = { id: undefined, fail: () => {}, skipped: false, skip: () => {} };
     expect(html(<LiftBody lift={none}><p>words</p></LiftBody>)).toBe('<p>words</p>');

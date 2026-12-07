@@ -14,7 +14,8 @@ describe('s19 Giant beaten', () => {
     const out = html(<GiantBeaten c={c} onBack={() => {}} />);
     expect(out).toMatch(/class="big crest-ground"><span class="cup-svg ?"><(?:svg|img|span class="fb-crest-pw")[\s\S]*class="sm crest-ground"><span class="cup-svg ?"><svg class="fb-crest"/);
     expect(out).toContain('Giant beaten');
-    expect(out).toContain(`${opp.name} 0–1 Brabo`);
+    expect(out.replace(/<\/?a(?: [^>]*)?>/g, '')).toContain(`${opp.name} 0–1 Brabo`);
+    expect(out).toContain(`href="#/football/club-page?id=${opp.id}"`);
     expect(out).toMatch(/<b>3 tiers<\/b>\s*above you/);
     expect(out).toContain('Clean sheet');
     expect(out).toContain('Big Cup · Last 128');

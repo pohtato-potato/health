@@ -34,6 +34,7 @@ import { Art } from '../football/Tonight';
 import { ordinal } from '../../football/habitLines';
 import { position, standings } from '../../football/table';
 import '../../styles/football.css';
+import { NameLink } from '../football/b12/NameLink';
 
 const BRABO_INK = '#ffb15e';
 const name = (id: string) => (id === OWN ? 'Brabo United' : clubById(id).name);
@@ -168,7 +169,7 @@ export function ResultRow({ m, save, today, next, pos }: { m: StoredMatch; save:
           </>
         }
       />
-      {next?.opp && <p className="tm-res-next">Tonight: {name(next.opp)}, {next.home ? 'at home' : 'away'}</p>}
+      {next?.opp && <p className="tm-res-next">Tonight: <NameLink kind="club" id={next.opp}>{name(next.opp)}</NameLink>, {next.home ? 'at home' : 'away'}</p>}
     </section>
   );
 }

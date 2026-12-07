@@ -14,7 +14,7 @@ interface PersonData {
 export async function loadWorldPerson(id: string): Promise<PersonData | null> {
   return db.transaction('r', [db.fbPeople, db.fbSeasons, db.fbClubs, db.fbSave, db.fbMatches], async () => {
     const person = await db.fbPeople.get(id);
-    if (!person || person.kind === 'manager' || person.sackedSeason !== undefined) return null;
+    if (!person) return null;
     const save = await db.fbSave.get('save');
     const seasons = await db.fbSeasons.orderBy('id').reverse().toArray();
     const matches = await db.fbMatches.toArray();
@@ -70,5 +70,5 @@ export function WdPersonView({ data }: { data: PersonData }) {
 export function WdPerson({ id }: { id: string }) {
   const data = useLiveQuery(() => loadWorldPerson(id), [id]);
   if (data === undefined) return null;
-  return data ? <WdPersonView data={data} /> : <p className="fb-s">Player not found.</p>;
+  return data ? <WdPersonView data={data} /> : <p className="fb-s">Person not found.</p>;
 }
