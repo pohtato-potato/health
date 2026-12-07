@@ -27,7 +27,7 @@ export function openOnClick(e: MouseEvent<HTMLAnchorElement>): void {
  * A name that opens its page: a plain anchor in the text's own colour, underlined. Never put it inside a link or button.
  * `label` is the full name when the text is a short form of it.
  */
-export function NameLink({ kind, id, children, className, label }: { kind: LinkKind; id: string; children: ReactNode; className?: string; label?: string }) {
-  return <a className={className ? `b12-link ${className}` : 'b12-link'} href={hrefFor({ kind, id })} onClick={openOnClick}
+export function NameLink({ kind, id, children, className, label, club }: { kind: LinkKind; id: string; children: ReactNode; className?: string; label?: string; club?: string }) {
+  return <a className={className ? `b12-link ${className}` : 'b12-link'} href={hrefFor({ kind, id, club })} onClick={openOnClick}
     {...(label ? { 'aria-label': label, title: label } : {})} style={{ color: 'inherit', textDecoration: 'underline' }}>{children}</a>;
 }

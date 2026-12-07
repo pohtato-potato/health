@@ -52,7 +52,7 @@ export function ManagerNotes({ club, manager, days, since, quote, past }: {
         {manager && <Portrait name={manager.name} club={club} manager className="b12-cp-np" />}
         <div className="b12-cp-nt">
           <h3 className="b12-cp-h">Manager</h3>
-          {manager ? <b><NameLink kind="person" id={manager.id}>{manager.name}</NameLink></b> : <b>Vacant</b>}
+          {manager ? <b><NameLink kind="person" id={manager.id} club={club}>{manager.name}</NameLink></b> : <b>Vacant</b>}
           {since && days !== undefined && <span>{days} {days === 1 ? 'day' : 'days'} in the job · Since {since}</span>}
           {quote && <p>“{joinScores(quote)}”</p>}
         </div>
@@ -60,7 +60,7 @@ export function ManagerNotes({ club, manager, days, since, quote, past }: {
       {past.length > 0 && (
         <div className="b12-cp-past">
           <h3 className="b12-cp-h">Past managers</h3>
-          <ul className="b12-list">{past.map((p) => <li key={`${p.id}:${p.from}`}><NameLink kind="person" id={p.id}>{p.name}</NameLink> · {p.from} to {p.to}</li>)}</ul>
+          <ul className="b12-list">{past.map((p) => <li key={`${p.id}:${p.from}`}><NameLink kind="person" id={p.id} club={club}>{p.name}</NameLink> · {p.from} to {p.to}</li>)}</ul>
         </div>
       )}
     </section>
@@ -87,7 +87,7 @@ export function StarCard({ club, m, ringed }: { club: string; m: Member; ringed:
       <div className="b12-cp-star" style={kitVars(club)}>
         <Shirt id={club} num={m.num} size={44} />
         <div>
-          <b><NameLink kind="person" id={p.id}>{p.name}</NameLink></b>
+          <b><NameLink kind="person" id={p.id} club={club}>{p.name}</NameLink></b>
           <span>{[p.position, `rated ${m.rating} out of ${m.of}`, goalsWord(p.season.goals), 'the one to watch'].filter(Boolean).join(' · ')}</span>
         </div>
         <RatingTag m={m} />
@@ -106,7 +106,7 @@ export function Spotlight({ club, m }: { club: string; m: Member }) {
         <Shirt id={club} num={m.num} size={64} />
         <div>
           <span>Former Brabo</span>
-          <b><NameLink kind="person" id={p.id}>{p.name}</NameLink></b>
+          <b><NameLink kind="person" id={p.id} club={club}>{p.name}</NameLink></b>
           <p>{[p.position, `rated ${m.rating} out of ${m.of}`, goalsWord(p.season.goals)].filter(Boolean).join(' · ')}</p>
         </div>
       </div>
@@ -121,7 +121,7 @@ function Card({ club, m }: { club: string; m: Member }) {
   const form = p.form.slice(-5);
   const label = `${p.name}, ${p.position ? POS[p.position] : 'player'}, rated ${m.rating} out of ${m.of}, ${p.approxAge ? 'about ' : ''}age ${m.age}, ${goalsWord(p.season.goals)}${p.habitId ? ', former Brabo player' : ''}`;
   return (
-    <a className="b12-cp-card" href={hrefFor({ kind: 'person', id: p.id })} onClick={openOnClick} aria-label={label} title={p.name}>
+    <a className="b12-cp-card" href={hrefFor({ kind: 'person', id: p.id, club })} onClick={openOnClick} aria-label={label} title={p.name}>
       <Shirt id={club} num={m.num} size={40} />
       <b>{last}</b>
       <RatingTag m={m} />

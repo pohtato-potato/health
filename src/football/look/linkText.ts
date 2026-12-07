@@ -13,9 +13,10 @@ const OWN_ID = 'bra';
 export const habitLinkable = (id: string, known?: ReadonlySet<string>): boolean => !id.startsWith('youth:') && (known === undefined || known.has(id));
 
 /** Where a name leads. Brabo's own id in any spelling opens the own club page. */
-export function hrefFor({ kind, id }: { kind: LinkKind; id: string }): string {
+export function hrefFor({ kind, id, club }: { kind: LinkKind; id: string; club?: string }): string {
   if (kind === 'club') return `#/football/club-page?id=${encodeURIComponent(id === 'brabo' ? OWN_ID : id)}`;
-  if (kind === 'person') return `#/football/world/person?id=${encodeURIComponent(id)}`;
+  // `club` is the club page he was opened from: his page's Back returns to it.
+  if (kind === 'person') return `#/football/world/person?id=${encodeURIComponent(id)}${club ? `&club=${encodeURIComponent(club === 'brabo' ? OWN_ID : club)}` : ''}`;
   return `#/football/player?id=${encodeURIComponent(id)}`;
 }
 
