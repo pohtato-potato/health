@@ -11,6 +11,7 @@ import { OWN } from '../../football/store/season';
 import type { FbNews, FbSave, StoredMatch } from '../../football/store/tables';
 import { Art, homeFirst, RESULT, scoreLine } from './Tonight';
 import { Press } from './Press';
+import { linkText } from '../../football/look/linkText';
 import { answerPapers, loadPapers, type Papers } from '../../football/store/papers';
 import { tapeOf, VIDEO_ROOM } from '../../football/tape';
 import { hashSeed } from '../../football/rng';
@@ -129,7 +130,7 @@ export function FullTimeView({ m, save, studio, press, tier = 6, papers, tape, b
           <b className="fb-score" aria-label={scoreLine(m)}>{s[0]}–{s[1]}</b>
           <Art svg={crest(m.away)} className="crest-ground" />
         </div>
-        <p className="fb-s fb-ctr">{scoreLine(m)}</p>
+        <p className="fb-s fb-ctr">{linkText(scoreLine(m), [m.home, m.away].map((id) => ({ kind: 'club' as const, id, name: clubById(id).name })))}</p>
         <span className={`fb-tag ${m.result === 'W' ? 'or' : 'pu'} fb-ctrself`}>{RESULT[m.result]}</span>
         <p className="fb-s fb-ctr">xG {xg[0].toFixed(1)} – {xg[1].toFixed(1)}</p>
         {rangedFuel(m) && <p className="fb-s fb-ctr">Fuel played on wider dice tonight: the night out was logged as a range, so each chance rolled it a little either side of the middle.</p>}
@@ -147,7 +148,7 @@ export function FullTimeView({ m, save, studio, press, tier = 6, papers, tape, b
       {(m.credits?.length ?? 0) > 0 && (
         <Panel ink="#f2c46d">
           <b className="k-lb">Goals and saves</b>
-          <ul className="lt-list">{m.credits!.map((c) => <li key={`${c.i}:${c.kind}`}><b>{{ goal: 'Goal', save: 'Save', 'opp-goal': 'Opponent goal', 'opp-miss': 'Big chance missed' }[c.kind]} · {m.events.chances[c.i]?.minute ?? ''}′</b> <span className="k-q">{c.line}</span></li>)}</ul>
+          <ul className="lt-list">{m.credits!.map((c) => <li key={`${c.i}:${c.kind}`}><b>{{ goal: 'Goal', save: 'Save', 'opp-goal': 'Opponent goal', 'opp-miss': 'Big chance missed' }[c.kind]} · {m.events.chances[c.i]?.minute ?? ''}′</b> <span className="k-q">{c.kind === 'goal' || c.kind === 'save' ? linkText(c.line, [{ kind: 'habit', id: c.player, name: c.name }]) : c.line}</span></li>)}</ul>
         </Panel>
       )}
       {m.events.moments.length > 0 && (

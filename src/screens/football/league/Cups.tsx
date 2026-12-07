@@ -9,6 +9,8 @@ import { CONT2, CONT_NAME, phaseTable, type Continental } from '../../../footbal
 import { ordinal } from '../../../football/habitLines';
 import { clubCrestHtml, crestSvg } from '../../../football/art/crest';
 import { Art } from '../world/Fog';
+import { NameLink } from '../b12/NameLink';
+import { linkText } from '../../../football/look/linkText';
 import { PAIRCUP_ID } from '../../../football/pyramid/cups';
 
 const short = (id: string) => (id === OWN ? 'BRA' : clubById(id).short);
@@ -56,7 +58,7 @@ export function BracketView({ b }: { b: Bracket }) {
   return (
     <div className="fb-bracket">
       {shown.map((r) => <RoundBlock key={r.name} r={r} prev={rounds[rounds.indexOf(r) - 1]} />)}
-      {b.winner && <p className="fb-champ"><span className="fb-lb">Winners</span><b>{nm(b.winner)}</b></p>}
+      {b.winner && <p className="fb-champ"><span className="fb-lb">Winners</span><b><NameLink kind="club" id={b.winner}>{nm(b.winner)}</NameLink></b></p>}
     </div>
   );
 }
@@ -64,15 +66,15 @@ export function BracketView({ b }: { b: Bracket }) {
 function myTie(r: Round): Tie | undefined {
   return r.ties.find((t) => t.home === OWN || t.away === OWN);
 }
-function roundLine(r: Round, out: boolean): { text: string; cls: string } {
+function roundLine(r: Round, out: boolean): { text: string; cls: string; opp?: string } {
   const t = myTie(r);
   if (!t) return { text: out ? '' : r.ties.length ? 'Not in this round' : '', cls: '' };
   if (!t.away) return { text: 'A bye: through without playing', cls: 'w' };
   const opp = t.home === OWN ? t.away : t.home;
-  if (!t.winner) return { text: `Day ${r.day} · ${t.home === OWN ? 'home to' : 'away at'} ${nm(opp)}`, cls: 'n' };
+  if (!t.winner) return { text: `Day ${r.day} · ${t.home === OWN ? 'home to' : 'away at'} ${nm(opp)}`, cls: 'n', opp };
   const s = t.home === OWN ? t.score! : [t.score![1], t.score![0]];
   const pens = t.pens ? ` (${t.home === OWN ? t.pens[0] : t.pens[1]}–${t.home === OWN ? t.pens[1] : t.pens[0]} pens)` : '';
-  return { text: `${t.winner === OWN ? 'Won' : 'Lost'} ${s[0]}–${s[1]}${pens} v ${nm(opp)}`, cls: t.winner === OWN ? 'w' : 'l' };
+  return { text: `${t.winner === OWN ? 'Won' : 'Lost'} ${s[0]}–${s[1]}${pens} v ${nm(opp)}`, cls: t.winner === OWN ? 'w' : 'l', opp };
 }
 
 export interface GiantKilling { winner: string; wTier: Tier; loser: string; lTier: Tier; round: string }
@@ -110,13 +112,13 @@ export function Cup({ b, tierOf, own }: { b: Bracket; tierOf: Record<string, Tie
     <section className="fb-cup cup23" aria-label={b.name} style={{ '--c': look.ink } as React.CSSProperties}>
       <div className="tro-23" aria-hidden="true"><span className="gl-23" /><svg viewBox="0 0 150 130"><path d={TROPHY[look.shape]} fill={`color-mix(in srgb, ${look.ink} 70%, #fff)`} stroke="#140f22" strokeWidth="3" strokeLinejoin="round" /></svg></div>
       <h2 className="cn-23">{b.name}</h2>
-      <span className="sub-23">{b.winner ? `Finished · won by ${nm(b.winner)}` : `${left.size} still in`}</span>
+      <span className="sub-23">{b.winner ? <>Finished · won by <NameLink kind="club" id={b.winner}>{nm(b.winner)}</NameLink></> : `${left.size} still in`}</span>
       {tie && live && (
         <>
           <div className="tie-23">
-            <span><Art svg={tie.home === OWN && own ? own : crestOf(tie.home, 56)} className="crest-ground sm" />{nm(tie.home)}</span>
+            <span><Art svg={tie.home === OWN && own ? own : crestOf(tie.home, 56)} className="crest-ground sm" /><NameLink kind="club" id={tie.home}>{nm(tie.home)}</NameLink></span>
             <span className="v" aria-hidden="true">v</span>
-            <span><Art svg={tie.away === OWN && own ? own : crestOf(tie.away!, 56)} className="crest-ground sm" />{nm(tie.away!)}</span>
+            <span><Art svg={tie.away === OWN && own ? own : crestOf(tie.away!, 56)} className="crest-ground sm" /><NameLink kind="club" id={tie.away!}>{nm(tie.away!)}</NameLink></span>
           </div>
           <p className="lead23">{live.name}, {tie.home === OWN ? 'at home' : 'away'} · day {live.day}.</p>
         </>
@@ -131,7 +133,7 @@ export function Cup({ b, tierOf, own }: { b: Bracket; tierOf: Record<string, Tie
           return (
             <li key={r.name} className={`rd-r${cls ? ` ${cls}` : ''}`} aria-current={now ? 'step' : undefined}>
               <i aria-hidden="true">{r.name === 'Final' ? 'F' : k + 1}</i>
-              <span><b>{r.name}{now && <em> · This round</em>}</b><small>{l.text || `Day ${r.day}`}</small></span>
+              <span><b>{r.name}{now && <em> · This round</em>}</b><small>{l.text ? (l.opp ? linkText(l.text, [{ kind: 'club', id: l.opp, name: nm(l.opp) }]) : l.text) : `Day ${r.day}`}</small></span>
             </li>
           );
         })}
@@ -142,7 +144,7 @@ export function Cup({ b, tierOf, own }: { b: Bracket; tierOf: Record<string, Tie
           <span className="fb-lb">Giant-killings so far</span>
           <ul className="fb-gks">
             {gk.slice(-6).map((g, i) => (
-              <li key={i}><i style={{ '--k': clubColour(g.winner) } as React.CSSProperties} aria-hidden="true" /><span><b>{nm(g.winner)}</b> ({tierName(g.wTier)}) beat <b>{nm(g.loser)}</b> ({tierName(g.lTier)}), {g.round.toLowerCase()}</span></li>
+              <li key={i}><i style={{ '--k': clubColour(g.winner) } as React.CSSProperties} aria-hidden="true" /><span><b><NameLink kind="club" id={g.winner}>{nm(g.winner)}</NameLink></b> ({tierName(g.wTier)}) beat <b><NameLink kind="club" id={g.loser}>{nm(g.loser)}</NameLink></b> ({tierName(g.lTier)}), {g.round.toLowerCase()}</span></li>
             ))}
           </ul>
         </>
@@ -177,7 +179,7 @@ export function ContinentalView({ c, tierOf }: { c: Continental; tierOf: Record<
               return (
                 <li key={i} className={`fb-rd ${s ? (s[0] > s[1] ? 'w' : s[0] < s[1] ? 'l' : '') : i === played ? 'n' : ''}`}>
                   <i aria-hidden="true" />
-                  <span className="fb-col"><b>Night {i + 1} · day {phase[i]}</b><span className="fb-s">{s ? `${word} ${s[0]}–${s[1]} v ${nm(opp)}` : `${p[0] === OWN ? 'Home to' : 'Away at'} ${nm(opp)}`}</span></span>
+                  <span className="fb-col"><b>Night {i + 1} · day {phase[i]}</b><span className="fb-s">{linkText(s ? `${word} ${s[0]}–${s[1]} v ${nm(opp)}` : `${p[0] === OWN ? 'Home to' : 'Away at'} ${nm(opp)}`, [{ kind: 'club', id: opp, name: nm(opp) }])}</span></span>
                 </li>
               );
             })}
@@ -192,7 +194,7 @@ export function ContinentalView({ c, tierOf }: { c: Continental; tierOf: Record<
                 return (
                   <li key={r.id} className={`${r.id === OWN ? 'me' : ''}${n === 8 ? ' cut' : ''}`} style={{ '--k': clubColour(r.id) } as React.CSSProperties}>
                     <b className="fb-num">{n}</b>
-                    <span className="fb-ctn">{nm(r.id)}{r.id === OWN && <span className="fb-tag">You</span>}</span>
+                    <span className="fb-ctn"><NameLink kind="club" id={r.id}>{nm(r.id)}</NameLink>{r.id === OWN && <span className="fb-tag">You</span>}</span>
                     <span className="fb-s fb-num">{r.p} pl</span>
                     <b className="fb-num">{r.pts} pts</b>
                   </li>
