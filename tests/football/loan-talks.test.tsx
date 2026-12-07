@@ -160,7 +160,7 @@ describe('loan market routes', () => {
     const html = renderToStaticMarkup(<MarketPage m={m} stays={[]} retired />);
     expect(html).toMatch(/from <a class="b12-link" href="#\/football\/club-page\?id=bar"/);
     let depth = 0, nested = false;
-    for (const t of html.matchAll(/<(\/?)(a|button)/g)) { if (t[1]) depth = Math.max(0, depth - 1); else if (depth++ > 0) nested = true; }
+    for (const t of html.matchAll(/<(\/?)(a|button)\b/g)) { if (t[1]) depth = Math.max(0, depth - 1); else if (depth++ > 0) nested = true; }
     expect(nested).toBe(false);
   });
 
