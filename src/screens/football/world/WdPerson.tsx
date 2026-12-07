@@ -10,6 +10,7 @@ import { fillFor, fillsFor } from '../../../football/master/fills';
 import { hiddenPlayerGoals, tablesFor } from '../../../football/store/league';
 import { OWN } from '../../../football/store/season';
 import { waitingOf } from '../../../football/store/waiting';
+import { maskSackings } from '../../../football/world/sackings';
 import { braboMatchVisibility } from '../../../football/world/spoilers';
 import { worldStoryVisibility, readStorySubjects } from '../../../football/world/desk';
 import { visibleStories } from '../../../football/world/stories';
@@ -28,8 +29,8 @@ import type { ManagerView, PastBar, PersonData } from '../b12/people/types';
 export type { PersonData };
 
 /** The title of a person's page: "Manager" for a manager or a sacked one, "Player" for everyone else. */
-export const personTitle = (p: Pick<Person, 'kind' | 'sackedSeason'> | null | undefined): 'Manager' | 'Player' =>
-  p && (p.kind === 'manager' || p.sackedSeason !== undefined) ? 'Manager' : 'Player';
+export const personTitle = (p: Pick<Person, 'kind' | 'sackedSeason' | 'position'> | null | undefined): 'Manager' | 'Player' =>
+  p && (p.kind === 'manager' || p.sackedSeason !== undefined || (p.kind === 'free' && !p.position)) ? 'Manager' : 'Player';
 
 const isOwn = (id: string | null | undefined) => id === OWN || id === 'brabo';
 const clubName = (id: string): string => {
@@ -108,11 +109,16 @@ async function managerView(
 
 export async function loadWorldPerson(id: string): Promise<PersonData | null> {
   return db.transaction('r', [db.fbPeople, db.fbSeasons, db.fbClubs, db.fbSave, db.fbMatches, db.fbWorldMatches, db.fbStories, db.fbPlayers, db.fbSquad], async () => {
-    const person = await db.fbPeople.get(id);
-    if (!person) return null;
+    const stored = await db.fbPeople.get(id);
+    if (!stored) return null;
     const save = await db.fbSave.get('save');
     const seasons = await db.fbSeasons.orderBy('id').reverse().toArray();
     const matches = await db.fbMatches.toArray();
+    // A sacking told by a Brabo match not yet watched: he is still in the job, and his replacement has not come.
+    const known = new Set(matches.map((m) => m.id)), seenMatch = braboMatchVisibility(matches, save);
+    const person = stored.kind === 'manager' || stored.kind === 'free'
+      ? maskSackings(await db.fbPeople.where('kind').anyOf('manager', 'free').toArray(), (m) => known.has(m) && seenMatch(m)).find((p) => p.id === id) ?? stored
+      : stored;
     const hidden = hiddenPlayerGoals(matches, save);
     rememberClubs(await db.fbClubs.toArray());
     const today = dayOfLogging(Date.now());

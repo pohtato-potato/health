@@ -10,6 +10,7 @@ import type { Tier } from '../types';
 import { shapeOf } from '../pyramid/shape';
 import { braboMatchVisibility, hideUnwatched } from '../world/spoilers';
 import { availablePlayer, xiOf } from '../world/people';
+import { maskSackings } from '../world/sackings';
 import { visibleStories } from '../world/stories';
 import type { Person, Story, WorldMatch } from '../world/types';
 import { managerQuote } from '../look/clubPageQuote';
@@ -178,12 +179,13 @@ export async function clubWorld(clubId: string): Promise<ClubWorld> {
       || (b.date ?? '').localeCompare(a.date ?? '') || b.day - a.day || b.id.localeCompare(a.id));
 
     const people = await db.fbPeople.where('clubId').equals(personClubId).toArray();
-    const manager = people.find((p) => p.kind === 'manager' && p.retired === null && p.clubs.at(-1)?.to === undefined);
-    const managers = await db.fbPeople.where('kind').anyOf('manager', 'free').toArray();
+    const knownOwn = new Set(own.map((m) => m.id));
+    // A sacking told by a Brabo match not yet watched: he is still in the job, and the one who replaces him waits.
+    const managers = maskSackings(await db.fbPeople.where('kind').anyOf('manager', 'free').toArray(), (id) => knownOwn.has(id) && watched(id));
+    const manager = managers.find((p) => p.kind === 'manager' && p.clubId === personClubId && p.retired === null && p.clubs.at(-1)?.to === undefined);
     const pastManagers = managers.filter((p) => p.kind === 'manager' || p.sackedSeason !== undefined)
       .flatMap((p) => p.clubs.filter((s) => isClub(s.clubId) && s.to !== undefined).map(({ from, to }) => ({ id: p.id, name: p.name, from, to })))
       .sort((a, b) => b.from.localeCompare(a.from));
-    const knownOwn = new Set(own.map((m) => m.id));
     const stories = await db.fbStories.orderBy('date').reverse().filter((s) => s.subjects.clubs.some(isClub)).toArray();
     const news = visibleStories(stories, (id) => knownOwn.has(id) && watched(id));
     const ids = [...new Set([...ordered.flatMap((m) => m.scorers.map((s) => s.personId)), ...news.flatMap((s) => s.subjects.people)])];
