@@ -3,6 +3,7 @@ import './helpers/windowStub';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup as html } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { joinScore } from '../../src/football/look/score';
 import { db } from '../../src/db/db';
 import { WORLD_CLUBS } from '../../src/football/data/world';
 import { contrast, kitOf } from '../../src/football/look/colours';
@@ -253,9 +254,9 @@ describe('a manager', () => {
     expect(out).toContain('b12-pp-tl-gold');
     expect(out).toContain('an award');
     expect(out).toContain('a win or a giant-killing');
-    expect(out).not.toMatch(/6–0/);
+    expect(out).not.toContain(joinScore(6, 0));
     await db.fbMatches.update('unseen', { watched: true });
-    expect(await page(m.id)).toMatch(/6–0/);
+    expect(await page(m.id)).toContain(joinScore(6, 0));
   });
   it('quotes him: the storymaster\'s words win, else a line from the bank, the same all day', async () => {
     const club = otherClub();

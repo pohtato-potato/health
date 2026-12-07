@@ -201,7 +201,7 @@ export function WdPersonView({ data }: { data: PersonData }) {
       {worldPeople?.full && worldPeople.quote && <QuoteCard manager={person.name} club={worldPeople.club?.id ?? ''} text={worldPeople.quote.text} />}
       {!worldPeople && person.position && <Where data={data} />}
       <ClubBars data={data} />
-      <SeasonRecord data={data} />
+      {!worldPeople && <SeasonRecord data={data} />}
       {data.habitId && <HabitLink id={data.habitId} />}
     </Arrive>
   </article>;

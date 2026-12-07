@@ -22,6 +22,8 @@ export async function loadWorldAwards(): Promise<AwardIssue[]> {
 }
 
 const isOwn = (id: string | null | undefined) => id === OWN || id === 'brabo';
+/** The club a former habit player is at now, when it is not Brabo. */
+const clubAway = (id: string | null | undefined): string | undefined => (id && !isOwn(id) ? id : undefined);
 const clubLabel = (id: string): string => {
   if (isOwn(id)) return 'Brabo United';
   try { return clubById(id).name; } catch { return id; }
@@ -50,9 +52,14 @@ export async function loadAwardsPage(): Promise<{ issues: AwardIssue[]; extras: 
     const season = await db.fbSeasons.get(save.season);
     const fills = fillsFor(save, 'award');
     const ranked = new Set(issues.flatMap((i) => i.awards.flatMap((a) => a.ranked.filter((r) => !r.habit).map((r) => r.id))));
+    const rankedHabits = [...new Set(issues.flatMap((i) => i.awards.flatMap((a) => a.ranked.filter((r) => r.habit).map((r) => r.id))))];
     const names = new Set(fills.map((f) => f.value));
     const clubOf: Record<string, string | null> = {};
     for (const p of await db.fbPeople.bulkGet([...ranked])) if (p) clubOf[p.id] = p.clubId;
+    for (const id of rankedHabits) {
+      const left = clubAway((await db.fbPeople.get(`habit:${id}`))?.clubId);
+      if (left) clubOf[id] = left;
+    }
     const people = (await db.fbPeople.filter((p) => names.has(p.name)).toArray()).map((p) => { clubOf[p.id] = p.clubId; return { id: p.id, name: p.name }; });
 
     // The race: the season's goals the way the Golden Boot counts them (the owner's unwatched matches taken off).
@@ -66,7 +73,8 @@ export async function loadAwardsPage(): Promise<{ issues: AwardIssue[]; extras: 
       for (const y of squad) players.set(y.id, y.name);
       const named = rows.filter((r) => r.goals > 0).map((r) => {
         const habitName = r.habit ? players.get(r.id) ?? byId.get(`habit:${r.id}`)?.name ?? r.id : undefined;
-        return { id: r.id, name: habitName ?? byId.get(r.id)?.name ?? r.id, goals: r.goals, club: r.habit ? OWN : byId.get(r.id)?.clubId ?? '', habit: r.habit };
+        const club = r.habit ? clubAway(byId.get(`habit:${r.id}`)?.clubId) ?? OWN : byId.get(r.id)?.clubId ?? '';
+        return { id: r.id, name: habitName ?? byId.get(r.id)?.name ?? r.id, goals: r.goals, club, habit: r.habit };
       });
       race = raceOf(named);
     }
@@ -128,7 +136,6 @@ export function WdAwardsView({ issues, extras = EMPTY }: { issues: AwardIssue[];
           </div>
           {x.race.length > 0 && <Race rows={x.race} />}
         </Arrive>
-        <p className="b12-aw-note">No awards yet. The first come on the 1st of the month.</p>
       </div>
     );
   }

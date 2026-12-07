@@ -1,5 +1,6 @@
 import { BAND_COLOUR, kitVars } from '../../../../football/look/colours';
 import { fmtDM } from '../../../../football/look/people';
+import { joinScores } from '../../../../football/look/score';
 import type { TimelineItem } from '../../../../football/look/people';
 import type { Position } from '../../../../football/world/types';
 import { NameLink } from '../NameLink';
@@ -141,7 +142,7 @@ export function Timeline({ items }: { items: TimelineItem[] }) {
         {items.map((i) => (
           <li key={i.id} className={`b12-pp-tl-${i.kind}`}>
             <span>{fmtDM(i.date)}<i className="b12-sr"> · {KIND_WORDS[i.kind]}</i></span>
-            <b>{i.text}</b>
+            <b>{joinScores(i.text)}</b>
           </li>
         ))}
       </ol>
@@ -159,7 +160,7 @@ export function QuoteCard({ manager, club, text }: { manager: string; club: stri
   return (
     <section className="b12-pp-sec" aria-label="In his words">
       <blockquote className="b12-pp-q" style={kitVars(club)}>
-        <p>“{text}”</p>
+        <p>“{joinScores(text)}”</p>
         <footer>{manager}</footer>
       </blockquote>
     </section>

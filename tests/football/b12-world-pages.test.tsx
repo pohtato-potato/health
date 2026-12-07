@@ -5,6 +5,7 @@ import { renderToStaticMarkup as html } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { clubById, registerClubs } from '../../src/football/data/load';
 import { kitOf } from '../../src/football/look/colours';
+import { joinScore } from '../../src/football/look/score';
 import type { Highlight } from '../../src/football/look/worldHighlights';
 import { tabAfterKey } from '../../src/football/look/worldClubs';
 import type { Tile } from '../../src/football/look/worldTiles';
@@ -55,7 +56,7 @@ describe('the front page', () => {
     expect(figure).toContain('FT');
     expect(figure).toContain(clubById('sev').short);
     expect(figure).toContain(clubById('rafc').short);
-    expect(out.indexOf('b12-lower')).toBeLessThan(out.indexOf('4–0 at home'));
+    expect(out.indexOf('b12-lower')).toBeLessThan(out.indexOf(`${joinScore(4, 0)} at home`));
     expect(out).toContain('aria-label="Sevilla 4, Royal Antwerp 0, full time"');
   });
 
@@ -207,8 +208,10 @@ describe('the round-up', () => {
 
   it('a side that scored nothing says "No goals" when the other side has scorers on record', () => {
     const out = html(<WdRoundupView issues={[{ date, items: [item({ id: 'r1', date })] }]} tiles={{ r1: tile([goal(40, 0, 'Vale')], [1, 0]) }} />);
-    expect(out).toContain('No goals');
-    expect(html(<WdRoundupView issues={[{ date, items: [item({ id: 'r1', date })] }]} tiles={{ r1: tile([goal(40, 0, 'Vale'), goal(50, 1, 'Dean')], [1, 1]) }} />)).not.toContain('No goals');
+    // The quiet side gives up its column; its "no goals" stays for a screen reader only.
+    expect(out).toMatch(/<span class="b12-vh">Royal Antwerp scored no goals\.<\/span>/);
+    expect(out).not.toContain('>No goals<');
+    expect(html(<WdRoundupView issues={[{ date, items: [item({ id: 'r1', date })] }]} tiles={{ r1: tile([goal(40, 0, 'Vale'), goal(50, 1, 'Dean')], [1, 1]) }} />)).not.toContain('scored no goals');
   });
 
   it('a tile with no scorers on record shows the score and no 90-minute line', () => {
@@ -305,7 +308,7 @@ describe('Clubs', () => {
 
   it('three across, the name on a solid plate so a stripe never runs behind text', () => {
     expect(rule('.b12-stickers')).toMatch(/grid-template-columns:\s*repeat\(3,/);
-    expect(rule('.b12-stk-n')).toMatch(/background:\s*rgba\(10, 10, 20, 0\.88\)/);
+    expect(rule('.b12-stk-n')).toMatch(/background:\s*rgba\(10, 10, 20, 0\.94\)/);
     expect(rule('.b12-stk-bg')).toMatch(/z-index:\s*-1/);
   });
 
@@ -335,6 +338,6 @@ describe('fb-b12-world.css', () => {
     expect(bare).not.toMatch(/border-(left|right):\s*\d+px solid/);
   });
   it('a body line is 15 px', () => {
-    for (const sel of ['.b12-card p', '.b12-blk span', '.b12-sc', '.b12-mvr']) expect(rule(sel), sel).toMatch(/font-size:\s*15px/);
+    for (const sel of ['.b12-card p', '.b12-blk > div > span', '.b12-sc', '.b12-mvr']) expect(rule(sel), sel).toMatch(/font-size:\s*15px/);
   });
 });

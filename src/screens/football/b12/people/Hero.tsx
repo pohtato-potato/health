@@ -1,6 +1,7 @@
 import { BAND_COLOUR, kitVars, ratingBand } from '../../../../football/look/colours';
 import { nameFit, splitName } from '../../../../football/look/people';
 import type { Position } from '../../../../football/world/types';
+import { NameLink } from '../NameLink';
 import { BandKey, CrestPlate, NameSlab } from '../Parts';
 import { Portrait } from '../Portrait';
 import type { PersonData } from './types';
@@ -13,7 +14,9 @@ export function Hero({ data }: { data: PersonData }) {
   const kitId = club?.id ?? person.clubs.at(-1)?.clubId ?? '';
   const { first, last } = splitName(person.name);
   const where = person.retired !== null ? `Retired in season ${person.retired}` : club?.name ?? 'No club';
-  const line = [where, `${person.approxAge ? 'about ' : ''}${age}`, country].filter(Boolean).join(' · ');
+  const rest = [`${person.approxAge ? 'about ' : ''}${age}`, country].filter(Boolean).join(' · ');
+  // The club's name is a link to its page, except for a retired person, who is no longer there.
+  const place = club && person.retired === null ? <NameLink kind="club" id={club.id}>{club.name}</NameLink> : where;
   const current = stints.find((s) => s.to === undefined && s.clubId === person.clubId);
   const role = isManager ? 'Manager' : person.position ? POSITION[person.position] : 'Player';
   const sub = isManager ? (current ? `In charge ${current.label}` : 'No club') : [person.position, number !== undefined ? `shirt ${number}` : undefined].filter(Boolean).join(' · ');
@@ -22,11 +25,10 @@ export function Hero({ data }: { data: PersonData }) {
       <div className="b12-pp-hero" style={kitVars(kitId)}>
         <Portrait name={person.name} club={kitId} manager={isManager} num={number} className="b12-pp-portrait" />
         <h2 className="b12-sr">{person.name}</h2>
-        <p className="b12-sr">{line}</p>
-        <div className="b12-pp-name" data-fit={nameFit(last)} aria-hidden="true">
-          <NameSlab id={kitId} first={first} last={last}>
+        <div className="b12-pp-name" data-fit={nameFit(last)}>
+          <NameSlab id={kitId} first={first} last={last} hideName>
             {club && <CrestPlate id={club.id} size={30} />}
-            <span>{line}</span>
+            <span className="b12-slab-line">{place}{rest ? ` · ${rest}` : ''}</span>
           </NameSlab>
         </div>
       </div>

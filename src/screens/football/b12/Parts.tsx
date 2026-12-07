@@ -2,6 +2,7 @@ import { Children, type ReactNode } from 'react';
 import { clubCrestHtml } from '../../../football/art/crest';
 import { clubById } from '../../../football/data/load';
 import { BAND_COLOUR, inkOn, kitOf, kitVars, type Band } from '../../../football/look/colours';
+import { useOwnCrest } from '../../../football/look/ownCrest';
 import { OWN } from '../../../football/store/season';
 
 /** The small shared parts of the Football pages (board 12). Colours come from `football/look/colours`. */
@@ -9,10 +10,24 @@ import { OWN } from '../../../football/store/season';
 export type PlateSize = 30 | 46 | 58 | 84;
 
 /** A crest on its night plate, centred, at 76% of the plate. A club we cannot draw leaves the plate empty. */
-export function CrestPlate({ id, size, own }: { id: string; size: PlateSize; own?: Parameters<typeof clubCrestHtml>[2] }) {
-  let svg = '';
-  try { svg = clubCrestHtml(clubById(id === 'brabo' ? OWN : id), Math.round(size * 0.76), own); } catch { /* unknown club */ }
+function Plate({ id, size, svg }: { id: string; size: PlateSize; svg: string }) {
   return <span className={`b12-plate crest-ground b12-p${size}`} style={kitVars(id)} dangerouslySetInnerHTML={{ __html: svg }} />;
+}
+
+const crestOf = (id: string, size: PlateSize, own?: Parameters<typeof clubCrestHtml>[2]): string => {
+  try { return clubCrestHtml(clubById(id === 'brabo' ? OWN : id), Math.round(size * 0.76), own); } catch { return ''; /* unknown club */ }
+};
+
+/** Brabo's plate reads the owner's own crest, so no caller has to hand it over; until it is read the plate is empty. */
+function OwnPlate({ id, size }: { id: string; size: PlateSize }) {
+  const own = useOwnCrest();
+  return <Plate id={id} size={size} svg={own ? crestOf(id, size, own) : ''} />;
+}
+
+/** A crest on its night plate. Brabo's is the owner's own crest (`own` overrides it); never a default shield. */
+export function CrestPlate({ id, size, own }: { id: string; size: PlateSize; own?: Parameters<typeof clubCrestHtml>[2] }) {
+  if (id === OWN || id === 'brabo') return own ? <Plate id={id} size={size} svg={crestOf(id, size, own)} /> : <OwnPlate id={id} size={size} />;
+  return <Plate id={id} size={size} svg={crestOf(id, size, own)} />;
 }
 
 /** A number needs a shirt this wide to stay at 14 px. */
@@ -55,12 +70,16 @@ export function BandKey({ kind }: { kind: 'mark' | 'rating' }) {
   );
 }
 
-/** A name on a solid slab in the club's colour: never on a face. `children` is the line under the name. */
-export function NameSlab({ id, first, last, children }: { id: string; first?: string; last: string; children?: ReactNode }) {
+/**
+ * A name on a solid slab in the club's colour: never on a face. `children` is the line under the name. `hideName` hides
+ * the name itself from a screen reader, for a page that names the person in a heading of its own.
+ */
+export function NameSlab({ id, first, last, hideName, children }: { id: string; first?: string; last: string; hideName?: boolean; children?: ReactNode }) {
+  const hidden = hideName ? { 'aria-hidden': true as const } : {};
   return (
     <div className="b12-slab" style={kitVars(id)}>
-      {first ? <span>{first}</span> : null}
-      <b className="b12-slab-n">{last}</b>
+      {first ? <span {...hidden}>{first}</span> : null}
+      <b className="b12-slab-n" {...hidden}>{last}</b>
       {children != null && children !== false ? <div className="b12-slab-m">{children}</div> : null}
     </div>
   );

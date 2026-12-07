@@ -2,6 +2,8 @@ import type { CSSProperties } from 'react';
 import { addDays } from '../../../../domain/dates';
 import { fmtDayMonth } from '../../../../domain/format';
 import { kitVars } from '../../../../football/look/colours';
+import { splitName } from '../../../../football/look/people';
+import { joinScore } from '../../../../football/look/score';
 import { goalsInWords, winWords, type Highlight } from '../../../../football/look/worldHighlights';
 import { pipLanes, pipLeft, scorerLines, type Tile, type TileGoal } from '../../../../football/look/worldTiles';
 import { NameLink } from '../NameLink';
@@ -17,7 +19,7 @@ export function rangeLabel(date: string): string {
 }
 
 const fixtureWords = (t: { home: string; away: string; score: [number, number] }) =>
-  <><NameLink kind="club" id={t.home}>{nameOf(t.home)}</NameLink> {t.score[0]}–{t.score[1]} <NameLink kind="club" id={t.away}>{nameOf(t.away)}</NameLink></>;
+  <><NameLink kind="club" id={t.home}>{nameOf(t.home)}</NameLink> {joinScore(t.score[0], t.score[1])} <NameLink kind="club" id={t.away}>{nameOf(t.away)}</NameLink></>;
 
 /** The highlights that exist, each a card on the winning club's colour. */
 export function Highlights({ list }: { list: Highlight[] }) {
@@ -70,19 +72,37 @@ function Line90({ tile }: { tile: Tile }) {
   );
 }
 
-function Scorers({ tile, side }: { tile: Tile; side: 0 | 1 }) {
+/** A scorer shows as his surname, his full name as the link's label; the minutes follow in the same row where they fit. */
+function Scorers({ tile, side, wide }: { tile: Tile; side: 0 | 1; wide?: boolean }) {
   const lines = scorerLines(tile.goals, side);
   return (
-    <ul className="b12-sc">
-      {lines.map((l, i) => (
-        <li key={i}>
-          {l.link ? <NameLink kind={l.link.kind} id={l.link.id}>{l.name}</NameLink> : l.name}
-          {l.own && <span className="b12-og"> (own goal)</span>}
-          <span className="b12-mins"> {l.minutes.map((m) => `${m}′`).join(' ')}</span>
-        </li>
-      ))}
-      {lines.length === 0 && tile.score[side] === 0 && <li className="b12-none">No goals</li>}
+    <ul className={`b12-sc${wide ? ' b12-sc-wide' : ''}${wide && side === 1 ? ' b12-sc-a' : ''}`}>
+      {lines.map((l, i) => {
+        const { last } = splitName(l.name);
+        return (
+          <li key={i}>
+            {l.link ? <NameLink kind={l.link.kind} id={l.link.id} label={last !== l.name ? l.name : undefined}>{last}</NameLink> : <span title={l.name}>{last}</span>}
+            {l.own && <span className="b12-og"> (own goal)</span>}
+            <span className="b12-mins"> {l.minutes.map((m) => `${m}′`).join(' ')}</span>
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+/** The scorers under the score: a column a side. A side with no goals gives up its column, and the other side takes the
+ *  width in two columns; the empty side's "no goals" is kept for a screen reader only. */
+function ScorerColumns({ tile }: { tile: Tile }) {
+  const has = [0, 1].map((s) => scorerLines(tile.goals, s as 0 | 1).length > 0);
+  if (has[0] && has[1]) return <div className="b12-tsl"><Scorers tile={tile} side={0} /><Scorers tile={tile} side={1} /></div>;
+  const side = has[0] ? 0 : 1;
+  const quiet = side === 0 ? tile.away : tile.home;
+  return (
+    <div className="b12-tsl b12-tsl-one">
+      <Scorers tile={tile} side={side} wide />
+      {tile.score[1 - side] === 0 && <span className="b12-vh">{nameOf(quiet)} scored no goals.</span>}
+    </div>
   );
 }
 
@@ -103,7 +123,7 @@ export function ResultTile({ tile }: { tile: Tile }) {
       {tile.goals.length > 0 && (
         <>
           <Line90 tile={tile} />
-          <div className="b12-tsl"><Scorers tile={tile} side={0} /><Scorers tile={tile} side={1} /></div>
+          <ScorerColumns tile={tile} />
         </>
       )}
     </article>

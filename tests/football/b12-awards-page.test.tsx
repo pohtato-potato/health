@@ -116,7 +116,7 @@ describe('before the first awards', () => {
     expect(text(out)).toContain('22 days to go');
     expect(text(out)).toContain('Ada Frost leads the goals with 9');
     expect(text(out)).toContain('The race for top scorer');
-    expect(text(out)).toContain('No awards yet');
+    expect(text(out)).not.toContain('No awards yet');
   });
   it('with no goals it still stands', () => {
     const out = text(view([], { today: '2030-03-31' }));

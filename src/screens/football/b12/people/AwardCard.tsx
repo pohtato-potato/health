@@ -1,5 +1,6 @@
 import { kitVars } from '../../../../football/look/colours';
 import { nameFit, splitName } from '../../../../football/look/people';
+import { joinScores } from '../../../../football/look/score';
 import { unitWords, type AwardCardModel, type Winner } from '../../../../football/look/awards';
 import { OWN } from '../../../../football/store/season';
 import { NameLink } from '../NameLink';
@@ -8,7 +9,7 @@ import { Portrait } from '../Portrait';
 
 /** What the page knows about the people on its cards. */
 export interface AwardPeople {
-  /** The club of each person (or habit player) on a ranked row. */
+  /** The club of each person on a ranked row, and of each habit player who has left Brabo (by his habit id). */
   clubOf: Record<string, string | null>;
   /** Everyone a fill's winner might be, by name. */
   byName: { id: string; name: string }[];
@@ -23,7 +24,9 @@ export function placeWinner(w: Winner, people: AwardPeople, byName: (name: strin
   const id = w.id ?? byName(w.name);
   // Someone the page cannot find has no page to open: he shows by name only. A habit player's page always exists.
   const known = !!id && (w.habit || Object.hasOwn(people.clubOf, id));
-  const club = w.habit ? OWN : known && id ? people.clubOf[id] ?? '' : '';
+  // A habit player who has left wears his new club, not Brabo's.
+  const away = w.habit && id ? people.clubOf[id] : undefined;
+  const club = w.habit ? (away && away !== OWN && away !== 'brabo' ? away : OWN) : known && id ? people.clubOf[id] ?? '' : '';
   return { winner: w, id: known ? id : undefined, club, habit: w.habit };
 }
 
@@ -58,18 +61,18 @@ export function AwardCard({ card, people, byName, division }: { card: AwardCardM
       <b className="b12-aw-t">{title}</b>
       <div className="b12-aw-b">
         {placed.habit
-          ? <div className="b12-aw-face"><Shirt id={OWN} size={96} /></div>
+          ? <div className="b12-aw-face"><Shirt id={placed.club} size={96} /></div>
           : <Portrait name={card.winner.name} club={placed.club} className="b12-aw-face" />}
         <div className="b12-aw-n" data-fit={nameFit(splitName(card.winner.name).last)}>
           <WinnerName placed={placed} />
           <div className="b12-aw-club">
             {placed.club && <CrestPlate id={placed.club} size={30} />}
-            <span>{placed.habit ? 'Brabo United' : placed.club ? people.clubName(placed.club) : ''}</span>
+            <span className="b12-aw-club-n">{placed.club ? people.clubName(placed.club) : placed.habit ? 'Brabo United' : ''}</span>
           </div>
         </div>
       </div>
       {(card.why || card.winner.value !== undefined) && (
-        <p className="b12-aw-v">{card.why ?? <Value card={card} w={card.winner} />}</p>
+        <p className="b12-aw-v">{card.why ? joinScores(card.why) : <Value card={card} w={card.winner} />}</p>
       )}
       {card.runnersUp.length > 0 && (
         <ol className="b12-aw-ru" start={2}>

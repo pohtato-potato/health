@@ -71,6 +71,6 @@ describe('awards', () => {
     expect(text).toContain('Second · 14 goals');
     expect(out).toContain('href="#/football/player?id=walk"'); // a habit winner links to his habit page
     expect(out).toContain('href="#/football/world/person?id=a"');
-    expect(html(<WdAwardsView issues={[]} />)).toContain('No awards yet');
+    expect(html(<WdAwardsView issues={[]} />)).toContain('The first awards are given on the 1st');
   });
 });

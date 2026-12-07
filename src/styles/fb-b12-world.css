@@ -41,7 +41,7 @@
 .b12-vs { display: grid; grid-template-columns: 68px minmax(0, 1fr) 68px; align-items: center; justify-items: center; border-radius: 16px; overflow: hidden; background: linear-gradient(90deg, color-mix(in srgb, var(--a) 70%, #000) 0 68px, #16131f 68px calc(100% - 68px), color-mix(in srgb, var(--b) 70%, #000) calc(100% - 68px)); color: #fff; }
 .b12-vs > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; text-align: center; }
 .b12-vs b { font-size: 17px; font-weight: 800; line-height: 1.2; }
-.b12-vs span { font-size: 14px; color: #e6e0ef; }
+.b12-vs > div > span { font-size: 14px; color: #e6e0ef; }
 .b12-tail { display: flex; flex-direction: column; gap: 14px; }
 
 /* The round-up: an issue folds; highlights first, then a tile per result. */
@@ -54,7 +54,7 @@
 .b12-blk { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--k); color: var(--i); box-shadow: inset 0 -4px 0 var(--t); }
 .b12-blk > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .b12-blk b { font-family: var(--figure); font-weight: 800; font-size: 24px; line-height: 1.05; overflow-wrap: anywhere; }
-.b12-blk span { font-size: 15px; line-height: 1.3; }
+.b12-blk > div > span { font-size: 15px; line-height: 1.3; }
 .b12-day { display: flex; flex-direction: column; gap: 10px; }
 .b12-tile { border-radius: 16px; overflow: hidden; background: #12162a; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4); color: #fff; }
 .b12-tsplit { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
@@ -69,14 +69,16 @@
 .b12-90ax { height: 2px; background: #3a3f5c; }
 .b12-pip { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--k); box-shadow: 0 0 0 2px #f4f1fa, 0 0 0 3.5px #12162a; transform: translateX(-50%); }
 .b12-90t { display: flex; justify-content: space-between; margin-top: 4px; font-size: 14px; color: #9aa0b4; }
-.b12-tsl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 2px 14px 12px; }
+.b12-tsl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 8px; padding: 2px 14px 8px; }
+.b12-tsl-one { grid-template-columns: minmax(0, 1fr); }
 .b12-sc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-size: 15px; line-height: 1.3; }
-.b12-sc + .b12-sc { text-align: right; }
-.b12-sc li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.4em; min-height: 44px; }
-.b12-sc + .b12-sc li { justify-content: flex-end; }
-.b12-sc a { display: inline-flex; align-items: center; min-height: 44px; }
+.b12-sc + .b12-sc, .b12-sc-a { text-align: right; }
+.b12-sc li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.4em; min-height: 44px; min-width: 0; }
+.b12-sc + .b12-sc li, .b12-sc-a li { justify-content: flex-end; }
+.b12-sc a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b12-sc-wide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
 .b12-og, .b12-mins { color: #bfc6dc; }
-.b12-none { color: #8a8fa6; }
+.b12-mins { white-space: nowrap; }
 
 /* Clubs: real tabs, then stickers three across. */
 .b12-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -91,7 +93,11 @@
 .b12-stickers > li { display: flex; }
 .b12-stk { position: relative; isolation: isolate; overflow: hidden; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 44px; padding: 14px 6px 8px; border-radius: 14px; color: #fff; text-decoration: none; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45); }
 .b12-stk-bg { position: absolute; inset: 0; z-index: -1; }
-.b12-stk-n { width: 100%; padding: 3px 6px; border-radius: 8px; background: rgba(10, 10, 20, 0.88); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+/* A shirt's collar and cuffs in the trim colour, so a plain club still looks designed. The collar is a shallow neckline at
+   the top, narrower than the crest plate; the cuffs are two short bands at the edges, between the crest and the name. */
+.b12-stk-bg::before { content: ''; position: absolute; left: 36%; right: 36%; top: 0; height: 9px; border-radius: 0 0 40px 40px; background: var(--t); }
+.b12-stk-bg::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 9px; background: linear-gradient(var(--t), var(--t)) left / 14% 100% no-repeat, linear-gradient(var(--t), var(--t)) right / 14% 100% no-repeat; }
+.b12-stk-n { width: 100%; padding: 3px 6px; border-radius: 8px; background: rgba(10, 10, 20, 0.94); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .b12-stk-n small { display: block; font-size: 14px; font-weight: 400; color: #d6d0e2; }
 .b12-you { box-shadow: 0 0 0 3px #f2c46d, 0 6px 14px rgba(0, 0, 0, 0.45); }
 .b12-pale .b12-stk-bg { filter: grayscale(0.9) brightness(0.62); }
