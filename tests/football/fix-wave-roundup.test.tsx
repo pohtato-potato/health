@@ -46,7 +46,7 @@ describe('the round-up reads only what an issue needs', () => {
     expect(x.tiles).toEqual({});
   });
   it('only the open issue draws its body; the older ones are a line each', () => {
-    const item = (id: string, date: string) => ({ id, text: `Story ${id}.`, group: 'results', date });
+    const item = (id: string, date: string) => ({ id, text: `Story ${id}.`, group: 'results' as const, date });
     const out = html(<WdRoundupView issues={[
       { date: '2030-03-12', items: [item('new', '2030-03-12')] }, { date: '2030-03-09', items: [item('old', '2030-03-09')] },
     ]} />);

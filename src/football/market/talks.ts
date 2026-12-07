@@ -240,6 +240,8 @@ export function talkBlocked(v: TalkView, c: TalkCtx): string | undefined {
 export interface LoanRound {
   name: string;
   who: string;
+  /** The club across the table, from the talk's own lead. Absent or 'unattached': a free agent. Read-only. */
+  readonly club?: string;
   state: TalkState & { terms: LoanTerms | SignTerms };
   options: (Omit<ReplyOption, 'reply'> & { reply: TalkRound['reply'] })[];
 }
@@ -250,7 +252,7 @@ export function loanRound(save: FbSave, view: TalkView, talk: string, goodWeek =
   const c = talkCtx(v, talk);
   if (!c || c.state.terms.kind === 'sponsor' || (c.kind === 'loan' && view.market.slot) || talkBlocked(v, c)) return undefined;
   const { state, name, who, studied, scouting, secrets, opinion } = c;
-  return { name, who, state: { ...state, terms: c.state.terms },
+  return { name, who, club: c.club, state: { ...state, terms: c.state.terms },
     options: [...replies(state, { goodWeek, studied, scouting, secrets, opinion }, save.budget),
       { reply: 'walk', pct: 100, edges: [], terms: state.terms, ok: true }],
   };

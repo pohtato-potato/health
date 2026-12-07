@@ -10,8 +10,8 @@ import { LoanTalksView } from '../../src/screens/football/club/Talks';
 
 const club = WORLD_CLUBS[2];
 const terms: LoanTerms = { kind: 'loan', days: 6, fee: 0.4, promise: true };
-const model = (o: { talk?: string; who?: string; mood?: number; round?: number; options?: LoanRound['options']; terms?: LoanRound['state']['terms'] } = {}): LoanRound => ({
-  name: 'Pat Loanee', who: o.who ?? club.name,
+const model = (o: { talk?: string; who?: string; club?: string | null; mood?: number; round?: number; options?: LoanRound['options']; terms?: LoanRound['state']['terms'] } = {}): LoanRound => ({
+  name: 'Pat Loanee', who: o.who ?? club.name, ...(o.club === null ? {} : { club: o.club ?? club.id }),
   state: { talk: o.talk ?? `${club.id}:doku`, n: 1, round: o.round ?? 1, terms: o.terms ?? terms, mood: o.mood ?? 2, won: [], fails: {}, live: false },
   options: o.options ?? [
     { reply: 'agree', pct: 100, edges: [], terms, ok: true },
@@ -81,8 +81,8 @@ describe('loan talks as a table', () => {
     expect(view(model({ round: 2 }), { last: { row: { e: { hit: false } } } as never })).toContain('They turned down your push. The terms stand.');
   });
   it('shows no crest and does not crash when the club cannot be found', () => {
-    const out = view(model({ talk: 'made-up-key:doku', who: 'Nobody FC' }));
-    expect(out).toContain('Nobody FC');
+    const out = view(model({ talk: 'made-up-key:doku', who: 'Nobody FC', club: null }));
+    expect(out).toContain('Free agent');
     expect((out.match(/b12-plate/g) ?? []).length).toBe(1);
     expect(out).not.toContain('club-page');
     expect(out).toContain('Your reply');
@@ -91,5 +91,26 @@ describe('loan talks as a table', () => {
     const out = view(model());
     expect(out).not.toMatch(/<(a|button)[^>]*>(?:(?!<\/(?:a|button)>)[\s\S])*<(a|button)\b/);
     expect(out.replace(/<svg[\s\S]*?<\/svg>/g, '')).not.toMatch(/font-size:\s*(\d|1[0-3])px/);
+  });
+});
+
+describe('the club across the table comes from the talk, not from guessing at its key', () => {
+  const other = WORLD_CLUBS[5];
+  it('a prospect\'s key may hold a club id: still no crest, no link, "Free agent"', () => {
+    const out = view(model({ talk: `academy:p:${other.id}:2`, who: 'Pat Loanee', club: 'unattached', terms: { kind: 'sign', fee: 1 } }));
+    expect(out).not.toContain('club-page');
+    expect((out.match(/b12-plate/g) ?? []).length).toBe(1); // Brabo's own
+    expect(out).toContain('Free agent');
+    expect(out).not.toContain(other.name);
+  });
+  it('a lead with no club at all reads the same', () => {
+    const out = view(model({ talk: `sign:${other.id}:x`, club: null, terms: { kind: 'sign', fee: 1 } }));
+    expect(out).not.toContain(`id=${encodeURIComponent(other.id)}`);
+    expect(out).toContain('Free agent');
+  });
+  it('the lead\'s club wins over any club id inside the key', () => {
+    const out = view(model({ talk: `${other.id}:doku`, who: club.name, club: club.id }));
+    expect(out).toContain(`club-page?id=${encodeURIComponent(club.id)}`);
+    expect(out).not.toContain(`club-page?id=${encodeURIComponent(other.id)}`);
   });
 });
