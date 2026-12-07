@@ -74,7 +74,7 @@ it('shows the XI, former players and manager tenures, and opens a retired player
   const out = await renderClub(clubId);
   expect(out).toContain('Vale Finch');
   expect(out).toContain('Former Brabo');
-  expect(out).toContain('Form: 6, 8');
+  expect(out).toContain('Last mark 8.0 out of 10');
   expect(out).toContain('3 goals');
   expect(out).toContain(manager.name);
   expect(out).toContain('Linden Gray');
