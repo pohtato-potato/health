@@ -45,7 +45,7 @@ describe('the front page', () => {
     expect(out).toContain('fb-room-press');
     expect(out).not.toContain('b12-bug');
     expect(out).toContain('Explore World');
-    expect(out).toContain('Real squads as of the snapshot taken on 2030-02-20');
+    expect(out).toContain('Real squads as of the snapshot taken on 20 Feb 2030');
   });
 
   it('a match lead puts the score bug on the painting, above the plate that holds the headline', () => {

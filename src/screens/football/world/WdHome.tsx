@@ -2,7 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect } from 'react';
 import { useToday } from '../../../db/hooks';
 import { fmtDayShort } from '../../../domain/format';
+import { dayOfLogging } from '../../../domain/dates';
 import { loadWorldFront, type WorldFrontData } from '../../../football/look/worldFront';
+import { fmtDM } from '../../../football/look/people';
 import { openWorld } from '../../../football/store/around';
 import { Painting } from '../../../ui/Painting';
 import { go } from '../../../router';
@@ -54,7 +56,7 @@ export function WdHomeView({ front, taken, lead, moved = [], next }: Partial<Omi
           <Door icon="ground" name="Clubs" value="By division" line family="world" onClick={() => go('/football/world/clubs')} />
           <Door icon="list" name="Awards" value="Season and month" line family="world" onClick={() => go('/football/world/awards')} />
         </Doors>
-        {taken && <p aria-label="About the World" className="fb-s">Real squads as of the snapshot taken on {taken}; the world has gone its own way since.</p>}
+        {taken && <p aria-label="About the World" className="fb-s">Real squads as of the snapshot taken on {fmtDM(taken, Number(dayOfLogging(Date.now()).slice(0, 4)))}; the world has gone its own way since.</p>}
       </div>
     </Arrive>
   );

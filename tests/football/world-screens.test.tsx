@@ -24,7 +24,7 @@ it('the front page shows the headline, lines and the snapshot disclosure', () =>
     { id: 'b', text: 'Alex Vale joined Northbridge.', group: 'moves' },
   ] }} taken="2030-02-20" />);
   expect(out.indexOf('Oakfield beat Fenwick')).toBeLessThan(out.indexOf('Alex Vale joined Northbridge'));
-  expect(out).toContain('Real squads as of the snapshot taken on 2030-02-20; the world has gone its own way since.');
+  expect(out).toContain('Real squads as of the snapshot taken on 20 Feb 2030; the world has gone its own way since.');
 });
 
 it('round-up editions can be read back and clubs link to their own pages', () => {

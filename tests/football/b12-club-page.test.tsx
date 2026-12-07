@@ -78,8 +78,8 @@ describe('the manager', () => {
     const manager = [...w.people.values()].find((p) => p.kind === 'manager' && p.clubId === club)!;
     const d = (await league.loadClubPage(club))!;
     const out = html(<ClubPageView d={d} />);
-    expect(out).toContain(`href="#/football/world/person?id=${encodeURIComponent(manager.id)}"`);
-    expect(out).toContain('in the job');
+    expect(out).toContain(`href="#/football/world/person?id=${encodeURIComponent(manager.id)}&amp;club=${encodeURIComponent(club)}"`);
+    expect(out).toContain('In charge from before');
     const person = (await loadWorldPerson(manager.id))!;
     if (person.manager?.quote) expect(d.quote?.text).toBe(person.manager.quote.text);
     expect(d.quote?.text).toBeTruthy();
@@ -92,7 +92,7 @@ describe('the manager', () => {
     await db.fbPeople.put({ ...manager, clubs: manager.clubs.map((c) => ({ ...c, to: date })) });
     const out = await page(club);
     expect(text(out)).toContain('Vacant');
-    expect(out).toContain('href="#/football/world/person?id=ex-boss"');
+    expect(out).toContain(`href="#/football/world/person?id=ex-boss&amp;club=${club}"`);
     expect(out).toContain('Linden Gray');
   });
 });

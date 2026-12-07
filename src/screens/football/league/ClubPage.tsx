@@ -24,6 +24,7 @@ import { Wiki } from './Wiki';
 import { kitVars } from '../../../football/look/colours';
 import { linesOf, lastThree, starOf } from '../../../football/look/clubPageLook';
 import { shirtNumberOf, squadNumbers } from '../../../football/look/clubPageNumbers';
+import { fmtDM } from '../../../football/look/people';
 import { joinScore } from '../../../football/look/score';
 import { ClubBar, Eleven, ManagerNotes, Spotlight, SquadLines, StarCard, type Member } from '../b12/clubpage/Parts';
 import { ageAt } from '../../../football/world/time';
@@ -32,8 +33,11 @@ import { storyFact } from '../../../football/world/storyteller';
 const WEAK: Record<string, string> = { left: 'Their left', middle: 'Through the middle', right: 'Their right' };
 const nth = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
 
+const clubKnown = (id: string): boolean => { try { clubById(id); return true; } catch { return false; } };
+
 export function ClubPageView({ d, wiki = false }: { d: ClubPageData; wiki?: boolean }) {
   const { league: l, id } = d;
+  if (!clubKnown(id)) return <p className="fb-s">{"That club isn't in this world."}</p>;
   const c = clubById(id);
   const tier = l.season.tierOf[id] ?? c.tier;
   const row = l.tables[tier]?.find((r) => r.id === id);
@@ -67,12 +71,20 @@ export function ClubPageView({ d, wiki = false }: { d: ClubPageData; wiki?: bool
   const former = !ownPage ? starOf(squad.filter((p) => p.habitId)) : undefined;
   const formerMember = former && members.get(former.id);
   const since = manager?.clubs.findLast((s) => s.clubId === id && !s.to)?.from;
-  const days = since ? Math.max(0, daysBetween(since, l.save.lastPlayed ?? dayOfLogging(Date.now()))) : 0;
+  const today = l.save.lastPlayed ?? dayOfLogging(Date.now());
+  const days = since ? Math.max(0, daysBetween(since, today)) : 0;
+  // A stint that began with the world did not begin on that day: it reads "from before", as his own page does.
+  const seed = activation ? { on: activation.on, date: activation.seedDate ?? activation.on } : undefined;
+  const year = Number(today.slice(0, 4));
+  const stint = manager?.clubs.findLast((s) => s.clubId === id && !s.to);
+  const tenure = !stint ? undefined : seed && manager!.clubs[0] === stint && stint.from <= seed.on ? `In charge from before ${fmtDM(seed.date, year)}`
+    : `${days} ${days === 1 ? 'day' : 'days'} in the job · since ${fmtDM(stint.from, year)}`;
+  const pastLabelled = pastManagers.map((p) => ({ ...p, label: seed && p.from <= seed.on ? `until ${p.to ? fmtDM(p.to, year) : 'now'}` : p.to ? `${fmtDM(p.from, year)} to ${fmtDM(p.to, year)}` : `from ${fmtDM(p.from, year)}` }));
   return (
     <article className="fb-club fg b12-cp" style={kitVars(id)}>
-      <ClubBar id={id} name={c.name} line={[tierName(tier), pos ? nth(pos) : undefined, fog.met ? 'met' : 'never met'].filter(Boolean).join(' · ')} last={row ? lastThree(row.form) : []} />
+      <ClubBar id={id} name={c.name} line={[tierName(tier), pos ? nth(pos) : undefined, ownPage ? undefined : fog.met ? 'met' : 'never met'].filter(Boolean).join(' · ')} last={row ? lastThree(row.form) : []} />
       {(manager || pastManagers.length > 0) && (
-        <ManagerNotes club={id} manager={manager && { id: manager.id, name: manager.name }} days={days} since={since} quote={d.quote?.text} past={pastManagers} />
+        <ManagerNotes club={id} manager={manager && { id: manager.id, name: manager.name }} tenure={tenure} quote={d.quote?.text} past={pastLabelled} />
       )}
       {full && <Eleven club={id} xi={xi} members={members} starId={star?.id} />}
       {starMember && <StarCard club={id} m={starMember} ringed={full} />}

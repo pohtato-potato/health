@@ -40,11 +40,11 @@ export function ClubBar({ id, name, line, last }: { id: string; name: string; li
   );
 }
 
-export interface PastManager { id: string; name: string; from: string; to?: string }
+export interface PastManager { id: string; name: string; from: string; to?: string; /** His years in words, already formatted ('until 9 Dec', '3 Mar to 9 Dec'). */ label?: string }
 
 /** The manager on a slab in the club's colours: portrait, name, days in the job, his line; vacant says so. */
-export function ManagerNotes({ club, manager, days, since, quote, past }: {
-  club: string; manager?: { id: string; name: string }; days?: number; since?: string; quote?: string; past: PastManager[];
+export function ManagerNotes({ club, manager, tenure, quote, past }: {
+  club: string; manager?: { id: string; name: string }; tenure?: string; quote?: string; past: PastManager[];
 }) {
   return (
     <section className="b12-cp-sec" aria-label="Manager" style={kitVars(club)}>
@@ -53,14 +53,14 @@ export function ManagerNotes({ club, manager, days, since, quote, past }: {
         <div className="b12-cp-nt">
           <h3 className="b12-cp-h">Manager</h3>
           {manager ? <b><NameLink kind="person" id={manager.id} club={club}>{manager.name}</NameLink></b> : <b>Vacant</b>}
-          {since && days !== undefined && <span>{days} {days === 1 ? 'day' : 'days'} in the job · Since {since}</span>}
+          {tenure && <span>{tenure}</span>}
           {quote && <p>“{joinScores(quote)}”</p>}
         </div>
       </div>
       {past.length > 0 && (
         <div className="b12-cp-past">
           <h3 className="b12-cp-h">Past managers</h3>
-          <ul className="b12-list">{past.map((p) => <li key={`${p.id}:${p.from}`}><NameLink kind="person" id={p.id} club={club}>{p.name}</NameLink> · {p.from} to {p.to}</li>)}</ul>
+          <ul className="b12-list">{past.map((p) => <li key={`${p.id}:${p.from}`}><NameLink kind="person" id={p.id} club={club}>{p.name}</NameLink> · {p.label ?? `${p.from} to ${p.to}`}</li>)}</ul>
         </div>
       )}
     </section>
