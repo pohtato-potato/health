@@ -30,6 +30,7 @@
 .b12-moved-g { display: flex; flex-direction: column; gap: 6px; }
 .b12-mvr { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 44px; padding: 7px 10px; border-radius: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--k) 22%, #14152a), #14152a 70%); color: #fff; font-size: 15px; line-height: 1.25; }
 .b12-mvr em { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 8px; font-style: normal; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.b12-mvr .b12-link { display: inline-block; padding: 13px 0; margin: -13px 0; }
 .b12-up { background: rgba(63, 191, 127, 0.18); color: #7fe0ad; }
 .b12-dn { background: rgba(229, 72, 77, 0.18); color: #ff9a9d; }
 
@@ -41,6 +42,10 @@
 .b12-vs { display: grid; grid-template-columns: 68px minmax(0, 1fr) 68px; align-items: center; justify-items: center; border-radius: 16px; overflow: hidden; background: linear-gradient(90deg, color-mix(in srgb, var(--a) 70%, #000) 0 68px, #16131f 68px calc(100% - 68px), color-mix(in srgb, var(--b) 70%, #000) calc(100% - 68px)); color: #fff; }
 .b12-vs > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; text-align: center; }
 .b12-vs b { font-size: 17px; font-weight: 800; line-height: 1.2; }
+/* The two names stack, each a 44 px tap area (12 px padding, matching negative margin); the v between is 24 px tall so the two areas touch, never overlap. */
+.b12-vs-t { display: flex; flex-direction: column; align-items: center; }
+.b12-vs-t .b12-link { display: block; padding: 12px 0; margin: -12px 0; }
+.b12-vs-t i { display: block; height: 24px; line-height: 24px; font-style: normal; font-size: 14px; font-weight: 700; color: #e6e0ef; }
 .b12-vs > div > span { font-size: 14px; color: #e6e0ef; }
 .b12-tail { display: flex; flex-direction: column; gap: 14px; }
 

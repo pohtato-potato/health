@@ -125,6 +125,7 @@
 .b12-aw-ru li > div { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .b12-aw-ru li > div > b, .b12-aw-ru .b12-link { font-size: 16px; font-weight: 700; }
 .b12-aw-ru li > div > span { font-size: 14px; color: #d6d0e2; }
+.b12-aw-ru .b12-link { align-self: flex-start; display: inline-block; padding: 13px 0 12px; margin: -13px 0 -12px; }
 .b12-aw-nocrest { flex: none; width: 30px; height: 30px; }
 
 /* An award not given yet. */

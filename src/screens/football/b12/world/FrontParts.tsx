@@ -41,7 +41,7 @@ export function NextCard({ next }: { next: NextMatch }) {
       <div className="b12-vs" style={style}>
         <CrestPlate id={next.home} size={46} />
         <div>
-          <b><NameLink kind="club" id={next.home}>{next.names[0]}</NameLink> v <NameLink kind="club" id={next.away}>{next.names[1]}</NameLink></b>
+          <b className="b12-vs-t"><NameLink kind="club" id={next.home}>{next.names[0]}</NameLink><i>v</i><NameLink kind="club" id={next.away}>{next.names[1]}</NameLink></b>
           <span>{next.line}</span>
         </div>
         <CrestPlate id={next.away} size={46} />
