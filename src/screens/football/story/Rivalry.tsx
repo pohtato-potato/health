@@ -9,6 +9,8 @@ import { rivalMemory } from '../../../football/story4/memory';
 import { Panel, Sect } from '../../../ui/kit/Kit';
 import { ResultMark } from '../league/Table';
 import { Art, scoreLine } from '../Tonight';
+import { NameLink } from '../b12/NameLink';
+import { linkText } from '../../../football/look/linkText';
 
 type Own = { step: 1 | 2 | 3 | 4 | 5; opt: 'a' | 'b' | 'c' | 'd' | 'e' };
 const dayShort = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -29,7 +31,7 @@ export function RivalryView({ r, matches, own = { step: 1, opt: 'a' } }: { r: Ri
           <svg className="bolt" viewBox="0 0 44 90" aria-hidden="true"><path d="M26 0 L6 50 H20 L14 90 L40 34 H24 Z" fill="#fff" stroke="#ffd36b" strokeWidth="2" /></svg>
           <span className="b"><Art svg={clubCrestHtml(c, 96)} className="crest-ground" /></span>
         </div>
-        <p className="vs20"><b>{c.name}</b><span>{r.how === 'legend' ? 'Your legend rival' : 'Your rival'}{r.since ? ` since ${dayShort(r.since)}` : ''}</span></p>
+        <p className="vs20"><b><NameLink kind="club" id={r.clubId}>{c.name}</NameLink></b><span>{r.how === 'legend' ? 'Your legend rival' : 'Your rival'}{r.since ? ` since ${dayShort(r.since)}` : ''}</span></p>
         <p className="rv20-how">{howText(r)}</p>
       </section>
       <div className="sb20" aria-label="The record between you">
@@ -40,7 +42,7 @@ export function RivalryView({ r, matches, own = { step: 1, opt: 'a' } }: { r: Ri
       {biggest && biggestMatch && (
         <Panel>
           <b className="k-lb">Biggest night</b>
-          <span className="k-q">Brabo {biggest.score.join('–')} {c.name} · {biggest.date} · {biggestMatch.round ?? biggestMatch.comp}</span>
+          <span className="k-q">Brabo {biggest.score.join('–')} <NameLink kind="club" id={r.clubId}>{c.name}</NameLink> · {biggest.date} · {biggestMatch.round ?? biggestMatch.comp}</span>
         </Panel>
       )}
       <div className="rv20-mod" style={{ '--c': '#e30613' } as React.CSSProperties}>
@@ -53,7 +55,7 @@ export function RivalryView({ r, matches, own = { step: 1, opt: 'a' } }: { r: Ri
         {[...meetings].reverse().map((m) => (
           <div key={m.id} className="lt-meet">
             <ResultMark r={m.result} />
-            <span className="k-col"><span>{scoreLine(m)}</span><span className="k-q">{m.date} · {m.round ?? m.comp}</span></span>
+            <span className="k-col"><span>{linkText(scoreLine(m), [m.home, m.away].map((id) => ({ kind: 'club' as const, id, name: clubById(id).name })))}</span><span className="k-q">{m.date} · {m.round ?? m.comp}</span></span>
           </div>
         ))}
       </Panel>

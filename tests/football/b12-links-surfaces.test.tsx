@@ -15,6 +15,8 @@ import { TonightLead } from '../../src/screens/football/league/Calendar';
 import { Cup } from '../../src/screens/football/league/Cups';
 import { Events } from '../../src/screens/football/league/Events';
 import { NewsFeed } from '../../src/screens/football/league/News';
+import { RivalsView } from '../../src/screens/football/story/Rivals';
+import { RivalryView } from '../../src/screens/football/story/Rivalry';
 import { NameLink } from '../../src/screens/football/b12/NameLink';
 import { kickOffDone as kickOff } from './helpers/matchday';
 
@@ -110,6 +112,20 @@ describe('the league pages', () => {
     ];
     const out = html(<NewsFeed news={news} today="2026-11-06" />);
     expect(hrefs(out)).toEqual([`#/football/club-page?id=${club.id}`]);
+    expect(nests(out)).toBe(false);
+  });
+});
+
+describe('Story', () => {
+  it('the rivals page links the legend rival in its line, and its panels stay one button each', () => {
+    const out = html(<RivalsView rivals={[]} matches={[]} />);
+    expect(hrefs(out).filter((h) => h.startsWith('#/football/club-page'))).toHaveLength(1);
+    expect(out).toContain('is always one.');
+    expect(nests(out)).toBe(false);
+  });
+  it('the rivalry page opens the rival club', () => {
+    const out = html(<RivalryView r={{ clubId: 'zur', how: 'cup', since: '2026-10-08' }} matches={[]} />);
+    expect(hrefs(out)).toContain('#/football/club-page?id=zur');
     expect(nests(out)).toBe(false);
   });
 });
