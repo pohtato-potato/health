@@ -13,6 +13,7 @@ import { prefOn } from '../../../domain/types';
 import { dayOfLogging, weekStart } from '../../../domain/dates';
 import type { Axis } from '../../../football/types';
 
+import { StoryPackImport } from './StoryPackImport';
 import { Switch } from '../../../ui/controls';
 import { AXIS_INK } from '../../../ui/inks';
 
@@ -98,6 +99,7 @@ export function SettingsView({ s, onBuzz = (v) => void setFbSetting('buzz', v), 
   return (
     <>
       <StadiumRow />
+      <StoryPackImport save={s} />
       <Row c="#ff8a9a" icon={ICON.buzz} title="Buzz on goals" sub="A long buzz when you score, a short one when they do. No sound." sw={{ on: Boolean(s.buzz), set: onBuzz }} />
       <LowLogRow s={s} />
       <Row c="#8fd8ff" icon={ICON.clock} title="Match times" sub="The next morning, once the day is done" aside={<em>Morning</em>}>

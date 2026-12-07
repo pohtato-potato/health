@@ -20,12 +20,14 @@ import { RivalsView } from './Rivals';
 import { RivalryView } from './Rivalry';
 import { SettingsView } from './Settings';
 import { StoryLead } from './StoryLead';
+import { ChronicleView } from './Chronicle';
 
 /** A side's name in the story: a nation in the World Cup, a club otherwise. */
 const sideName = (id: string) => NATIONS.find((n) => n.id === id)?.name ?? clubName(id);
 
 export const STORY_VIEWS = [
   { id: 'home', label: 'Story' },
+  { id: 'chronicle', label: 'Chronicle' },
   { id: 'rivals', label: 'Rivals' },
   { id: 'seasons', label: 'Seasons' },
   { id: 'moments', label: 'Moments' },
@@ -45,6 +47,7 @@ export function StoryView({ s, view, extra }: { s: Story; view: StoryViewId; ext
   return (
     <>
       {view === 'home' && <StoryLead s={s} />}
+      {view === 'chronicle' && <ChronicleView master={s.l.save.master} lastPlayed={s.l.save.lastPlayed} />}
       {view === 'rivals' && <RivalsView rivals={s.l.save.rivals} matches={s.all} />}
       {view === 'seasons' && <SeasonsView list={s.seasons.map((x) => summarise(x, s.all, s.seasons))} kitOf={(n) => kitName(s, n)} crestOf={(n) => crestName(s, n)} />}
       {view === 'moments' && <MomentsView upsets={upsets(s.all, s.seasons)} cards={scrapbook(s.all, s.seasons, sideName)} own={s.l.save.crest} />}

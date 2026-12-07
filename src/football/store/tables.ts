@@ -10,6 +10,7 @@ import type { EventId, EventState } from '../events';
 import type { OldSelf } from '../pyramid/oldSelves';
 import type { Rival } from '../rivals';
 import type { Contract } from '../contracts';
+import type { MasterState } from '../master/state';
 import type { Offer } from '../money';
 import type { HabitId } from '../squad';
 import type { Part4State } from '../story4/types';
@@ -37,6 +38,8 @@ import type { Move } from '../market/relations';
 
 export type CrestOpt = 'a' | 'b' | 'c' | 'd' | 'e';
 export interface FbSave {
+  /** The weekly Storymaster's story, queued moves and chronicle (never shown raw). */
+  master?: MasterState;
   loanOutRevision?: number;
   id: 'save';
   founded: DayKey;
@@ -254,6 +257,8 @@ export interface FbSeason {
   /** The Club World Cup, played in the event days after this season, when Brabo won the Continental Cup. */
   clubworld?: Bracket;
   playoffs: Partial<Record<Tier, { semis: [string, string][]; semiWinners?: string[]; final?: [string, string]; winner?: string }>>;
+  /** The night this season's end was settled (the big-moment check reads it). */
+  endedOn?: DayKey;
   final?: {
     tables: Record<Tier, Row[]>; up: Partial<Record<Tier, string[]>>; down: Partial<Record<Tier, string[]>>; /** A double promotion (11 Nov). */ double?: DoubleUp;
     /** World 2: Brabo's level check moved it one extra step, and who made room. */

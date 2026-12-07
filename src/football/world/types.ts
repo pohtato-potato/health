@@ -77,7 +77,8 @@ export type StoryFacts =
   | { kind: 'captain'; habitId: string; unit: string; from?: string }
   | { kind: 'legend'; subject: string; real: boolean; why: string }
   | { kind: 'era'; era: 'habit' | 'club'; name: string; from: DayKey; to: DayKey }
-  | { kind: 'old-self'; month: string };
+  | { kind: 'old-self'; month: string }
+  | { kind: 'master'; headline: string; text: string; lead?: boolean };
 
 export type StoryKind = StoryFacts['kind'];
 
