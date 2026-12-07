@@ -33,8 +33,9 @@ export function tableAtRound(season: Season, tier: number, round: number, awayWi
 }
 
 /**
- * The last matchday of `tier` that may be shown: the latest one with a result, except that when Brabo's own match
- * on it has not been watched (or has not been played yet) it is the one before. 0 means nothing to show.
+ * The last matchday of `tier` (Brabo's division) whose tables may be shown: the round before Brabo's first league match
+ * of the season that has not been watched or not been played; with none of those, the latest round with a result.
+ * Every division stops at that round. 0 means nothing to show.
  * `watched(home, away)` says whether Brabo's match between those two has been watched.
  */
 export function lastMatchday(season: Season, tier: number, own: string, watched: (home: string, away: string) => boolean): number {
@@ -42,11 +43,14 @@ export function lastMatchday(season: Season, tier: number, own: string, watched:
   const results = season.results[tier as keyof Season['results']] ?? [];
   let latest = 0;
   for (const r of results) latest = Math.max(latest, rounds.get(`${r.home}:${r.away}`) ?? 0);
-  if (latest === 0) return 0;
-  const pair = season.fixtures[tier as keyof Season['fixtures']]?.[latest - 1]?.find(([h, a]) => h === own || a === own);
-  if (!pair) return latest;
-  const played = results.some((r) => r.home === pair[0] && r.away === pair[1]);
-  return played && watched(pair[0], pair[1]) ? latest : latest - 1;
+  const fixtures = season.fixtures[tier as keyof Season['fixtures']] ?? [];
+  for (let i = 0; i < fixtures.length; i++) {
+    const pair = fixtures[i].find(([h, a]) => h === own || a === own);
+    if (!pair) continue;
+    const played = results.some((r) => r.home === pair[0] && r.away === pair[1]);
+    if (!played || !watched(pair[0], pair[1])) return Math.min(i, latest);
+  }
+  return latest;
 }
 
 /**

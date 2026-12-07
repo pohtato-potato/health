@@ -54,7 +54,29 @@ describe('the last matchday that may be shown', () => {
     expect(lastMatchday(season, 1, 'a', () => true)).toBe(2);
   });
   it('is the one before when Brabo\'s match on it is not watched, in every division', () => {
-    expect(lastMatchday(season, 1, 'a', () => false)).toBe(1);
+    const only1 = (home: string, away: string) => home === 'a' && away === 'b';
+    expect(lastMatchday(season, 1, 'a', only1)).toBe(1);
+  });
+  it('stops before the first unseen round when two rounds are unseen', () => {
+    expect(lastMatchday(season, 1, 'a', () => false)).toBe(0);
+  });
+  it('stops before an old unseen round even when a newer one was seen', () => {
+    const only2 = (home: string, away: string) => home === 'a' && away === 'c';
+    expect(lastMatchday(season, 1, 'a', only2)).toBe(0);
+  });
+  it("stops before Brabo's unseen round when the latest round has no Brabo match", () => {
+    const play = (home: string, away: string) => ({ home, away, score: [1, 0] });
+    const three = {
+      tierOf: { a: 1, b: 1, c: 1, d: 1 }, deductions: {},
+      fixtures: { 1: [[['a', 'b'], ['c', 'd']], [['c', 'b'], ['d', 'a']], [['c', 'd'], ['b', 'x']]] },
+      results: { 1: [play('a', 'b'), play('c', 'd'), play('c', 'b'), play('d', 'a'), play('c', 'd'), play('b', 'x')] },
+    } as never as typeof season;
+    // Round 1 seen, round 2 (Brabo away at d) not: round 3 has no Brabo match and must not decide it.
+    expect(lastMatchday(three, 1, 'a', (h, a) => h === 'a' && a === 'b')).toBe(1);
+    expect(lastMatchday(three, 1, 'a', () => true)).toBe(3);
+  });
+  it('is the latest round when every Brabo match is seen', () => {
+    expect(lastMatchday(season, 1, 'a', () => true)).toBe(2);
   });
   it('is the one before when Brabo\'s match on it has not been played, even if the others have', () => {
     const ahead = { ...season, results: { 1: [season.results[1]![0], season.results[1]![1], season.results[1]![3]] } } as never as typeof season;
