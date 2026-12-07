@@ -36,7 +36,7 @@ export function placeWinner(w: Winner, people: AwardPeople, byName: (name: strin
 const PLACE = ['', '', 'Second', 'Third'];
 
 function WinnerName({ placed }: { placed: Placed }) {
-  const { first, last } = splitName(placed.winner.name);
+  const { first, last } = placed.habit ? { first: undefined, last: placed.winner.name } : splitName(placed.winner.name);
   const inner = <>{first && <span className="b12-aw-first">{first}</span>}{first && ' '}<span className="b12-aw-last">{last}</span></>;
   if (!placed.id) return <div className="b12-aw-who">{inner}</div>;
   return <NameLink kind={placed.habit ? 'habit' : 'person'} id={placed.id} className="b12-aw-who">{inner}</NameLink>;
@@ -66,7 +66,7 @@ export function AwardCard({ card, people, byName, division }: { card: AwardCardM
         {placed.habit
           ? <div className="b12-aw-face"><Shirt id={placed.club} size={96} /></div>
           : <Portrait name={card.winner.name} club={placed.club} className="b12-aw-face" />}
-        <div className="b12-aw-n" data-fit={nameFit(splitName(card.winner.name).last)}>
+        <div className="b12-aw-n" data-fit={nameFit(placed.habit ? card.winner.name : splitName(card.winner.name).last)}>
           <WinnerName placed={placed} />
           <div className="b12-aw-club">
             {placed.club && <CrestPlate id={placed.club} size={30} />}

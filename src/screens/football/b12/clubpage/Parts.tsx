@@ -70,7 +70,7 @@ export function ManagerNotes({ club, manager, tenure, quote, past }: {
 /** Their likely eleven on the pitch, the one to watch ringed in gold. */
 export function Eleven({ club, xi, members, starId }: { club: string; xi: Person[]; members: Map<string, Member>; starId?: string }) {
   const placed = lineup(xi);
-  const players = xi.map((p, i) => ({ id: p.id, x: placed[i].x, y: placed[i].y, num: members.get(p.id)?.num ?? 0, name: p.name, star: p.id === starId }));
+  const players = xi.map((p, i) => ({ id: p.id, x: placed[i].x, y: placed[i].y, num: members.get(p.id)?.num ?? 0, name: p.name, star: p.id === starId, whole: !!p.habitId }));
   return (
     <section className="b12-cp-sec" aria-label="Their likely eleven">
       <h3 className="b12-cp-h">Their likely eleven</h3>
@@ -117,8 +117,8 @@ export function Spotlight({ club, m }: { club: string; m: Member }) {
 /** A player's card: the whole card opens his page. The name is his surname, the full name its label. */
 function Card({ club, m }: { club: string; m: Member }) {
   const { p } = m;
-  const { last } = splitName(p.name);
-  const form = p.form.slice(-5);
+  const last = p.habitId ? p.name : splitName(p.name).last; // a habit's name is always whole
+  const last5 = p.form.at(-1);
   const label = `${p.name}, ${p.position ? POS[p.position] : 'player'}, rated ${m.rating} out of ${m.of}, ${p.approxAge ? 'about ' : ''}age ${m.age}, ${goalsWord(p.season.goals)}${p.habitId ? ', former Brabo player' : ''}`;
   return (
     <a className="b12-cp-card" href={hrefFor({ kind: 'person', id: p.id, club })} onClick={openOnClick} aria-label={label} title={p.name}>
@@ -127,10 +127,8 @@ function Card({ club, m }: { club: string; m: Member }) {
       <RatingTag m={m} />
       <span>{p.approxAge ? '~' : ''}{m.age} · {goalsWord(p.season.goals)}</span>
       {p.habitId && <span className="b12-cp-fm">Former Brabo</span>}
-      {form.length > 0 && (
-        <span className="b12-cp-dots" role="img" aria-label={`Form: ${p.form.join(', ')}`}>
-          {form.map((mark, i) => <i key={i} title={`${mark}/10`} style={{ background: BAND_COLOUR[markBand(mark)] }} />)}
-        </span>
+      {last5 !== undefined && (
+        <span className="b12-cp-last" role="img" aria-label={`Last mark ${last5.toFixed(1)} out of 10`} style={{ background: BAND_COLOUR[markBand(last5)] }}>{last5.toFixed(1)}</span>
       )}
     </a>
   );
@@ -149,6 +147,7 @@ export function SquadLines({ club, lines, members }: { club: string; lines: Line
         </div>
       ))}
       {world && <BandKey kind="rating" />}
+      {lines.some((l) => l.people.some((p) => p.form.length > 0)) && <><p className="b12-cp-note">The coloured number on a card is his last match mark out of 10.</p><BandKey kind="mark" /></>}
       {small && <p className="b12-cp-note">Ratings marked /20 are on the scale of your own squad.</p>}
     </section>
   );

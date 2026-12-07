@@ -6,7 +6,11 @@ import type { Position } from '../../../football/world/types';
  * The pitch of the Football pages: 68 × 105, seen from above, own goal at the bottom. Ported from board 12's builder.
  * On a 340 px page the pitch is 308 px wide, a unit is 4.53 px, so the names (3.2 units) are 14.5 px.
  */
-export interface PitchPlayer { id: string; x: number; y: number; num: number; name: string; star?: boolean }
+export interface PitchPlayer {
+  id: string; x: number; y: number; num: number; name: string; star?: boolean;
+  /** A habit player: his name is a habit's, never cut to a surname. */
+  whole?: boolean;
+}
 
 const ZONE: Record<Position, { y: number; h: number; word: string }> = {
   GK: { y: 84, h: 21, word: 'the goalkeeper' },
@@ -51,7 +55,7 @@ export function layoutPitch(players: PitchPlayer[]): Placed[] {
   for (const [y, row] of rows) {
     const above = rows.has(y + ROW_GAP);
     [...row].sort((a, b) => a.x - b.x).forEach((player, j) => {
-      const label = surnameOf(player.name);
+      const label = player.whole ? player.name.trim() : surnameOf(player.name);
       const w = label.length * CHAR_W + PLATE_PAD;
       const gap = PLATE_GAP[j % 2];
       const py = above ? y + SHIRT.top - gap - PLATE_H : y + SHIRT.bottom + gap;

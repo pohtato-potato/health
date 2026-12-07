@@ -12,7 +12,7 @@ const POSITION: Record<Position, string> = { GK: 'Goalkeeper', DF: 'Defender', M
 export function Hero({ data }: { data: PersonData }) {
   const { person, club, age, country, isManager, number, stints } = data;
   const kitId = club?.id ?? person.clubs.at(-1)?.clubId ?? '';
-  const { first, last } = splitName(person.name);
+  const { first, last } = person.habitId ? { first: undefined, last: person.name } : splitName(person.name);
   const where = person.retired !== null ? `Retired in season ${person.retired}` : club?.name ?? 'No club';
   const rest = [`${person.approxAge ? 'about ' : ''}${age}`, country].filter(Boolean).join(' · ');
   // The club's name is a link to its page, except for a retired person, who is no longer there.

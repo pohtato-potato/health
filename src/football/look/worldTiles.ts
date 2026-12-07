@@ -12,6 +12,8 @@ export interface TileGoal {
   name: string;
   own?: boolean;
   link?: Pick<LinkSubject, 'kind' | 'id'>;
+  /** One of Brabo's habit players: his name is shown whole. */
+  habit?: true;
 }
 
 export interface Tile {
@@ -42,14 +44,14 @@ export function pipLanes(minutes: number[]): number[] {
   return lanes;
 }
 
-export interface ScorerLine { name: string; minutes: number[]; own: boolean; link?: TileGoal['link'] }
+export interface ScorerLine { name: string; minutes: number[]; own: boolean; link?: TileGoal['link']; habit?: true }
 
 /** The scorers under one side: a name once with all his minutes. An own goal is its own line, marked as one. */
 export function scorerLines(goals: TileGoal[], side: 0 | 1): ScorerLine[] {
   const lines = new Map<string, ScorerLine>();
   for (const g of goals.filter((x) => x.side === side).sort((a, b) => a.minute - b.minute)) {
     const key = `${g.own ? 'own' : 'goal'}:${g.link ? `${g.link.kind}:${g.link.id}` : g.name}`;
-    const line = lines.get(key) ?? { name: g.name, minutes: [], own: Boolean(g.own), link: g.link };
+    const line = lines.get(key) ?? { name: g.name, minutes: [], own: Boolean(g.own), link: g.link, ...(g.habit || g.link?.kind === 'habit' ? { habit: true as const } : {}) };
     line.minutes.push(g.minute);
     lines.set(key, line);
   }
@@ -82,6 +84,7 @@ export function braboMatchTile(m: StoredMatch, habits?: ReadonlySet<string>): Ti
     const real = ours ? c.player.match(/^(?:youth:)?real:(.+)$/)?.[1] : undefined;
     goals.push({
       minute: chance.minute, side: (ours ? home : 1 - home) as 0 | 1, name: c.name,
+      ...(ours && !real ? { habit: true as const } : {}),
       // A habit with no player row, or an academy place, has no page to open: his name stays plain.
       ...(ours && !real ? (habitLinkable(c.player, habits) ? { link: { kind: 'habit' as const, id: c.player } } : {}) : { link: { kind: 'person' as const, id: real ?? c.player } }),
     });

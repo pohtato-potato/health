@@ -78,7 +78,7 @@ function Scorers({ tile, side, wide }: { tile: Tile; side: 0 | 1; wide?: boolean
   return (
     <ul className={`b12-sc${wide ? ' b12-sc-wide' : ''}${wide && side === 1 ? ' b12-sc-a' : ''}`}>
       {lines.map((l, i) => {
-        const { last } = splitName(l.name);
+        const last = l.habit ? l.name : splitName(l.name).last; // a habit player's name is whole
         return (
           <li key={i}>
             {l.link ? <NameLink kind={l.link.kind} id={l.link.id} label={last !== l.name ? l.name : undefined}>{last}</NameLink> : <span title={l.name}>{last}</span>}

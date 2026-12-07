@@ -82,3 +82,51 @@ describe('the timeline key', () => {
     expect(out).not.toContain('an event');
   });
 });
+
+describe('a habit player\'s name is always whole', () => {
+  it('on the pitch', async () => {
+    const { Pitch } = await import('../../src/screens/football/b12/Pitch');
+    const out = renderToStaticMarkup(<Pitch club="bar" players={[
+      { id: 'a', x: 20, y: 74, num: 2, name: 'Morning Walk', whole: true },
+      { id: 'b', x: 48, y: 74, num: 3, name: 'Aldo Baumgartner' },
+    ]} />);
+    expect(out).toContain('>Morning Walk<');
+    expect(out).toContain('>Baumgartn…<');
+  });
+  it('on a result tile and its scorers', async () => {
+    const { ResultTile } = await import('../../src/screens/football/b12/world/RoundupParts');
+    const { braboMatchTile } = await import('../../src/football/look/worldTiles');
+    const m = { id: 'x', home: 'bra', away: 'ars', braboHome: true, score: [1, 0], events: { chances: [{ minute: 5 }] }, credits: [{ i: 0, kind: 'goal', player: 'walk', name: 'Morning Walk', line: '' }] } as never;
+    for (const known of [new Set(['walk']), new Set<string>()]) {
+      const out = renderToStaticMarkup(<ResultTile tile={braboMatchTile(m, known)} />);
+      expect(out).toContain('Morning Walk');
+    }
+  });
+  it('on a squad card and on an award card', async () => {
+    const { SquadLines } = await import('../../src/screens/football/b12/clubpage/Parts');
+    const { AwardCard } = await import('../../src/screens/football/b12/people/AwardCard');
+    const p = { id: 'h', name: 'Early Riser', habitId: 'riser', position: 'MF', form: [7], season: { goals: 1, yellows: 0, reds: 0, apps: 1 } } as never;
+    const out = renderToStaticMarkup(<SquadLines club="bar" lines={[{ title: 'Midfield', position: 'MF', people: [p] }]} members={new Map([['h', { p, age: 20, rating: 12, of: 20 }]])} />);
+    expect(out).toContain('>Early Riser<');
+    const card = { key: 'k', kind: 'boot', title: 'Top scorer', open: false, winner: { id: 'riser', name: 'Early Riser', habit: true, value: 3 }, runnersUp: [] } as never;
+    const aw = renderToStaticMarkup(<AwardCard card={card} people={{ clubOf: {}, byName: [], clubName: () => 'Brabo United' }} byName={() => undefined} />);
+    expect(aw).toContain('b12-aw-last">Early Riser<');
+    expect(aw).not.toContain('b12-aw-first');
+  });
+});
+
+describe('squad card form', () => {
+  it('shows the last mark as a number on its band colour, with the mark key under the squad, and no bare dots', async () => {
+    const { SquadLines } = await import('../../src/screens/football/b12/clubpage/Parts');
+    const mk = (id: string, form: number[]) => ({ id, name: `Aldo ${id}`, position: 'MF', form, season: { goals: 0, yellows: 0, reds: 0, apps: 1 } }) as never;
+    const people = [mk('a', [5, 9.2]), mk('b', [6.4]), mk('c', [])];
+    const out = renderToStaticMarkup(<SquadLines club="bar" lines={[{ title: 'Midfield', position: 'MF', people }]} members={new Map(people.map((p: never) => [(p as { id: string }).id, { p, age: 20, rating: 70, of: 100 as const }]))} />);
+    expect(out).toContain('background:#3fbf7f');
+    expect(out).toContain('>9.2<');
+    expect(out).toContain('Last mark 6.4 out of 10');
+    expect(out.match(/b12-cp-last/g)).toHaveLength(2);
+    expect(out).not.toContain('b12-cp-dots');
+    expect(out).toContain('last match mark out of 10');
+    expect(out.match(/class="b12-key"/g)).toHaveLength(2);
+  });
+});
