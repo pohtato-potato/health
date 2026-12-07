@@ -17,6 +17,7 @@ import { Events } from '../../src/screens/football/league/Events';
 import { NewsFeed } from '../../src/screens/football/league/News';
 import { RivalsView } from '../../src/screens/football/story/Rivals';
 import { RivalryView } from '../../src/screens/football/story/Rivalry';
+import { PlayedCard } from '../../src/screens/today/FootballCard';
 import { NameLink } from '../../src/screens/football/b12/NameLink';
 import { kickOffDone as kickOff } from './helpers/matchday';
 
@@ -127,5 +128,18 @@ describe('Story', () => {
     const out = html(<RivalryView r={{ clubId: 'zur', how: 'cup', since: '2026-10-08' }} matches={[]} />);
     expect(hrefs(out)).toContain('#/football/club-page?id=zur');
     expect(nests(out)).toBe(false);
+  });
+});
+
+describe('Today', () => {
+  it('a played day links its clubs once the result is watched, and never before', async () => {
+    await kickOff('2026-11-06');
+    const m = (await db.fbMatches.where('date').equals('2026-11-06').first())!;
+    const seen = html(<PlayedCard ms={[{ ...m, watched: true }]} date={m.date} />);
+    expect(hrefs(seen)).toContain(`#/football/club-page?id=${encodeURIComponent(m.opp)}`);
+    expect(nests(seen)).toBe(false);
+    const unseen = html(<PlayedCard ms={[{ ...m, watched: false }]} date={m.date} />);
+    expect(hrefs(unseen)).toEqual([]);
+    expect(unseen).not.toMatch(/\d–\d/);
   });
 });
