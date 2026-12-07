@@ -6,6 +6,12 @@ export interface LinkSubject { kind: LinkKind; id: string; name: string }
 
 const OWN_ID = 'bra';
 
+/**
+ * Whether a habit player's page can be opened: not an academy place (`youth:` ids), and, when the page knows which
+ * habit players exist (`known`), only one of those. A habit with no row has no page to show.
+ */
+export const habitLinkable = (id: string, known?: ReadonlySet<string>): boolean => !id.startsWith('youth:') && (known === undefined || known.has(id));
+
 /** Where a name leads. Brabo's own id in any spelling opens the own club page. */
 export function hrefFor({ kind, id }: { kind: LinkKind; id: string }): string {
   if (kind === 'club') return `#/football/club-page?id=${encodeURIComponent(id === 'brabo' ? OWN_ID : id)}`;

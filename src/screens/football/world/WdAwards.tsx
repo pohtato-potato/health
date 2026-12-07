@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../../db/db';
 import { dayOfLogging, type DayKey } from '../../../domain/dates';
 import { clubById, rememberClubs, tierName } from '../../../football/data/load';
+import { habitLinkable } from '../../../football/look/linkText';
 import { awardCardsFor, daysToNextFirst, fillCards, issueMonth, monthName, raceOf, uniqueByName, type AwardCardModel } from '../../../football/look/awards';
 import { fillsFor } from '../../../football/master/fills';
 import type { Fill } from '../../../football/master/state';
@@ -36,6 +37,8 @@ export interface AwardsExtras {
   braboTier?: number;
   clubOf: Record<string, string | null>;
   people: { id: string; name: string }[];
+  /** The habit players who have a page. */
+  habits?: string[];
   fills: Fill[];
   race: RaceEntry[];
 }
@@ -63,22 +66,26 @@ export async function loadAwardsPage(): Promise<{ issues: AwardIssue[]; extras: 
     const people = (await db.fbPeople.filter((p) => names.has(p.name)).toArray()).map((p) => { clubOf[p.id] = p.clubId; return { id: p.id, name: p.name }; });
 
     // The race: the season's goals the way the Golden Boot counts them (the owner's unwatched matches taken off).
+    // The roster keeps an academy place (`youth:` id) out of the rows, as the app's own awards do; its ids are the habit pages that exist.
+    const roster = new Map((await db.fbPlayers.toArray()).map((p) => [p.id, p]));
+    const habits = [...roster.keys()];
+    const known = new Set(habits);
     let race: RaceEntry[] = [];
     if (season && on3a(save, today)) {
       const all = await db.fbPeople.toArray();
       const squad = await db.fbSquad.toArray();
-      const rows = awardRows({ people: new WorldPeople(all), season, matches: await db.fbMatches.toArray(), past: [], squad, save });
+      const rows = awardRows({ people: new WorldPeople(all), season, matches: await db.fbMatches.toArray(), past: [], squad, save, roster });
       const byId = new Map(all.map((p) => [p.id, p]));
-      const players = new Map((await db.fbPlayers.toArray()).map((p) => [p.id, p.name]));
+      const players = new Map([...roster].map(([id, p]) => [id, p.name]));
       for (const y of squad) players.set(y.id, y.name);
       const named = rows.filter((r) => r.goals > 0).map((r) => {
         const habitName = r.habit ? players.get(r.id) ?? byId.get(`habit:${r.id}`)?.name ?? r.id : undefined;
         const club = r.habit ? clubAway(byId.get(`habit:${r.id}`)?.clubId) ?? OWN : byId.get(r.id)?.clubId ?? '';
-        return { id: r.id, name: habitName ?? byId.get(r.id)?.name ?? r.id, goals: r.goals, club, habit: r.habit };
+        return { id: r.id, name: habitName ?? byId.get(r.id)?.name ?? r.id, goals: r.goals, club, habit: r.habit, linked: !r.habit || habitLinkable(r.id, known) };
       });
       race = raceOf(named);
     }
-    return { issues, extras: { today, braboTier: season?.tierOf[OWN], clubOf, people, fills, race } };
+    return { issues, extras: { today, braboTier: season?.tierOf[OWN], clubOf, people, habits, fills, race } };
   });
 }
 
@@ -114,7 +121,7 @@ function Cards({ cards, braboTier, people, byName }: { cards: AwardCardModel[]; 
 
 export function WdAwardsView({ issues, extras = EMPTY }: { issues: AwardIssue[]; extras?: Partial<AwardsExtras> }) {
   const x: AwardsExtras = { ...EMPTY, ...extras };
-  const people: AwardPeople = { clubOf: x.clubOf, byName: x.people, clubName: clubLabel };
+  const people: AwardPeople = { clubOf: x.clubOf, byName: x.people, clubName: clubLabel, ...(x.habits ? { habits: new Set(x.habits) } : {}) };
   const byName = (name: string) => uniqueByName(x.people, name);
   const strays = fillCards(x.fills, issues);
   const leader = x.race[0];

@@ -1,4 +1,5 @@
 import { kitVars } from '../../../../football/look/colours';
+import { habitLinkable } from '../../../../football/look/linkText';
 import { nameFit, splitName } from '../../../../football/look/people';
 import { joinScores } from '../../../../football/look/score';
 import { unitWords, type AwardCardModel, type Winner } from '../../../../football/look/awards';
@@ -13,6 +14,8 @@ export interface AwardPeople {
   clubOf: Record<string, string | null>;
   /** Everyone a fill's winner might be, by name. */
   byName: { id: string; name: string }[];
+  /** The habit players who have a page. When it is not given, any habit id but an academy place opens one. */
+  habits?: ReadonlySet<string>;
   /** A club's display name, by id. */
   clubName: (id: string) => string;
 }
@@ -22,8 +25,8 @@ interface Placed { winner: Winner; id?: string; club: string; habit: boolean }
 /** The one id behind a name from a fill: only when exactly one person has it. */
 export function placeWinner(w: Winner, people: AwardPeople, byName: (name: string) => string | undefined): Placed {
   const id = w.id ?? byName(w.name);
-  // Someone the page cannot find has no page to open: he shows by name only. A habit player's page always exists.
-  const known = !!id && (w.habit || Object.hasOwn(people.clubOf, id));
+  // Someone the page cannot find has no page to open: he shows by name only. So does a habit with no player row, or an academy place.
+  const known = !!id && (w.habit ? habitLinkable(id, people.habits) : Object.hasOwn(people.clubOf, id));
   // A habit player who has left wears his new club, not Brabo's.
   const away = w.habit && id ? people.clubOf[id] : undefined;
   const club = w.habit ? (away && away !== OWN && away !== 'brabo' ? away : OWN) : known && id ? people.clubOf[id] ?? '' : '';

@@ -1,7 +1,7 @@
 import type { StoredMatch } from '../store/tables';
 import type { SideOf } from '../world/ticker';
 import type { WorldMatch } from '../world/types';
-import type { LinkSubject } from './linkText';
+import { habitLinkable, type LinkSubject } from './linkText';
 
 /** A result tile of the round-up: the score, and where each goal sits in the 90 minutes. Pure; the reads are in worldRoundup. */
 
@@ -71,7 +71,7 @@ export function goalsOfWorldMatch(m: WorldMatch, sideOf: SideOf, nameOf: (person
  * The goals of one of Brabo's own matches, from its credits, with the home and away sides and the score the way round
  * the match was played. A loaned-in real player opens his person page; one of the squad opens his own.
  */
-export function braboMatchTile(m: StoredMatch): Tile {
+export function braboMatchTile(m: StoredMatch, habits?: ReadonlySet<string>): Tile {
   const home = m.braboHome ? 0 : 1;
   const goals: TileGoal[] = [];
   for (const c of m.credits ?? []) {
@@ -82,7 +82,8 @@ export function braboMatchTile(m: StoredMatch): Tile {
     const real = ours ? c.player.match(/^(?:youth:)?real:(.+)$/)?.[1] : undefined;
     goals.push({
       minute: chance.minute, side: (ours ? home : 1 - home) as 0 | 1, name: c.name,
-      link: ours && !real ? { kind: 'habit', id: c.player } : { kind: 'person', id: real ?? c.player },
+      // A habit with no player row, or an academy place, has no page to open: his name stays plain.
+      ...(ours && !real ? (habitLinkable(c.player, habits) ? { link: { kind: 'habit' as const, id: c.player } } : {}) : { link: { kind: 'person' as const, id: real ?? c.player } }),
     });
   }
   return { id: m.id, home: m.home, away: m.away, score: m.braboHome ? m.score : [m.score[1], m.score[0]], goals };

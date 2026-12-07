@@ -39,11 +39,12 @@ export async function loadTiles(items: PrintedItem[]): Promise<Record<string, Ti
   const personIds = [...new Set([...world.values()].flatMap((m) => m.scorers.map((s) => s.personId)))];
   const people = new Map<string, Person>((await db.fbPeople.bulkGet(personIds)).flatMap((p) => p ? [[p.id, p] as const] : []));
   const sideOf = sideOfPeople(people);
+  const habits = new Set(await db.fbPlayers.toCollection().primaryKeys() as string[]);
   const out: Record<string, Tile> = {};
   for (const { item, f } of refs) {
     const w = world.get(f.matchId), b = own.get(f.matchId);
     if (w) out[item.id] = { id: w.id, home: w.home, away: w.away, score: w.score, goals: goalsOfWorldMatch(w, sideOf, (id) => people.get(id)?.name) };
-    else if (b) out[item.id] = braboMatchTile(b);
+    else if (b) out[item.id] = braboMatchTile(b, habits);
     else if (f.kind === 'result') out[item.id] = { id: f.matchId, home: f.home, away: f.away, score: f.score, goals: [] };
     else out[item.id] = { id: f.matchId, home: f.winner, away: f.loser, score: f.score, goals: [] };
   }
@@ -73,6 +74,7 @@ export async function loadHighlights(dates: DayKey[]): Promise<Record<string, Hi
   const personIds = [...new Set(rows.flatMap((m) => m.scorers.map((s) => s.personId)))];
   const people = new Map<string, Person>((await db.fbPeople.bulkGet(personIds)).flatMap((p) => p ? [[p.id, p] as const] : []));
   const sideOf = sideOfPeople(people);
+  const habits = new Set(await db.fbPlayers.toCollection().primaryKeys() as string[]);
   rememberClubs(await db.fbClubs.toArray());
   const all: HMatch[] = [
     ...rows.flatMap((m: WorldMatch) => {
@@ -81,7 +83,7 @@ export async function loadHighlights(dates: DayKey[]): Promise<Record<string, Hi
         goals: goalsOfWorldMatch(m, sideOf, (id) => people.get(id)?.name).map(hgoal) }] : [];
     }),
     ...mine.filter((m) => m.watched && visible(m.id)).map((m) => {
-      const t = braboMatchTile(m);
+      const t = braboMatchTile(m, habits);
       return { id: m.id, date: m.date, comp: m.comp, home: t.home, away: t.away, score: t.score, goals: t.goals.map(hgoal) };
     }),
   ];

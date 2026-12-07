@@ -156,8 +156,9 @@ function PersonRoute({ id, club }: { id: string; club: string | null }) {
 }
 
 /** A player's page goes back to their unit. */
-function PlayerFrame({ id }: { id: string }) {
-  const p = useLiveQuery(() => db.fbPlayers.get(id), [id]);
+export const lookupPlayer = async (id: string) => (await db.fbPlayers.get(id)) ?? null;
+export function PlayerFrame({ id }: { id: string }) {
+  const p = useLiveQuery(() => lookupPlayer(id), [id]);
   if (p === undefined) return null;
   return <FootballHome section="club" inner={p ? { title: p.name, back: p.unit, to: '/football/unit', params: { u: p.unit }, help: PLAYER_HOW } : { title: 'A player', ...CLUB_BACK }}><PlayerPage id={id} /></FootballHome>;
 }
