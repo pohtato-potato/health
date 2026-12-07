@@ -3,7 +3,7 @@
 import type { DayKey } from '../../domain/dates';
 import { OWN } from '../store/season';
 
-export type MoveType = 'score' | 'injury' | 'sack' | 'hire' | 'transfer' | 'loan' | 'form' | 'rival' | 'storyline' | 'news' | 'chat';
+export type MoveType = 'score' | 'injury' | 'sack' | 'hire' | 'transfer' | 'loan' | 'form' | 'rival' | 'storyline' | 'news' | 'chat' | 'fill';
 
 export type Move =
   | { type: 'score'; home: string; away: string; comp: 'league' | 'cup' | 'friendly'; score: [number, number] }
@@ -16,7 +16,11 @@ export type Move =
   | { type: 'rival'; a: string; b: string; why: string }
   | { type: 'storyline'; id: string; action: 'open' | 'advance' | 'close'; title: string; text: string; clubs?: string[]; people?: string[] }
   | { type: 'news'; where: 'front' | 'roundup' | 'press' | 'club'; headline: string; text: string; clubs?: string[]; people?: string[] }
-  | { type: 'chat'; speaker: string; text: string };
+  | { type: 'chat'; speaker: string; text: string }
+  | { type: 'fill'; field: FillField; subject: string; value: string; detail?: string };
+
+export type FillField = 'award' | 'quote' | 'number' | 'assists' | 'past' | 'trip' | 'stars' | 'line';
+export const FILL_FIELDS: readonly FillField[] = ['award', 'quote', 'number', 'assists', 'past', 'trip', 'stars', 'line'];
 
 /** `chapter` is added by the import, so the log can say which chapter a move came from. */
 export interface PackEvent { id: string; on: DayKey; move: Move; chapter?: number }
@@ -42,14 +46,14 @@ const MOVES: Record<MoveType, string[]> = {
   hire: ['club', 'person', 'from'], transfer: ['person', 'from', 'to', 'fee'], loan: ['person', 'from', 'to', 'until'],
   form: ['club', 'delta', 'days', 'why'], rival: ['a', 'b', 'why'],
   storyline: ['id', 'action', 'title', 'text', 'clubs', 'people'], news: ['where', 'headline', 'text', 'clubs', 'people'],
-  chat: ['speaker', 'text'],
+  chat: ['speaker', 'text'], fill: ['field', 'subject', 'value', 'detail'],
 };
-const OPTIONAL = new Set(['clubs', 'people']);
+const OPTIONAL = new Set(['clubs', 'people', 'detail']);
 const CLUB_FIELDS = ['home', 'away', 'club', 'from', 'to', 'a', 'b'];
 /** Fields that are names or ids (200 characters); every other string is text (2,000). */
-const NAME_FIELDS = new Set(['person', 'speaker', 'id']);
+const NAME_FIELDS = new Set(['person', 'speaker', 'id', 'subject']);
 const ENUMS: Record<string, readonly string[]> = {
-  comp: ['league', 'cup', 'friendly'], where: ['front', 'roundup', 'press', 'club'], action: ['open', 'advance', 'close'],
+  comp: ['league', 'cup', 'friendly'], where: ['front', 'roundup', 'press', 'club'], action: ['open', 'advance', 'close'], field: FILL_FIELDS,
 };
 export const MAX_NAME = 200, MAX_TEXT = 2000, MAX_NOTEBOOK = 20000, MAX_EVENTS = 200, MAX_LIST = 200;
 /** The pack writes Brabo as "brabo"; the app's own club id (OWN) is accepted too. */
@@ -66,6 +70,31 @@ const isDate = (x: unknown): x is DayKey => {
 };
 const str = (x: unknown, max: number): x is string => typeof x === 'string' && x.length > 0 && x.length <= max;
 const strList = (x: unknown, max: number): x is string[] => Array.isArray(x) && x.length <= MAX_LIST && x.every((v) => str(v, max));
+
+const AWARD_KINDS = ['player', 'boot', 'young', 'manager', 'goal'];
+/** A whole number written as plain digits (no sign, no spaces, no leading zero), from lo to hi. */
+const inRange = (v: string, lo: number, hi: number): boolean => /^(0|[1-9]\d*)$/.test(v) && v.length <= 4 && Number(v) >= lo && Number(v) <= hi;
+const awardSubject = (s: string): boolean => {
+  const m = /^(month|season):([^:]*):([^:]*)$/.exec(s);
+  if (!m || !AWARD_KINDS.includes(m[3])) return false;
+  if (m[1] === 'season') return inRange(m[2], 1, 999);
+  return /^\d{4}-\d{2}$/.test(m[2]) && isDate(`${m[2]}-01`);
+};
+/** What a fill's subject and value must look like, by field. Returns a message with no text from the pack in it. */
+function fillProblem(mv: Record<string, unknown>, known: (id: unknown) => boolean): string | null {
+  const { field, subject: s, value: v } = mv;
+  if (typeof s !== 'string' || typeof v !== 'string' || typeof field !== 'string' || !FILL_FIELDS.includes(field as FillField)) return null; // said already
+  if (mv.detail !== undefined && field !== 'award' && field !== 'past') return `fill ${field} does not take detail`;
+  switch (field) {
+    case 'award': return awardSubject(s) ? null : 'fill award: subject is month:YYYY-MM:<kind> or season:N:<kind>, kind player, boot, young, manager or goal';
+    case 'number': return inRange(v, 1, 99) ? null : 'fill number: value is a whole number from 1 to 99, as text';
+    case 'assists': return inRange(v, 0, 99) ? null : 'fill assists: value is a whole number from 0 to 99, as text';
+    case 'stars': return inRange(v, 1, 5) ? null : 'fill stars: value is a whole number from 1 to 5, as text';
+    case 'trip': return !['s1', 's2', 's3'].includes(s) ? 'fill trip: subject is s1, s2 or s3' : isDate(v) ? null : 'fill trip: value must be a real YYYY-MM-DD date';
+    case 'line': return BRABO.has(s) ? 'fill line: may not name Brabo' : known(s) ? null : 'fill line: subject is not a known club id';
+    default: return null;
+  }
+}
 
 /**
  * `clubIds` is the world's club ids plus OWN; "brabo" is always allowed as Brabo's name in a pack. `lastPlayed` (when
@@ -142,6 +171,7 @@ export function checkPack(raw: unknown, clubIds: ReadonlySet<string>, lastPlayed
         if (typeof v !== 'string' || !ENUMS[f].includes(v)) e(`${where}: ${f} is not one of ${ENUMS[f].join(', ')}`);
       } else if (!str(v, NAME_FIELDS.has(f) ? MAX_NAME : MAX_TEXT)) e(`${where}: ${f} must be text up to ${NAME_FIELDS.has(f) ? '200' : '2,000'} characters`);
     }
+    if (t === 'fill') { const why = fillProblem(mv, known); if (why) e(`${where}: ${why}`); }
     clubList(mv.clubs, where);
     if (mv.people !== undefined && !strList(mv.people, MAX_NAME)) e(`${where}: people must be a list of names`);
     const named = [...CLUB_FIELDS.map((f) => mv[f]), ...(Array.isArray(mv.clubs) ? mv.clubs : [])];

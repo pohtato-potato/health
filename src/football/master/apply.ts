@@ -10,7 +10,8 @@ import { changeClub, peopleAt, personFromSnapshot } from '../world/people';
 import { pushStory, story } from '../world/stories';
 import type { Person } from '../world/types';
 import type { Move, PackEvent } from './pack';
-import { emptyMaster, type MasterState } from './state';
+import { addFill } from './fills';
+import { emptyMaster, type Fill, type MasterState } from './state';
 
 /** Packs say "brabo"; the app says OWN. Both mean Brabo. */
 const norm = (id: string): string => (id === 'brabo' ? OWN : id);
@@ -54,7 +55,7 @@ const fresh = (w: World): MasterState | undefined => {
   if (!w.save.master) return undefined;
   // Copy from the merged state, so a restored or hand-edited master that lacks a field still works.
   const base = { ...emptyMaster(), ...w.save.master };
-  return { ...base, log: [...base.log], queue: [...base.queue], forms: [...base.forms], rivalries: [...base.rivalries], storylines: [...base.storylines], front: [...base.front] };
+  return { ...base, log: [...base.log], queue: [...base.queue], forms: [...base.forms], rivalries: [...base.rivalries], storylines: [...base.storylines], front: [...base.front], ...(base.fills ? { fills: [...base.fills] } : {}) };
 };
 
 /** Applies tonight's queued moves; a move dated earlier is logged as already played. */
@@ -185,10 +186,35 @@ function apply(w: World, m: MasterState, ev: PackEvent, date: DayKey, later: Pac
       if (mv.where === 'press' || mv.where === 'club') w.news.push({ id: `${date}:master:c${ev.chapter ?? 0}:${ev.id}`, date, kind: mv.where, text: `${mv.headline}. ${mv.text}`, ...(clubs[0] ? { clubId: clubs[0] } : {}) });
       return OK;
     }
+    case 'fill': return applyFill(w, m, ev, mv);
     case 'chat': {
       const line: ChatLine = { id: `master:c${ev.chapter ?? 0}:${date}:${ev.id}`, date, season: w.season.id, speaker: { role: 'habit', name: mv.speaker }, text: mv.text, lineId: 'master', thread: 'master', spoils: null };
       w.chat.push(line);
       return OK;
+    }
+  }
+}
+
+/** Is this person one of the owner's own (a habit player, a former one, or a Brabo player)? Managers are only words. */
+const isMine = (p: Person): boolean => !!p.habitId || !!p.former || (p.clubId === OWN && p.kind !== 'manager');
+
+/** Words on a page. Reasons never carry the pack's text; only the world's own records are read, nothing but master is written. */
+function applyFill(w: World, m: MasterState, ev: PackEvent, mv: Extract<Move, { type: 'fill' }>): Result {
+  const put = (): Result => {
+    const f: Fill = { field: mv.field, subject: mv.subject, value: mv.value, ...(mv.detail !== undefined ? { detail: mv.detail } : {}), on: ev.on, chapter: ev.chapter ?? m.chapter };
+    m.fills = addFill(m.fills ?? [], f);
+    return OK;
+  };
+  const kinds: Record<string, Person['kind'][]> = { quote: ['manager'], number: ['player', 'youth'], assists: ['player', 'youth'], stars: ['player', 'youth'], past: ['player', 'youth', 'manager'] };
+  switch (mv.field) {
+    case 'award':
+    case 'trip': return put();
+    case 'line': return norm(mv.subject) === OWN ? fail('may not touch Brabo') : w.clubs.has(mv.subject) ? put() : fail('no such club');
+    default: {
+      const all = [...w.people.values()].filter((p) => p.name === mv.subject && kinds[mv.field].includes(p.kind));
+      if (!all.length) return fail('no such person');
+      if (all.some(isMine)) return fail('may not touch Brabo');
+      return put();
     }
   }
 }
