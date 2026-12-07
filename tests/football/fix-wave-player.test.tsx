@@ -72,3 +72,13 @@ describe('a habit name links only when its page exists', () => {
     expect(known).toContain('player?id=walk');
   });
 });
+
+describe('the timeline key', () => {
+  it('names only the kinds that are shown', async () => {
+    const { Timeline } = await import('../../src/screens/football/b12/people/Sections');
+    const out = renderToStaticMarkup(<Timeline items={[{ id: 'a', date: '2030-03-11', kind: 'win', text: 'A win.' }]} />);
+    expect(out).toContain('a win or a giant-killing');
+    expect(out).not.toContain('an award');
+    expect(out).not.toContain('an event');
+  });
+});

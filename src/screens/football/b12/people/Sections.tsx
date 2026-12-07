@@ -132,6 +132,12 @@ export function ManagerStats({ data }: { data: PersonData }) {
 }
 
 const KIND_WORDS: Record<TimelineItem['kind'], string> = { gold: 'An award', win: 'A win', event: 'An event' };
+/** The key's swatches, one per kind that is shown. */
+const KEY: { kind: TimelineItem['kind']; colour: string; words: string }[] = [
+  { kind: 'gold', colour: BAND_COLOUR.ok, words: 'an award' },
+  { kind: 'win', colour: BAND_COLOUR.gr, words: 'a win or a giant-killing' },
+  { kind: 'event', colour: '#7fb8ef', words: 'an event' },
+];
 
 /** What the world recorded at his club in his time, with its key. */
 export function Timeline({ items }: { items: TimelineItem[] }) {
@@ -147,9 +153,9 @@ export function Timeline({ items }: { items: TimelineItem[] }) {
         ))}
       </ol>
       <div className="b12-key" role="list">
-        <span role="listitem"><i className="b12-swatch" style={{ background: BAND_COLOUR.ok }} />an award</span>
-        <span role="listitem"><i className="b12-swatch" style={{ background: BAND_COLOUR.gr }} />a win or a giant-killing</span>
-        <span role="listitem"><i className="b12-swatch" style={{ background: '#7fb8ef' }} />an event</span>
+        {KEY.filter((k) => items.some((i) => i.kind === k.kind)).map((k) => (
+          <span key={k.kind} role="listitem"><i className="b12-swatch" style={{ background: k.colour }} />{k.words}</span>
+        ))}
       </div>
     </section>
   );
