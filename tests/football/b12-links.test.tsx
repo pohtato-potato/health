@@ -1,5 +1,11 @@
+import 'fake-indexeddb/auto';
+import './helpers/windowStub';
 import { renderToStaticMarkup as html } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { db } from '../../src/db/db';
+import { saveWorld } from '../../src/football/store/play';
+import { loadWorldPerson, WdPersonView } from '../../src/screens/football/world/WdPerson';
+import { worldWithPeople } from './fixture3a';
 import { hrefFor, linkText, splitText } from '../../src/football/look/linkText';
 import { NameLink } from '../../src/screens/football/b12/NameLink';
 
@@ -73,5 +79,24 @@ describe('linkText', () => {
   it('never nests an anchor', () => {
     const out = render('Northgate United beat Northgate Town', [club('a', 'Northgate'), club('b', 'Northgate United'), club('c', 'Northgate Town')]);
     expect(out).not.toMatch(/<a [^>]*>[^<]*<a /);
+  });
+});
+
+describe('the person page', () => {
+  it('opens for a manager and for a sacked person, as a plain page', async () => {
+    const date = '2030-03-10';
+    const w = await worldWithPeople(date);
+    await saveWorld(w, (await db.fbSave.get('save'))!, () => true);
+    const manager = [...w.people.values()].find((p) => p.kind === 'manager')!;
+    const sacked = { ...manager, id: 'ex-boss', name: 'Linden Gray', kind: 'free' as const, clubId: null, sackedSeason: w.season.id };
+    await db.fbPeople.put(sacked);
+    for (const p of [manager, sacked]) {
+      const data = await loadWorldPerson(p.id);
+      expect(data).not.toBeNull();
+      const out = html(<WdPersonView data={data!} />);
+      expect(out).toContain(p.name);
+      expect(out).toContain('Clubs');
+    }
+    expect(await loadWorldPerson('nobody')).toBeNull();
   });
 });
