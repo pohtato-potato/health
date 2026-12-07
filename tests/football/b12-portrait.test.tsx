@@ -8,10 +8,7 @@ import { WORLD_CLUBS } from '../../src/football/data/world';
 import { portraitId, slugOf } from '../../src/football/look/portraits';
 import { Portrait } from '../../src/screens/football/b12/Portrait';
 
-const SHIPPED = [
-  'bruno-fernandes', 'bryan-mbeumo', 'diogo-costa', 'fabian-schar', 'francesco-farioli', 'malick-thiaw', 'matthias-jaissle',
-  'mauricio-pochettino', 'nico-gonzalez', 'youri-tielemans', 'joey-veerman', 'bukayo-saka', 'mikel-arteta', 'martin-demichelis',
-];
+const SHIPPED = readdirSync('public/art/portraits').filter((f) => f.endsWith('.webp')).map((f) => f.replace(/^fb-portrait-|\.webp$/g, ''));
 
 describe('slugOf', () => {
   it('writes lower-case ASCII with hyphens', () => {
@@ -51,7 +48,7 @@ describe('slugOf', () => {
 });
 
 describe('shipped portraits', () => {
-  it('has the fourteen, as 512 x 640 WebP in their own area, within 60 KB', () => {
+  it('has every painted person, as 512 x 640 WebP in their own area, within 60 KB', () => {
     for (const slug of SHIPPED) {
       const e = ART[portraitId(slug)];
       expect(e, slug).toBeDefined();
@@ -60,7 +57,7 @@ describe('shipped portraits', () => {
       expect(statSync('public/' + e.src).size, slug).toBeLessThanOrEqual(60 * 1024);
     }
     expect(Object.values(ART).filter((e) => e.area === 'portraits')).toHaveLength(SHIPPED.length);
-    expect(readdirSync('public/art/portraits').filter((f) => f.endsWith('.webp'))).toHaveLength(SHIPPED.length);
+    expect(SHIPPED).toHaveLength(238);
   });
   it('is never warmed, preloaded or precached', () => {
     const cfg = readFileSync('vite.config.ts', 'utf8');
