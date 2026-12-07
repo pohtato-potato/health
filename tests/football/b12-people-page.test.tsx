@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup as html } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../../src/db/db';
-import { fmtDM } from '../../src/football/look/people';
+import { WORLD_CLUBS } from '../../src/football/data/world';
+import { contrast, kitOf } from '../../src/football/look/colours';
+import { fmtDM, nameFit, splitName } from '../../src/football/look/people';
 import { QUOTE_BANK } from '../../src/football/look/quotes';
 import { shirtNumbers } from '../../src/football/look/numbers';
 import { emptyMaster, type Fill } from '../../src/football/master/state';
@@ -278,6 +280,28 @@ describe('a manager', () => {
     for (const s of ['won', 'drawn', 'lost', 'never'] as const) expect(QUOTE_BANK[s]).not.toContain(text1);
     await db.fbMatches.update('unseen', { watched: true });
     expect(QUOTE_BANK.won).toContain((await loadWorldPerson(m.id))!.manager!.quote!.text);
+  });
+});
+
+describe('long names and club colours', () => {
+  it('a name of 25 letters, or double-barrelled, steps the slab down so it fits without cutting', async () => {
+    const club = otherClub();
+    for (const name of ['Alexander Wolfeschlegelsteinhausen', 'Trent Alexander-Arnold', 'Tomas Hasselbaink-Vandenberghe']) {
+      const p = await playerAt(club, { name });
+      const out = await page(p.id);
+      const { last } = splitName(name);
+      expect(out).toContain(`data-fit="${nameFit(last)}"`);
+      expect(text(out)).toContain(name);
+    }
+    expect(nameFit('Wolfeschlegelsteinhausen')).toBe(4);
+    const css = readFileSync('src/styles/fb-b12-people.css', 'utf8');
+    expect(css).toMatch(/b12-pp-name\[data-fit="4"\]\s*\.b12-slab-n\s*\{\s*font-size:\s*30px/);
+    expect(css).toContain('overflow-wrap: anywhere');
+  });
+  it('white text in the quote reads on its deepened club colour for every club', () => {
+    // .b12-pp-q mixes 25% of the club colour into #17152a.
+    const mix = (k: string) => '#' + [1, 3, 5].map((i) => Math.round(0.25 * parseInt(k.slice(i, i + 2), 16) + 0.75 * parseInt('17152a'.slice(i - 1, i + 1), 16)).toString(16).padStart(2, '0')).join('');
+    for (const c of WORLD_CLUBS) expect(contrast('#ffffff', mix(kitOf(c.id).k)), c.id).toBeGreaterThanOrEqual(4.5);
   });
 });
 

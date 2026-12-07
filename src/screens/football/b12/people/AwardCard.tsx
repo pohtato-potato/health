@@ -1,5 +1,5 @@
 import { kitVars } from '../../../../football/look/colours';
-import { splitName } from '../../../../football/look/people';
+import { nameFit, splitName } from '../../../../football/look/people';
 import { unitWords, type AwardCardModel, type Winner } from '../../../../football/look/awards';
 import { OWN } from '../../../../football/store/season';
 import { NameLink } from '../NameLink';
@@ -60,7 +60,7 @@ export function AwardCard({ card, people, byName, division }: { card: AwardCardM
         {placed.habit
           ? <div className="b12-aw-face"><Shirt id={OWN} size={96} /></div>
           : <Portrait name={card.winner.name} club={placed.club} className="b12-aw-face" />}
-        <div className="b12-aw-n">
+        <div className="b12-aw-n" data-fit={nameFit(splitName(card.winner.name).last)}>
           <WinnerName placed={placed} />
           <div className="b12-aw-club">
             {placed.club && <CrestPlate id={placed.club} size={30} />}

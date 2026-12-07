@@ -113,6 +113,9 @@
 .b12-aw-who { display: flex; flex-direction: column; min-width: 0; color: inherit; }
 .b12-aw-first { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
 .b12-aw-last { font-family: var(--figure); font-size: 32px; font-weight: 800; line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere; }
+.b12-aw-n[data-fit="2"] .b12-aw-last { font-size: 28px; }
+.b12-aw-n[data-fit="3"] .b12-aw-last { font-size: 24px; }
+.b12-aw-n[data-fit="4"] .b12-aw-last { font-size: 20px; }
 .b12-aw-club { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
 .b12-aw-club > span { min-width: 0; overflow-wrap: anywhere; }
 .b12-aw-v { margin: 0; padding: 10px 14px; font-size: 16px; font-weight: 700; color: #f6d98a; }
