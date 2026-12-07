@@ -153,6 +153,14 @@ describe('who moved, on the front page', () => {
     expect(moved.moved[0].rows.map((r) => `${r.id} ${r.words} ${r.up ? 'up' : 'down'}`)).toEqual(['b 2nd to 1st up', 'c 1st to 2nd down']);
   });
 
+  it('shows nothing once an old round is unseen, even with a newer one seen, and with two rounds unseen', async () => {
+    await seed(stored({ id: 'm3', away: 'd', opp: 'd', watched: true }));
+    await db.fbMatches.update('m2', { watched: false });
+    expect((await loadWorldFront('2030-03-12')).moved).toEqual([]);
+    await db.fbMatches.update('m3', { watched: false });
+    expect((await loadWorldFront('2030-03-12')).moved).toEqual([]);
+  });
+
   it('has no section and no next match with no season at all', async () => {
     expect(await loadWorldFront('2030-03-12')).toEqual({ front: null, taken: undefined, lead: undefined, moved: [] });
   });
