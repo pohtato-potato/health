@@ -1,0 +1,100 @@
+import { db } from '../../db/db';
+import { addDays, type DayKey } from '../../domain/dates';
+import { rememberClubs } from '../data/load';
+import { braboMatchVisibility } from '../world/spoilers';
+import { loadWorldDesk, type PrintedIssue, type PrintedItem } from '../world/desk';
+import { sideOfPeople } from '../world/ticker';
+import type { Person, WorldMatch } from '../world/types';
+import { highlightsOf, type HGoal, type HMatch, type Highlight } from './worldHighlights';
+import { braboMatchTile, goalsOfWorldMatch, type Tile, type TileGoal } from './worldTiles';
+
+/** Reads for the round-up and the front page: the tiles of result stories, and an issue's highlights. */
+
+/** A world match's date is part of its id: `season:YYYY-MM-DD:...`. */
+export const dateOfMatchId = (id: string): string | undefined => id.match(/^\d+:(\d{4}-\d{2}-\d{2}):/)?.[1];
+
+/** The days of an issue: the day it came out and the two before it. */
+export const issueDays = (date: DayKey): [DayKey, DayKey] => [addDays(date, -2), date];
+
+/** A tile for each result or giant story in `items`, by story id. Stories that show a Brabo match are already hidden until it is watched. */
+export async function loadTiles(items: PrintedItem[]): Promise<Record<string, Tile>> {
+  const refs = items.flatMap((item) => {
+    const f = item.facts;
+    return f && (f.kind === 'result' || f.kind === 'giant') ? [{ item, f }] : [];
+  });
+  if (!refs.length) return {};
+  const ids = [...new Set(refs.map((r) => r.f.matchId))];
+  const world = new Map((await db.fbWorldMatches.bulkGet(ids)).flatMap((m) => m ? [[m.id, m] as const] : []));
+  const own = new Map((await db.fbMatches.bulkGet(ids.filter((id) => !world.has(id)))).flatMap((m) => m ? [[m.id, m] as const] : []));
+  const personIds = [...new Set([...world.values()].flatMap((m) => m.scorers.map((s) => s.personId)))];
+  const people = new Map<string, Person>((await db.fbPeople.bulkGet(personIds)).flatMap((p) => p ? [[p.id, p] as const] : []));
+  const sideOf = sideOfPeople(people);
+  const out: Record<string, Tile> = {};
+  for (const { item, f } of refs) {
+    const w = world.get(f.matchId), b = own.get(f.matchId);
+    if (w) out[item.id] = { id: w.id, home: w.home, away: w.away, score: w.score, goals: goalsOfWorldMatch(w, sideOf, (id) => people.get(id)?.name) };
+    else if (b) out[item.id] = braboMatchTile(b);
+    else if (f.kind === 'result') out[item.id] = { id: f.matchId, home: f.home, away: f.away, score: f.score, goals: [] };
+    else out[item.id] = { id: f.matchId, home: f.winner, away: f.loser, score: f.score, goals: [] };
+  }
+  return out;
+}
+
+const hgoal = (g: TileGoal): HGoal => ({
+  who: g.link ? `${g.link.kind}:${g.link.id}` : g.name, name: g.name, side: g.side, ...(g.own ? { own: true } : {}),
+  ...(g.link ? { link: g.link as HGoal['link'] } : {}),
+});
+
+/**
+ * The highlights of each issue, from its three days, every division, watched matches only. An issue older than the
+ * oldest season still held has none, rather than wrong ones.
+ */
+export async function loadHighlights(dates: DayKey[]): Promise<Record<string, Highlight[]>> {
+  const out: Record<string, Highlight[]> = {};
+  if (!dates.length) return out;
+  const save = await db.fbSave.get('save');
+  const first = (await db.fbWorldMatches.orderBy('season').first())?.season;
+  const kept = first === undefined ? undefined : (await db.fbSeasons.get(first))?.start;
+  const earliest = [...dates].sort()[0];
+  const from = issueDays(earliest)[0];
+  const rows = (await db.fbWorldMatches.where('season').aboveOrEqual(first ?? 0).toArray()).filter((m) => m.comp === 'league');
+  const mine = await db.fbMatches.where('date').between(from, [...dates].sort().at(-1)!, true, true).filter((m) => m.comp === 'league').toArray();
+  const visible = braboMatchVisibility(await db.fbMatches.toArray(), save);
+  const personIds = [...new Set(rows.flatMap((m) => m.scorers.map((s) => s.personId)))];
+  const people = new Map<string, Person>((await db.fbPeople.bulkGet(personIds)).flatMap((p) => p ? [[p.id, p] as const] : []));
+  const sideOf = sideOfPeople(people);
+  rememberClubs(await db.fbClubs.toArray());
+  const all: HMatch[] = [
+    ...rows.flatMap((m: WorldMatch) => {
+      const date = dateOfMatchId(m.id);
+      return date ? [{ id: m.id, date, comp: m.comp, home: m.home, away: m.away, score: m.score,
+        goals: goalsOfWorldMatch(m, sideOf, (id) => people.get(id)?.name).map(hgoal) }] : [];
+    }),
+    ...mine.filter((m) => m.watched && visible(m.id)).map((m) => {
+      const t = braboMatchTile(m);
+      return { id: m.id, date: m.date, comp: m.comp, home: t.home, away: t.away, score: t.score, goals: t.goals.map(hgoal) };
+    }),
+  ];
+  for (const date of dates) {
+    const [a, b] = issueDays(date);
+    if (kept !== undefined && a < kept) { out[date] = []; continue; }
+    out[date] = highlightsOf(all.filter((m) => m.date >= a && m.date <= b));
+  }
+  return out;
+}
+
+export interface WorldRoundupData {
+  issues: PrintedIssue[];
+  tiles: Record<string, Tile>;
+  highlights: Record<string, Highlight[]>;
+}
+
+export async function loadWorldRoundup(today?: DayKey): Promise<WorldRoundupData> {
+  const desk = await loadWorldDesk(today);
+  const items = desk.roundups.flatMap((issue) => issue.items);
+  return {
+    issues: desk.roundups,
+    tiles: await loadTiles(items),
+    highlights: await loadHighlights(desk.roundups.map((issue) => issue.date)),
+  };
+}

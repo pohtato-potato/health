@@ -14,7 +14,7 @@ import { peopleAt } from './people';
 import { braboMatchVisibility } from './spoilers';
 import { visibleStories } from './stories';
 import { lineFor, nearnessOf, rank, storyFact, subjectsOf, type NearnessContext } from './storyteller';
-import type { Person, Story } from './types';
+import type { Person, Story, StoryFacts, StoryKind } from './types';
 
 /** Stories kept for the front page: 5 are shown, the rest wait in case the first ones spoil an unwatched match. */
 export const FRONT_SHOWN = 5;
@@ -142,13 +142,40 @@ export function buildRoundup(w: World, date: DayKey): void {
   if (w.save.worldDesk || desk.roundups.length) w.save.worldDesk = desk;
 }
 
+/** A name in a printed line that has a page of its own (what `linkText` takes). */
+export interface PrintedWho { kind: 'club' | 'person' | 'habit'; id: string; name: string }
+
+export interface PrintedItem {
+  id: string;
+  text: string;
+  group: Group;
+  /** What the story is about, for the pages that draw more than its line. Left off by older callers. */
+  kind?: StoryKind;
+  date?: DayKey;
+  facts?: StoryFacts;
+  /** The story's own clubs, people and habit players, with their names. */
+  who?: PrintedWho[];
+}
+
 export interface PrintedIssue {
   date: DayKey;
-  items: { id: string; text: string; group: Group }[];
+  items: PrintedItem[];
   headline?: boolean;
 }
 
 export interface WorldParcelNews { headline?: string; related?: string }
+
+/** The names a story's own line may link: its clubs, people and habit players, by the name the line uses. */
+function whoOf(s: Story, names: (id: string) => string): PrintedWho[] {
+  const out: PrintedWho[] = [];
+  for (const [kind, ids] of [['club', s.subjects.clubs], ['person', s.subjects.people], ['habit', s.subjects.habits]] as const) {
+    for (const id of ids) {
+      const name = names(id);
+      if (name && name !== id) out.push({ kind, id, name });
+    }
+  }
+  return out;
+}
 
 export async function worldStoryVisibility(rows: Story[], save: FbSave) {
   const matches = await db.fbMatches.bulkGet([...new Set(rows.flatMap((s) => s.spoils ? [s.spoils] : []))]);
@@ -197,7 +224,10 @@ export async function loadWorldDesk(today = dayOfLogging(Date.now()), forParcel 
       headline: issue.headline !== false && issue.ids.some((id) => byId.has(id)),
       items: issue.ids.flatMap((id) => {
         const s = byId.get(id);
-        return s ? [{ id, text: issue.lines?.[id] ?? lineFor(s, desk.used, names).text, group: roundupGroup(s, (person) => isFormer(subjects.people.get(person))) }] : [];
+        return s ? [{
+          id, text: issue.lines?.[id] ?? lineFor(s, desk.used, names).text, group: roundupGroup(s, (person) => isFormer(subjects.people.get(person))),
+          kind: s.kind, date: s.date, facts: s.facts, who: whoOf(s, names),
+        }] : [];
       }).slice(0, issue === front ? FRONT_SHOWN : undefined),
     });
     const printed = front && print(front);
