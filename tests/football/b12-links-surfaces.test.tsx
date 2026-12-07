@@ -12,6 +12,7 @@ import { OWN } from '../../src/football/store/season';
 import { NoMatchTonight } from '../../src/screens/football/Tonight';
 import { FullTimeView } from '../../src/screens/football/FullTime';
 import { TonightLead } from '../../src/screens/football/league/Calendar';
+import { FinalTable } from '../../src/screens/football/league/Table';
 import { Cup } from '../../src/screens/football/league/Cups';
 import { Events } from '../../src/screens/football/league/Events';
 import { NewsFeed } from '../../src/screens/football/league/News';
@@ -141,5 +142,16 @@ describe('Today', () => {
     const unseen = html(<PlayedCard ms={[{ ...m, watched: false }]} date={m.date} />);
     expect(hrefs(unseen)).toEqual([]);
     expect(unseen).not.toMatch(/\d–\d/);
+  });
+});
+
+describe('the final table', () => {
+  it('links the champions and every club in its rows, with no link in a link', () => {
+    const ids = ['ars', 'bay', 'zur'];
+    const rows = ids.map((id, i) => ({ id, p: 8, w: 3 - i, d: 0, l: i, gf: 9 - i, ga: 4 + i, pts: 9 - 3 * i, form: [] })) as never;
+    const out = html(<FinalTable tier={6} rows={rows} division="Division Six" own="<svg></svg>" ended="15 Nov" />);
+    for (const id of ids) expect(hrefs(out)).toContain(`#/football/club-page?id=${id}`);
+    expect(hrefs(out).filter((h) => h.startsWith("#/football/club-page"))).toHaveLength(4);
+    expect(nests(out)).toBe(false);
   });
 });
