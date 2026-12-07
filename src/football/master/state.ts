@@ -1,8 +1,11 @@
 // The Storymaster's state lives in FbSave.master. Nothing here touches a health table.
 import type { DayKey } from '../../domain/dates';
-import type { PackEvent } from './pack';
+import type { FillField, PackEvent } from './pack';
 
 export interface BigMoment { kind: 'title' | 'promotion' | 'relegation' | 'sacking' | 'run' | 'slump' | 'final'; date: DayKey; text: string }
+
+/** Words the Storymaster put on a page. Read only through fills.ts; never touches a result, squad, rating or odds. */
+export interface Fill { field: FillField; subject: string; value: string; detail?: string; on: DayKey; chapter: number }
 
 export interface MasterState {
   chapter: number;
@@ -16,6 +19,8 @@ export interface MasterState {
   forms: { club: string; delta: number; until: DayKey; chapter?: number }[];
   rivalries: { a: string; b: string; why: string; since: DayKey; chapter?: number }[];
   storylines: { id: string; title: string; text: string; clubs: string[]; people: string[]; open: boolean; since: DayKey; last: DayKey; chapter?: number }[];
+  /** Open fields, oldest first (at most 500). Absent from saves made before they existed. */
+  fills?: Fill[];
   bigMoment?: BigMoment;
   /** What the last import replaced, so a narrow undo can put the notebook and wishlist back. */
   lastImport?: { chapter: number; on: DayKey; at: number; prevNotebook: string; prevWishlist: MasterState['wishlist'] };
