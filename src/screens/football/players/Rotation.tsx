@@ -122,7 +122,7 @@ export function PlayerRotation({ p }: { p: FbPlayer }) {
               <Spark p={p} />
             </div>
             <div className="k-panel" style={{ ['--ink' as string]: '#8fdcb6' }}>
-              <div className="k-row"><span className="k-q">Freshness</span><b className="k-num" style={{ color: '#8fdcb6' }}>{p.kind === 'exercise' ? `${p.fresh ?? 100}%` : '–'}</b></div>
+              <div className="k-row" style={{ flexWrap: 'wrap' }}><span className="k-q">Freshness</span><b className="k-num" style={{ color: '#8fdcb6' }}>{p.kind === 'exercise' ? `${p.fresh ?? 100}%` : '–'}</b></div>
               {p.kind === 'exercise' ? <Bar pct={p.fresh ?? 100} c="#8fdcb6" label={`Freshness ${p.fresh ?? 100}%`} /> : <span className="k-q">doesn’t tire</span>}
             </div>
           </div>

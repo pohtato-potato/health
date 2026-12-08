@@ -4,6 +4,7 @@ import { clubById } from '../../../football/data/load';
 import { rankOf, realRatingShown, stepName, stepOf, stepRange, TIER_FLOOR, TIER_NAME } from '../../../football/players/cards';
 import { elevenOf, PLACES_433, UNIT_COLOUR, UNIT_WHERE, type SquadMember } from '../../../football/players/eleven';
 import { PLACES } from '../../../football/players/places';
+import { pitchSpots } from '../../../football/players/pitchSpots';
 import type { FbPlayer, Unit, XiPlace } from '../../../football/players/types';
 import { habitFor } from '../../../football/squad';
 import { LEGEND_APPS, LEGEND_RECORD_DAYS, LEGEND_SEASONS, membersOf } from '../../../football/store/players';
@@ -76,14 +77,16 @@ export function Pitch({ xi }: { xi: XiPlace[] }) {
   const used: Record<string, number> = {};
   const { awake, fresh } = useAwake(xi);
   let woke = 0;
+  const spots = pitchSpots(xi);
   return (
     <div className="pl-pitch">
       {LINES}
-      {xi.map((x) => {
+      {xi.map((x, i) => {
         const k = used[x.unit] = (used[x.unit] ?? -1) + 1;
-        const spot = PLACES_433[x.unit][k] ?? PLACES_433[x.unit][0];
+        const place = PLACES_433[x.unit][k]?.place ?? x.place;
+        const spot = spots[i];
         return (
-          <button key={`${x.unit}${k}`} type="button" className={`pl-tk${awake.has(x.player) ? ' mo-awake' : ''}${fresh.has(x.player) ? ' mo-wake' : ''}`} style={{ left: `${spot.x}%`, top: `${spot.y}%`, ...uc(x.unit), ...(fresh.has(x.player) ? { '--d': `${300 + woke++ * 160}ms` } as CSSProperties : {}) }} onClick={() => openPlayer(x.player)} aria-label={`${x.name}, ${x.unit}, ${spot.place}, match rating ${x.rating}${awake.has(x.player) ? ', logged today' : ''}`}>
+          <button key={`${x.unit}${k}`} type="button" className={`pl-tk${awake.has(x.player) ? ' mo-awake' : ''}${fresh.has(x.player) ? ' mo-wake' : ''}`} style={{ left: `${spot.x}%`, top: `${spot.y}%`, width: `${spot.w}%`, ...uc(x.unit), ...(fresh.has(x.player) ? { '--d': `${300 + woke++ * 160}ms` } as CSSProperties : {}) }} onClick={() => openPlayer(x.player)} aria-label={`${x.name}, ${x.unit}, ${place}, match rating ${x.rating}${awake.has(x.player) ? ', logged today' : ''}`}>
             <b>{x.rating}</b><span>{x.name}</span>
           </button>
         );

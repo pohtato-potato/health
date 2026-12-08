@@ -84,3 +84,52 @@
 .b12-dp b a { display: inline-flex; align-items: center; min-height: 44px; }
 /* In a sentence the link stays inline, so it reads on the line; its tap area is grown around the words with padding and a matching negative margin. */
 .b12-tk-terms b a { display: inline; padding: 11px 6px; margin: -11px -6px; }
+
+/* ---- The loan market as a transfer-window board, and the ends of talks. ---- */
+.b12-mk { display: flex; flex-direction: column; gap: 14px; }
+.b12-mk-back, .b12-go { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 64px; padding: 10px 16px; border-radius: 14px; background: #f2c46d; color: #1b1626; font-size: 18px; font-weight: 800; line-height: 1.25; text-align: center; text-decoration: none; overflow-wrap: anywhere; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4); }
+.b12-go { min-height: 56px; }
+.b12-mk-back:focus-visible, .b12-go:focus-visible, .b12-mk-go:focus-visible, .b12-mk-sponsors a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.b12-mk-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; border-radius: 16px; overflow: hidden; background: #3a3f5c; color: #fff; }
+.b12-mk-board > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 14px; background: #14152a; }
+.b12-mk-board span { font-size: 15px; font-weight: 700; color: #e6e0ef; }
+.b12-mk-board b { font-family: var(--figure); font-weight: 800; font-size: 34px; line-height: 1.05; overflow-wrap: anywhere; }
+.b12-mk-board small { font-size: 14px; color: #e6e0ef; }
+.b12-mk-h { margin: 6px 0 0; font-family: var(--figure); font-weight: 800; font-size: 26px; line-height: 1.05; letter-spacing: 0.01em; color: #fff; }
+.b12-mk-list { display: flex; flex-direction: column; gap: 14px; }
+.b12-mk-card { display: grid; grid-template-columns: 88px minmax(0, 1fr); border-radius: 16px; overflow: hidden; background: #14152a; color: #fff; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45); }
+.b12-mk-side { display: flex; align-items: center; justify-content: center; padding: 12px 6px; background: var(--k); }
+.b12-mk-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px; }
+.b12-mk-name { margin: 0; font-family: var(--figure); font-weight: 800; font-size: 28px; line-height: 1.05; overflow-wrap: anywhere; }
+.b12-mk-sub { margin: 0; font-size: 15px; line-height: 1.35; color: #f4f1fa; overflow-wrap: anywhere; }
+.b12-mk-rate { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.b12-mk-rate b { font-family: var(--figure); font-weight: 800; font-size: 40px; line-height: 1; color: #fff; }
+.b12-mk-rate span { font-size: 16px; font-weight: 700; color: #e6e0ef; }
+.b12-mk-rate em { font-style: normal; font-size: 16px; font-weight: 700; color: #f2c46d; }
+.b12-mk-known { display: flex; flex-direction: column; gap: 4px; font-size: 15px; color: #e6e0ef; }
+.b12-mk-strip { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; background: #0a0b17; font-size: 16px; line-height: 1.35; color: #fff; }
+.b12-mk-strip b { font-weight: 800; }
+.b12-mk-extra { grid-column: 1 / -1; margin: 0; padding: 10px 14px 0; font-size: 15px; line-height: 1.4; color: #e6e0ef; }
+.b12-mk-go { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 48px; margin: 12px 14px 14px; border-radius: 12px; background: #f4f1fa; color: #14152a; font-size: 17px; font-weight: 800; text-decoration: none; }
+.b12-mk-clubs, .b12-mk-sponsors { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.b12-mk-clubs li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px; border-radius: 12px; background: #14152a; color: #fff; }
+.b12-mk-clubs li > span { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.b12-mk-clubs li > b { font-size: 16px; font-weight: 800; }
+.b12-mk-clubs li a { display: inline-flex; align-items: center; min-height: 44px; }
+.b12-mk-sponsors a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 12px; border-radius: 14px; background: #14152a; color: #fff; text-decoration: none; }
+.b12-mk-sp-t, .b12-mk-sp-m { display: flex; flex-direction: column; min-width: 0; }
+.b12-mk-sp-t b { font-family: var(--figure); font-weight: 800; font-size: 24px; line-height: 1.05; overflow-wrap: anywhere; }
+.b12-mk-sp-t span, .b12-mk-sp-m span { font-size: 15px; color: #e6e0ef; }
+.b12-mk-sp-m { grid-column: 2; }
+.b12-mk-sp-m b { font-family: var(--figure); font-weight: 800; font-size: 30px; line-height: 1.05; color: #f2c46d; }
+.b12-mk-sp-go { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 4px; border-radius: 12px; background: #f4f1fa; color: #14152a; font-size: 17px; font-weight: 800; }
+.b12-mk-notes { display: flex; flex-direction: column; gap: 6px; }
+.b12-mk-empty { display: flex; flex-direction: column; gap: 6px; padding: 16px 14px; border-radius: 16px; background: #14152a; color: #fff; }
+.b12-mk-empty h2 { margin: 0; font-family: var(--figure); font-weight: 800; font-size: 30px; line-height: 1.05; }
+.b12-mk-empty p { margin: 0; font-size: 16px; line-height: 1.4; color: #f4f1fa; }
+.b12-tk-end { font-size: 26px; line-height: 1.15; overflow-wrap: anywhere; }
+.b12-mk-card .b12-link, .b12-mk-clubs .b12-link { color: #fff; }
+/* The club's name in a card's line: inline to read, 44 px to tap. */
+.b12-mk-sub a { padding: 11px 6px; margin: -11px -6px; }
+/* A sponsor's painted logo, whole, on its round plate. */
+.b12-plate .b12-sp-logo.painting { display: block; width: 100%; height: 100%; object-fit: contain; transform: scale(1.12); }

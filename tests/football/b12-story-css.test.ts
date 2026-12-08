@@ -9,7 +9,7 @@ describe.each(FILES)('%s', (file) => {
   it('prefixes every class with b12-, apart from the kit classes it dresses', () => {
     const own = new Set<string>();
     for (const m of css.matchAll(/([^{}@;]+)\{/g)) for (const c of m[1].matchAll(/\.(-?[a-zA-Z_][\w-]*)/g)) own.add(c[1]);
-    const stray = [...own].filter((c) => !c.startsWith('b12-') && !['painting', 'kb-select'].includes(c));
+    const stray = [...own].filter((c) => !c.startsWith('b12-') && !['painting', 'kb-select', 'sw'].includes(c));
     expect(stray).toEqual([]);
   });
   it('sets no text under 14 px', () => {

@@ -6,7 +6,6 @@ import { db } from '../../../db/db';
 import { loadLeague, type League } from '../../../football/store/league';
 import type { FbSeason, StoredMatch } from '../../../football/store/tables';
 import { scrapbook, summarise, upsets } from '../../../football/seasonStory';
-import { NATIONS } from '../../../football/events';
 import { clubName } from '../match/MatchBits';
 
 import { kitsBySeason } from '../../../football/store/kitWall';
@@ -22,8 +21,8 @@ import { SettingsView } from './Settings';
 import { StoryLead } from './StoryLead';
 import { ChronicleView } from './Chronicle';
 
-/** A side's name in the story: a nation in the World Cup, a club otherwise. */
-const sideName = (id: string) => NATIONS.find((n) => n.id === id)?.name ?? clubName(id);
+/** A side's name in the story. Brabo's id 'bra' is also the nation Brazil's bare id, so a nation is only ever read from its `nat:` id (`clubName` does both). */
+export const sideName = (id: string) => clubName(id);
 
 export const STORY_VIEWS = [
   { id: 'home', label: 'Story' },

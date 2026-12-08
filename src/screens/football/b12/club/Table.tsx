@@ -2,16 +2,17 @@ import { clubById } from '../../../../football/data/load';
 import { kitOf, kitVars } from '../../../../football/look/colours';
 import { MOOD_NAME } from '../../../../football/market/market';
 import { CrestPlate } from '../Parts';
+import { SponsorMark } from './Window';
 
 const nameOf = (id: string) => { try { return clubById(id).name; } catch { return id; } };
 
 /** The two crests across the table: the other club's colours on the left half, Brabo's on the right. No club found: its name in words, no crest. */
-export function TalkTable({ club, who }: { club?: string; who: string }) {
+export function TalkTable({ club, who, brand }: { club?: string; who: string; brand?: string }) {
   return (
     <div className="b12-table" style={{ '--a': club ? kitOf(club).k : '#3a3f5c', '--b': kitOf('brabo').k } as React.CSSProperties}>
       <div className="b12-table-side">
-        {club ? <CrestPlate id={club} size={84} /> : null}
-        <b>{club ? nameOf(club) : who}</b>
+        {brand ? <SponsorMark brand={brand} size={84} /> : club ? <CrestPlate id={club} size={84} /> : null}
+        <b>{brand ?? (club ? nameOf(club) : who)}</b>
       </div>
       <i className="b12-table-v" aria-hidden="true">v</i>
       <div className="b12-table-side">
@@ -23,13 +24,13 @@ export function TalkTable({ club, who }: { club?: string; who: string }) {
 }
 
 /** What was said across the table: the director as his club's crest, and his words. */
-export function Said({ club, who, line }: { club?: string; who: string; line: string }) {
+export function Said({ club, who, line, brand }: { club?: string; who: string; line: string; brand?: string }) {
   return (
     <section className="b12-said" style={club ? kitVars(club) : undefined} aria-label="What was said">
-      {club ? <CrestPlate id={club} size={46} /> : null}
+      {brand ? <SponsorMark brand={brand} size={46} /> : club ? <CrestPlate id={club} size={46} /> : null}
       <div>
-        <b>{who}’s director</b>
-        <p>“{line}”</p>
+        <b>{brand ? `${brand} say` : `${who}’s director`}</b>
+        <p>{/^“.*”$/s.test(line) ? line : `“${line}”`}</p>
       </div>
     </section>
   );

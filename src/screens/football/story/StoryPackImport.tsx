@@ -11,26 +11,32 @@ export function StoryPackImportView({ result, undoChapter, confirming, onFile, o
   onFile: (f: File) => void; onAsk: () => void; onConfirm: () => void; onCancel: () => void;
 }) {
   return (
-    <section className="fb-card" aria-label="Story pack">
-      <b>Import a story pack</b>
-      <input type="file" accept="application/json,.json" aria-label="Import a story pack" className="fb-input" onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ''; }} />
-      {result && 'chapter' in result && <p className="fb-s" role="status">Chapter {result.chapter} is in. It plays out from tonight.</p>}
+    <section className="b12-sp" aria-label="Story pack">
+      <h3 className="b12-sp-h">Story pack</h3>
+      <p className="b12-sp-p">Load a chapter the storymaster wrote.</p>
+      <label className="b12-sp-pick">
+        <input type="file" accept="application/json,.json" aria-label="Import a story pack" className="b12-sp-file" onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ''; }} />
+        <span>Choose a story pack</span>
+      </label>
+      {result && 'chapter' in result && <p className="b12-sp-note b12-sp-ok" role="status"><b>Accepted.</b> Chapter {result.chapter} is in. It plays out from tonight.</p>}
       {result && 'errors' in result && (
-        <div role="alert">
-          <p className="fb-s">This pack was refused:</p>
-          <ul>{result.errors.map((e) => <li key={e} className="fb-s">{e}</li>)}</ul>
+        <div className="b12-sp-note b12-sp-bad" role="alert">
+          <p><b>Refused.</b> This pack was refused:</p>
+          <ul>{result.errors.map((e) => <li key={e}>{e}</li>)}</ul>
         </div>
       )}
-      {result && 'undone' in result && <p className="fb-s" role="status">{result.undone ? 'The last chapter is undone. What had already happened stays.' : result.why}</p>}
-      {undoChapter !== undefined && !confirming && <button type="button" className="fb-btn sm" onClick={onAsk}>Undo chapter {undoChapter}</button>}
+      {result && 'undone' in result && (
+        <p className={`b12-sp-note ${result.undone ? 'b12-sp-ok' : 'b12-sp-bad'}`} role="status">
+          {result.undone ? <><b>Undone.</b> The last chapter is undone. What had already happened stays.</> : <><b>Not undone.</b> {result.why}</>}
+        </p>
+      )}
+      {undoChapter !== undefined && !confirming && <button type="button" className="b12-btn b12-btn-quiet" onClick={onAsk}>Undo chapter {undoChapter}</button>}
       {undoChapter !== undefined && confirming && (
-        <>
-          <p className="fb-s">Undo chapter {undoChapter}: removes what it hasn't played yet; what already happened stays.</p>
-          <div className="fb-btns">
-            <button type="button" className="fb-btn pri sm" onClick={onConfirm}>Undo chapter {undoChapter}</button>
-            <button type="button" className="fb-btn sm" onClick={onCancel}>Keep it</button>
-          </div>
-        </>
+        <div className="b12-sp-note b12-sp-ask">
+          <p><b>Check first.</b> Undo chapter {undoChapter}: removes what it hasn't played yet; what already happened stays.</p>
+          <button type="button" className="b12-btn b12-btn-gold" onClick={onConfirm}>Undo chapter {undoChapter}</button>
+          <button type="button" className="b12-btn b12-btn-quiet" onClick={onCancel}>Keep it</button>
+        </div>
       )}
     </section>
   );
