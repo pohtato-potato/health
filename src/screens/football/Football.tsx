@@ -10,7 +10,7 @@ import { useRoute } from '../../router';
 import { Aurora, FootballHome, SECTIONS, type FbInner, type FbSection } from './FootballHome';
 import { WdHome } from './world/WdHome';
 import { WdRoundup } from './world/WdRoundup';
-import { WdPerson } from './world/WdPerson';
+import { WdPerson, personTitle } from './world/WdPerson';
 import { WdClubs } from './world/WdClubs';
 import { WdAwards } from './world/WdAwards';
 import { TonightView } from './Tonight';
@@ -144,9 +144,21 @@ function viewInner(section: FbSection, view: string | null, capped: boolean, sto
 const CLUB_PAGE_HOW: Record<string, HowThisWorks | undefined> = { tree: TREE_HOW, deals: DEALS_HOW, money: MONEY_HOW, kits: KITS_HOW, ground: GROUND_HOW };
 const PAGE_NAME: Record<string, string> = { Squad: 'The squad', Tree: 'The tree', Ground: 'The ground', Deals: 'Deals', Money: 'Money', Kits: 'Kits', Pyramid: 'The pyramid', Calendar: 'Calendar', Cups: 'The cups', Seasons: 'Seasons', Moments: 'Moments', 'Old Selves': 'Old Selves', Rivals: 'Rivals', Settings: 'Settings' };
 
+/** A person's page: titled "Manager" for a manager (or a sacked one), "Player" for everyone else. */
+function PersonRoute({ id, club }: { id: string; club: string | null }) {
+  const person = useLiveQuery(async () => (await db.fbPeople.get(id)) ?? null, [id]);
+  if (person === undefined) return null;
+  const title = personTitle(person);
+  const inner = club
+    ? { title, back: 'Club page', to: '/football/club-page', params: { id: club, from: 'world' } }
+    : { title, back: 'World', to: '/football/world' };
+  return <FootballHome section="world" inner={inner}><WdPerson id={id} /></FootballHome>;
+}
+
 /** A player's page goes back to their unit. */
-function PlayerFrame({ id }: { id: string }) {
-  const p = useLiveQuery(() => db.fbPlayers.get(id), [id]);
+export const lookupPlayer = async (id: string) => (await db.fbPlayers.get(id)) ?? null;
+export function PlayerFrame({ id }: { id: string }) {
+  const p = useLiveQuery(() => lookupPlayer(id), [id]);
   if (p === undefined) return null;
   return <FootballHome section="club" inner={p ? { title: p.name, back: p.unit, to: '/football/unit', params: { u: p.unit }, help: PLAYER_HOW } : { title: 'A player', ...CLUB_BACK }}><PlayerPage id={id} /></FootballHome>;
 }
@@ -181,13 +193,7 @@ export function Football() {
   if (path === '/football/redrawn') return <FootballHome section="tonight" inner={{ title: 'New world', back: 'Tonight', to: '/football' }}><Redrawn /></FootballHome>;
   if (path === '/football/world') return <FootballHome section="world"><WdHome /></FootballHome>;
   if (path === '/football/world/roundup') return <FootballHome section="world" inner={{ title: 'Round-up', back: 'World', to: '/football/world' }}><WdRoundup /></FootballHome>;
-  if (path === '/football/world/person') {
-    const club = params.get('club');
-    const inner = club
-      ? { title: 'Player', back: 'Club page', to: '/football/club-page', params: { id: club, from: 'world' } }
-      : { title: 'Player', back: 'World', to: '/football/world' };
-    return <FootballHome section="world" inner={inner}><WdPerson id={params.get('id') ?? ''} /></FootballHome>;
-  }
+  if (path === '/football/world/person') return <PersonRoute id={params.get('id') ?? ''} club={params.get('club')} />;
   if (path === '/football/world/awards') return <FootballHome section="world" inner={{ title: 'Awards', back: 'World', to: '/football/world' }}><WdAwards /></FootballHome>;
   if (path === '/football/world/clubs') return <FootballHome section="world" inner={{ title: 'Clubs', back: 'World', to: '/football/world' }}><WdClubs /></FootballHome>;
   if (path === '/football/atlas') return <FootballHome section="league" inner={{ title: 'The atlas', back: 'League', to: '/football/league' }}><Atlas /></FootballHome>;

@@ -4,6 +4,7 @@ import { recallLoanOut, setNoLoan } from '../../../football/store/globe';
 import { useSave } from '../../../football/store/hooks';
 import { on3a } from '../../../football/store/switch3a';
 import { Action, Panel } from '../../../ui/kit/Kit';
+import { NameLink } from '../b12/NameLink';
 
 export function LoanOutControls({ player }: { player: { id: string; noLoan?: boolean } }) {
   const save = useSave();
@@ -17,7 +18,7 @@ export function LoanOutControls({ player }: { player: { id: string; noLoan?: boo
       </label>
       {stay && (
         <>
-          <span className="k-q">On loan at {clubById(stay.clubId).name}</span>
+          <span className="k-q">On loan at <NameLink kind="club" id={stay.clubId}>{clubById(stay.clubId).name}</NameLink></span>
           {stay.recallOn ? <span className="k-q">Recall requested</span>
             : <Action quiet onClick={() => void recallLoanOut(player.id, date)}>Recall</Action>}
         </>

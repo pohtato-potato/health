@@ -118,7 +118,7 @@ Fill colours for colour fields. Home sessions take night hues, gym sessions eart
 | G1 | `#17847e` teal | `#ffffff` | `#2d9792` |
 | G2 | `#b8862b` ochre | `#0e1020` | `#b8862b` |
 
-Text on a fill uses the `-on` colour; a workout's colour used as text on the page uses the `-text` variant. All pairs are at least 4.5:1 (guarded in `tests/design-tokens.test.ts`, which also checks that `tokens.css` mirrors `inks.ts`).
+Text on a fill uses the `-on` colour; a workout's colour used as text on the page uses the `-text` variant. All pairs are at least 4.5:1 (guarded in `tests/design-tokens.test.ts`, which also checks that `src/styles/tokens.css` mirrors `src/ui/inks.ts`).
 
 ### Card tiers
 Quiet inks, always beside the tier's word: First light `#8e8ba6`, Clean `#6fe0b0`, Even `#7fc4f0`, Plated `#d9e2ec`.
@@ -209,8 +209,19 @@ The frozen picture framed (22 px), the question set into it in Fraunces on a dar
 ### Half-time and full time
 The studio painting clear in the top half, the score on a dark plate, the words on their own scrim. Full time after a played night puts the crests on the plate.
 
+### Football pages (board 12)
+The Football pages rebuilt from board 12 (the World front page, round-up and clubs; a player, a manager and the awards; a club's page; scouts, talks, the dressing room, history and the Chronicle) share one set of parts and a colour key of their own. Pages outside this build keep the colours above. New CSS lives in `fb-b12*.css`, every class prefixed `b12-`; a rule on a figure sets `font-family: var(--figure)`. Parts are in `src/screens/football/b12/`, their rules in `src/football/look/`.
+
+- **Colour key (these pages only).** Win `#3fbf7f`, draw `#9aa0b4`, loss `#e5484d`, always with the letter and dark text `#0d0f20` (`ResultChip`). Match marks: 9 and up, 7 to 9, 6 to 7, under 6. Player ratings out of 100: 82 and up, 78 to 81, under 78; a habit player's rating stays out of 20, labelled, with no band. A key (`BandKey`) sits under each. Gold also means an honour here; elsewhere gold is for records only. A colour never stands alone.
+- **Club colours** (`kitOf`): main, trim and a text colour. Text is white or black, whichever contrasts more; where white falls under 4.5:1 but at most 14% black brings it there, the colour is darkened and takes white. Every club is at least 4.5:1 (a test runs them all). Names sit on a solid slab in the club's colour, never on a face or a painting.
+- **Parts.** `CrestPlate` (30, 46, 58, 84 px: the crest centred on its round night plate; Brabo's is the owner's own crest, read without the caller passing it), `Shirt` with its fixed number, `Pitch` (68 x 105, names 3.2 units: 14.5 px on a 340 px page), `NameSlab`, `Portrait` (the painting, else a manager's crest or a player's shirt), `ResultChip`, `BandKey`.
+- **Links.** `NameLink` and `linkText` make a name open its page; a plain left click goes through the router so the next page starts at the top. A name moves out of a button rather than into one; staff, invented speakers and the live match stay plain.
+- **Arrival.** `Arrive` rises each part 10 px and fades it once, 60 ms apart, capped at eight steps. It is the one entrance on these pages and sits beside the Three Moments Rule as an arrival, not ambient motion; it ends visible if it never runs.
+- **Text and targets.** 14 px and up, 44 px targets, no sideways scroll at 340 px. A score is joined with word joiners so it never breaks across lines.
+- **A club's page.** The club bar with its last three, the manager and his line, the likely eleven on the pitch, the one to watch, a former Brabo player, then the squad by line three across; what the page held before follows below.
+
 ### Doors, panels and actions (pages not yet redesigned)
-Club, League, Story, Walk, You and any page not yet redesigned still use the shared kit (`src/styles/kit.css`, `src/ui/kit/Kit.tsx`): `Panel`, `Door` and `Doors` in family colours (`ui/kit/families.ts`, `FamilyDoors`), `Action` (the one glowing action a page), `HelpButton` (a "?" that opens the rules), `Empty`, `PageHead`. Door families: Football has People pink, The place coral, Money gold, Plans lavender, The world blue and The record green; the rest of the app has Food, Training, The walk, Looking back, Earned, Body and Settings. A family door is filled with its colour with its name in it; anything waiting gets a count chip with words; a locked door is dimmed with a dashed edge and says why. Orange stays for the one action. Guarded by `tests/football/door-families.test.ts` and `tests/door-families-app.test.ts`. When those pages are redesigned on Scene and the plain ground, retire this section.
+Club, League, Story, Walk, You and any page not yet redesigned still use the shared kit (`src/styles/kit.css`, `src/ui/kit/Kit.tsx`): `Panel`, `Door` and `Doors` in family colours (`src/ui/kit/families.ts`, `FamilyDoors`), `Action` (the one glowing action a page), `HelpButton` (a "?" that opens the rules), `Empty`, `PageHead`. Door families: Football has People pink, The place coral, Money gold, Plans lavender, The world blue and The record green; the rest of the app has Food, Training, The walk, Looking back, Earned, Body and Settings. A family door is filled with its colour with its name in it; anything waiting gets a count chip with words; a locked door is dimmed with a dashed edge and says why. Orange stays for the one action. Guarded by `tests/football/door-families.test.ts` and `tests/door-families-app.test.ts`. When those pages are redesigned on Scene and the plain ground, retire this section.
 
 ## Motion
 

@@ -4,12 +4,13 @@ import { MAX_EARNED, rivalList, type Rival } from '../../../football/rivals';
 import type { StoredMatch } from '../../../football/store/tables';
 import { Hero } from '../../../ui/kit/Kit';
 import { RivalPanel } from './StoryLead';
+import { NameLink } from '../b12/NameLink';
 
 export function RivalsView({ rivals, matches }: { rivals: Rival[]; matches: StoredMatch[] }) {
   const list = rivalList(rivals);
   return (
     <div className="lt-story">
-      <Hero value={list.length - 1} ink="#ff9a76" label={`of ${MAX_EARNED} rivals earned`} under={`${clubById(list[0].clubId).name} is always one.`} />
+      <Hero value={list.length - 1} ink="#ff9a76" label={`of ${MAX_EARNED} rivals earned`} under={<><NameLink kind="club" id={list[0].clubId}>{clubById(list[0].clubId).name}</NameLink> is always one.</>} />
       {list.map((r) => <RivalPanel key={r.clubId} r={r} matches={matches} record />)}
     </div>
   );

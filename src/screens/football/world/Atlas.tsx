@@ -1,6 +1,7 @@
 // The atlas (w3-atlas, desk spec §4): the land in layers with the unseen part as parchment, how much of the world you
 // have seen, and a division's table where a club you haven't met or scouted has no crest yet. Tables are always open.
 import { useState } from 'react';
+import { openOnClick } from '../b12/NameLink';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { crestSvg } from '../../../football/art/crest';
 import { clubById } from '../../../football/data/load';
@@ -77,7 +78,7 @@ export function AtlasView({ a, start }: { a: AtlasModel; start?: Layer }) {
           const c = clubById(r.id);
           return (
             <li key={r.id} className={`fg-tr${me ? ' me' : ''}`}>
-              <a href={`#/football/club-page?id=${encodeURIComponent(r.id)}`} aria-label={`${on === 0 ? '' : `${i + 1}, `}${me ? 'Brabo United' : c.name}${f ? `, known ${pctOf(f)}%` : ''}${r.pts !== undefined ? `, ${r.pts} points` : ''}`}>
+              <a href={`#/football/club-page?id=${encodeURIComponent(r.id)}`} onClick={openOnClick} aria-label={`${on === 0 ? '' : `${i + 1}, `}${me ? 'Brabo United' : c.name}${f ? `, known ${pctOf(f)}%` : ''}${r.pts !== undefined ? `, ${r.pts} points` : ''}`}>
                 <span className="q">{on === 0 ? '' : i + 1}</span>
                 {me ? <Art svg={own} className="crest-ground sm" /> : <ClubBadge id={r.id} />}
                 <span className="nm"><b>{me ? 'Brabo United' : c.name}</b>{f && <span>Known {pctOf(f)}%</span>}</span>

@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { joinScore } from '../../../football/look/score';
 import { FULL_TIME, loadFinalDay, tickerAt, type FinalDay } from '../../../football/world/ticker';
 import { Panel, Sect } from '../../../ui/kit/Kit';
 import { FAMILIES } from '../../../ui/kit/families';
@@ -12,11 +13,11 @@ export function WdTickerView({ day, minute, compact }: { day: FinalDay; minute?:
     <ul className="fb-moments" aria-label="The final day">
       {!compact && brabo && (
         <li>
-          {day.names(brabo.home)} {brabo.score ? `${brabo.score[0]}–${brabo.score[1]}` : 'v'} {day.names(brabo.away)}
+          {day.names(brabo.home)} {brabo.score ? joinScore(brabo.score[0], brabo.score[1]) : 'v'} {day.names(brabo.away)}
           {brabo.score ? '' : ': playing'}
         </li>
       )}
-      {rows.map((r) => <li key={r.id}>{day.names(r.home)} {r.score[0]}–{r.score[1]} {day.names(r.away)}</li>)}
+      {rows.map((r) => <li key={r.id}>{day.names(r.home)} {joinScore(r.score[0], r.score[1])} {day.names(r.away)}</li>)}
     </ul>
   );
   if (!rows.length && (compact || !brabo)) return null;

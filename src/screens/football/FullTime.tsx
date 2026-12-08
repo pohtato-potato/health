@@ -11,6 +11,8 @@ import { OWN } from '../../football/store/season';
 import type { FbNews, FbSave, StoredMatch } from '../../football/store/tables';
 import { Art, homeFirst, RESULT, scoreLine } from './Tonight';
 import { Press } from './Press';
+import { habitLinkable, linkText } from '../../football/look/linkText';
+import { useHabitIds } from './b12/useHabitIds';
 import { answerPapers, loadPapers, type Papers } from '../../football/store/papers';
 import { tapeOf, VIDEO_ROOM } from '../../football/tape';
 import { hashSeed } from '../../football/rng';
@@ -105,7 +107,7 @@ export function fullTimeMoment(m: Pick<StoredMatch, 'result' | 'pens'>): Moment 
   return m.result === 'W' ? 'ft-win' : m.result === 'D' ? 'ft-draw' : 'ft-loss';
 }
 
-export function FullTimeView({ m, save, studio, press, tier = 6, papers, tape, built }: { m: StoredMatch; save: FbSave; studio?: FbNews; press?: FbNews; tier?: Tier; papers?: Papers | null; tape?: boolean; built?: readonly string[] }) {
+export function FullTimeView({ m, save, studio, press, tier = 6, papers, tape, built, habits }: { m: StoredMatch; save: FbSave; studio?: FbNews; press?: FbNews; tier?: Tier; papers?: Papers | null; tape?: boolean; built?: readonly string[]; habits?: ReadonlySet<string> }) {
   const art = useMomentArt(fullTimeMoment(m), { save, home: m.braboHome, oppId: m.opp, matchId: m.id, built });
   const s = homeFirst(m);
   const xg = m.home === OWN ? m.events.xg : [m.events.xg[1], m.events.xg[0]];
@@ -129,7 +131,7 @@ export function FullTimeView({ m, save, studio, press, tier = 6, papers, tape, b
           <b className="fb-score" aria-label={scoreLine(m)}>{s[0]}–{s[1]}</b>
           <Art svg={crest(m.away)} className="crest-ground" />
         </div>
-        <p className="fb-s fb-ctr">{scoreLine(m)}</p>
+        <p className="fb-s fb-ctr">{linkText(scoreLine(m), [m.home, m.away].map((id) => ({ kind: 'club' as const, id, name: clubById(id).name })))}</p>
         <span className={`fb-tag ${m.result === 'W' ? 'or' : 'pu'} fb-ctrself`}>{RESULT[m.result]}</span>
         <p className="fb-s fb-ctr">xG {xg[0].toFixed(1)} – {xg[1].toFixed(1)}</p>
         {rangedFuel(m) && <p className="fb-s fb-ctr">Fuel played on wider dice tonight: the night out was logged as a range, so each chance rolled it a little either side of the middle.</p>}
@@ -147,7 +149,7 @@ export function FullTimeView({ m, save, studio, press, tier = 6, papers, tape, b
       {(m.credits?.length ?? 0) > 0 && (
         <Panel ink="#f2c46d">
           <b className="k-lb">Goals and saves</b>
-          <ul className="lt-list">{m.credits!.map((c) => <li key={`${c.i}:${c.kind}`}><b>{{ goal: 'Goal', save: 'Save', 'opp-goal': 'Opponent goal', 'opp-miss': 'Big chance missed' }[c.kind]} · {m.events.chances[c.i]?.minute ?? ''}′</b> <span className="k-q">{c.line}</span></li>)}</ul>
+          <ul className="lt-list">{m.credits!.map((c) => <li key={`${c.i}:${c.kind}`}><b>{{ goal: 'Goal', save: 'Save', 'opp-goal': 'Opponent goal', 'opp-miss': 'Big chance missed' }[c.kind]} · {m.events.chances[c.i]?.minute ?? ''}′</b> <span className="k-q">{c.kind === 'goal' || c.kind === 'save' ? linkText(c.line, habitLinkable(c.player, habits) ? [{ kind: 'habit', id: c.player, name: c.name }] : []) : c.line}</span></li>)}</ul>
         </Panel>
       )}
       {m.events.moments.length > 0 && (
@@ -177,7 +179,8 @@ export function FullTime({ m, save }: { m: StoredMatch; save: FbSave }) {
     papers: await loadPapers(m),
     tape: Boolean((await db.fbBundles.get(VIDEO_ROOM))?.done),
   }), [m.id]);
-  return <FullTimeView m={m} save={save} studio={got?.news[0]} press={got?.news[1]} tier={got?.tier} papers={got?.papers} tape={got?.tape} />;
+  const habits = useHabitIds();
+  return <FullTimeView m={m} save={save} studio={got?.news[0]} press={got?.news[1]} tier={got?.tier} papers={got?.papers} tape={got?.tape} habits={habits} />;
 }
 
 /** The night out was logged light/medium/heavy, so Fuel rolled within its range on each chance (l-away). */

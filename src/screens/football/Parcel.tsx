@@ -18,6 +18,9 @@ import type { FbNews, FbSave, PausedMatch, StoredMatch } from '../../football/st
 import { cupLabel } from '../../football/store/waiting';
 import { TALK_AGENT, talkTarget, type TalkPick } from '../../football/talks';
 import { RunLine } from './RunCard';
+import { NameLink } from './b12/NameLink';
+import { useHabitIds } from './b12/useHabitIds';
+import { habitLinkable } from '../../football/look/linkText';
 import { go } from '../../router';
 import { AXIS_INK } from '../../ui/inks';
 import '../../styles/matchday.css';
@@ -67,6 +70,7 @@ function Sealed({ tiles, small, from = 0 }: { tiles: TileKind[]; small?: boolean
 export function ParcelView({ t, p: live }: { t: Tonight; p: Parcel }) {
   // Keep the original tiles while the parcel is open. Watching or skipping can deliver the night's staff report.
   const [fixed] = useState(live);
+  const habits = useHabitIds();
   const [at, setAt] = useState(() => readAt(t.date));
   const [clubAt, setClubAt] = useState<number>();
   const staff = live.club.filter((line) => line.id.includes(':staff:') && !fixed.club.some((n) => n.id === line.id));
@@ -105,7 +109,7 @@ export function ParcelView({ t, p: live }: { t: Tonight; p: Parcel }) {
           <button type="button" className="md-nav-go md-q" onClick={next} style={{ minHeight: 44, minWidth: 64, textAlign: 'right', background: 'none', border: 0, color: 'inherit', font: 'inherit', cursor: 'pointer' }}>{last ? 'Done' : 'Tap to go on'}</button>
         </div>
         <div key={at} className="lt-unseal" style={{ '--ink': TILE[k].ink } as React.CSSProperties}>
-        {k === 'result' && (p.waiting || p.result) && <ResultTile waiting={p.waiting} m={p.result} save={t.save} today={t.date} onNext={next} last={last} />}
+        {k === 'result' && (p.waiting || p.result) && <ResultTile waiting={p.waiting} m={p.result} save={t.save} today={t.date} onNext={next} last={last} habits={habits} />}
         {k === 'result' && live.others.length > 0 && <NightResults ms={live.others} />}
         {k === 'world' && p.world && <>
           <h2 className="md-h">{TILE.world.title}</h2>
@@ -148,7 +152,7 @@ const WORD = { W: 'won', D: 'drew', L: 'lost' } as const;
 /** p3-result with the owner's change (11 Nov): Watch or Skip first, the score only after one of them. */
 /** "Last night" for yesterday's match, the weekday for an older one. */
 const nightOf = (date: DayKey, today: DayKey): string => (date === addDays(today, -1) ? 'Last night' : new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long' }));
-export function ResultTile({ waiting, m, save, today, onNext, last }: { waiting?: PausedMatch; m?: StoredMatch; save: FbSave; today?: DayKey; onNext: () => void; last: boolean }) {
+export function ResultTile({ waiting, m, save, today, onNext, last, habits }: { waiting?: PausedMatch; m?: StoredMatch; save: FbSave; today?: DayKey; onNext: () => void; last: boolean; habits?: ReadonlySet<string> }) {
   const [busy, setBusy] = useState(false);
   // Waiting on the save (Fork A's paused match), or finished by the assistant at 4 am and not seen yet.
   if (waiting || !m || !m.watched) {
@@ -183,8 +187,8 @@ export function ResultTile({ waiting, m, save, today, onNext, last }: { waiting?
         <span><Art svg={crest(save, m.home, 30)} className="crest-ground sm" />{shortName(m.home)} {h[0]}</span>
         <span>{h[1]} {shortName(m.away)}<Art svg={crest(save, m.away, 30)} className="crest-ground sm" /></span>
       </div>
-      <h2 className="md-h">You {WORD[m.result]} against {nameOf(opp)}.</h2>
-      <p style={{ margin: 0 }}>{m.round ?? 'League'}{m.pens ? `, ${m.pens[0]}–${m.pens[1]} on penalties` : ''}{scorer ? `. ${scorer.name} scored.` : '.'}</p>
+      <h2 className="md-h">You {WORD[m.result]} against <NameLink kind="club" id={opp}>{nameOf(opp)}</NameLink>.</h2>
+      <p style={{ margin: 0 }}>{m.round ?? 'League'}{m.pens ? `, ${m.pens[0]}–${m.pens[1]} on penalties` : ''}{scorer ? <>. {habitLinkable(scorer.player, habits) ? <NameLink kind="habit" id={scorer.player}>{scorer.name}</NameLink> : scorer.name} scored.</> : '.'}</p>
       <RunLine upTo={m.date} />
       <div className="md-btns">
         <Action wide quiet onClick={() => go('/football/match', { id: m.id })}>Watch it</Action>
@@ -451,7 +455,7 @@ export function NightGround({ t, packs, sealAt }: { t: Tonight; packs: number; s
         <rect x="150" y="118" width="14" height="12" fill="#f2c46d" /><circle cx="286" cy="26" r="12" fill="none" stroke="#93c3dc" strokeWidth="2" />
       </svg>
       <h1 className="md-h">The ground is shut for the night.</h1>
-      <p style={{ margin: 0 }}>The line-up is set{t.opp ? ` for ${t.opp.name}` : ''}. The result, any pack and whatever the scouts find wait for the morning.</p>
+      <p style={{ margin: 0 }}>The line-up is set{t.opp ? <> for <NameLink kind="club" id={t.opp.id}>{t.opp.name}</NameLink></> : ''}. The result, any pack and whatever the scouts find wait for the morning.</p>
       <div className="md-tile" style={{ '--ink': '#3a4460', boxShadow: 'none' } as React.CSSProperties}>
         <span className="seal" style={{ color: '#8fa0c8', borderColor: '#3a4460' }}>{held}</span><b>{forTheMorning(held)}</b><span className="md-q">sealed</span>
       </div>

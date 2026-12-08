@@ -12,6 +12,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { ordinal } from '../../../football/habitLines';
 import { useSeenBefore } from '../../../ui/motion/motion';
 import { Roll } from '../../../ui/motion/Roll';
+import { NameLink, openOnClick } from '../b12/NameLink';
 
 /**
  * The table rearranges (motion board one, O44): when the order changed since the table was last seen here, every row
@@ -107,7 +108,7 @@ export function Table({ tier, rows, day, waiting = false, limit, onAll, own }: {
 
 /** A table row: a link to the club's page, or (in a tappable preview, which is itself the button) a plain row. */
 function Row({ href, label, children }: { href?: string; label: string; children: React.ReactNode }) {
-  return href ? <a href={href} aria-label={label}>{children}</a> : <span className="fb-trow-in" aria-label={label}>{children}</span>;
+  return href ? <a href={href} aria-label={label} onClick={openOnClick}>{children}</a> : <span className="fb-trow-in" aria-label={label}>{children}</span>;
 }
 
 /** The final table (board 23, s23-final): the champions in their own row, the top eight with crests, then "All N
@@ -126,7 +127,7 @@ export function FinalTable({ tier, rows, division, own, ended }: { tier: Tier; r
         <div className="ft23-ch">
           <Art svg={crest(champ.id, 72)} className="crest-ground" />
           <span>
-            <b>{champ.id === OWN ? 'Champions' : `${nm(champ.id)} champions`}</b>
+            <b>{champ.id === OWN ? 'Champions' : <><NameLink kind="club" id={champ.id}>{nm(champ.id)}</NameLink> champions</>}</b>
             <small>{champ.id === OWN ? `${division} · ${champ.p} played, ${champ.w} won · ended ${ended}` : `${division} · ended ${ended}${me ? ` · You finished ${ordinal(mine + 1)}` : ''}`}</small>
           </span>
         </div>
@@ -137,7 +138,7 @@ export function FinalTable({ tier, rows, division, own, ended }: { tier: Tier; r
           <div key={r.id} role="row" className={`ft23-r${i === 0 ? ' ch' : ''}${r.id === OWN ? ' me' : ''}`} style={{ '--d': `${Math.min(i, 10) * 0.05}s` } as React.CSSProperties}>
             <span role="cell">{i + 1}</span>
             <span className="cr" aria-hidden="true"><Art svg={crest(r.id, 26)} className="crest-ground sm" /></span>
-            <span role="cell" className="nm">{nm(r.id)}{r.id === OWN && <i> · You</i>}</span>
+            <span role="cell" className="nm"><NameLink kind="club" id={r.id}>{nm(r.id)}</NameLink>{r.id === OWN && <i> · You</i>}</span>
             <em role="cell" className="p">{r.p}</em>
             <em role="cell">{gd(r)}</em>
             <b role="cell">{r.pts}</b>

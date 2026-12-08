@@ -6,6 +6,8 @@ import { Icon } from '../../../ui/Icon';
 import { Panel, Sect } from '../../../ui/kit/Kit';
 import { go } from '../../../router';
 import { Crest } from '../cup/CupArt';
+import { linkText } from '../../../football/look/linkText';
+import { clubName } from '../match/MatchBits';
 
 type Own = { step: 1 | 2 | 3 | 4 | 5; opt: 'a' | 'b' | 'c' | 'd' | 'e' };
 
@@ -67,7 +69,7 @@ export function GiantBeaten({ c, own, onBack }: { c: ScrapPage; own?: Own; onBac
         <span className="tier"><b>{tiers}</b> above you</span>
       </div>
       <b className="word">Giant beaten</b>
-      <p className="score">{c.line}</p>
+      <p className="score">{linkText(c.line, [m.opp, 'bra'].map((id) => ({ kind: 'club' as const, id, name: clubName(id) })))}</p>
       <p className="line">{dayLong(m.date)}.</p>
       <ul className="facts">{facts.map((f) => <li key={f}>{f}</li>)}</ul>
       <div className="nx2">

@@ -21,6 +21,7 @@ import { armbandOf } from '../../../football/story4/leaders';
 import { Action, Sect } from '../../../ui/kit/Kit';
 import { Bar, Note, PanelTop, Tabs } from '../club/Bits';
 import { Icon } from '../../../ui/Icon';
+import { NameLink } from '../b12/NameLink';
 
 const uc = (u: Unit) => ({ ['--uc' as string]: UNIT_COLOUR[u] });
 const fmtDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -96,7 +97,7 @@ export function PlayerRotation({ p }: { p: FbPlayer }) {
         return (
           <section className="k-panel" style={{ ['--ink' as string]: '#ff9a76' }} aria-label="Free agent">
             <PanelTop name="Transfer news" c="#ff9a76" right={`since ${fmtDate(p.freeAgent.on)}`} />
-            <b className="kd-q" style={{ margin: 0 }}>{p.freeAgent.club ? `${p.name} plays for ${clubById(p.freeAgent.club).name}` : `${p.name} is without a club`}</b>
+            <b className="kd-q" style={{ margin: 0 }}>{p.freeAgent.club ? <>{p.name} plays for <NameLink kind="club" id={p.freeAgent.club}>{clubById(p.freeAgent.club).name}</NameLink></> : `${p.name} is without a club`}</b>
             {p.freeAgent.club && <span className="k-q">Their {p.unit} is +1 against us while the player is there.</span>}
             {p.freeAgent.readded && <span className="k-q">It’s back in your logs.</span>}
             <div className="k-row"><span className="k-q">Buy-back clause · never expires</span><b className="k-num">{euros(can.fee)}</b></div>

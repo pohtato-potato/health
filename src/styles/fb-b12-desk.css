@@ -1,0 +1,86 @@
+/* The Club desk pages (board 12): the scouts' tickets and finds, and the loan-talks table. Every class starts b12-; a figure sets font-family: var(--figure). */
+
+/* ---- Scouts ---- */
+.b12-dk { display: flex; flex-direction: column; gap: 22px; }
+.b12-tkts { display: flex; flex-direction: column; gap: 14px; }
+.b12-tkt { display: grid; grid-template-columns: 92px minmax(0, 1fr); border-radius: 14px; overflow: hidden; background: #f1eadb; color: #1b1626; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45); }
+.b12-tkt-l { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px 6px; background: var(--k); color: var(--i); border-right: 2px dashed rgba(0, 0, 0, 0.4); text-align: center; }
+.b12-tkt-l b { font-family: var(--figure); font-weight: 800; font-size: 22px; line-height: 1; letter-spacing: 0.01em; max-width: 100%; overflow-wrap: anywhere; }
+.b12-tkt-r { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px; }
+.b12-tkt-who { margin: 0; font-family: var(--figure); font-weight: 800; font-size: 24px; line-height: 1.05; color: #1b1626; }
+.b12-tkt-for { margin: 0; font-size: 15px; line-height: 1.3; color: #3d3549; }
+.b12-tkt-for b { color: #1b1626; overflow-wrap: anywhere; }
+.b12-tkt-route { display: grid; grid-template-columns: auto minmax(12px, 1fr) minmax(0, auto); gap: 8px; align-items: center; font-size: 15px; font-weight: 700; color: #1b1626; }
+.b12-tkt-route span:last-child { overflow-wrap: anywhere; text-align: right; }
+.b12-tkt-route i { height: 2px; background: repeating-linear-gradient(90deg, #1b1626 0 6px, transparent 6px 10px); }
+.b12-prog { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.b12-prog i { display: block; height: 12px; border-radius: 6px; overflow: hidden; background: rgba(27, 22, 38, 0.18); }
+.b12-prog u { display: block; height: 100%; background: var(--k); box-shadow: inset 0 -3px 0 var(--t); }
+.b12-prog em { font-style: normal; font-family: var(--figure); font-weight: 800; font-size: 20px; color: #1b1626; white-space: nowrap; }
+.b12-tkt-back { margin: 0; align-self: flex-start; padding: 3px 10px; border-radius: 8px; background: #1b1626; color: #f2c46d; font-size: 15px; font-weight: 700; }
+.b12-tkt-pick { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.b12-tkt-pick label { font-size: 14px; font-weight: 700; color: #3d3549; }
+.b12-select.kb-select, .b12-tkt-pick select { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 10px; border: 2px solid #1b1626; border-radius: 10px; background: #fff; color: #1b1626; font-size: 16px; }
+.b12-tkt-note { font-size: 14px; font-weight: 700; color: #4a4257; }
+
+.b12-dk-sec { display: flex; flex-direction: column; gap: 10px; }
+.b12-dk-h { margin: 0; font-family: var(--figure); font-weight: 800; font-size: 21px; letter-spacing: 0.02em; color: #fff; }
+.b12-dk-q { margin: 0; font-size: 16px; line-height: 1.35; color: #d6d0e2; }
+.b12-dk-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.b12-dc { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: linear-gradient(135deg, color-mix(in srgb, var(--k) 30%, #14152a), #14152a 75%); color: #fff; }
+.b12-dc header { display: flex; align-items: center; gap: 10px; }
+.b12-dc header span { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.b12-dc header time { font-size: 14px; color: #d6d0e2; white-space: nowrap; }
+.b12-dc > p { margin: 0; font-size: 15px; line-height: 1.4; }
+.b12-dp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.b12-dp-more { margin: 0; font-size: 16px; font-weight: 700; color: #fff; }
+.b12-dp-more a { display: inline-flex; align-items: center; min-height: 44px; }
+.b12-dp { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.b12-dp > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.b12-dp b { font-family: var(--figure); font-weight: 800; font-size: 19px; line-height: 1.1; overflow-wrap: anywhere; }
+.b12-dp span { font-size: 14px; line-height: 1.3; color: #e6e0ef; }
+.b12-dp-st { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.b12-stars { display: inline-flex; gap: 1px; }
+
+/* ---- Loan talks: two crests across a table, the round, the terms, what was said, the mood, then the replies. ---- */
+.b12-tk { display: flex; flex-direction: column; gap: 14px; }
+.b12-table { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px; padding: 16px 8px; border-radius: 18px; background: linear-gradient(90deg, color-mix(in srgb, var(--a) 50%, #000) 0 50%, color-mix(in srgb, var(--b) 50%, #000) 50% 100%); }
+.b12-table-side { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.b12-table-side b { max-width: 100%; padding: 3px 8px; border-radius: 8px; background: rgba(8, 10, 14, 0.9); color: #fff; font-size: 14px; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.b12-table-v { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #0d0f20; color: #fff; font-family: var(--figure); font-style: normal; font-weight: 800; font-size: 22px; line-height: 1; }
+.b12-tk-round { margin: 0; font-family: var(--figure); font-weight: 800; font-size: 28px; line-height: 1.05; letter-spacing: 0.01em; color: #fff; }
+.b12-tk-terms { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; background: #181c33; box-shadow: inset 0 0 0 2px #f2c46d; color: #fff; }
+.b12-tk-terms b { font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
+.b12-tk-terms p { margin: 0; font-size: 17px; line-height: 1.35; color: #f4f1fa; }
+.b12-said { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--k, #3a3f5c) 24%, #14142a); color: #fff; }
+.b12-said > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.b12-said b { font-size: 14px; color: #e6e0ef; }
+.b12-said p { margin: 0; font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
+.b12-mood { display: flex; flex-direction: column; gap: 8px; }
+.b12-mood-now { margin: 0; font-size: 16px; color: #e6e0ef; }
+.b12-mood-now b { color: #fff; }
+.b12-mood-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px 3px; }
+.b12-mood-steps li { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.b12-mood-steps i { display: block; width: 100%; height: 12px; border-radius: 6px; background: #2a2a48; }
+.b12-mood-steps .b12-on i { background: linear-gradient(90deg, #e5484d, #f2c46d, #3fbf7f); background-size: 500% 100%; }
+.b12-mood-steps li:nth-child(1).b12-on i { background-position: 0 0; }
+.b12-mood-steps li:nth-child(2).b12-on i { background-position: 25% 0; }
+.b12-mood-steps li:nth-child(3).b12-on i { background-position: 50% 0; }
+.b12-mood-steps li:nth-child(4).b12-on i { background-position: 75% 0; }
+.b12-mood-steps li:nth-child(5).b12-on i { background-position: 100% 0; }
+.b12-mood-steps span { max-width: 100%; font-size: 14px; line-height: 1.2; color: #d6d0e2; overflow-wrap: normal; word-break: normal; hyphens: none; }
+.b12-mood-steps [aria-current] span { font-weight: 700; color: #fff; }
+.b12-tk-replies { display: flex; flex-direction: column; gap: 10px; }
+.b12-reply { display: flex; flex-direction: column; align-items: stretch; gap: 4px; box-sizing: border-box; width: 100%; min-height: 64px; padding: 12px 14px; border: 2px solid #f4f1fa; border-radius: 14px; background: #1c2040; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.b12-reply:focus-visible { outline: 3px solid #f2c46d; outline-offset: 2px; }
+.b12-reply:disabled { cursor: default; border-color: #5a5f7c; background: #14162a; color: #cfcbe0; }
+.b12-reply-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.b12-reply-top b:first-child { font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+.b12-reply-pct { flex: none; font-family: var(--figure); font-weight: 800; font-size: 32px; line-height: 1; color: #f2c46d; }
+.b12-reply:disabled .b12-reply-pct { color: #cfcbe0; }
+.b12-reply-sub { font-size: 15px; line-height: 1.35; color: #e6e0ef; overflow-wrap: anywhere; }
+
+/* A name that stands on its own is a 44 px target. */
+.b12-dp b a { display: inline-flex; align-items: center; min-height: 44px; }
+/* In a sentence the link stays inline, so it reads on the line; its tap area is grown around the words with padding and a matching negative margin. */
+.b12-tk-terms b a { display: inline; padding: 11px 6px; margin: -11px -6px; }

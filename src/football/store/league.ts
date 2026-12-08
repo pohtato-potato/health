@@ -9,9 +9,11 @@ import { standings, type Played, type Row } from '../table';
 import type { Tier } from '../types';
 import { shapeOf } from '../pyramid/shape';
 import { braboMatchVisibility, hideUnwatched } from '../world/spoilers';
-import { xiOf } from '../world/people';
+import { availablePlayer, xiOf } from '../world/people';
+import { maskSackings } from '../world/sackings';
 import { visibleStories } from '../world/stories';
 import type { Person, Story, WorldMatch } from '../world/types';
+import { managerQuote } from '../look/clubPageQuote';
 import { OWN } from './season';
 import { waitingOf } from './waiting';
 import type { DayKey } from '../../domain/dates';
@@ -106,6 +108,10 @@ export interface ClubFixture extends Omit<WorldMatch, 'score'> {
 export interface ClubWorld {
   fixtures: ClubFixture[];
   xi: Person[];
+  /** Everyone available to play for the club, best first (the eleven among them), with unwatched goals taken off. */
+  squad: Person[];
+  /** Every person at the club, for shirt numbers: the same set the person page numbers from. */
+  everyone: Person[];
   manager?: Person;
   pastManagers: { id: string; name: string; from: string; to?: string }[];
   news: Story[];
@@ -173,12 +179,13 @@ export async function clubWorld(clubId: string): Promise<ClubWorld> {
       || (b.date ?? '').localeCompare(a.date ?? '') || b.day - a.day || b.id.localeCompare(a.id));
 
     const people = await db.fbPeople.where('clubId').equals(personClubId).toArray();
-    const manager = people.find((p) => p.kind === 'manager' && p.retired === null && p.clubs.at(-1)?.to === undefined);
-    const managers = await db.fbPeople.where('kind').anyOf('manager', 'free').toArray();
+    const knownOwn = new Set(own.map((m) => m.id));
+    // A sacking told by a Brabo match not yet watched: he is still in the job, and the one who replaces him waits.
+    const managers = maskSackings(await db.fbPeople.where('kind').anyOf('manager', 'free').toArray(), (id) => knownOwn.has(id) && watched(id));
+    const manager = managers.find((p) => p.kind === 'manager' && p.clubId === personClubId && p.retired === null && p.clubs.at(-1)?.to === undefined);
     const pastManagers = managers.filter((p) => p.kind === 'manager' || p.sackedSeason !== undefined)
       .flatMap((p) => p.clubs.filter((s) => isClub(s.clubId) && s.to !== undefined).map(({ from, to }) => ({ id: p.id, name: p.name, from, to })))
       .sort((a, b) => b.from.localeCompare(a.from));
-    const knownOwn = new Set(own.map((m) => m.id));
     const stories = await db.fbStories.orderBy('date').reverse().filter((s) => s.subjects.clubs.some(isClub)).toArray();
     const news = visibleStories(stories, (id) => knownOwn.has(id) && watched(id));
     const ids = [...new Set([...ordered.flatMap((m) => m.scorers.map((s) => s.personId)), ...news.flatMap((s) => s.subjects.people)])];
@@ -187,15 +194,23 @@ export async function clubWorld(clubId: string): Promise<ClubWorld> {
     for (const p of await db.fbPlayers.bulkGet(habits)) if (p) names.set(p.id, p.name);
     for (const p of await db.fbSquad.bulkGet(habits)) if (p) names.set(p.id, p.name);
     const hidden = save && hiddenPlayerGoals(own, save).get(save.season);
-    const xi = xiOf(people, personClubId).map((p) => {
+    const unseen = (p: Person) => {
       const goals = hidden?.get(p.id) ?? 0;
       return goals ? { ...p, season: { ...p.season, goals: Math.max(0, p.season.goals - goals) } } : p;
-    });
-    return { fixtures: ordered, xi, manager, pastManagers, news, names };
+    };
+    const xi = xiOf(people, personClubId).map(unseen);
+    const squad = people.filter(availablePlayer).sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name)).map(unseen);
+    return { fixtures: ordered, xi, squad, everyone: people, manager, pastManagers, news, names };
   });
 }
 
-export interface ClubPageData { league: League; id: string; all: StoredMatch[]; news: FbNews[]; seasons: FbSeason[]; world: ClubWorld }
+export interface ClubPageData {
+  league: League; id: string; all: StoredMatch[]; news: FbNews[]; seasons: FbSeason[]; world: ClubWorld;
+  /** The day the page was read, which seeds the manager's line. */
+  today?: DayKey;
+  /** The manager's line, picked as his own page picks it. */
+  quote?: { text: string; fromFill: boolean };
+}
 
 export function visibleNews(news: FbNews[], matches: StoredMatch[], save?: FbSave | null): FbNews[] {
   const watched = braboMatchVisibility(matches, save);
@@ -226,7 +241,14 @@ export async function loadClubPage(id: string): Promise<ClubPageData | null> {
   const meetings = new Set(all.filter((m) => m.opp === id).map((m) => m.id));
   const news = visible.filter((n) => n.clubId === id || (n.matchId && meetings.has(n.matchId)));
   const [seasons, world] = await Promise.all([db.fbSeasons.toArray(), clubWorld(id)]);
-  return { league, id, all, news, seasons, world };
+  const today = dayOfLogging(Date.now());
+  const { manager } = world;
+  const quote = manager ? managerQuote({
+    save: league.save, name: manager.name, clubId: id === OWN ? undefined : id, today,
+    matches: matches.map((m) => ({ id: m.id, opp: m.opp, date: m.date, result: m.result })),
+    watched: braboMatchVisibility(matches, league.save), waitingClubs: waitingOf(league.save).flatMap((w) => [w.prep.home, w.prep.away]),
+  }) : undefined;
+  return { league, id, all, news, seasons, world, today, quote };
 }
 
 /** The back page: the newest headline up to today, and a call-back to an earlier result. */

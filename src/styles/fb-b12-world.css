@@ -1,0 +1,109 @@
+/* The World pages (board 12): the front page, the round-up and Clubs. Every class starts b12-; a figure sets font-family: var(--figure). */
+
+/* Shared: a heading in the figure face, a quiet line, a plain list, text only for a screen reader. */
+.b12-h { margin: 0; font-family: var(--figure); font-weight: 800; font-size: 21px; letter-spacing: 0.02em; color: #fff; }
+.b12-h3 { margin: 0; font-size: 15px; font-weight: 700; color: #d6d0e2; }
+.b12-quiet { margin: 0; font-size: 16px; line-height: 1.35; color: #d6d0e2; }
+.b12-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.b12-sec { display: flex; flex-direction: column; gap: 8px; }
+.b12-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The front page: the press room with the score bug on its corner, the lead on its own plate under it. */
+.b12-tv { border-radius: 16px; overflow: hidden; background: #090812; box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5); }
+.b12-tvfig { position: relative; margin: 0; height: 230px; background: #090812; }
+.b12-tvimg { display: block; width: 100%; height: 230px; object-fit: cover; object-position: 50% 20%; }
+.b12-lower { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; background: #16131f; border-top: 4px solid #d81920; color: #fff; }
+.b12-date { font-size: 14px; color: #d6d0e2; }
+.b12-lead { display: flex; align-items: center; gap: 10px; }
+.b12-leadc { display: flex; gap: 6px; flex: none; }
+.b12-lh { margin: 0; min-width: 0; font-family: var(--figure); font-weight: 800; font-size: 28px; line-height: 1.08; letter-spacing: 0.01em; overflow-wrap: anywhere; }
+
+/* The score bug: one line, never wrapping. A long short name is cut with an ellipsis, not pushed to a second line. */
+.b12-bug { position: absolute; left: 8px; right: 8px; top: 8px; display: flex; flex-wrap: nowrap; align-items: stretch; border-radius: 10px; overflow: hidden; font-family: var(--figure); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5); }
+.b12-bug-h, .b12-bug-a { display: flex; align-items: center; flex: 1 1 0; min-width: 0; gap: 5px; padding: 4px 6px; background: var(--k); color: var(--i); }
+.b12-bug-a { justify-content: flex-end; }
+.b12-bug-h b, .b12-bug-a b { min-width: 0; font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b12-bug-s { flex: none; display: grid; place-items: center; padding: 4px 8px; background: #0d0f20; color: #fff; font-family: var(--figure); font-size: 22px; font-weight: 800; white-space: nowrap; }
+.b12-bug-ft { flex: none; display: grid; place-items: center; padding: 4px 6px; background: #f2c46d; color: #1b1408; font-family: var(--figure); font-style: normal; font-size: 16px; font-weight: 800; }
+
+/* Who moved. */
+.b12-moved-g { display: flex; flex-direction: column; gap: 6px; }
+.b12-mvr { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 44px; padding: 7px 10px; border-radius: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--k) 22%, #14152a), #14152a 70%); color: #fff; font-size: 15px; line-height: 1.25; }
+.b12-mvr em { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 8px; font-style: normal; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.b12-mvr .b12-link { display: inline-block; padding: 13px 0; margin: -13px 0; }
+.b12-up { background: rgba(63, 191, 127, 0.18); color: #7fe0ad; }
+.b12-dn { background: rgba(229, 72, 77, 0.18); color: #ff9a9d; }
+
+/* A story as a horizontal card: the crest plate left, the line right, on the club's colour. */
+.b12-card { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--k); color: var(--i); box-shadow: inset 0 -4px 0 var(--t); }
+.b12-card p { margin: 0; min-width: 0; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+
+/* Brabo's next match: the clubs' colours at the edges, the fixture on a solid plate between them. */
+.b12-vs { display: grid; grid-template-columns: 68px minmax(0, 1fr) 68px; align-items: center; justify-items: center; border-radius: 16px; overflow: hidden; background: linear-gradient(90deg, color-mix(in srgb, var(--a) 70%, #000) 0 68px, #16131f 68px calc(100% - 68px), color-mix(in srgb, var(--b) 70%, #000) calc(100% - 68px)); color: #fff; }
+.b12-vs > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; text-align: center; }
+.b12-vs b { font-size: 17px; font-weight: 800; line-height: 1.2; }
+/* The two names stack, each a 44 px tap area (12 px padding, matching negative margin); the v between is 24 px tall so the two areas touch, never overlap. */
+.b12-vs-t { display: flex; flex-direction: column; align-items: center; }
+.b12-vs-t .b12-link { display: block; padding: 12px 0; margin: -12px 0; }
+.b12-vs-t i { display: block; height: 24px; line-height: 24px; font-style: normal; font-size: 14px; font-weight: 700; color: #e6e0ef; }
+.b12-vs > div > span { font-size: 14px; color: #e6e0ef; }
+.b12-tail { display: flex; flex-direction: column; gap: 14px; }
+
+/* The round-up: an issue folds; highlights first, then a tile per result. */
+.b12-issue { padding: 4px 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.06); }
+.b12-sum { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; list-style: none; font-family: var(--figure); font-weight: 800; font-size: 24px; color: #fff; }
+.b12-sum::-webkit-details-marker { display: none; }
+.b12-sum::after { content: ''; width: 9px; height: 9px; margin-left: auto; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.b12-issue details[open] > .b12-sum::after { transform: rotate(-135deg); }
+.b12-ib { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; }
+.b12-blk { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--k); color: var(--i); box-shadow: inset 0 -4px 0 var(--t); }
+.b12-blk > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.b12-blk b { font-family: var(--figure); font-weight: 800; font-size: 24px; line-height: 1.05; overflow-wrap: anywhere; }
+.b12-blk > div > span { font-size: 15px; line-height: 1.3; }
+.b12-day { display: flex; flex-direction: column; gap: 10px; }
+.b12-tile { border-radius: 16px; overflow: hidden; background: #12162a; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4); color: #fff; }
+.b12-tsplit { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.b12-th { display: flex; background: var(--k); color: var(--i); }
+.b12-tha { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 44px; padding: 10px 6px; text-align: center; }
+.b12-tha b { font-family: var(--figure); font-weight: 800; font-size: 17px; line-height: 1.05; overflow-wrap: anywhere; }
+.b12-tsc { display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #0a0c18; }
+.b12-tsc b { font-family: var(--figure); font-weight: 800; font-size: 40px; line-height: 1; }
+.b12-tsc i { font-style: normal; font-weight: 700; font-size: 14px; color: #f2c46d; }
+.b12-90 { padding: 10px 14px 2px; }
+.b12-90s { position: relative; }
+.b12-90ax { height: 2px; background: #3a3f5c; }
+.b12-pip { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--k); box-shadow: 0 0 0 2px #f4f1fa, 0 0 0 3.5px #12162a; transform: translateX(-50%); }
+.b12-90t { display: flex; justify-content: space-between; margin-top: 4px; font-size: 14px; color: #9aa0b4; }
+.b12-tsl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 8px; padding: 2px 14px 8px; }
+.b12-tsl-one { grid-template-columns: minmax(0, 1fr); }
+.b12-sc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-size: 15px; line-height: 1.3; }
+.b12-sc + .b12-sc, .b12-sc-a { text-align: right; }
+.b12-sc li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.4em; min-height: 44px; min-width: 0; }
+.b12-sc + .b12-sc li, .b12-sc-a li { justify-content: flex-end; }
+.b12-sc a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b12-sc-wide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
+.b12-og, .b12-mins { color: #bfc6dc; }
+.b12-mins { white-space: nowrap; }
+
+/* Clubs: real tabs, then stickers three across. */
+.b12-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.b12-tab { min-height: 44px; padding: 0 4px; border: 0; border-radius: 10px; background: #181c33; color: #e6e0ef; font-family: var(--figure); font-weight: 800; font-size: 18px; cursor: pointer; }
+.b12-tab[aria-selected="true"] { background: #f4f1fa; color: #0d0f20; }
+.b12-tab:focus-visible { outline: 3px solid #f2c46d; outline-offset: 2px; }
+.b12-album { display: flex; flex-direction: column; gap: 10px; }
+.b12-albh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 2px; border-bottom: 2px solid rgba(255, 255, 255, 0.15); }
+.b12-albh h2 { margin: 0; font-family: var(--figure); font-weight: 800; font-size: 26px; color: #fff; }
+.b12-albh span { font-size: 14px; color: #d6d0e2; }
+.b12-stickers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.b12-stickers > li { display: flex; }
+.b12-stk { position: relative; isolation: isolate; overflow: hidden; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 44px; padding: 14px 6px 8px; border-radius: 14px; color: #fff; text-decoration: none; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45); }
+.b12-stk-bg { position: absolute; inset: 0; z-index: -1; }
+/* A shirt's collar and cuffs in the trim colour, so a plain club still looks designed. The collar is a shallow neckline at
+   the top, narrower than the crest plate; the cuffs are two short bands at the edges, between the crest and the name. */
+.b12-stk-bg::before { content: ''; position: absolute; left: 36%; right: 36%; top: 0; height: 9px; border-radius: 0 0 40px 40px; background: var(--t); }
+.b12-stk-bg::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 9px; background: linear-gradient(var(--t), var(--t)) left / 14% 100% no-repeat, linear-gradient(var(--t), var(--t)) right / 14% 100% no-repeat; }
+.b12-stk-n { width: 100%; padding: 3px 6px; border-radius: 8px; background: rgba(10, 10, 20, 0.94); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.b12-stk-n small { display: block; font-size: 14px; font-weight: 400; color: #d6d0e2; }
+.b12-you { box-shadow: 0 0 0 3px #f2c46d, 0 6px 14px rgba(0, 0, 0, 0.45); }
+.b12-pale .b12-stk-bg { filter: grayscale(0.9) brightness(0.62); }
+.b12-stk:focus-visible { outline: 3px solid #f2c46d; outline-offset: 2px; }

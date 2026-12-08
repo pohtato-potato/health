@@ -100,8 +100,10 @@ function cupEra(cup: Bracket | undefined, comp: Comp, season: FbSeason, matches:
   return clubEra(cup.id, `${name} run`, season.start, final.date);
 }
 
-export function clubEras(seasons: FbSeason[], matches: StoredMatch[]): Era[] {
+/** The club's eras, and each single promotion (the honours board lists those; an era needs two in a row). One walk, one set of rules. */
+export function clubRecord(seasons: FbSeason[], matches: StoredMatch[]): { eras: Era[]; promotions: Era[] } {
   const eras: Era[] = [];
+  const promotions: Era[] = [];
   const brabo = matches.filter((m) => m.home === OWN || m.away === OWN).sort(meetingOrder);
   const bySeason = new Map<number, StoredMatch[]>();
   let run: StoredMatch[] = [];
@@ -139,6 +141,7 @@ export function clubEras(seasons: FbSeason[], matches: StoredMatch[]): Era[] {
 
     const promotionSeen = leagueSeen && !played.some((m) => m.comp === 'playoff' && m.watched !== true);
     const to = promotionSeen ? promotedTo(final, tier) : undefined;
+    if (to !== undefined) promotions.push(clubEra('promotion', `Promoted to Div ${to}`, start, end));
     if (to === undefined || (rise && (id !== rise.last + 1 || tier !== rise.to))) closeRise();
     if (to !== undefined) rise = { count: (rise?.count ?? 0) + 1, from: rise?.from ?? season, last: id, to, end };
 
@@ -151,5 +154,7 @@ export function clubEras(seasons: FbSeason[], matches: StoredMatch[]): Era[] {
     for (const era of cups) if (era) eras.push(era);
   }
   closeRise();
-  return eras.sort((a, b) => a.from.localeCompare(b.from) || a.id.localeCompare(b.id));
+  return { eras: eras.sort((a, b) => a.from.localeCompare(b.from) || a.id.localeCompare(b.id)), promotions };
 }
+
+export const clubEras = (seasons: FbSeason[], matches: StoredMatch[]): Era[] => clubRecord(seasons, matches).eras;

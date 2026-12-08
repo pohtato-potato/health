@@ -29,6 +29,8 @@ import type { Tier } from '../../../football/types';
 import { go } from '../../../router';
 import { AXIS_INK } from '../../../ui/inks';
 import { ClubBadge } from '../world/Fog';
+import { NameLink, openOnClick } from '../b12/NameLink';
+import { UNATTACHED } from '../../../football/world/loans';
 import '../../../styles/matchday.css';
 import '../../../styles/desk.css';
 import '../../../styles/club.css';
@@ -90,7 +92,7 @@ export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?
   }
   return (
     <Page {...MARKET} help={help}>
-      {live && (live.kind === 'sign' || !(retired && mk?.slot)) && <a className="k-act wide" href={talksHref(live.talk)}>Back to talks with {live.who} · round {live.state.round} of {ROUNDS}</a>}
+      {live && (live.kind === 'sign' || !(retired && mk?.slot)) && <a className="k-act wide" href={talksHref(live.talk)} onClick={openOnClick}>Back to talks with {live.who} · round {live.state.round} of {ROUNDS}</a>}
       <div className="kb-rows">
         {leads.filter((l) => !l.sign).map((l) => {
           const def = l.world ? undefined : loanById(l.loan);
@@ -113,7 +115,7 @@ export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?
             <Panel key={l.key} ink={u}>
               <div className="km-who">
                 <ClubBadge id={l.club} size={44} />
-                <span style={{ flex: 1, minWidth: 0 }}><b className="nm">{target.name}</b><br /><span className="k-q">{target.unit} · from {l.clubName}{c?.state.terms.kind === 'loan' ? ` · ${c.state.terms.days} days` : ''}</span></span>
+                <span style={{ flex: 1, minWidth: 0 }}><b className="nm">{target.name}</b><br /><span className="k-q">{target.unit} · from {l.club === UNATTACHED ? l.clubName : <NameLink kind="club" id={l.club}>{l.clubName}</NameLink>}{c?.state.terms.kind === 'loan' ? ` · ${c.state.terms.days} days` : ''}</span></span>
               </div>
               <div className="k-row"><span className="k-q">Rated</span><b className="k-num" style={{ fontSize: 18 }}>{r ? r.lo === r.hi ? r.lo : `${r.lo} to ${r.hi}` : 'Unknown'}</b></div>
               {def && <Bar pct={targetKnown(st)} c={u} label={`You know ${targetKnown(st)}% of him`} />}
@@ -123,7 +125,7 @@ export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?
               {!taken && (
                 <div className="kb-btns">
                   {block ? <span className="k-q">{block}</span>
-                    : <a className="k-act quiet" href={talksHref(l.key)}>{c?.state.live ? 'Back to talks' : 'Open talks'}</a>}
+                    : <a className="k-act quiet" href={talksHref(l.key)} onClick={openOnClick}>{c?.state.live ? 'Back to talks' : 'Open talks'}</a>}
                 </div>
               )}
             </Panel>
@@ -142,9 +144,9 @@ export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?
               return (
                 <Panel key={l.key} ink={u ? AXIS_INK[u] : GOLD}>
                   <PanelTop name={c.name} c={u ? AXIS_INK[u] : GOLD} right={euros(c.state.terms.fee)} />
-                  <span className="k-q">{l.key.startsWith('academy:') ? 'Academy prospect' : l.clubName} · {u}</span>
+                  <span className="k-q">{l.key.startsWith('academy:') ? 'Academy prospect' : l.club === UNATTACHED ? l.clubName : <NameLink kind="club" id={l.club}>{l.clubName}</NameLink>} · {u}</span>
                   <div className="kb-btns">
-                    {block ? <span className="k-q">{block}</span> : <a className="k-act quiet" href={talksHref(l.key)}>{c.state.live ? 'Back to talks' : 'Open signing talks'}</a>}
+                    {block ? <span className="k-q">{block}</span> : <a className="k-act quiet" href={talksHref(l.key)} onClick={openOnClick}>{c.state.live ? 'Back to talks' : 'Open signing talks'}</a>}
                   </div>
                 </Panel>
               );
@@ -262,7 +264,7 @@ function Talk({ m, c }: { m: DeskModel; c: TalkCtx }) {
     <Page title={`Round ${s.round} of ${ROUNDS}`} back="Market" to="/football/market" help={TALK_HOW(ROUNDS)}>
       <div className="km-who">
         {c.kind === 'loan' ? <ClubBadge id={c.club!} size={44} /> : <span className="mk-sil" aria-hidden="true" />}
-        <span style={{ flex: 1, minWidth: 0 }}><b className="nm">{c.name}</b><br /><span className="k-q">{c.kind === 'loan' ? `from ${c.who} · ` : 'Sponsor talks · '}{facts.join(' · ')}</span></span>
+        <span style={{ flex: 1, minWidth: 0 }}><b className="nm">{c.name}</b><br /><span className="k-q">{c.kind === 'loan' ? (c.club && c.club !== UNATTACHED ? <>from <NameLink kind="club" id={c.club}>{c.who}</NameLink> · </> : `from ${c.who} · `) : 'Sponsor talks · '}{facts.join(' · ')}</span></span>
       </div>
       {said && <Panel ink={said.round.hit ? GREEN : CORAL} flat><b style={{ color: said.round.hit ? GREEN : CORAL }}>{said.round.hit ? 'It came off' : 'No luck'} ({said.round.pct}%).</b></Panel>}
       {back && <button type="button" className="k-back" onClick={() => void takeBack(back).then((ok) => { if (ok) setSaid(undefined); })}>Take that reply back · once a talk</button>}

@@ -93,7 +93,7 @@ describe('Events', () => {
     expect(out).toContain('World Cup');
     const rows = out.match(/<li class="ev23-n done".*?<\/li>/g)!;
     expect(rows).toHaveLength(2);
-    for (const [i, r] of rows.entries()) expect(r).toMatch(new RegExp(`<b>Day ${i + 1} of 7</b><small>[^<]+\\d–\\d[^<]+</small></span><span class="fb-res c r-[WDL]"`));
+    for (const [i, r] of rows.entries()) expect(r).toMatch(new RegExp(`<b>Day ${i + 1} of 7</b><small>(?:<a [^>]*>[^<]+</a>|[^<])+\\d–\\d(?:<a [^>]*>[^<]+</a>|[^<])+</small></span><span class="fb-res c r-[WDL]"`));
     expect(out.match(/class="ev23-n/g)).toHaveLength(7);
   });
 });
