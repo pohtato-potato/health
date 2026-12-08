@@ -8,14 +8,13 @@ import { euros } from '../../../football/money';
 import { loadLoanRound, loadSponsorRound, noteLoanLeadOpened, tapLoanReply, tapSponsorReply, useSponsorOffersSeen } from '../../../football/store/market';
 import { useSave } from '../../../football/store/hooks';
 import type { FbSave } from '../../../football/store/tables';
-import { talkLine } from '../../../football/look/talks';
+import { clubOfTalk, talkLine } from '../../../football/look/talks';
 import { UNATTACHED } from '../../../football/world/loans';
-import { Panel } from '../../../ui/kit/Kit';
-import { NameLink } from '../b12/NameLink';
+import { NameLink, openOnClick } from '../b12/NameLink';
 import { Said, MoodMeter, TalkTable } from '../b12/club/Table';
 import { FootballHome } from '../FootballHome';
 import { SigningView } from '../moments/Signing';
-import { GOLD, Note } from './Bits';
+import { Note } from './Bits';
 
 type Reply = SponsorRound['options'][number]['reply'];
 type LastRound = Awaited<ReturnType<typeof tapSponsorReply>>;
@@ -31,27 +30,53 @@ export function TalksView({ model, onReply, busy, last }: { model: SponsorRound;
     ? (prior.hit ? SPONSOR_HIT : SPONSOR_MISS)[prior.reply as SponsorPush]
     : SPONSOR_OPEN.replace('{brand}', () => offer.brand);
   return (
-    <>
-      <h2 className="k-title">Round {state.round} of {ROUNDS}</h2>
-      <Panel ink={GOLD}>
+    <div className="b12-tk">
+      <TalkTable who={offer.brand} brand={offer.brand} />
+      <h2 className="b12-tk-round">Round {state.round} of {ROUNDS}</h2>
+      <section className="b12-tk-terms" aria-label="The terms">
         <b>{offer.brand}</b>
-        <p className="km-say">{reaction}</p>
-        <span>{termsText(state.terms)}</span>
-      </Panel>
-      <div className="kb-rows" role="group" aria-label="Your reply">
-        {options.map((o) => (
-          <button key={o.reply} type="button" className="k-panel k-tap" disabled={busy} onClick={() => onReply?.(o.reply)}>
-            <span className="k-row">
-              <b>{o.reply === 'walk' ? 'Walk away' : SPONSOR_LABEL[o.reply as keyof typeof SPONSOR_LABEL]}</b>
-              {o.reply !== 'agree' && o.reply !== 'walk' && <b className="k-num">{o.pct}%</b>}
-            </span>
-            {o.reply !== 'agree' && o.reply !== 'walk' && o.terms.kind === 'sponsor' && <span className="k-q">{termsText(o.terms)}</span>}
-            {o.edges.length > 0 && <span className="k-q">{o.edges.map(({ why, d }) => `${why} ${d > 0 ? '+' : '−'}${Math.abs(d)}`).join(' · ')}</span>}
-          </button>
-        ))}
+        <p>{termsText(state.terms)}</p>
+      </section>
+      <Said who={offer.brand} brand={offer.brand} line={reaction} />
+      <div className="b12-tk-replies" role="group" aria-label="Your reply">
+        {options.map((o) => {
+          const push = o.reply !== 'agree' && o.reply !== 'walk';
+          return (
+            <button key={o.reply} type="button" className="b12-reply" disabled={busy} onClick={() => onReply?.(o.reply)}>
+              <span className="b12-reply-top">
+                <b>{o.reply === 'walk' ? 'Walk away' : SPONSOR_LABEL[o.reply as keyof typeof SPONSOR_LABEL]}</b>
+                {push && <b className="b12-reply-pct">{o.pct}%</b>}
+              </span>
+              {push && o.terms.kind === 'sponsor' && <span className="b12-reply-sub">{termsText(o.terms)}</span>}
+              {o.edges.length > 0 && <span className="b12-reply-sub">{o.edges.map(({ why, d }) => `${why} ${d > 0 ? '+' : '−'}${Math.abs(d)}`).join(' · ')}</span>}
+            </button>
+          );
+        })}
       </div>
-    </>
+    </div>
   );
+}
+
+/** How a talk ends, or an offer that is gone: the table, one line, and a full-width way back. `quiet` leaves the line out where the signing says it. */
+export function TalkEndView({ who, club, brand, line, back, quiet }: { talk?: string; who: string; club?: string; brand?: string; line: string; back: 'market' | 'deals'; quiet?: boolean }) {
+  const deals = back === 'deals';
+  return (
+    <div className="b12-tk">
+      <TalkTable club={club} who={who || 'The other club'} brand={brand} />
+      {quiet ? null : <h2 className="b12-tk-round b12-tk-end">{line}</h2>}
+      <a className="b12-go" href={deals ? '#/football/club?view=deals' : '#/football/market'} onClick={openOnClick}>{deals ? 'Back to Deals' : 'Back to the market'}</a>
+    </div>
+  );
+}
+
+/** What a talk key says about the table, for a talk that is over or gone. */
+function tableOfTalk(talk: string): { who: string; club?: string; brand?: string } {
+  if (talk.startsWith(SPONSOR_PREFIX)) {
+    const brand = talk.slice(SPONSOR_PREFIX.length).split(':').slice(1).join(':');
+    return { who: brand, brand };
+  }
+  const club = clubOfTalk(talk);
+  return { who: '', club };
 }
 
 const loanTerms = (t: LoanTerms | SignTerms) => t.kind === 'sign'
@@ -109,6 +134,7 @@ export function TalksRoute({ talk }: { talk: string }) {
   }, [loanOpen, talk, date]);
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<LastRound>();
+  const [shown, setShown] = useState<{ who: string; club?: string; brand?: string }>();
   const [error, setError] = useState('');
   const result = last?.row.e;
   const replyTo = async (reply: Reply) => {
@@ -118,7 +144,10 @@ export function TalksRoute({ talk }: { talk: string }) {
     try {
       const today = dayOfLogging(Date.now());
       const played = await ('offer' in model ? tapSponsorReply(model, reply, today) : tapLoanReply(model, reply, today));
-      if (played) setLast(played);
+      if (played) {
+        setLast(played);
+        setShown('offer' in model ? { who: model.offer.brand, brand: model.offer.brand } : { who: model.who, club: model.club && model.club !== UNATTACHED ? model.club : undefined });
+      }
       else setError('The offer changed. Check the terms and try again.');
     } catch {
       setError('The reply could not be saved. Try again.');
@@ -131,11 +160,14 @@ export function TalksRoute({ talk }: { talk: string }) {
       : { title: talk.startsWith('sign:') ? 'Signing talks' : 'Loan talks', back: 'Market', to: '/football/market' }}>
       <div className="k-page">
         {sponsor && result?.end === 'deal' && save?.signed && <SigningView save={save} />}
-        {result?.end ? <Note>{result.terms.kind === 'loan' && result.end === 'deal' ? 'Loan agreed. The player arrives at the next 4 am.' : last?.news?.text ?? 'You walked away.'}</Note>
-          : model ? ('offer' in model
+        {result?.end ? (
+          <TalkEndView {...(shown ?? tableOfTalk(talk))} talk={talk} back={sponsor ? 'deals' : 'market'}
+            quiet={sponsor && result.end === 'deal' && Boolean(save?.signed)}
+            line={result.terms.kind === 'loan' && result.end === 'deal' ? 'Loan agreed. The player arrives at the next 4 am.' : last?.news?.text ?? 'You walked away.'} />
+        ) : model ? ('offer' in model
             ? <TalksView model={model} last={last} busy={busy} onReply={(reply) => void replyTo(reply)} />
             : <LoanTalksView model={model} last={last} busy={busy} save={save ?? undefined} onReply={(reply) => void replyTo(reply)} />)
-          : loaded && <Note>This offer is closed.</Note>}
+          : loaded && <TalkEndView {...tableOfTalk(talk)} talk={talk} back={sponsor ? 'deals' : 'market'} line="This offer is closed." />}
         {error && <p role="status">{error}</p>}
       </div>
     </FootballHome>

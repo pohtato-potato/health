@@ -161,7 +161,7 @@ button.k-panel, a.k-panel { cursor: pointer; text-decoration: none; min-height: 
 .kc-kaai-wrap { margin: -4px -16px 0; }
 .kc-kaai { width: 100%; display: block; }
 /* The eleven on a pitch that looks like one: mown stripes, each player filled in their unit's ink. */
-.kc-club .pl-pitch { aspect-ratio: 336 / 300; border: 0; box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.45); background: repeating-linear-gradient(180deg, #11402f 0 33px, #0e3628 33px 66px); border-radius: 22px; }
+.kc-club .pl-pitch { aspect-ratio: 336 / 380; border: 0; box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.45); background: repeating-linear-gradient(180deg, #11402f 0 33px, #0e3628 33px 66px); border-radius: 22px; }
 .kc-club .pl-pitch .pl-lines * { stroke: rgba(255, 255, 255, 0.35); stroke-width: 0.6; }
 .kc-club .pl-tk b { background: var(--uc); color: #0d0f20; border: 0; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }
 .kc-club .pl-tk span { font-weight: 700; text-shadow: 0 1px 3px #000; }

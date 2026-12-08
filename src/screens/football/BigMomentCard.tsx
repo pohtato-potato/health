@@ -1,4 +1,4 @@
-// Football home: a big moment worth sending to the storymaster. Two buttons, either clears the card.
+// Football home: a big moment worth sending to the storymaster, as a letter on the Chronicle's wood and gold. Two buttons, either clears it.
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { saveBackup } from '../../db/backup';
@@ -8,14 +8,12 @@ import type { BigMoment } from '../../football/master/state';
 
 export function BigMomentView({ moment, onSend, onLater, busy, error }: { moment: BigMoment; onSend: () => void; onLater: () => void; busy?: boolean; error?: string }) {
   return (
-    <section className="fb-card hot" aria-label="A big moment">
-      <b>Big moment: {moment.text}.</b>
-      <p className="fb-s">Send this to the storymaster.</p>
-      {error && <p className="fb-s" role="alert">{error}</p>}
-      <div className="fb-btns">
-        <button type="button" className="fb-btn pri sm" onClick={onSend} disabled={busy}>Send the backup</button>
-        <button type="button" className="fb-btn sm" onClick={onLater} disabled={busy}>Not now</button>
-      </div>
+    <section className="b12-bm" aria-label="A big moment">
+      <h2 className="b12-bm-h">Big moment: {moment.text}.</h2>
+      <p className="b12-bm-p">Send this to the storymaster.</p>
+      {error && <p className="b12-bm-err" role="alert"><b>Could not send.</b> {error}</p>}
+      <button type="button" className="b12-btn b12-btn-gold" onClick={onSend} disabled={busy}>Send the backup</button>
+      <button type="button" className="b12-btn b12-btn-quiet" onClick={onLater} disabled={busy}>Not now</button>
     </section>
   );
 }

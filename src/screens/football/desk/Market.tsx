@@ -1,7 +1,7 @@
 // The loan market and the legacy talks view for saves before the Desk closes.
 import { Action, Empty, Panel, Sect, type HowThisWorks } from '../../../ui/kit/Kit';
 import { FootballHome } from '../FootballHome';
-import { Bar, CORAL, GOLD, GREEN, MARKET_HOW, Note, PanelTop, Stat, TALK_HOW } from '../club/Bits';
+import { Bar, CORAL, GOLD, GREEN, MARKET_HOW, Note, PanelTop, TALK_HOW } from '../club/Bits';
 import { opinionWord, OPINION_INK } from '../../../football/market/relations';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -10,7 +10,7 @@ import {
   PUSH_HIT, PUSH_MISS, REPLY_LABEL, SCOUT_SOFT, SCOUT_SORE, SPONSOR_HIT, SPONSOR_LABEL, SPONSOR_MISS, SPONSOR_OPEN,
   TALK_DEAL, TALK_OPEN, TALK_SHORT, TALK_WALKED,
 } from '../../../football/content/desk';
-import { tierName } from '../../../football/data/load';
+import { clubById, tierName } from '../../../football/data/load';
 import { leadTaken, studiedIn } from '../../../football/desk/jobs/leads';
 import { on2b } from '../../../football/store/switch2b';
 import { liveTalk, openSponsorOffers, optionsFor, sponsorTalk, takeBackable, talkBlocked, talkCtx, talkList, untilFor, type TalkCtx, type TalkView } from '../../../football/market/talks';
@@ -31,6 +31,8 @@ import { AXIS_INK } from '../../../ui/inks';
 import { ClubBadge } from '../world/Fog';
 import { NameLink, openOnClick } from '../b12/NameLink';
 import { UNATTACHED } from '../../../football/world/loans';
+import { Board, LeadCard, SponsorMark, type Badge } from '../b12/club/Window';
+import { CrestPlate } from '../b12/Parts';
 import '../../../styles/matchday.css';
 import '../../../styles/desk.css';
 import '../../../styles/club.css';
@@ -63,6 +65,9 @@ export function MarketRoute() {
 }
 
 type Stay = ReturnType<typeof globeOf>['loans'][number];
+const realClub = (id: string) => id !== UNATTACHED;
+const clubKnown = (id: string) => { try { clubById(id); return true; } catch { return false; } };
+const loanBadge = (club: string): Badge => (realClub(club) ? { kind: 'club', id: club } : { kind: 'free' });
 export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?? [] }: {
   m: { date: string; view: TalkView }; stays: Stay[]; retired: boolean; offers?: MarketView['offers'];
 }) {
@@ -72,122 +77,130 @@ export function MarketPage({ m, stays, retired, offers = m.view.market?.offers ?
   const here = stays.filter((s) => s.market && s.until >= m.date);
   const live = liveTalk(v);
   const help = MARKET_HOW(MARKET_SLOTS, mk?.worldLoans?.days ?? OPEN_DAYS, ROUNDS, retired, Boolean(mk?.worldLoans));
-  const tiles = (
-    <div className="kb-g2">
-      <Stat label="Market slot" value={mk?.slot ? mk.slot.name : 'Free'} c={GREEN} under={mk?.slot ? `till ${untilWords(mk.slot.until)}` : undefined} />
-      <Stat label="Club money" value={euros(mk?.budget ?? 0)} c={GOLD} />
-    </div>
-  );
-  // How clubs feel about you: each club on the list once, warmest first.
-  const clubs = [...new Map(leads.map((l) => [l.club, l])).values()].sort((a, b) => b.opinion - a.opinion);
+  const board = <Board items={[
+    { label: 'Club money', value: euros(mk?.budget ?? 0) },
+    { label: 'Market slot', value: mk?.slot ? mk.slot.name : 'Free', under: mk?.slot ? `till ${untilWords(mk.slot.until)}` : undefined },
+  ]} />;
+  // How clubs feel about you: each real club on the list once, warmest first. A free agent or an academy prospect is no club.
+  const clubs = [...new Map(leads.filter((l) => realClub(l.club)).map((l) => [l.club, l])).values()].sort((a, b) => b.opinion - a.opinion);
   if (!leads.length && !live && !offers.length) {
     return (
       <Page {...MARKET} help={help}>
-        <Empty icon="scope" ink={GREEN} title="No loan leads" line={mk?.worldLoans
-          ? 'The loan manager refreshes the shortlist every seven days.'
-          : 'The market keeps the loan targets your scouts found before their standing assignments began.'} />
-        {tiles}
+        <div className="b12-mk">
+          {board}
+          <section className="b12-mk-empty">
+            <h2>No loan leads</h2>
+            <p>{mk?.worldLoans
+              ? 'The loan manager refreshes the shortlist every seven days.'
+              : 'The market keeps the loan targets your scouts found before their standing assignments began.'}</p>
+          </section>
+        </div>
       </Page>
     );
   }
   return (
     <Page {...MARKET} help={help}>
-      {live && (live.kind === 'sign' || !(retired && mk?.slot)) && <a className="k-act wide" href={talksHref(live.talk)} onClick={openOnClick}>Back to talks with {live.who} · round {live.state.round} of {ROUNDS}</a>}
-      <div className="kb-rows">
-        {leads.filter((l) => !l.sign).map((l) => {
-          const def = l.world ? undefined : loanById(l.loan);
-          const target = l.world ?? def;
-          if (!target) return null;
-          const st = studiedIn(v, l.key);
-          const r = def ? ratingShown(l.key, def.tier, st) : l.world?.shownRating;
-          const c = talkCtx(v, l.key);
-          const mine = stays.find((s) => s.key.startsWith(`market:${l.key}:`));
-          const taken = leadTaken(v, l.key);
-          const status = taken
-            ? (mine ? (mine.from > m.date ? `Arrives ${untilWords(mine.from)}` : mine.until >= m.date ? `Here till ${untilWords(mine.until)}` : 'Gone home') : 'Signed: arrives after tonight')
-            : c?.state.live ? `Talks: round ${c.state.round} of ${ROUNDS}`
-            : c && coolingUntil(c.state) && m.date < coolingUntil(c.state)! ? `No calls till ${untilWords(coolingUntil(c.state)!)}`
-            : undefined;
-          const block = c ? (retired && mk?.slot ? `The market slot is taken until ${untilWords(mk.slot.until)}` : talkBlocked(v, c)) : 'Gone';
-          const u = AXIS_INK[target.unit];
-          const fee = c?.state.terms.kind === 'loan' ? c.state.terms.fee : undefined;
-          return (
-            <Panel key={l.key} ink={u}>
-              <div className="km-who">
-                <ClubBadge id={l.club} size={44} />
-                <span style={{ flex: 1, minWidth: 0 }}><b className="nm">{target.name}</b><br /><span className="k-q">{target.unit} · from {l.club === UNATTACHED ? l.clubName : <NameLink kind="club" id={l.club}>{l.clubName}</NameLink>}{c?.state.terms.kind === 'loan' ? ` · ${c.state.terms.days} days` : ''}</span></span>
-              </div>
-              <div className="k-row"><span className="k-q">Rated</span><b className="k-num" style={{ fontSize: 18 }}>{r ? r.lo === r.hi ? r.lo : `${r.lo} to ${r.hi}` : 'Unknown'}</b></div>
-              {def && <Bar pct={targetKnown(st)} c={u} label={`You know ${targetKnown(st)}% of him`} />}
-              <div className="k-row">{def && <span className="k-q">You know {targetKnown(st)}% of him</span>}{fee !== undefined && <span className="k-q">{fee === 0 ? 'Free loan' : `Fee about ${euros(fee)}`}</span>}</div>
-              {status && <b style={{ color: u }}>{status}</b>}
-              {def && <span className="k-q">{st >= 1 ? `${def.trait.name}: ${def.trait.text} ` : ''}{LOAN_TIER_NAME[def.tier]}. {def.style}.</span>}
-              {!taken && (
-                <div className="kb-btns">
-                  {block ? <span className="k-q">{block}</span>
-                    : <a className="k-act quiet" href={talksHref(l.key)} onClick={openOnClick}>{c?.state.live ? 'Back to talks' : 'Open talks'}</a>}
-                </div>
-              )}
-            </Panel>
-          );
-        })}
+      <div className="b12-mk">
+        {live && (live.kind === 'sign' || !(retired && mk?.slot)) && <a className="b12-mk-back" href={talksHref(live.talk)} onClick={openOnClick}>Back to talks with {live.who} · round {live.state.round} of {ROUNDS}</a>}
+        {board}
+        {leads.some((l) => !l.sign) && <h2 className="b12-mk-h">Players to borrow</h2>}
+        <div className="b12-mk-list">
+          {leads.filter((l) => !l.sign).map((l) => {
+            const def = l.world ? undefined : loanById(l.loan);
+            const target = l.world ?? def;
+            if (!target) return null;
+            const st = studiedIn(v, l.key);
+            const r = def ? ratingShown(l.key, def.tier, st) : l.world?.shownRating;
+            const c = talkCtx(v, l.key);
+            const mine = stays.find((s) => s.key.startsWith(`market:${l.key}:`));
+            const taken = leadTaken(v, l.key);
+            const status = taken
+              ? (mine ? (mine.from > m.date ? `Arrives ${untilWords(mine.from)}` : mine.until >= m.date ? `Here till ${untilWords(mine.until)}` : 'Gone home') : 'Signed: arrives after tonight')
+              : c?.state.live ? `Talks: round ${c.state.round} of ${ROUNDS}`
+              : c && coolingUntil(c.state) && m.date < coolingUntil(c.state)! ? `No calls till ${untilWords(coolingUntil(c.state)!)}`
+              : undefined;
+            const block = c ? (retired && mk?.slot ? `The market slot is taken until ${untilWords(mk.slot.until)}` : talkBlocked(v, c)) : 'Gone';
+            const u = AXIS_INK[target.unit];
+            const fee = c?.state.terms.kind === 'loan' ? c.state.terms.fee : undefined;
+            const days = c?.state.terms.kind === 'loan' ? ` · ${c.state.terms.days} days` : '';
+            const strip = (status || (!taken && block)) ? (
+              <>{status && <b>{status}</b>}{!taken && block && <span>{block}</span>}</>
+            ) : undefined;
+            return (
+              <LeadCard key={l.key} badge={loanBadge(l.club)} name={target.name}
+                sub={<>{target.unit} · from {realClub(l.club) ? <NameLink kind="club" id={l.club}>{l.clubName}</NameLink> : l.clubName}{days}</>}
+                fig={r ? r.lo === r.hi ? r.lo : `${r.lo} to ${r.hi}` : 'Unknown'} figWord="Rated"
+                fee={fee !== undefined ? (fee === 0 ? 'Free loan' : `Fee about ${euros(fee)}`) : undefined}
+                bar={def ? <div className="b12-mk-known"><Bar pct={targetKnown(st)} c={u} label={`You know ${targetKnown(st)}% of him`} /><span>You know {targetKnown(st)}% of him</span></div> : undefined}
+                status={strip}
+                extra={def ? `${st >= 1 ? `${def.trait.name}: ${def.trait.text} ` : ''}${LOAN_TIER_NAME[def.tier]}. ${def.style}.` : undefined}>
+                {!taken && !block && <a className="b12-mk-go" href={talksHref(l.key)} onClick={openOnClick}>{c?.state.live ? 'Back to talks' : 'Open talks'}</a>}
+              </LeadCard>
+            );
+          })}
+        </div>
+        {signing.length > 0 && (
+          <>
+            <h2 className="b12-mk-h">Sign for good</h2>
+            <div className="b12-mk-list">
+              {signing.map((l) => {
+                const c = talkCtx(v, l.key);
+                if (!c || c.state.terms.kind !== 'sign') return null;
+                const block = talkBlocked(v, c);
+                const u = l.world?.unit;
+                const prospect = l.key.startsWith('academy:');
+                return (
+                  <LeadCard key={l.key} badge={prospect ? { kind: 'brabo' } : loanBadge(l.club)} name={c.name}
+                    sub={<>{prospect ? 'Academy prospect' : realClub(l.club) ? <NameLink kind="club" id={l.club}>{l.clubName}</NameLink> : l.clubName} · {u}</>}
+                    fig={euros(c.state.terms.fee)} figWord="Fee"
+                    status={block ? <span>{block}</span> : undefined}>
+                    {!block && <a className="b12-mk-go" href={talksHref(l.key)} onClick={openOnClick}>{c.state.live ? 'Back to talks' : 'Open signing talks'}</a>}
+                  </LeadCard>
+                );
+              })}
+            </div>
+          </>
+        )}
+        {clubs.length > 0 && (
+          <>
+            <h2 className="b12-mk-h">How clubs feel about you</h2>
+            <ul className="b12-mk-clubs">
+              {clubs.map((l) => {
+                const w = opinionWord(l.opinion);
+                return (
+                  <li key={l.club}>
+                    <CrestPlate id={l.club} size={30} />
+                    <span>{clubKnown(l.club) ? <NameLink kind="club" id={l.club}>{l.clubName}</NameLink> : l.clubName}</span>
+                    <b style={{ color: OPINION_INK[w] }}>{w}</b>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+        {offers.length > 0 && (
+          <>
+            <h2 className="b12-mk-h">Sponsors waiting</h2>
+            <ul className="b12-mk-sponsors">
+              {offers.map((o) => (
+                <li key={`${o.slot}:${o.brand}`}>
+                  <a href={talksHref(sponsorTalk(o.slot, o.brand))} onClick={openOnClick}>
+                    <SponsorMark brand={o.brand} size={46} />
+                    <span className="b12-mk-sp-t"><b>{o.brand}</b><span>{o.slot}</span></span>
+                    <span className="b12-mk-sp-m"><b>{euros(o.perSeason)}</b><span>a season for {o.seasons} {o.seasons === 1 ? 'season' : 'seasons'}</span></span>
+                    <span className="b12-mk-sp-go">Open talks</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <div className="b12-mk-notes">
+          <Note>Existing market loans have a slot of their own. Your own players are your habits, never bought or sold.</Note>
+          {here.some((s) => s.world) && <Note>The loan player mentors a teammate in his unit on each day that teammate’s habit is done.</Note>}
+          {here.some((s) => !s.world) && <Note>A market loan plays on days its unit’s habit is logged, taking the lowest starter’s place, and the unit’s youngsters grow half as fast again.</Note>}
+        </div>
       </div>
-      {signing.length > 0 && (
-        <>
-          <Sect>Sign for good</Sect>
-          <div className="kb-rows">
-            {signing.map((l) => {
-              const c = talkCtx(v, l.key);
-              if (!c || c.state.terms.kind !== 'sign') return null;
-              const block = talkBlocked(v, c);
-              const u = l.world?.unit;
-              return (
-                <Panel key={l.key} ink={u ? AXIS_INK[u] : GOLD}>
-                  <PanelTop name={c.name} c={u ? AXIS_INK[u] : GOLD} right={euros(c.state.terms.fee)} />
-                  <span className="k-q">{l.key.startsWith('academy:') ? 'Academy prospect' : l.club === UNATTACHED ? l.clubName : <NameLink kind="club" id={l.club}>{l.clubName}</NameLink>} · {u}</span>
-                  <div className="kb-btns">
-                    {block ? <span className="k-q">{block}</span> : <a className="k-act quiet" href={talksHref(l.key)} onClick={openOnClick}>{c.state.live ? 'Back to talks' : 'Open signing talks'}</a>}
-                  </div>
-                </Panel>
-              );
-            })}
-          </div>
-        </>
-      )}
-      {tiles}
-      {clubs.length > 0 && (
-        <>
-          <Sect>How clubs feel about you</Sect>
-          <div className="kb-rows" style={{ gap: 0 }}>
-            {clubs.map((l) => {
-              const w = opinionWord(l.opinion);
-              return (
-                <div key={l.club} className="km-club">
-                  <ClubBadge id={l.club} size={32} />
-                  <span>{l.clubName}</span>
-                  <b style={{ color: OPINION_INK[w] }}>{w}</b>
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
-      {offers.length > 0 && (
-        <>
-          <Sect>Sponsors waiting</Sect>
-          <div className="kb-rows">
-            {offers.map((o) => (
-              <Panel key={`${o.slot}:${o.brand}`} ink={GOLD} onClick={() => go('/football/club/talks', { talk: sponsorTalk(o.slot, o.brand) })}>
-                <PanelTop name={o.brand} c={GOLD} right={o.slot} />
-                <span className="k-q">{euros(o.perSeason)} a season for {o.seasons} {o.seasons === 1 ? 'season' : 'seasons'}</span>
-              </Panel>
-            ))}
-          </div>
-        </>
-      )}
-      <Note>Existing market loans have a slot of their own. Your own players are your habits, never bought or sold.</Note>
-      {here.some((s) => s.world) && <Note>The loan player mentors a teammate in his unit on each day that teammate’s habit is done.</Note>}
-      {here.some((s) => !s.world) && <Note>A market loan plays on days its unit’s habit is logged, taking the lowest starter’s place, and the unit’s youngsters grow half as fast again.</Note>}
     </Page>
   );
 }
@@ -263,7 +276,7 @@ function Talk({ m, c }: { m: DeskModel; c: TalkCtx }) {
   return (
     <Page title={`Round ${s.round} of ${ROUNDS}`} back="Market" to="/football/market" help={TALK_HOW(ROUNDS)}>
       <div className="km-who">
-        {c.kind === 'loan' ? <ClubBadge id={c.club!} size={44} /> : <span className="mk-sil" aria-hidden="true" />}
+        {c.kind === 'loan' && c.club && c.club !== UNATTACHED && clubKnown(c.club) ? <ClubBadge id={c.club} size={44} /> : <span className="mk-sil" aria-hidden="true" />}
         <span style={{ flex: 1, minWidth: 0 }}><b className="nm">{c.name}</b><br /><span className="k-q">{c.kind === 'loan' ? (c.club && c.club !== UNATTACHED ? <>from <NameLink kind="club" id={c.club}>{c.who}</NameLink> · </> : `from ${c.who} · `) : 'Sponsor talks · '}{facts.join(' · ')}</span></span>
       </div>
       {said && <Panel ink={said.round.hit ? GREEN : CORAL} flat><b style={{ color: said.round.hit ? GREEN : CORAL }}>{said.round.hit ? 'It came off' : 'No luck'} ({said.round.pct}%).</b></Panel>}
