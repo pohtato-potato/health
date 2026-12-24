@@ -152,3 +152,36 @@
 .yo .yo-cards .card { margin: 0; padding: 14px; border: 0; border-radius: 20px; background: #ffffff0d; }
 .yo .yo-cards .card :is(div, span, p, .lbl, .t12, .t13, .t14, .t15) { font-size: max(15px, 1em); }
 .yo .yo-cards button { min-height: 48px; }
+
+/* Rows inside a Settings group, and inside the editors that open from it. */
+.yo-set > .list, .lk-form.yo-edit .lk-body { --kcal: #7fd8ff; }
+.yo-set > .list { padding: 0 0 4px; }
+.yo :is(.yo-set > .list) .li, .lk-form.yo-edit .lk-body .li { min-height: 56px; margin: 0; padding: 10px 14px; border: 0; border-top: 1px solid #ffffff26; border-radius: 0; background: none; color: #f7f6ec; font-size: 17px; font-weight: 700; }
+.yo .yo-set > .list .li .s, .lk-form.yo-edit .lk-body .li .s { display: grid; gap: 2px; min-width: 0; }
+.yo .yo-set > .list .li small, .lk-form.yo-edit .lk-body .li small { color: #c3d2de; font-size: 15px; font-weight: 500; line-height: 1.35; }
+.yo .yo-set > .list .li .v { color: #8fd9ff; font-size: 17px; font-weight: 800; text-align: right; }
+.yo .yo-set > .list .li .t12 { font-size: 15px; }
+.yo .yo-set > .list button.li { width: 100%; cursor: pointer; }
+.yo .yo-set > .list .li button.s { min-height: 44px; border: 0; background: none; color: inherit; font: inherit; }
+.yo .yo-set > .list .field { min-height: 48px; border: 1px solid #ffffff4d; border-radius: 14px; background: #ffffff14; color: #f7f6ec; font: 650 18px var(--sans); }
+.yo .yo-set > .list .chip { min-height: 44px; padding: 0 16px; border: 1px solid #ffffff4d; border-radius: 999px; background: #ffffff0f; color: #f7f6ec; font-size: 15px; font-weight: 700; }
+.yo .yo-set > .list .flabel .lbl { font-size: 15px; text-transform: none; color: #c3d2de; }
+.yo .yo-set > .list .col { padding-inline: 14px !important; }
+/* A switch: the knob's side says on or off, the colour only repeats it. */
+.yo .yo-set input.sw, .lk-form.yo-edit .lk-body input.sw { appearance: none; flex: none; position: relative; width: 62px; height: 44px; margin: 0; border: 0; background: none; cursor: pointer; }
+.yo .yo-set input.sw::before, .lk-form.yo-edit .lk-body input.sw::before { content: ''; position: absolute; inset: 5px 0; border: 2px solid #ffffff8c; border-radius: 999px; background: #0d1822; }
+.yo .yo-set input.sw::after, .lk-form.yo-edit .lk-body input.sw::after { content: ''; position: absolute; top: 11px; left: 6px; width: 22px; height: 22px; border-radius: 50%; background: #dbe6ee; transition: transform .2s; }
+.yo .yo-set input.sw:checked::before, .lk-form.yo-edit .lk-body input.sw:checked::before { border-color: #93f0c8; background: #93f0c8; }
+.yo .yo-set input.sw:checked::after, .lk-form.yo-edit .lk-body input.sw:checked::after { transform: translateX(28px); background: #06261a; }
+.lk-form.yo-edit .lk-body .seg button { min-height: 44px; }
+/* Correction notes' saved list, as rows. */
+.yo .ar-sec { margin-top: 22px; }
+.yo .ar-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.yo .ar-h { margin: 0; font: 800 21px var(--sans); color: #ffc98a; }
+.yo .ar-hd span { font: 800 17px var(--sans); }
+.yo .dc-sub { font-size: 17px; color: #c3d2de; }
+.yo .cr-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 12px 0; border: 0; border-top: 1px solid #ffffff26; border-radius: 0; background: none; }
+.yo .cr-row > span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.yo .cr-row b { font: 700 17px var(--sans); }
+.yo .cr-row small { font: 500 15px var(--sans); color: #c3d2de; }
+.yo .cr-row button { flex: none; min-height: 48px; padding: 0 16px; border: 0; border-radius: 999px; background: #ffffff1f; color: #f7f6ec; font: 800 15px var(--sans); }

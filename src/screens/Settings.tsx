@@ -13,7 +13,8 @@ import { DecField, IntField, LinkRow, Seg, SwitchRow, TimeTile } from '../ui/con
 import type { IconName } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
 import { useToast } from '../ui/Toasts';
-import { INK, Loading, YouPage } from './you/kit';
+import { INK, Loading, YOU_AIM, YouPage } from './you/kit';
+import '../look/forms';
 import { targetsFor } from '../state/derived';
 import { ThemeSheet, useUnlockedIds } from '../ui/Theme';
 import { themeById } from '../domain/themes';
@@ -274,7 +275,7 @@ function TargetsEditor({ targets, onClose }: { targets: Targets; onClose: () => 
   const num = (k: keyof typeof v) => (x: number | undefined) => setV({ ...v, [k]: x ?? 0 });
   const ok = v.kcalMin > 0 && v.kcalMax >= v.kcalMin && v.proteinG > 0 && v.steps > 0;
   return (
-    <Sheet title="Targets" sub="New targets apply from today. Past days keep theirs." onClose={onClose}>
+    <Sheet title="Targets" sub="New targets apply from today. Past days keep theirs." onClose={onClose} page={YOU_AIM} className="lk-form yo-edit">
       <div className="grid2">
         <label className="flabel">
           <span className="lbl apri">Calories from</span>
@@ -343,7 +344,7 @@ function ItemEditor({ item, onClose }: { item: ChecklistItem | null; onClose: ()
     onClose();
   };
   return (
-    <Sheet title={item ? 'Edit item' : 'Add an item'} onClose={onClose}>
+    <Sheet title={item ? 'Edit item' : 'Add an item'} onClose={onClose} page={YOU_AIM} className="lk-form yo-edit">
       <label className="flabel">
         <span className="lbl">What</span>
         <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Vitamin D" autoFocus={!item} />
@@ -390,7 +391,7 @@ function HomesEditor({ settings, onClose }: { settings: Settings; onClose: () =>
   const [open, setOpen] = useState<string | null>(null);
   const edit = (id: string, patch: Partial<Place>) => setPlaces(places.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   return (
-    <Sheet title="Places" sub="The morning log asks where you are. Each place sets its meal times, step goal and which foods come first." onClose={onClose} tall>
+    <Sheet title="Places" sub="The morning log asks where you are. Each place sets its meal times, step goal and which foods come first." onClose={onClose} tall page={YOU_AIM} className="lk-form yo-edit">
       {places.map((p) => (
         <div key={p.id} className="card" style={{ gap: 12 }}>
           <div className="row" style={{ gap: 8 }}>
@@ -463,7 +464,7 @@ function YouEditor({ settings, onClose }: { settings: Settings; onClose: () => v
   const [birthday, setBirthday] = useState(settings.birthday ? `2000-${settings.birthday}` : '');
   const [birthYear, setBirthYear] = useState<number | undefined>(settings.birthYear);
   return (
-    <Sheet title="You" onClose={onClose}>
+    <Sheet title="You" onClose={onClose} page={YOU_AIM} className="lk-form yo-edit">
       <label className="flabel">
         <span className="lbl">Birth year, for the maintenance estimate</span>
         <IntField value={birthYear} onChange={setBirthYear} placeholder="e.g. 1995" />
