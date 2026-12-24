@@ -1,6 +1,7 @@
 import { atOn, dayOfLogging, type DayKey } from '../domain/dates';
 import type { LoadUnit, SetEntry, Side, TrainingSession } from '../domain/types';
 import { applyCardioSteps, saveCardio, type CardioInput } from './cardio';
+import { discardSession } from './actions';
 import { db, uid } from './db';
 import { marksForImported } from '../domain/importMarks';
 import { afterLateSession } from './lateHooks';
@@ -18,6 +19,8 @@ export interface ImportedSet {
   steps?: number;
   side?: Side;
   band?: string;
+  /** Its set number, when the logger knows it (left and right share one). Counted per exercise otherwise. */
+  setNo?: number;
 }
 
 export interface ImportedWorkout {
@@ -57,7 +60,7 @@ export async function saveImportedWorkout(w: ImportedWorkout, now = Date.now()):
   const exercises = [...new Set(w.sets.map((s) => s.exerciseId))];
   const counts = new Map<string, number>();
   const sets: SetEntry[] = w.sets.map((s, i) => {
-    const setNo = (counts.get(s.exerciseId) ?? 0) + 1;
+    const setNo = s.setNo ?? (counts.get(s.exerciseId) ?? 0) + 1;
     counts.set(s.exerciseId, setNo);
     return {
       id: uid(), sessionId: id, date: w.date, session: w.session, exerciseId: s.exerciseId, exercise: s.exercise, setNo, side: s.side ?? 'both',
@@ -83,4 +86,38 @@ export async function saveImportedWorkout(w: ImportedWorkout, now = Date.now()):
   await applyCardioSteps(w.date);
   if (w.date < dayOfLogging(now)) await afterLateSession(w.date);
   return { session, sets, cardio };
+}
+
+/** Marks of one saved workout worked out again, after one of its sets was put right, added or removed. */
+export async function remarkWorkout(sessionId: string): Promise<void> {
+  const mine = (await db.sets.where('sessionId').equals(sessionId).toArray()).sort((a, b) => a.at - b.at);
+  if (!mine.length) return;
+  const session = await db.sessions.get(sessionId);
+  const startedAt = session?.startedAt ?? mine[0].at;
+  const earlier = (await db.sets.where('exerciseId').anyOf([...new Set(mine.map((s) => s.exerciseId))]).toArray())
+    .filter((x) => x.sessionId !== sessionId && (x.date < mine[0].date || (x.date === mine[0].date && x.at < startedAt)));
+  const marks = marksForImported(mine, earlier);
+  await db.sets.bulkPut(mine.map((s, i) => {
+    const { mark: _old, ...rest } = s;
+    return marks[i] ? { ...rest, mark: marks[i] } : rest;
+  }));
+}
+
+/** Takes a saved workout off the phone and hands back everything that was on it, so it can be put back. */
+export async function removeWorkout(sessionId: string): Promise<SavedWorkout | undefined> {
+  const session = await db.sessions.get(sessionId);
+  if (!session) return undefined;
+  const sets = await db.sets.where('sessionId').equals(sessionId).toArray();
+  const cardio = await db.cardio.where('sessionId').equals(sessionId).toArray();
+  await discardSession(sessionId);
+  return { session, sets, cardio };
+}
+
+export async function restoreWorkout(w: SavedWorkout): Promise<void> {
+  await db.transaction('rw', db.sessions, db.sets, db.cardio, async () => {
+    await db.sessions.put(w.session);
+    await db.sets.bulkPut(w.sets);
+    await db.cardio.bulkPut(w.cardio);
+  });
+  for (const d of new Set(w.cardio.map((c) => c.date))) await applyCardioSteps(d);
 }

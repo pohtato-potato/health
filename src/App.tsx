@@ -28,6 +28,8 @@ import { bump, patchSettings } from './db/actions';
 import { DEFAULT_EQUIPMENT, DEFAULT_PLAN } from './domain/defaultPlan';
 import { Today } from './screens/Today';
 import { Train } from './screens/Train';
+import { LogScreen } from './screens/train/Log';
+import { Receipt } from './screens/train/Receipt';
 import { Tracks, TrackPage } from './screens/Tracks';
 import { Journey } from './screens/Journey';
 import { You } from './screens/You';
@@ -36,7 +38,6 @@ import { Earned } from './screens/Earned';
 import { Setup } from './screens/Setup';
 import { FoodToday } from './screens/FoodToday';
 import { SessionScreen } from './screens/Session';
-import { SessionDone } from './screens/SessionDone';
 import { clock } from './screens/NextUpCard';
 import { QuietSession } from './screens/QuietSession';
 import { sessionClock } from './domain/quietSession';
@@ -213,7 +214,8 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/review': { el: () => <Moved to="/reports/week" /> },
   '/settings': { el: () => <SettingsScreen /> },
   '/session': { el: () => <SessionScreen /> },
-  '/session/done': { el: () => <SessionDone /> },
+  '/session/log': { el: () => <LogScreen /> },
+  '/session/done': { el: () => <Receipt /> },
   '/session/view': { el: () => <SessionView /> },
   '/session/replay': { el: () => <Replay /> },
   '/achievements': { el: () => <AchievementsPage /> },
