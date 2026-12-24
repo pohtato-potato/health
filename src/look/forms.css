@@ -31,3 +31,4 @@
 .lk.lk-form .lk-body :is(.tap44, button.t16) { min-height: 44px; }
 .lk.lk-form .lk-body :is(.chip span, .chip .q, .chip .x, .unit, .x) { font-size: 15px; }
 .lk.lk-form .lk-body .af-pill :is(span, b) { font-size: 16px; }
+.lk.lk-form .lk-body .grid2 { align-items: end; }
