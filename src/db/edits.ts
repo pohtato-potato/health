@@ -3,6 +3,8 @@ import { db } from './db';
 type Row = { [k: string]: unknown };
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** A row as stored, in a steady order: a field set to undefined is not kept, so it can't count as a difference. */
+const stored = (row: Row) => Object.entries(row).filter(([, v]) => v !== undefined).sort();
 
 /** Keeps the before and after of a change so it can be undone and audited. before = undefined means it was created; after = undefined means it was deleted. */
 export async function recordEdit(table: string, rowId: string, before: unknown, after: unknown): Promise<number> {
@@ -48,7 +50,7 @@ export async function undoEdit(id: number): Promise<boolean> {
     }
   } else if (!after) {
     if (!now) { await t.put(before as Row); restored = true; }
-  } else if (now && same(Object.entries(now).sort(), Object.entries(after).sort())) {
+  } else if (now && same(stored(now), stored(after))) {
     if (before) await t.put(before);
     else await t.delete(rec.rowId);
     restored = true;
