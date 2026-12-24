@@ -15,6 +15,7 @@ import { useToast } from '../ui/Toasts';
 import { freeMealSaved, targetsFor } from '../state/derived';
 import { stepsGoal } from '../domain/rings';
 import { DateChip, useLogDate } from '../ui/DateChip';
+import { DrinkShelf } from './DrinkShelf';
 
 /**
  * A night out, item by item (l-away, 11 Nov): name each thing, pick light, medium or heavy, and the app keeps an
@@ -83,7 +84,7 @@ export function NightOutSheet() {
   };
 
   return (
-    <Sheet title="Night out" tall className="no-neon" head={
+    <Sheet title="Night out" tall className="no-neon" page={{ c: '#ff4fd8', d: '#22c4ff', at: [0.5, 0.25] }} head={
       <div className="no-sign">
         <b>Night out</b>
         <span>Have a good one.</span>
@@ -135,32 +136,7 @@ export function NightOutSheet() {
 
       <div className="col gap8 no-tube no-drinks" style={{ '--c': '#ff9a3c' } as CSSProperties}>
         <div className="lbl gold">Drinks{drinks ? ` · ${drinks}` : ''}</div>
-        <div className="list">
-          {DRINKS.map((d) => {
-            const c = counts[d.id] ?? 0;
-            return (
-              <div key={d.id} className="li">
-                <span className="s">
-                  <span>
-                    {d.name}, {d.measure}
-                  </span>
-                  <small>about {d.kcal} kcal each</small>
-                </span>
-                <span className="row" style={{ gap: 10 }}>
-                  <button type="button" className="round sm" aria-label={`One less ${d.name}`} disabled={!c} onClick={() => setCounts((cs) => ({ ...cs, [d.id]: Math.max(0, (cs[d.id] ?? 0) - 1) }))}>
-                    −
-                  </button>
-                  <span className="t16 tn" style={{ width: 16, textAlign: 'center' }}>
-                    {c}
-                  </span>
-                  <button type="button" className="round sm" aria-label={`One more ${d.name}`} onClick={() => setCounts((cs) => ({ ...cs, [d.id]: (cs[d.id] ?? 0) + 1 }))}>
-                    +
-                  </button>
-                </span>
-              </div>
-            );
-          })}
-        </div>
+        <DrinkShelf counts={counts} onChange={setCounts} />
       </div>
 
       <div className="card no-kc" style={{ gap: 6 }}>

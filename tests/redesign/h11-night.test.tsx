@@ -7,7 +7,7 @@ const css = readFileSync('src/styles/components.css', 'utf8');
 
 describe('Night out, all neon (h11-night)', () => {
   it('puts the whole sheet in the neon world with the sign as its heading', () => {
-    expect(src).toMatch(/<Sheet title="Night out" tall className="no-neon" head=\{\s*<div className="no-sign">\s*<b>Night out<\/b>\s*<span>Have a good one\.<\/span>/);
+    expect(src).toMatch(/<Sheet title="Night out" tall className="no-neon" page=\{\{[^}]*\}\} head=\{\s*<div className="no-sign">\s*<b>Night out<\/b>\s*<span>Have a good one\.<\/span>/);
     expect(src).toMatch(/<span className="no-bokeh" aria-hidden="true">/);
   });
 

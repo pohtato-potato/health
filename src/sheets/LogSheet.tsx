@@ -43,20 +43,34 @@ export function MoreSheet() {
     </li>
   );
   return (
-    <Sheet title="More">
-      <ul className="mr-list">
-        {row('drk', 'drink', 'Drinks', drinks ? `${drinks} today, logged quietly` : 'None today. Logged quietly.', () => replaceSheet('drink', d))}
-        {row('nit', 'night', 'Night out', 'A free meal and drinks in one go', () => replaceSheet('nightout', d))}
-        {row('fre', 'free', 'Free meal', freeUsed ? 'Used this week' : '1 left this week', () => replaceSheet('free', d))}
-        {row('wst', 'tape', 'Waist', lastWaist ? `${lastWaist.waistRelaxed ?? lastWaist.waistStanding} in ${lastWaist.waistRelaxed !== undefined ? 'relaxed' : 'tucked'}` : 'Relaxed, tucked, slouched, shoulders', () => replaceSheet('waist', d))}
-        {row('chk', 'camera', 'Check-in', due <= today ? 'Due now' : `Due ${fmtDayMonth(due)}`, () => go('/checkin'))}
-        <li className="mr-row mr-sta">
-          <span className="mr-ic" aria-hidden="true"><Icon name="sun" size={24} /></span>
-          <span className="mr-tx"><b id="mr-sta-h">Status</b><span>A festival, a trip or a cold: targets go to maintenance</span></span>
-          <div className="mr-sta-pick"><StatusRow today={today} current={days?.find((x) => x.date === today)?.status} /></div>
-        </li>
-      </ul>
-      <p className="t14 q lh">Sick, injured, travelling or on a break: targets relax to maintenance and the rotation squad plays until you switch it off.</p>
+    <Sheet title="More logs" page={{ c: '#c9bfff', d: '#ffb066', at: [0.4, 0.25] }}>
+      <section aria-label="Eating and drinking">
+        <h2>Eating and drinking</h2>
+        <ul className="mr-list">
+          {row('nit', 'night', 'Night out', 'A free meal and drinks in one go', () => replaceSheet('nightout', d))}
+          {row('drk', 'drink', 'Drinks', drinks ? `${drinks} today` : 'None today. Logged quietly.', () => replaceSheet('drink', d))}
+          {row('fre', 'free', 'Free meal', freeUsed ? 'Used this week' : '1 left this week', () => replaceSheet('free', d))}
+        </ul>
+      </section>
+      <section aria-label="Your body">
+        <h2>Your body</h2>
+        <ul className="mr-list">
+          {row('chk', 'camera', 'Check-in', due <= today ? 'Due now' : `Due ${fmtDayMonth(due)}`, () => go('/checkin'))}
+          {row('wst', 'tape', 'Waist', lastWaist ? `${lastWaist.waistRelaxed ?? lastWaist.waistStanding} in ${lastWaist.waistRelaxed !== undefined ? 'relaxed' : 'tucked'}` : 'Relaxed, tucked, slouched, shoulders', () => replaceSheet('waist', d))}
+          {row('mor', 'sun', 'Morning log', 'Sleep, weight and yesterday’s steps', () => replaceSheet('morning', d))}
+        </ul>
+      </section>
+      <section aria-label="How the day is">
+        <h2>How the day is</h2>
+        <ul className="mr-list">
+          <li className="mr-row mr-sta">
+            <span className="mr-ic" aria-hidden="true"><Icon name="sun" size={24} /></span>
+            <span className="mr-tx"><b id="mr-sta-h">Status</b><span>A festival, a trip or a cold: targets go to maintenance</span></span>
+            <div className="mr-sta-pick"><StatusRow today={today} current={days?.find((x) => x.date === today)?.status} /></div>
+          </li>
+        </ul>
+        <small>Sick, injured, travelling or on a break: targets relax to maintenance and the rotation squad plays until you switch it off.</small>
+      </section>
     </Sheet>
   );
 }

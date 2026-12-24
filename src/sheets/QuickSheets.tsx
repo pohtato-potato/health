@@ -10,7 +10,8 @@ import { Check } from '../ui/Check';
 import { stepsGoal } from '../domain/rings';
 import { useAllDays, useEntriesBetween, useMeasurements, useSettings, useToday } from '../db/hooks';
 import { closeSheet, go } from '../router';
-import { DecField, TimeTile } from '../ui/controls';
+import { TimeTile } from '../ui/controls';
+import { DrinkShelf } from './DrinkShelf';
 import { Dial } from '../look/Dial';
 import { Sheet } from '../ui/Sheet';
 import { useToast } from '../ui/Toasts';
@@ -234,70 +235,78 @@ export function ChecklistSheet() {
   );
 }
 
+const KINDS = [
+  { k: 'waistRelaxed', name: 'Relaxed', how: 'Stand normally, breathe out and let the stomach go. Waist-to-height uses this one.', start: 34 },
+  { k: 'waistStanding', name: 'Tucked', how: 'Stomach tucked in. Keeps the older trend line going.', start: 32 },
+  { k: 'waistSlouched', name: 'Slouched', how: 'Sit back and slouch.', start: 36 },
+  { k: 'shoulders', name: 'Shoulders', how: 'Round the widest point.', start: 44 },
+] as const;
+type Kind = (typeof KINDS)[number]['k'];
+
 export function WaistSheet() {
   const measurements = useMeasurements();
   const [date, setDate] = useLogDate();
   const toast = useToast();
-  const [relaxed, setRelaxed] = useState<number | undefined>();
-  const [tucked, setTucked] = useState<number | undefined>();
-  const [slouched, setSlouched] = useState<number | undefined>();
-  const [shoulders, setShoulders] = useState<number | undefined>();
-  const [more, setMore] = useState(false);
-  if (!measurements) return <Sheet title="Waist">{null}</Sheet>;
-  const latest = (k: 'waistRelaxed' | 'waistStanding' | 'waistSlouched' | 'shoulders') => [...measurements].sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at).reverse().find((m) => m[k] !== undefined);
-  const lastRelaxed = latest('waistRelaxed');
-  const lastTucked = latest('waistStanding');
-  const lastSlouched = latest('waistSlouched');
-  const lastShoulders = latest('shoulders');
+  const [kind, setKind] = useState<Kind>('waistRelaxed');
+  const [v, setV] = useState<Partial<Record<Kind, number>>>({});
+  if (!measurements) return <Sheet title="Waist" page={WAIST_AIM}>{null}</Sheet>;
+  const sorted = [...measurements].sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
+  const latest = (k: Kind) => [...sorted].reverse().find((m) => m[k] !== undefined);
+  const now = KINDS.find((x) => x.k === kind)!;
+  const last = latest(kind);
+  const base = last?.[kind] ?? now.start;
+  const value = v[kind];
+  const set = (n: number | undefined) => setV((x) => ({ ...x, [kind]: n }));
+  const step = (by: number) => set(Math.round(((value ?? base) + by) * 10) / 10);
+  const history = sorted.filter((m) => m[kind] !== undefined).slice(-12);
 
   const save = async () => {
-    const m = await saveMeasurement({ date, waistRelaxed: relaxed, waistStanding: tucked, waistSlouched: slouched, shoulders });
+    const m = await saveMeasurement({ date, ...v });
     closeSheet();
-    const diff = relaxed !== undefined && lastRelaxed?.waistRelaxed !== undefined ? relaxed - lastRelaxed.waistRelaxed : tucked !== undefined && lastTucked?.waistStanding !== undefined ? tucked - lastTucked.waistStanding : undefined;
-    const since = relaxed !== undefined && lastRelaxed ? lastRelaxed : lastTucked;
+    const first = KINDS.find((x) => v[x.k] !== undefined)!;
+    const before = latest(first.k);
+    const diff = before ? Math.round((v[first.k]! - before[first.k]!) * 10) / 10 : 0;
     toast({
       kicker: 'Waist',
-      text: relaxed !== undefined ? `${relaxed} in relaxed` : tucked !== undefined ? `${tucked} in tucked` : 'Measurement saved',
-      sub: diff !== undefined && diff !== 0 && since ? `${diff > 0 ? '+' : '−'}${Math.abs(Math.round(diff * 10) / 10)} in since ${fmtDayMonth(since.date)}` : undefined,
+      text: `${v[first.k]} in ${first.name.toLowerCase()}`,
+      sub: diff && before ? `${diff > 0 ? '+' : '−'}${Math.abs(diff)} in since ${fmtDayMonth(before.date)}` : undefined,
       action: { label: 'Undo', run: () => deleteMeasurement(m.id) },
     });
   };
 
+  const lo = Math.min(...history.map((m) => m[kind]!)), hi = Math.max(...history.map((m) => m[kind]!));
   return (
-    <Sheet title="Waist" sub="At the navel, same time of day, tape snug not tight">
+    <Sheet title="Waist" sub="At the navel, same time of day, tape snug" page={WAIST_AIM}>
       <DateChip value={date} onChange={setDate} />
-      <label className="flabel">
-        <span className="lbl pearl">Waist, relaxed</span>
-        <DecField value={relaxed} onChange={setRelaxed} placeholder={lastRelaxed?.waistRelaxed ? String(lastRelaxed.waistRelaxed) : 'inches'} autoFocus />
-        <span className="t13 q lh">Stand normally, breathe out, and let the stomach go: don’t pull it in. Waist-to-height uses this one.</span>
-      </label>
-      <label className="flabel">
-        <span className="lbl">Stomach tucked, optional</span>
-        <DecField value={tucked} onChange={setTucked} placeholder={lastTucked?.waistStanding ? String(lastTucked.waistStanding) : 'inches'} />
-        <span className="t13 q lh">Keeps the older trend line going.{lastTucked ? ` Last ${lastTucked.waistStanding} in, ${fmtDayMonth(lastTucked.date)}.` : ''}</span>
-      </label>
-      {more ? (
-        <div className="grid2">
-          <label className="flabel">
-            <span className="lbl">Slouched</span>
-            <DecField value={slouched} onChange={setSlouched} placeholder={lastSlouched?.waistSlouched ? String(lastSlouched.waistSlouched) : 'inches'} />
-          </label>
-          <label className="flabel">
-            <span className="lbl">Shoulders, widest point</span>
-            <DecField value={shoulders} onChange={setShoulders} placeholder={lastShoulders?.shoulders ? String(lastShoulders.shoulders) : 'inches'} />
-          </label>
-        </div>
-      ) : (
-        <button type="button" className="link" onClick={() => setMore(true)}>
-          + Slouched and shoulders
-        </button>
+      <div className="lk-kinds" role="group" aria-label="Which measure">
+        {KINDS.map((x) => <button key={x.k} type="button" className="lk-btn" aria-pressed={kind === x.k} onClick={() => setKind(x.k)}>{v[x.k] !== undefined ? '✓ ' : ''}{x.name}</button>)}
+      </div>
+      <p className="lk-center">
+        <b className="big lit" style={{ '--c': '#7fe3f5' } as React.CSSProperties}>{(value ?? base).toFixed(1)} in</b>
+        <small>{value !== undefined ? 'Ready to save' : last ? `Last time, ${fmtDayMonth(last.date)}. Move the tape to change it.` : 'Move the tape to set it.'}</small>
+      </p>
+      <input className="lk-tape" type="range" aria-label={`${now.name} in inches`} min={Math.round(base - 6)} max={Math.round(base + 6)} step="0.1" value={value ?? base} onChange={(e) => set(Number(e.target.value))} />
+      <div className="lk-pair">
+        <button type="button" className="lk-btn" onClick={() => step(-0.1)}>− 0.1</button>
+        <button type="button" className="lk-btn" onClick={() => step(0.1)}>+ 0.1</button>
+      </div>
+      {value === undefined && last && <button type="button" className="lk-btn" onClick={() => set(base)}>Same as last time</button>}
+      <small>{now.how}</small>
+      {history.length > 1 && (
+        <figure className="lk-hist">
+          <svg viewBox="0 0 300 80" role="img" aria-label={`${now.name}, last ${history.length} readings, from ${history[0][kind]} to ${history.at(-1)![kind]} inches`}>
+            <polyline fill="none" stroke="#7fe3f5" strokeWidth="3" strokeLinecap="round" points={history.map((m, i) => `${8 + (i * 284) / (history.length - 1)},${72 - ((m[kind]! - lo) / (hi - lo || 1)) * 64}`).join(' ')} />
+          </svg>
+          <figcaption><small>{fmtDayMonth(history[0].date)}: {history[0][kind]} in. {fmtDayMonth(history.at(-1)!.date)}: {history.at(-1)![kind]} in.</small></figcaption>
+        </figure>
       )}
-      <button type="button" className="btn lg block" disabled={relaxed === undefined && tucked === undefined && slouched === undefined && shoulders === undefined} onClick={save}>
+      <button type="button" className="lk-btn main" style={{ '--c': '#7fe3f5' } as React.CSSProperties} disabled={!Object.values(v).some((n) => n !== undefined)} onClick={save}>
         Save
       </button>
     </Sheet>
   );
 }
+const WAIST_AIM = { c: '#7fe3f5', d: '#94cdff', at: [0.5, 0.3] as [number, number] };
 
 export function DrinkSheet() {
   const [date, setDate] = useLogDate();
@@ -320,37 +329,13 @@ export function DrinkSheet() {
   };
 
   return (
-    <Sheet title="Drinks" sub="Rough calories, in the measures they come in">
+    <Sheet title="Drinks" sub="Cheers. Tap a bottle to pour." page={{ c: '#ff6fd8', d: '#22c4ff', at: [0.5, 0.35] }}>
       <DateChip value={date} onChange={setDate} />
+      <p className="lk-neon" role="status">{n ? `${n} poured, about ${fmtInt(total)} kcal` : 'Nothing tonight'}</p>
+      <DrinkShelf counts={counts} onChange={setCounts} />
       <MealPicker meal={meal} onChange={setMeal} />
-      <div className="list">
-        {DRINKS.map((d) => {
-          const c = counts[d.id] ?? 0;
-          return (
-            <div key={d.id} className="li">
-              <span className="s">
-                <span>{d.name}</span>
-                <small>
-                  {d.measure} · about {d.kcal} kcal
-                </small>
-              </span>
-              <span className="row" style={{ gap: 10 }}>
-                <button type="button" className="round sm" aria-label={`One less ${d.name}`} disabled={!c} onClick={() => setCounts((cs) => ({ ...cs, [d.id]: Math.max(0, (cs[d.id] ?? 0) - 1) }))}>
-                  −
-                </button>
-                <span className="t16 tn" style={{ width: 16, textAlign: 'center' }}>
-                  {c}
-                </span>
-                <button type="button" className="round sm" aria-label={`One more ${d.name}`} onClick={() => setCounts((cs) => ({ ...cs, [d.id]: (cs[d.id] ?? 0) + 1 }))}>
-                  +
-                </button>
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <button type="button" className="btn lg block" disabled={!n} onClick={save}>
-        {n ? `Log ${n} · ${fmtInt(total)} kcal` : 'Log drinks'}
+      <button type="button" className="lk-btn main" style={{ '--c': '#ffd36b' } as React.CSSProperties} disabled={!n} onClick={save}>
+        {n ? `Log ${n}, ${fmtInt(total)} kcal` : 'Pour a drink first'}
       </button>
     </Sheet>
   );
@@ -382,31 +367,28 @@ export function FreeMealSheet() {
   };
 
   return (
-    <Sheet title="Free meal" sub="One a week. The calorie ceiling lifts for today.">
+    <Sheet title="Free meal" sub="One a week. The calorie ceiling lifts for today." page={{ c: '#ffdc93', d: '#ffb066', at: [0.5, 0.35] }}>
       <DateChip value={date} onChange={setDate} />
-      {used && <div className="banner">This week's free meal was on {weekdayName(used.date)}. You can still log another; it just won't be free.</div>}
-      {saved > 0 && !used && (
-        <div className="banner" style={{ borderColor: 'var(--gold-border)', background: 'var(--gold-bg)' }}>
-          You've saved {fmtInt(saved)} kcal this week by landing under your ceiling. Spend it here.
-        </div>
-      )}
-      <MealPicker meal={meal} onChange={setMeal} />
-      <div className="grid3">
-        {FREE_MEAL_SIZES.map((s) => (
-          <button key={s.id} type="button" className={`card sm${size === s.id ? ' gold' : ''}`} onClick={() => setSize(s.id)} style={{ minHeight: 104 }}>
-            <div className="t15">{s.name}</div>
-            <div className="num" style={{ fontSize: 22 }}>
-              {fmtInt(s.kcal)}
-            </div>
-            <div className="t11 q">{s.hint}</div>
+      {used && <p><b>This week's free meal was on {weekdayName(used.date)}.</b><small>You can still log another. It just won't be free.</small></p>}
+      {saved > 0 && !used && <p><b>You've saved {fmtInt(saved)} kcal this week.</b><small>Spend it here.</small></p>}
+      <div className="lk-thalis" role="group" aria-label="How big">
+        {FREE_MEAL_SIZES.map((f, i) => (
+          <button key={f.id} type="button" aria-pressed={size === f.id} onClick={() => setSize(f.id)}>
+            <svg viewBox="0 0 80 80" width={56 + i * 12} height={56 + i * 12} aria-hidden="true">
+              <circle cx="40" cy="40" r="37" fill="none" stroke="#ffdc93" strokeWidth="4" />
+              <circle cx="40" cy="44" r="14" fill="#ffb066" />
+              {[[22, 28], [40, 20], [58, 28]].slice(0, i + 1).map(([x, y]) => <circle key={x} cx={x} cy={y} r="8" fill="#a4f3cd" />)}
+            </svg>
+            <span><b>{size === f.id ? '✓ ' : ''}{f.name}, about {fmtInt(f.kcal)} kcal</b><small>{f.hint}</small></span>
           </button>
         ))}
       </div>
-      <label className="flabel">
-        <span className="lbl">What was it? Optional</span>
-        <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Biryani with friends" />
+      <label className="lk-field">
+        <span>What was it? Optional</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Biryani with friends" />
       </label>
-      <button type="button" className="btn lg block" onClick={save}>
+      <MealPicker meal={meal} onChange={setMeal} />
+      <button type="button" className="lk-btn main" style={{ '--c': '#ffdc93' } as React.CSSProperties} onClick={save}>
         Log free meal
       </button>
     </Sheet>
