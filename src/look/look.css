@@ -123,3 +123,15 @@
 .lk-meal > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; padding-bottom: 6px; }
 .lk .lk-meal > div:first-child b { color: var(--kcal); font-size: 17px; }
 .lk .lk-meal .lk-ln { border: 0; min-height: 48px; padding: 0; font-weight: 550; }
+
+/* Steps ring and keypad */
+.lk-center { text-align: center; }
+.lk-ringlog { position: relative; width: min(230px, 70%); margin: 0 auto; }
+.lk-ringlog .mid { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; pointer-events: none; }
+.lk .lk-ringlog .big { font-size: 40px; }
+.lk-padbox { display: grid; gap: 8px; padding: 6px 18px 0; }
+.lk-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.lk .lk-keys .lk-btn { min-height: 52px; padding: 0; font-size: 25px; font-weight: 750; }
+.lk-padfoot { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+.lk .lk-padfoot .lk-btn { min-height: 56px; }
+.lk .lk-padfoot .lk-btn.main { font-size: 18px; }

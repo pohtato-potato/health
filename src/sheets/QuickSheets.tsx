@@ -10,7 +10,8 @@ import { Check } from '../ui/Check';
 import { stepsGoal } from '../domain/rings';
 import { useAllDays, useEntriesBetween, useMeasurements, useSettings, useToday } from '../db/hooks';
 import { closeSheet, go } from '../router';
-import { DecField, IntField, TimeTile } from '../ui/controls';
+import { DecField, TimeTile } from '../ui/controls';
+import { Dial } from '../look/Dial';
 import { Sheet } from '../ui/Sheet';
 import { useToast } from '../ui/Toasts';
 import { dayRings, freeMealSaved } from '../state/derived';
@@ -31,67 +32,94 @@ export function StepsSheet() {
   return <StepsForm key={date} date={date} today={today} initial={day?.steps} treadmill={day?.cardioSteps} imported={!!day?.bridgeSteps} at={day?.stepsAt} target={stepsGoal(dayRings(settings, date, day, []).targets, isEased(day, placeFor(day, settings)))} loop={settings.loopSteps} outdoors={!!day?.outdoors} onDate={setDate} />;
 }
 
+const STEPS_AIM = { c: '#a4f3cd', d: '#94cdff', at: [0.5, 0.45] as [number, number] };
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'del'];
+
+/** Steps: the ring opens, and a keypad under it takes the total so far, or an amount to add to it. */
 function StepsForm({ date, today, initial, treadmill, imported, at, target, loop, outdoors: wasOutdoors, onDate }: { date: string; today: string; initial?: number; treadmill?: number; imported?: boolean; at?: number; target: number; loop?: number; outdoors: boolean; onDate: (d: string) => void }) {
   const toast = useToast();
-  const [steps, setStepsV] = useState<number | undefined>(initial);
+  const [raw, setRaw] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [more, setMore] = useState(false);
   const [estimate, setEstimate] = useState<boolean | undefined>(undefined);
-  // A number exactly at the target, or a round thousand, is usually typed from memory.
-  const looksTyped = steps !== undefined && steps > 0 && (steps === target || steps % 1000 === 0);
-  const estimated = estimate ?? looksTyped;
   const [outdoors, setOutdoors] = useState(wasOutdoors);
   const [correct, setCorrect] = useState(false);
+  const steps = raw === '' ? undefined : Number(raw) + (adding ? initial ?? 0 : 0);
+  const shown = steps ?? initial ?? 0;
+  // A number exactly at the target, or a round thousand, is usually typed from memory.
+  const looksTyped = !adding && steps !== undefined && steps > 0 && (steps === target || steps % 1000 === 0);
+  const estimated = estimate ?? looksTyped;
   // A running total: a lower number keeps the earlier count unless it was a mistake (G g-steps).
   const lower = !imported && steps !== undefined && initial !== undefined && steps < initial;
+  const tooMany = steps !== undefined && steps > 100000;
+  const press = (k: string) => setRaw((r) => (k === 'del' ? r.slice(0, -1) : (r + k).replace(/^0+(?=\d)/, '').slice(0, 6)));
+  const changed = outdoors !== wasOutdoors;
   const save = async () => {
-    if (steps === undefined) return;
+    if (tooMany) return;
+    if (steps === undefined) {
+      if (!changed) return;
+      await patchDay(date, { outdoors });
+      closeSheet();
+      return;
+    }
     const editId = await setSteps(date, steps, date < today, estimated, lower && correct);
-    if (outdoors !== wasOutdoors) await patchDay(date, { outdoors });
+    if (changed) await patchDay(date, { outdoors });
     closeSheet();
     const left = target - steps;
     const undo = { label: 'Undo', run: () => void undoEdit(editId) };
     const kept = lower && !correct ? initial! : steps;
     if (kept !== steps) {
-      toast({ text: `Kept ${fmtInt(kept)} steps`, sub: 'The higher count stays. Tick “was a mistake” to lower it.', action: undo });
+      toast({ text: `Kept ${fmtInt(kept)} steps`, sub: 'The higher count stays. Say it was a mistake to lower it.', action: undo });
       return;
     }
-    toast(left <= 0 ? { kicker: 'Steps ring closed', text: `${fmtInt(steps)} steps`, tone: 'sage', action: undo } : { text: `Steps changed to ${fmtInt(steps)} · ${fmtInt(left)} to go`, action: undo });
+    toast(left <= 0 ? { kicker: 'Steps ring closed', text: `${fmtInt(steps)} steps`, tone: 'sage', action: undo } : { text: `Steps saved: ${fmtInt(steps)}, ${fmtInt(left)} to go`, action: undo });
   };
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (/^\d$/.test(e.key)) press(e.key);
+      else if (e.key === 'Backspace') press('del');
+      else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) void save();
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  });
+  const say = tooMany ? 'That is more than 100,000. Check the number.' : lower && !correct ? `Lower than ${fmtInt(initial!)}. The higher count stays.` : shown >= target ? 'Closes your steps ring' : `${fmtInt(target - shown)} to go`;
   return (
-    <Sheet title="Steps" sub={imported ? 'Apple Health · via Health Bridge' : date === today ? 'Today, from Samsung Health' : fmtDayMonth(date)}>
-      <DateChip value={date} onChange={onDate} />
-      <label className="flabel">
-        <span className="lbl sage">{date === today ? 'Steps so far' : 'Final steps'}</span>
-        <IntField value={steps} onChange={setStepsV} placeholder="0" autoFocus label="Steps" />
-        <span className="t13 q lh">
-          {initial !== undefined && at ? `Last logged ${fmtInt(initial)} at ${fmtTime(at)}. ` : ''}
-          {steps !== undefined && loop ? `That's about ${fmtInt(Math.round(steps / loop))} laps of your loop. ` : ''}
+    <Sheet title="Steps" sub={imported ? 'Apple Health, by Health Bridge' : date === today ? 'Today, from Samsung Health' : fmtDayMonth(date)} page={STEPS_AIM}>
+      <div className="lk-pad"><DateChip value={date} onChange={onDate} /></div>
+      <div className="lk-ringlog">
+        <Dial solo={2} rings={['Calories', 'Protein', 'Steps', 'Sleep'].map((label, i) => ({ label, progress: i === 2 ? shown / target : 0, closed: i === 2 && shown >= target, colour: '#a4f3cd', text: i === 2 ? fmtInt(shown) : '' }))} />
+        <div className="mid"><span>Steps</span><b className="big lit">{fmtInt(shown)}</b></div>
+      </div>
+      <p className="lk-pad lk-center" role="status">{say}</p>
+      <div className="lk-padbox">
+        {initial !== undefined && !more && (
+          <div className="lk-pair" role="group" aria-label="How to count">
+            <button type="button" className="lk-btn" aria-pressed={!adding} onClick={() => setAdding(false)}>Total so far</button>
+            <button type="button" className="lk-btn" aria-pressed={adding} onClick={() => setAdding(true)}>Add to {fmtInt(initial)}</button>
+          </div>
+        )}
+        {more && (
+          <div className="lk-pair" role="group" aria-label="Details">
+            <button type="button" className="lk-btn" aria-pressed={estimated} onClick={() => setEstimate(!estimated)}>{estimated ? '✓ ' : ''}An estimate</button>
+            <button type="button" className="lk-btn" aria-pressed={outdoors} onClick={() => setOutdoors(!outdoors)}>{outdoors ? '✓ ' : ''}Some outdoors</button>
+          </div>
+        )}
+        {lower && <button type="button" className="lk-btn" aria-pressed={correct} onClick={() => setCorrect(!correct)}>{correct ? '✓ ' : ''}The {fmtInt(initial!)} was a mistake</button>}
+        <div className="lk-keys">
+          {KEYS.map((k) => <button key={k} type="button" className="lk-btn" aria-label={k === 'del' ? 'Delete the last digit' : k} onClick={() => press(k)}>{k === 'del' ? '⌫' : k}</button>)}
+        </div>
+        <div className="lk-padfoot">
+          <button type="button" className="lk-btn" aria-expanded={more} onClick={() => setMore(!more)}>Details</button>
+          <button type="button" className="lk-btn main" disabled={tooMany || (steps === undefined && !changed)} onClick={() => void save()}>{steps === undefined ? (changed ? 'Save' : adding ? 'Type the steps to add' : 'Type your steps') : `Save ${fmtInt(steps)} steps`}</button>
+        </div>
+        <small>
+          {initial !== undefined && at ? `Last saved ${fmtInt(initial)} at ${fmtTime(at)}. ` : ''}
+          {loop && shown ? `About ${fmtInt(Math.round(shown / loop))} laps of your loop. ` : ''}
           {treadmill ? `Includes ${fmtInt(treadmill)} from the treadmill. ` : ''}
           Aim: {fmtInt(target)}.
-        </span>
-      </label>
-      {lower && (
-        <label className="row" style={{ minHeight: 48 }}>
-          <span className="col gap2">
-            <span className="t15">The {fmtInt(initial!)} was a mistake</span>
-            <span className="t13 q">Otherwise the app keeps the higher count: steps only add up through the day.</span>
-          </span>
-          <input type="checkbox" className="sw" checked={correct} onChange={(e) => setCorrect(e.target.checked)} />
-        </label>
-      )}
-      <label className="row" style={{ minHeight: 48 }}>
-        <span className="col gap2">
-          <span className="t15">An estimate</span>
-          <span className="t12 q">Not read off the phone. Averages leave estimates out.</span>
-        </span>
-        <input type="checkbox" className="sw" checked={estimated} onChange={(e) => setEstimate(e.target.checked)} />
-      </label>
-      <label className="row" style={{ minHeight: 48 }}>
-        <span className="t15">Some of it outdoors</span>
-        <input type="checkbox" className="sw" checked={outdoors} onChange={(e) => setOutdoors(e.target.checked)} />
-      </label>
-      <button type="button" className="btn lg block" disabled={steps === undefined} onClick={save}>
-        Save
-      </button>
+        </small>
+      </div>
     </Sheet>
   );
 }
