@@ -5,6 +5,7 @@ import { findSession, planForKit, type PlanDef } from '../../domain/plan';
 import { OTHER_GYM_SESSION } from '../../domain/hevy/save';
 import { QUICK } from '../../domain/trainLog';
 import { withTrip } from '../../domain/trip';
+import type { SetEntry } from '../../domain/types';
 import type { Aim } from '../../look/Light';
 import { LookPage, PageTop } from '../../look/Page';
 import { back } from '../../router';
@@ -45,3 +46,16 @@ export const nSets = (n: number) => `${n} ${n === 1 ? 'set' : 'sets'}`;
 export const Chevron = () => (
   <svg className="tl-chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
+
+/** The per-set pain tag: Joints and the lighter-week check read it. */
+export function PainChips({ value, onChange }: { value: SetEntry['discomfort']; onChange: (v: SetEntry['discomfort']) => void }) {
+  return (
+    <div className="lk-acts" role="group" aria-label="Did anything feel off on this set?">
+      {(['knee', 'wrist'] as const).map((j) => (
+        <button type="button" className="lk-btn" key={j} aria-pressed={value === j} onClick={() => onChange(value === j ? undefined : j)}>
+          {j === 'knee' ? 'Knee felt off' : 'Wrist felt off'}
+        </button>
+      ))}
+    </div>
+  );
+}

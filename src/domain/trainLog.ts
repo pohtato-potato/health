@@ -22,6 +22,7 @@ export interface Slot {
 export interface SlotValue {
   kg?: string;
   val?: string;
+  discomfort?: SetEntry['discomfort'];
   state?: 'done' | 'skip';
 }
 
@@ -36,6 +37,7 @@ export interface LogDraft {
   ex: number;
   slot: number;
   notes?: string;
+  flags?: string[];
   startMinutes?: number;
   durationMin?: number;
   cardio: CardioDraft[];
@@ -120,7 +122,7 @@ export function draftWorkout(
       const loadKg = carriesLoad(ex) ? Number(v!.kg) : null;
       const unit = loadKg === null ? undefined : unitFor(ex, settings);
       const band = bandLevel(ex, settings.planState);
-      sets.push({ exerciseId: ex.id, exercise: exerciseName(ex, settings.planState), setNo: slot.setNo, side: slot.side, loadKg, ...(unit ? { loadUnit: unit } : {}), ...(band ? { band } : {}), ...measured(ex, Number(v!.val)) });
+      sets.push({ exerciseId: ex.id, exercise: exerciseName(ex, settings.planState), setNo: slot.setNo, side: slot.side, loadKg, ...(unit ? { loadUnit: unit } : {}), ...(band ? { band } : {}), ...(v!.discomfort ? { discomfort: v!.discomfort } : {}), ...measured(ex, Number(v!.val)) });
     }
   }
   const cardio = draft.cardio.flatMap((d) => cardioFromDraft(d) ?? []);

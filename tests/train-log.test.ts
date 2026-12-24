@@ -80,6 +80,14 @@ describe('logging after a workout', () => {
     expect((await db.sessions.get(saved.session.id))!.notes).toBe('Felt good');
   });
 
+  it('keeps a knee or wrist tag on the set it was said about', async () => {
+    const d = filled();
+    const [l1] = slotsFor(row, 0);
+    d.values[l1.key].discomfort = 'knee';
+    await saveImportedWorkout(draftWorkout(d, exs, meta, settings)!);
+    expect((await db.sets.toArray()).map((s) => s.discomfort ?? '').sort()).toEqual(['', 'knee']);
+  });
+
   it('keeps left and right as separate lifts', async () => {
     await saveImportedWorkout(draftWorkout(filled(), exs, meta, settings)!);
     expect(lifts(await db.sets.toArray(), await db.sessions.toArray()).map((l) => l.last.side).sort()).toEqual(['L', 'R']);

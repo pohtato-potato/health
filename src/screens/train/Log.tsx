@@ -1,6 +1,6 @@
 // Logging after the workout (board 5): one set at a time, last time beside it.
 import { useEffect, useState } from 'react';
-import { patchSettings } from '../../db/actions';
+import { patchSession, patchSettings } from '../../db/actions';
 import { db } from '../../db/db';
 import { saveImportedWorkout } from '../../db/pastWorkout';
 import { emptyCardio } from '../../domain/cardio';
@@ -20,7 +20,7 @@ import { NewExerciseForm } from '../../sheets/NewExerciseForm';
 import { TimeTile, IntField } from '../../ui/controls';
 import { useToast } from '../../ui/Toasts';
 import { draftExercises, dropDraft, keepDraft, loadDraft } from './draft';
-import { nSets, sessionName, TrainPage, useTrain } from './shared';
+import { nSets, PainChips, sessionName, TrainPage, useTrain } from './shared';
 
 /** What the receipt needs to take a save back. */
 export const UNDO_KEY = 'health.log.undo';
@@ -90,6 +90,7 @@ function Logger({ t, plan, sid }: { t: Data; plan: PlanDef; sid: string }) {
     setSaving(true);
     try {
       const saved = await saveImportedWorkout(work);
+      if (d.flags?.length) await patchSession(saved.session.id, { flags: d.flags });
       try {
         localStorage.setItem(UNDO_KEY, JSON.stringify({ id: saved.session.id, draft: d }));
       } catch {
@@ -199,7 +200,7 @@ function Logger({ t, plan, sid }: { t: Data; plan: PlanDef; sid: string }) {
     forward({ ...draft, ex: at, slot: index, values: { ...draft.values, [slot.key]: { ...value, state: 'done' } } });
   };
   const skip = () => forward({ ...draft, ex: at, slot: index, values: { ...draft.values, [slot.key]: { ...value, state: 'skip' } } });
-  const unsave = () => change({ ...draft, values: { ...draft.values, [slot.key]: { kg: value.kg, val: value.val } } });
+  const unsave = () => change({ ...draft, values: { ...draft.values, [slot.key]: { kg: value.kg, val: value.val, discomfort: value.discomfort } } });
   const isLast = !nextOpen({ ...draft, ex: at, slot: index, values: { ...draft.values, [slot.key]: { state: 'done' } } }, exs);
   const setName = `${slot.setNo}${SIDE[slot.side]}`;
 
@@ -232,6 +233,7 @@ function Logger({ t, plan, sid }: { t: Data; plan: PlanDef; sid: string }) {
           <Stepper label={`Load in ${unit}`} less="Less load" more="More load" value={value.kg ?? ''} mode="decimal" onBump={(d) => bump('kg', d)} onType={(kg) => setValue({ kg })} error={error === 'kg' ? 'Load needs a number, like 35 or 37.5.' : undefined} />
         )}
         <Stepper label={countWord(ex)} less={`Fewer ${countWord(ex).toLowerCase()}`} more={`More ${countWord(ex).toLowerCase()}`} value={value.val ?? ''} mode="numeric" onBump={(d) => bump('val', d)} onType={(val) => setValue({ val })} error={error === 'val' ? `${countWord(ex)} need a whole number.` : undefined} />
+        <PainChips value={value.discomfort} onChange={(discomfort) => setValue({ discomfort })} />
         {error === 'blank' && <p className="tl-err" role="alert">Set {setName} is blank. Fill it in, or skip it.</p>}
         <button type="button" className="lk-btn main tl-blue" disabled={saving} onClick={save}>{isLast ? 'Save the last set' : `Save set ${setName}`}</button>
         {stored?.state === 'done' ? (

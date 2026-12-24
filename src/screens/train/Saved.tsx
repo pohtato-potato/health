@@ -17,7 +17,7 @@ import { useToast } from '../../ui/Toasts';
 import { sessionStats } from '../SessionDone';
 import { Stepper } from './Log';
 import { WorkoutNote } from './Note';
-import { nSets, sessionName, TrainPage, useTrain } from './shared';
+import { nSets, PainChips, sessionName, TrainPage, useTrain } from './shared';
 
 const SIDE = { L: 'left', R: 'right', both: '' };
 const valueOf = (s: SetEntry) => s.reps ?? s.seconds ?? 0;
@@ -106,7 +106,7 @@ export function SavedWorkoutPage() {
               <h2>{sets[0].exercise}</h2>
               {sets.map((s) => {
                 const hidden = shown !== null && mine.indexOf(s) >= shown;
-                const tag = s.mark === '!!' ? 'Record' : s === best && sets.length > 1 ? 'Best set' : s.drop ? 'Drop set' : '';
+                const tag = [s.mark === '!!' ? 'Record' : s === best && sets.length > 1 ? 'Best set' : s.drop ? 'Drop set' : '', s.discomfort ? `${s.discomfort[0].toUpperCase()}${s.discomfort.slice(1)} felt off` : ''].filter(Boolean).join(', ');
                 return open?.id === s.id ? (
                   <Editor key={s.id} set={open} onChange={setOpen} onSave={() => void change(open)} onCancel={() => setOpen(null)} onDelete={mine.length > 1 ? () => void drop(s) : undefined} />
                 ) : (
@@ -168,6 +168,7 @@ function Editor({ set, onChange, onSave, onCancel, onDelete }: { set: SetEntry; 
         <Stepper label={`Load${set.loadUnit ? '' : ' in kg'}`} less="Less load" more="More load" mode="decimal" value={kg} onType={typeKg} onBump={(d) => typeKg(fmtKg(Math.max(0, (Number(kg) || 0) + d * (set.loadUnit ? 1 : 2.5))))} />
       )}
       <Stepper label={word} less={`Fewer ${word.toLowerCase()}`} more={`More ${word.toLowerCase()}`} mode="numeric" value={val} onType={typeVal} onBump={(d) => typeVal(String(Math.max(1, (Number(val) || 0) + d)))} />
+      <PainChips value={set.discomfort} onChange={(discomfort) => onChange({ ...set, discomfort })} />
       {bad && <p className="tl-err" role="alert">Fill in both numbers first.</p>}
       <button type="button" className="lk-btn main" disabled={bad} onClick={onSave}>Save the set</button>
       <div className="lk-pair">

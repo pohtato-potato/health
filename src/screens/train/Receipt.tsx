@@ -4,7 +4,7 @@ import { patchSession } from '../../db/actions';
 import { removeWorkout } from '../../db/pastWorkout';
 import { fmtDayMonth } from '../../domain/format';
 import { fmtKg } from '../../domain/loads';
-import { valueOfSet } from '../../domain/plan';
+import { findExercise, valueOfSet } from '../../domain/plan';
 import { loadWords } from '../../domain/setText';
 import { heavier, lifts, liftKey, type Lift, type LogDraft } from '../../domain/trainLog';
 import type { SetEntry } from '../../domain/types';
@@ -69,11 +69,21 @@ export function Receipt() {
   const lift = record && all.find((l) => l.key === liftKey(record))!;
   const flags = t.plan?.flags.filter((f) => f.when === 'session') ?? [];
   const picked = session.flags ?? [];
+  // What a tick does and what tomorrow's morning log will ask, then the plan's advice for the ticked ones.
+  const nameOf = (id: string) => (t.plan && findExercise(t.plan, id)?.name) ?? id;
+  const exIds = new Set(mine.map((s) => s.exerciseId));
+  const flagLines = [
+    ...new Set([
+      ...flags.filter((f) => f.swap).map((f) => `A ${f.group.toLowerCase()} tick swaps ${nameOf(f.swap!.from).toLowerCase()} for ${nameOf(f.swap!.to).toLowerCase()} in your next ${sessionName(t.plan, f.swap!.session)}.`),
+      ...(t.plan?.flags.filter((f) => f.when === 'morning' && f.after?.some((x) => exIds.has(x))).map((f) => `Tomorrow's morning log asks: ${f.question ?? f.label}`) ?? []),
+      ...flags.filter((f) => picked.includes(f.id) && f.advice).map((f) => f.advice!),
+    ]),
+  ];
   const draft = readUndo(session.id);
   const done = () => (session.date === t.today && needsPledge(t.days, session.date) ? setPledging(true) : go('/train', undefined, { replace: true }));
   const undo = async () => {
     await removeWorkout(session.id);
-    if (draft) keepDraft({ ...draft, notes: session.notes });
+    if (draft) keepDraft({ ...draft, notes: session.notes, flags: session.flags });
     localStorage.removeItem(UNDO_KEY);
     toast({ text: 'Not saved after all. Your sets are back.' });
     go(draft ? '/session/log' : '/train', draft ? { s: draft.sessionId } : undefined, { replace: true });
@@ -110,7 +120,7 @@ export function Receipt() {
               <button type="button" className="lk-btn" key={f.id} aria-pressed={picked.includes(f.id)} onClick={() => void patchSession(session.id, { flags: picked.includes(f.id) ? picked.filter((x) => x !== f.id) : [...picked, f.id] })}>{f.label}</button>
             ))}
           </div>
-          <small className="tl-note">A tick swaps in the safer exercise next time, where your plan has one.</small>
+          {flagLines.map((line) => <p key={line} className="tl-note">{line}</p>)}
         </Field>
       )}
       <div className="lk-pad"><WorkoutNote key={session.id} session={session} /></div>

@@ -19,6 +19,7 @@ export interface ImportedSet {
   steps?: number;
   side?: Side;
   band?: string;
+  discomfort?: SetEntry['discomfort'];
   /** Its set number, when the logger knows it (left and right share one). Counted per exercise otherwise. */
   setNo?: number;
 }
@@ -64,7 +65,7 @@ export async function saveImportedWorkout(w: ImportedWorkout, now = Date.now()):
     counts.set(s.exerciseId, setNo);
     return {
       id: uid(), sessionId: id, date: w.date, session: w.session, exerciseId: s.exerciseId, exercise: s.exercise, setNo, side: s.side ?? 'both',
-      loadKg: s.loadKg, ...(s.loadUnit ? { loadUnit: s.loadUnit } : {}), ...(s.band ? { band: s.band } : {}),
+      loadKg: s.loadKg, ...(s.loadUnit ? { loadUnit: s.loadUnit } : {}), ...(s.band ? { band: s.band } : {}), ...(s.discomfort ? { discomfort: s.discomfort } : {}),
       ...(s.reps !== undefined ? { reps: s.reps } : {}), ...(s.seconds !== undefined ? { seconds: s.seconds } : {}), ...(s.steps !== undefined ? { steps: s.steps } : {}),
       at: startedAt + (i + 1) * 1000,
     };
