@@ -178,8 +178,6 @@
 .lk-hist { margin: 0; }
 .lk-hist svg { width: 100%; }
 
-/* Dawn: the same rising sun, in the new type. */
-.dawn, .dawn :is(p, h2, span, b, button) { font-family: 'DM Sans Variable', system-ui, sans-serif; font-style: normal; }
 
 /* Close the day and Good night: the older pages, on the new light. */
 .lk .page.cd-page, .lk .page.dayclosed { background: none; min-height: 0; padding-top: 0; padding-bottom: 0; }

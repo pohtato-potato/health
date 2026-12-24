@@ -36,7 +36,8 @@ describe('The morning reveal (o23-dawn)', () => {
 
   it('keeps the sun and the dots as decoration; the sun rises once, with no reduced-motion variant', () => {
     const html = view(0);
-    expect(html).toMatch(/<div class="dawn-sky" aria-hidden="true"><span class="dawn-sun"><\/span><\/div>/);
+    expect(html).toMatch(/<div class="dawn-sky" aria-hidden="true"><svg/);
+    expect(html).toContain('class="dawn-sun"');
     expect(html).toMatch(/<span class="dawn-pips" aria-hidden="true">/);
     const css = readFileSync('src/styles/creatures.css', 'utf8');
     const rule = css.slice(css.indexOf('.dawn-sun {'));
