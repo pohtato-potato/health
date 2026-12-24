@@ -35,6 +35,7 @@ export interface LogDraft {
   /** The exercise and set on screen. */
   ex: number;
   slot: number;
+  notes?: string;
   startMinutes?: number;
   durationMin?: number;
   cardio: CardioDraft[];
@@ -129,7 +130,7 @@ export function draftWorkout(
   return {
     date: draft.date, session: draft.sessionId, planName: meta.planName, ...(meta.planVersion ? { planVersion: meta.planVersion } : {}), place: meta.place,
     ...(startedAt !== undefined ? { startedAt } : {}), ...(draft.durationMin ? { durationMin: draft.durationMin } : {}),
-    source: 'app', sets, cardio,
+    source: 'app', sets, cardio, ...(draft.notes ? { notes: draft.notes } : {}),
   };
 }
 

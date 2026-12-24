@@ -16,6 +16,7 @@ import { askConfirm } from '../../ui/Confirm';
 import { useToast } from '../../ui/Toasts';
 import { sessionStats } from '../SessionDone';
 import { Stepper } from './Log';
+import { WorkoutNote } from './Note';
 import { nSets, sessionName, TrainPage, useTrain } from './shared';
 
 const SIDE = { L: 'left', R: 'right', both: '' };
@@ -129,7 +130,7 @@ export function SavedWorkoutPage() {
         {mine.length > 0 && <small>Tap a set to change it.</small>}
         {skipped > 0 && <small>{nSets(skipped)} marked skipped.</small>}
         {(cardio ?? []).map((c) => <p key={c.id}>Cardio: {cardioText(c)}</p>)}
-        {session.notes && <p>{session.notes}</p>}
+        <WorkoutNote key={id} session={session} />
         {flags.length > 0 && (
           <section className="tl-hx">
             <h3>Anything hurt?</h3>

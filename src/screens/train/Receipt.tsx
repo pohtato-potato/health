@@ -14,6 +14,7 @@ import { useToast } from '../../ui/Toasts';
 import { HabitLine } from '../football/HabitLine';
 import { needsPledge, PledgePage } from '../Pledge';
 import { keepDraft } from './draft';
+import { WorkoutNote } from './Note';
 import { UNDO_KEY } from './Log';
 import { nSets, sessionName, TRAIN_HUE, TrainPage, useTrain } from './shared';
 
@@ -72,7 +73,7 @@ export function Receipt() {
   const done = () => (session.date === t.today && needsPledge(t.days, session.date) ? setPledging(true) : go('/train', undefined, { replace: true }));
   const undo = async () => {
     await removeWorkout(session.id);
-    if (draft) keepDraft(draft);
+    if (draft) keepDraft({ ...draft, notes: session.notes });
     localStorage.removeItem(UNDO_KEY);
     toast({ text: 'Not saved after all. Your sets are back.' });
     go(draft ? '/session/log' : '/train', draft ? { s: draft.sessionId } : undefined, { replace: true });
@@ -112,6 +113,7 @@ export function Receipt() {
           <small className="tl-note">A tick swaps in the safer exercise next time, where your plan has one.</small>
         </Field>
       )}
+      <div className="lk-pad"><WorkoutNote key={session.id} session={session} /></div>
       <div className="lk-pad"><HabitLine axis="Power" /></div>
     </TrainPage>
   );

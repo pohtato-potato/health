@@ -75,6 +75,11 @@ describe('logging after a workout', () => {
     expect(before.football.records).toBe(1);
   });
 
+  it('keeps a note with the workout, where the export reads it', async () => {
+    const saved = await saveImportedWorkout(draftWorkout({ ...filled(), notes: 'Felt good' }, exs, meta, settings)!);
+    expect((await db.sessions.get(saved.session.id))!.notes).toBe('Felt good');
+  });
+
   it('keeps left and right as separate lifts', async () => {
     await saveImportedWorkout(draftWorkout(filled(), exs, meta, settings)!);
     expect(lifts(await db.sets.toArray(), await db.sessions.toArray()).map((l) => l.last.side).sort()).toEqual(['L', 'R']);
