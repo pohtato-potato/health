@@ -147,3 +147,6 @@
 .lk .tl-rung { display: block; box-sizing: border-box; max-width: calc(100% - 8.5em); min-height: 40px; padding: 6px 12px; border-radius: 12px; background: linear-gradient(90deg, #1a3166, #2f6bff); font-weight: 800; }
 .lk.trn .lk-ln > .tl-plate + span { flex: 1; min-width: 0; }
 .lk.trn .lk-in { overflow-x: clip; }
+.tl-exacts b { white-space: nowrap; }
+@media (max-width: 360px) { .tl-exacts { gap: 6px; } }
+@media (max-width: 360px) { .lk.trn .tl-exacts .lk-btn { padding: 0 2px; min-width: 44px; } .lk.trn .tl-exacts { gap: 4px; grid-template-columns: 44px minmax(0, 1fr) 44px auto auto; } }
