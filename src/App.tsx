@@ -32,6 +32,7 @@ import { LogScreen } from './screens/train/Log';
 import { Receipt } from './screens/train/Receipt';
 import { SavedWorkoutPage } from './screens/train/Saved';
 import { HistoryPage } from './screens/train/History';
+import { LiftsPage } from './screens/train/Lifts';
 import { Tracks, TrackPage } from './screens/Tracks';
 import { Journey } from './screens/Journey';
 import { You } from './screens/You';
@@ -219,6 +220,7 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/session/done': { el: () => <Receipt /> },
   '/session/view': { el: () => <SavedWorkoutPage /> },
   '/train/history': { el: () => <HistoryPage /> },
+  '/train/lifts': { el: () => <LiftsPage /> },
   '/session/replay': { el: () => <Replay /> },
   '/achievements': { el: () => <AchievementsPage /> },
   // Readiness is retired (R3 x-ready); its stored answers stay. The body log takes its place.
