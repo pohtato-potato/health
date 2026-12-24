@@ -107,8 +107,9 @@
 .lk .lk-due h2 { display: flex; align-items: center; gap: 10px; font-size: 19px; color: #c9f6ff; }
 .lk-due i { width: 12px; height: 12px; border-radius: 50%; background: #7fe3f5; }
 .lk-due > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.lk .lk-due button { text-align: left; flex: 1 1 90px; min-height: 58px; padding: 6px 10px; border-radius: 13px; background: #071c2acc; line-height: 1.25; }
-.lk .lk-due b { display: block; font-size: 16px; overflow-wrap: normal; }
+.lk .lk-due button { text-align: left; flex: 1 1 90px; min-height: 58px; padding: 6px 7px; border-radius: 13px; background: #071c2acc; line-height: 1.25; }
+.lk .lk-due b { display: block; font-size: 16px; overflow-wrap: normal; hyphens: none; }
+@media (max-width: 360px) { .lk .lk-due { margin-inline: 8px; padding-inline: 8px; } }
 .lk .lk-due small { color: #bfe9f2; }
 .lk-banners { padding: 0 14px; }
 .lk-read { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; text-align: center; padding: 0 12px; }
@@ -195,3 +196,6 @@
 .toast .act { min-height: 44px; border: 1px solid #ffffff66; border-radius: 14px; font-size: 16px; }
 .moment { background: radial-gradient(120% 70% at 50% 18%, #1d3a52, #0a121b 70%); }
 .moment :is(.t12, .t13, .t14, .t15, .k, .q, .moment-sub) { font-size: 16px; }
+
+/* Night out: the free meal switch keeps its words off the glowing edge. */
+.lk label.li.no-tube { padding-inline: 12px; }
