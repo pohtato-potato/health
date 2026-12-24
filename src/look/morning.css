@@ -92,3 +92,15 @@
 @media (prefers-reduced-motion: reduce) { .mn-sun, .mn-sky::after { transition: none; } }
 .lk .mn .ml-waist { background: #0a1030a6; border: 0; border-radius: 20px; }
 .lk .mn .ml-waist input { background: #0a1030b8; border: 2px solid #c2b6e0; color: #fff; }
+
+/* Rest day and the watch scores. */
+.lk .mn-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 72px; margin-top: 30px; padding: 12px 16px; border-radius: 18px; background: #0a1030b8; text-align: left; font-size: 19px; font-weight: 750; }
+.lk .mn-sw small { color: #eae3f3; font-size: 16px; }
+.lk .mn-sw i { position: relative; flex: none; width: 58px; height: 34px; border-radius: 17px; border: 2px solid #c2b6e0; }
+.lk .mn-sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #c2b6e0; transition: transform 0.2s; }
+.lk .mn-sw[aria-checked='true'] i { background: #fbe0b4; border-color: #fbe0b4; }
+.lk .mn-sw[aria-checked='true'] i::after { transform: translateX(24px); background: #2a1c10; }
+.mn-watch summary { display: flex; align-items: center; justify-content: center; min-height: 48px; cursor: pointer; font-weight: 650; font-size: 17px; text-decoration: underline; text-underline-offset: 4px; list-style: none; }
+.mn-watch summary::-webkit-details-marker { display: none; }
+.lk .mn-watch label { display: grid; gap: 6px; font-size: 16px; font-weight: 700; }
+.lk .mn-watch input { min-width: 0; width: 100%; min-height: 56px; border-radius: 16px; background: #0a1030b8; border: 2px solid #c2b6e0; color: #fff; font-size: 22px; font-weight: 750; padding: 0 14px; }

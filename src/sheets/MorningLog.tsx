@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { addDays } from '../domain/dates';
 import { fmtDayLong, fmtInt, fmtTime } from '../domain/format';
 import { homePlace } from '../domain/places';
-import type { Day, Measurement, MuscleId, Settings } from '../domain/types';
+import type { Day, Measurement, MuscleId, SetEntry, Settings, TrainingSession } from '../domain/types';
 import { saveMorningLog, saveWaistReading, setTick } from '../db/actions';
 import { alsoThisMorning, isMorningSlot } from '../domain/morningLog';
 import { waistDue } from '../domain/waistDue';
@@ -18,7 +18,8 @@ import { Dial } from '../ui/Dial';
 import { NightDial } from '../ui/NightDial';
 import { Sheet } from '../ui/Sheet';
 import { useToast } from '../ui/Toasts';
-import { checklistSlots, morningQuestions, swapSentence } from '../state/derived';
+import { checklistSlots, morningQuestions, nextUp, swapSentence } from '../state/derived';
+import { findSession } from '../domain/plan';
 import { isEased, placeFor, placeOptions } from '../domain/places';
 import { sleepMinutes, stepsGoal } from '../domain/rings';
 import { targetsFor } from '../state/derived';
@@ -41,10 +42,10 @@ export function MorningLog() {
   const sets = useAllSets();
   const measurements = useMeasurements();
   if (!settings || !days || !sessions || !sets || !measurements) return <Sheet title="Morning" page={DAWN_AIM}>{null}</Sheet>;
-  return <MorningForm key={date} settings={settings} today={date} onDate={setDate} days={days} measurements={measurements} questions={morningQuestions(settings.plan, sessions, sets, date)} />;
+  return <MorningForm key={date} settings={settings} today={date} onDate={setDate} days={days} sessions={sessions} sets={sets} measurements={measurements} questions={morningQuestions(settings.plan, sessions, sets, date)} />;
 }
 
-function MorningForm({ settings, today, onDate, days, measurements, questions }: { settings: Settings; today: string; onDate: (d: string) => void; days: Day[]; measurements: Measurement[]; questions: ReturnType<typeof morningQuestions> }) {
+function MorningForm({ settings, today, onDate, days, measurements, questions, sessions, sets }: { settings: Settings; today: string; onDate: (d: string) => void; days: Day[]; measurements: Measurement[]; questions: ReturnType<typeof morningQuestions>; sessions: TrainingSession[]; sets: SetEntry[] }) {
   const toast = useToast();
   const day = days.find((d) => d.date === today);
   const yesterdayKey = addDays(today, -1);
@@ -76,6 +77,11 @@ function MorningForm({ settings, today, onDate, days, measurements, questions }:
   const [answers, setAnswers] = useState<Record<string, boolean>>(() => Object.fromEntries(questions.map((q) => [q.id, day?.answers?.[q.id] ?? false])));
   const [saving, setSaving] = useState(false);
   const [noWeigh, setNoWeigh] = useState(false);
+  const [restDay, setRestDay] = useState<boolean | undefined>();
+  const resting = restDay ?? !!day?.restDay;
+  const [watch, setWatch] = useState<Day['watch']>();
+  const scores = watch ?? day?.watch ?? {};
+  const score = (key: 'sleep' | 'readiness') => (v: number | undefined) => setWatch({ ...scores, [key]: v === undefined ? undefined : Math.min(100, v) });
   // The morning round of the checklist saves with the log (y-morning).
   const morningSlots = checklistSlots(settings, today).filter((s) => isMorningSlot(s.slot));
   const [ticks, setTicks] = useState<Record<string, boolean>>(() => Object.fromEntries(morningSlots.map((s) => [s.key, day?.ticks?.[s.key] !== undefined])));
@@ -132,6 +138,8 @@ function MorningForm({ settings, today, onDate, days, measurements, questions }:
         stomach,
         soreness: Object.keys(sore).length ? sore : undefined,
         answers,
+        restDay,
+        watch,
       },
       yesterdayKey,
     );
@@ -156,6 +164,8 @@ function MorningForm({ settings, today, onDate, days, measurements, questions }:
   };
 
   const pledged = yesterday?.pledge?.at;
+  const up = nextUp(settings, sessions, sets, days, false, 'home', body);
+  const planned = up && settings.plan ? findSession(settings.plan, up.sessionId)?.name : undefined;
   // The night ring compares with the middle of the nights before this one.
   const nights = before.slice(0, 28).flatMap((d) => (d.sleep ? [sleepMinutes(d.sleep.asleep, d.sleep.woke)] : [])).sort((x, y) => x - y);
   const usual = nights.length ? nights[nights.length >> 1] : undefined;
@@ -248,6 +258,18 @@ function MorningForm({ settings, today, onDate, days, measurements, questions }:
         <p className="mn-note">
           {yesterday?.steps === undefined ? 'No count from yesterday.' : `${fmtInt(yesterday.steps)} when ${yesterday.stepsAt ? `you logged at ${fmtTime(yesterday.stepsAt)}` : 'the day ended'}.`} Goal {fmtInt(stepGoal)}.
         </p>
+
+        <button type="button" role="switch" className="mn-sw" aria-checked={resting} onClick={() => setRestDay(!resting)}>
+          <span>Rest day today<small>{resting ? 'No workout is expected' : planned ? `Your plan says ${planned}` : 'Off'}</small></span>
+          <i aria-hidden="true" />
+        </button>
+        <details className="mn-watch">
+          <summary>Scores from a watch</summary>
+          <div className="mn-two">
+            <label>Sleep score<IntField value={scores.sleep} onChange={score('sleep')} placeholder="0 to 100" /></label>
+            <label>Readiness<IntField value={scores.readiness} onChange={score('readiness')} placeholder="0 to 100" /></label>
+          </div>
+        </details>
 
         <div className="mn-body">
           <button type="button" className="mn-link" aria-expanded={more} onClick={() => setMore(!more)}>Body: {bodyTileWords(body ?? [], today)}</button>

@@ -207,8 +207,9 @@ export function Today() {
 
       <Field name="Next" hue={HUE.next}>
         {trainedToday.length > 0 && <button type="button" className="lk-ln" onClick={() => go('/train')}><span>{nameOf(trainedToday[0].session)}<small>Done today</small></span><Chevron /></button>}
-        {up && !trainedToday.length && <button type="button" className="lk-ln" onClick={() => go('/train')}><span>{nameOf(up.sessionId)}<small>{flag ? plainFlagLine(flag.flag.group, swapSentence(settings.plan, flag.flag.swap)) : 'Next on your plan'}</small></span><Chevron /></button>}
-        {!up && !trainedToday.length && <button type="button" className="lk-ln" onClick={() => go('/train')}><span>Train<small>Pick a workout</small></span><Chevron /></button>}
+        {day?.restDay && !trainedToday.length && <button type="button" className="lk-ln" onClick={() => go('/train')}><span>Rest day<small>No workout is expected</small></span><Chevron /></button>}
+        {!day?.restDay && up && !trainedToday.length && <button type="button" className="lk-ln" onClick={() => go('/train')}><span>{nameOf(up.sessionId)}<small>{flag ? plainFlagLine(flag.flag.group, swapSentence(settings.plan, flag.flag.swap)) : 'Next on your plan'}</small></span><Chevron /></button>}
+        {!day?.restDay && !up && !trainedToday.length && <button type="button" className="lk-ln" onClick={() => go('/train')}><span>Train<small>Pick a workout</small></span><Chevron /></button>}
         {recordsTonight.length > 0 && <RecordsStrip rows={recordGains(recordsTonight, sets)} onFinale={() => { const tn = tonight(sessions, sets, today); if (tn) go('/session/replay', { id: tn.session.id }); }} />}
       </Field>
 

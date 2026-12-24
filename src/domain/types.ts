@@ -356,6 +356,10 @@ export interface Day {
   nightOut?: boolean;
   /** The day after a night out: a gentler step goal, and no shield spent if it's missed. */
   eased?: boolean;
+  /** A planned rest day, set in the morning log. Only Today reads it; training and match numbers don't. */
+  restDay?: boolean;
+  /** Scores copied from a watch, 0 to 100. Kept as typed; nothing is worked out from them. */
+  watch?: { sleep?: number; readiness?: number };
   /** Answered "No drinks" for this day. Blank stays not logged. */
   noDrinks?: boolean;
   /** Custom track values live in trackValues; notes for the day live here. */
