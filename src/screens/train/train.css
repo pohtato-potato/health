@@ -1,0 +1,79 @@
+/* Train in cobalt (board 5). Class names start tl- so the old Train styles cannot reach these pages. */
+.lk.tl { --train: #8fbcff; --h: #8fbcff; --steps: #a4f3cd; }
+.lk.tl .lk-btn { background: #1a3166; box-shadow: inset 0 0 0 1px #4f7fe066; }
+.lk.tl .lk-btn:disabled { background: #2a333d; box-shadow: none; }
+.lk.tl .lk-btn.main { background: linear-gradient(#3b78ff, #1f57e6); color: #fff; box-shadow: 0 0 34px #2f6bff80, inset 0 1px 0 #ffffff66; }
+.lk.tl .lk-btn.main:disabled { background: #333a44; color: #c3cad2; box-shadow: none; }
+.lk.tl .lk-btn[aria-pressed='true'] { background: #f7f6ec; color: #13161c; box-shadow: 0 0 18px #8fbcffaa; }
+.lk.tl .lk-back { background: #ffffff24; box-shadow: none; }
+.tl-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tl-wide { width: 100%; }
+.lk.tl .tl-note { padding-top: 8px; }
+
+/* The body and its scale */
+.tl-bodybox { position: relative; width: 100%; aspect-ratio: 1 / 0.99; margin-top: -10px; touch-action: pan-y; }
+.tl-bodybox > svg, .tl-bodybox > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tl-bodybox.lit > svg { opacity: 0; }
+.lk .tl-mus { text-align: center; font-size: 22px; font-weight: 800; padding: 0 18px 6px; }
+.tl-scale { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 12px; padding: 0 18px 10px; font-size: 15px; color: var(--soft); }
+.tl-scale span { display: inline-flex; align-items: center; gap: 5px; }
+.tl-scale i { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px #ffffff55; }
+.tl-lead { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 18px; }
+.lk.tl .tl-lead .main { grid-column: 1 / -1; min-height: 76px; font-size: 24px; }
+.lk.tl .tl-lead .main.long { font-size: 20px; }
+
+/* Cards */
+.tl-card, .tl-done { display: flex; flex-direction: column; gap: 10px; margin: 14px 14px 0; padding: 16px; border-radius: 20px; background: radial-gradient(420px circle at 50% 0, #1b3f96b8, #0c1a3cc4 72%); box-shadow: inset 0 1px 0 #7fb0ff80; }
+.tl-card.open { box-shadow: inset 0 0 0 2px #ffdc93, 0 0 26px #ffdc9340; }
+.lk.tl .lk-fld::before { background: radial-gradient(330px 215px at 16% 42%, #2f6bff57, #2f6bff1c 52%, transparent); }
+
+/* Sets by muscle */
+.tl-mrow { display: grid; grid-template-columns: minmax(0, 8.5em) 1fr 2.6em; align-items: center; gap: 10px; min-height: 40px; font-weight: 700; }
+.tl-mrow i { height: 14px; border-radius: 8px; background: #ffffff1a; overflow: hidden; }
+.tl-mrow b { display: block; height: 100%; border-radius: 8px; }
+.tl-mrow em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Plan and progress */
+.lk .tl-plate { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #16295a; box-shadow: inset 0 0 0 3px #4f7fe0; font-weight: 800; }
+.lk .tl-plate.on { background: #2f6bff; box-shadow: inset 0 0 0 3px #cfe0ff, 0 0 22px #2f6bffaa; }
+.tl-chev { flex: none; color: var(--train); }
+.lk .tl-lift { display: block; font-size: 24px; font-weight: 800; }
+.lk .tl-gold { color: var(--gold); }
+.lk .tl-up { color: var(--steps); }
+.tl-wk4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 18px; text-align: center; }
+.tl-wk4 > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tl-wk4 > div > div { display: flex; align-items: flex-end; height: 90px; }
+.tl-wk4 i { width: 100%; border-radius: 8px 8px 3px 3px; background: #24479c; }
+.tl-wk4 i.now { background: #82b4ff; box-shadow: 0 0 20px #2f6bffaa; }
+
+/* Logging */
+.tl-log-page { display: flex; flex-direction: column; gap: 12px; padding: 4px 18px 0; }
+.lk.tl .tl-exname { font-size: 34px; line-height: 1.1; text-wrap: balance; }
+.tl-setr { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.tl-last { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border-radius: 18px; background: #0c1a3cd9; box-shadow: inset 0 1px 0 #7fb0ff80; }
+.tl-last b { display: block; font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tl-lab { display: grid; gap: 6px; font-weight: 700; }
+.tl-step { display: grid; grid-template-columns: 76px minmax(0, 1fr) 76px; gap: 8px; }
+.lk.tl .tl-step .lk-btn { min-height: 72px; font-size: 34px; }
+.lk .tl-step input { width: 100%; min-width: 0; min-height: 72px; border-radius: 16px; border: 1px solid #4f7fe0aa; background: #081126; text-align: center; font-size: 36px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lk .tl-err { color: #ffc2b8; font-weight: 700; padding-top: 4px; }
+.lk.tl .tl-finish { min-height: 60px; box-shadow: inset 0 0 0 2px #8fbcff; }
+.lk .tl-more summary { display: flex; align-items: center; min-height: 52px; font-weight: 700; cursor: pointer; }
+.lk .tl-quiet { min-height: 48px; text-decoration: underline; color: var(--soft); }
+.tl-field { display: grid; gap: 6px; font-weight: 700; min-width: 0; }
+.lk .tl-field :is(input, select, textarea) { width: 100%; min-width: 0; min-height: 52px; padding: 0 12px; border-radius: 14px; border: 1px solid #4f7fe0aa; background: #081126; color-scheme: dark; }
+.lk .tl-field textarea { padding: 12px; min-height: 100px; }
+/* Older form parts inside these pages. */
+.lk.tl .tl-log-page :is(input, select), .lk.tl .lk-pad :is(input, select) { color-scheme: dark; }
+.lk.tl .tl-log-page :is(.lbl, .link, small) { font-size: 15px; }
+
+/* Receipt */
+.tl-rec { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: min(88dvh, 720px); padding: 30px 18px; text-align: center; background: radial-gradient(80% 55% at 50% 40%, #ffdc9340, transparent 75%); }
+.lk .tl-rec-ex { font-size: 22px; font-weight: 800; }
+.lk .tl-rec-big { display: block; max-width: 100%; font-size: clamp(76px, 34vw, 150px); line-height: 1; font-weight: 800; color: #ffdc93; text-shadow: 0 0 30px #ffdc9380; font-variant-numeric: tabular-nums; }
+.lk .tl-rec-unit { font-size: 24px; font-weight: 800; }
+.lk.tl .tl-rec h2 { font-size: 30px; color: #ffdc93; }
+.tl-rec svg { width: min(100%, 320px); max-height: 110px; margin-top: 10px; }
+.tl-saved { text-align: center; }
+.tl-saved.alone { padding-top: 34px; }
+.lk.tl .tl-done-btn { margin: 14px 0 8px; }
