@@ -109,7 +109,7 @@ function StepsForm({ date, today, initial, treadmill, imported, at, target, loop
         <div className="lk-keys">
           {KEYS.map((k) => <button key={k} type="button" className="lk-btn" aria-label={k === 'del' ? 'Delete the last digit' : k} onClick={() => press(k)}>{k === 'del' ? '⌫' : k}</button>)}
         </div>
-        <div className="lk-padfoot">
+        <div className="lk-padfoot lk-foot">
           <button type="button" className="lk-btn" aria-expanded={more} onClick={() => setMore(!more)}>Details</button>
           <button type="button" className="lk-btn main" disabled={tooMany || (steps === undefined && !changed)} onClick={() => void save()}>{steps === undefined ? (changed ? 'Save' : adding ? 'Type the steps to add' : 'Type your steps') : `Save ${fmtInt(steps)} steps`}</button>
         </div>

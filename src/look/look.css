@@ -108,7 +108,7 @@
 .lk-due i { width: 12px; height: 12px; border-radius: 50%; background: #7fe3f5; }
 .lk-due > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .lk .lk-due button { flex: 1 1 90px; min-height: 58px; padding: 6px 10px; border-radius: 13px; background: #071c2acc; line-height: 1.25; }
-.lk .lk-due b { display: block; font-size: 16px; }
+.lk .lk-due b { display: block; font-size: 16px; overflow-wrap: normal; }
 .lk .lk-due small { color: #bfe9f2; }
 .lk-banners { padding: 0 14px; }
 .lk-read { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; text-align: center; padding: 0 12px; }
@@ -126,7 +126,7 @@
 
 /* Steps ring and keypad */
 .lk-center { text-align: center; }
-.lk-ringlog { position: relative; width: min(230px, 70%); margin: 0 auto; }
+.lk-ringlog { position: relative; width: min(190px, 60%); margin: 0 auto; }
 .lk-ringlog .mid { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; pointer-events: none; }
 .lk .lk-ringlog .big { font-size: 40px; }
 .lk-padbox { display: grid; gap: 8px; padding: 6px 18px 0; }
@@ -135,3 +135,4 @@
 .lk-padfoot { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
 .lk .lk-padfoot .lk-btn { min-height: 56px; }
 .lk .lk-padfoot .lk-btn.main { font-size: 18px; }
+.lk .lk-padfoot.lk-foot { padding: 8px 0 calc(10px + var(--safe-bottom)); }

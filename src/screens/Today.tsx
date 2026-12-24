@@ -112,7 +112,7 @@ export function Today() {
     kcal: entries.length ? fmtInt(totals.kcal) : undefined,
     protein: entries.length ? String(Math.round(totals.protein)) : undefined,
     steps: day?.steps !== undefined ? fmtInt(totals.steps) : undefined,
-    sleep: sleepMin !== undefined ? fmtDuration(sleepMin) : undefined,
+    sleep: sleepMin !== undefined ? fmtDuration(sleepMin).replace(/ m$/, '') : undefined,
   };
   const unit: Record<Reading, string> = { kcal: 'kcal', protein: 'g', steps: '', sleep: '' };
   const aim: Record<Reading, string> = {
