@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import '../styles/hevy.css';
 import { useAllSets, useSettings } from '../db/hooks';
 import { allExercises, findExercise, type ExerciseDef, type LoadKind, type Measure, type PlanDef } from '../domain/plan';
 import { FAMILY_CHOICES } from '../domain/exerciseLibrary';
@@ -9,11 +8,10 @@ import { CARDIO_ID, guessLoadKind, guessSession, hevyNamesOf, idFromName, matchH
 import { checkTotals, mergeHevyWorkouts, parseHevyText, type HevyCardio, type HevyWorkout } from '../domain/hevy/parse';
 import { findDuplicate, OTHER_GYM_SESSION, saveHevyWorkout } from '../domain/hevy/save';
 import { closeReader, readScreenshot } from '../ocr/reader';
-import { back, go } from '../router';
+import { go } from '../router';
 import { askConfirm } from '../ui/Confirm';
 import { DecField, IntField } from '../ui/controls';
-import { Icon } from '../ui/Icon';
-import { Action, BackLink, Panel, Sect } from '../ui/kit/Kit';
+import { TrainPage } from './train/shared';
 import { useToast } from '../ui/Toasts';
 import type { SetEntry, TrainingSession } from '../domain/types';
 
@@ -142,7 +140,7 @@ export function HevyImport() {
     return list;
   }, [plan, library, used, names]);
 
-  if (!settings || !allSets) return <div className="page" />;
+  if (!settings || !allSets) return <TrainPage title="From Hevy">{null}</TrainPage>;
 
   const load = (all: string[]) => {
     const w = mergeHevyWorkouts(all.map(parseHevyText));
@@ -229,8 +227,7 @@ export function HevyImport() {
         cardio: draft.cardio,
         remember,
       });
-      toast({ text: 'Saved from Hevy', sub: `${sessionId === OTHER_GYM_SESSION ? 'Gym workout' : sessionId} on ${fmtDayMonth(s.date)}` });
-      go('/train', undefined, { replace: true });
+      go('/session/done', { id: s.id }, { replace: true });
     } catch (e) {
       console.error('hevy save', e);
       toast({ text: 'Could not save that workout' });
@@ -238,150 +235,80 @@ export function HevyImport() {
     }
   };
 
+  const pick = () => fileRef.current?.click();
   return (
-    <div className="page tr-kit k-light hv" style={{ paddingBottom: 'calc(120px + var(--safe-bottom))' }}>
-      <div className="k-page">
-        <header className="k-head">
-          <BackLink label="Train" onClick={() => back('/train')} />
-          <h1 className="k-title">From Hevy</h1>
-          <span aria-hidden="true" />
-        </header>
-
+    <TrainPage title="From Hevy">
+      <div className="tl-log-page tl-hevy">
         {!draft && (
-          <Panel ink="#9db4d6">
-            <b className="k-lb">Read a workout screenshot</b>
-            <span className="k-q">Pick one or more screenshots of a Hevy workout. Reading happens on this phone and nothing is sent anywhere. You check everything before it is saved.</span>
-            <span className="k-q">The first time it loads the reader, about 12 MB, then it works offline.</span>
-          </Panel>
+          <div className="tl-last tl-col">
+            <h2>Read a workout screenshot</h2>
+            <p>Pick one or more screenshots of a Hevy workout. Reading happens on this phone and nothing is sent anywhere. You check everything before it is saved.</p>
+            <small>The first time it loads the reader, about 12 MB, then it works offline.</small>
+          </div>
         )}
-
         {reading && (
-          <Panel ink="#f2c46d">
-            <b className="k-lb" role="status">
-              Reading screenshot {reading.n} of {reading.of}
-            </b>
-            <span className="k-q">
-              {reading.status} {reading.progress > 0 ? `${Math.round(reading.progress * 100)}%` : ''}
-            </span>
-            <div className="hv-bar" aria-hidden="true">
-              <i style={{ width: `${Math.round(reading.progress * 100)}%` }} />
-            </div>
-          </Panel>
+          <div className="tl-last tl-col">
+            <h3 role="status">Reading screenshot {reading.n} of {reading.of}</h3>
+            <small>{reading.status} {reading.progress > 0 ? `${Math.round(reading.progress * 100)}%` : ''}</small>
+            <div className="tl-bar" aria-hidden="true"><i style={{ width: `${Math.round(reading.progress * 100)}%` }} /></div>
+          </div>
         )}
-
-        {error && (
-          <Panel ink="#ff9a76">
-            <b className="k-lb" role="alert">
-              {error}
-            </b>
-          </Panel>
-        )}
-
-        {!draft && !reading && (
-          <Action wide onClick={() => fileRef.current?.click()}>
-            Pick screenshots
-          </Action>
-        )}
+        {error && <p className="tl-err" role="alert">{error}</p>}
+        {!draft && !reading && <button type="button" className="lk-btn main" onClick={pick}>Pick screenshots</button>}
+        {!draft && !plan && <button type="button" className="lk-btn" onClick={() => go('/plan')}>Add a plan first</button>}
         <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => (void pickFiles(e.target.files), (e.target.value = ''))} />
 
         {draft && parsed && check && plan && (
           <>
-            <Panel ink={check.ok ? '#8fdcb6' : '#ff9a76'}>
-              <b className="k-lb hv-line">
-                <Icon name={check.ok ? 'check' : 'help'} size={20} stroke={2.2} />
-                {parsed.kind === 'routine' ? `Routine${parsed.title ? `: ${parsed.title}` : ''}` : check.ok ? 'Matches Hevy’s totals' : 'Does not match Hevy’s totals'}
-              </b>
-              <span className="k-q">
+            <div className={`tl-last tl-col${check.ok ? '' : ' warn'}`}>
+              <h3>{parsed.kind === 'routine' ? `Routine${parsed.title ? `: ${parsed.title}` : ''}` : check.ok ? '✓ Matches Hevy’s totals' : 'Does not match Hevy’s totals'}</h3>
+              <p>
                 Read: {check.sets.read} sets, {fmt(check.volume.read)} kg.
                 {check.sets.hevy !== undefined || check.volume.hevy !== undefined ? ` Hevy: ${check.sets.hevy ?? '?'} sets, ${check.volume.hevy !== undefined ? fmt(check.volume.hevy) : '?'} kg.` : ' This page has no totals to check against.'}
-              </span>
-              {check.problems.map((p) => (
-                <span key={p} className="k-q hv-warn">
-                  {p}
-                </span>
-              ))}
-              {parsed.kind === 'routine' && <span className="k-q">A routine has no date or time. Fill them in below.</span>}
-            </Panel>
-
+              </p>
+              {check.problems.map((p) => <p key={p} className="tl-err">{p}</p>)}
+              {parsed.kind === 'routine' && <p>A routine has no date or time. Fill them in below.</p>}
+            </div>
             {dup && (
-              <Panel ink="#f2c46d">
-                <b className="k-lb hv-line">
-                  <Icon name="help" size={20} stroke={2.2} />
-                  Already saved?
-                </b>
-                <span className="k-q">A workout on {fmtDayMonth(dup.date)} at {draft.time} is already in Health ({dup.session}). Saving this makes a second one.</span>
-              </Panel>
+              <div className="tl-last tl-col warn">
+                <h3>Already saved?</h3>
+                <p>A workout on {fmtDayMonth(dup.date)} at {draft.time} is already in Health. Saving this makes a second one.</p>
+              </div>
             )}
 
-            <Sect>When</Sect>
-            <Panel ink="#9db4d6">
-              <div className="hv-grid">
-                <label className="hv-f">
-                  <span className="hv-l">Date</span>
-                  <input type="date" className="field hv-in wide" value={draft.date} max={dayKey()} onChange={(e) => edit((d) => ({ ...d, date: e.target.value }))} />
-                </label>
-                <label className="hv-f">
-                  <span className="hv-l">Start time</span>
-                  <input type="time" className="field hv-in wide" value={draft.time} onChange={(e) => edit((d) => ({ ...d, time: e.target.value }))} />
-                </label>
-                <label className="hv-f">
-                  <span className="hv-l">Length, minutes</span>
-                  <IntField className="field hv-in wide" label="Length in minutes" value={draft.minutes} onChange={(v) => edit((d) => ({ ...d, minutes: v }))} />
-                </label>
-                <div className="hv-f">
-                  <span className="hv-l">Place</span>
-                  <span className="hv-static">Gym</span>
-                </div>
-              </div>
-              {(!draft.date || !draft.time || !draft.minutes) && <span className="k-q hv-warn">Fill in the date, start time and length.</span>}
-            </Panel>
+            <h3>When, at the gym</h3>
+            <label className="tl-field"><span>Date</span><input type="date" value={draft.date} max={dayKey()} onChange={(e) => edit((d) => ({ ...d, date: e.target.value }))} /></label>
+            <label className="tl-field"><span>Start time</span><input type="time" value={draft.time} onChange={(e) => edit((d) => ({ ...d, time: e.target.value }))} /></label>
+            <label className="tl-field"><span>Length, minutes</span><IntField label="Length in minutes" value={draft.minutes} onChange={(v) => edit((d) => ({ ...d, minutes: v }))} /></label>
+            {(!draft.date || !draft.time || !draft.minutes) && <p className="tl-err">Fill in the date, start time and length.</p>}
 
-            <Sect>Which workout</Sect>
-            <Panel ink="#c2b2ff">
-              <label className="hv-f">
-                <span className="hv-l">{guess?.session ? `Best match: ${guess.session.name} (${Math.round(guess.overlap * 100)}% of the exercises)` : 'No session matches well'}</span>
-                <select className="hv-select" aria-label="Which workout" value={sessionId} onChange={(e) => edit((d) => ({ ...d, session: e.target.value }))}>
-                  {gymSessions(plan).map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.id.length <= 3 ? `${s.id} · ${s.name}` : s.name}
-                    </option>
-                  ))}
-                  <option value={OTHER_GYM_SESSION}>Other gym workout</option>
-                </select>
-              </label>
-            </Panel>
+            <label className="tl-field">
+              <span>{guess?.session ? `Which workout. Best match: ${guess.session.name} (${Math.round(guess.overlap * 100)}% of the exercises)` : 'Which workout. No session matches well'}</span>
+              <select aria-label="Which workout" value={sessionId} onChange={(e) => edit((d) => ({ ...d, session: e.target.value }))}>
+                {gymSessions(plan).map((s) => <option key={s.id} value={s.id}>{s.id.length <= 3 ? `${s.id} · ${s.name}` : s.name}</option>)}
+                <option value={OTHER_GYM_SESSION}>Other gym workout</option>
+              </select>
+            </label>
 
-            <Sect>Exercises</Sect>
             {draft.exercises.map((e, i) => (
-              <Panel key={`${e.hevyName}-${i}`} ink="#ede6da">
-                <b className="k-lb">{e.hevyName}</b>
-                <label className="hv-f">
-                  <span className="hv-l">Counts as{e.closeMatch ? ' (closest match, please check)' : ''}</span>
-                  <select className="hv-select" aria-label={`${e.hevyName} counts as`} value={e.pick} onChange={(ev) => editEx(i, (x) => ({ ...x, pick: ev.target.value, closeMatch: false }))}>
+              <section className="tl-hx" key={`${e.hevyName}-${i}`}>
+                <h3>{e.hevyName}</h3>
+                <label className="tl-field">
+                  <span>Counts as{e.closeMatch ? ' (closest match, please check)' : ''}</span>
+                  <select aria-label={`${e.hevyName} counts as`} value={e.pick} onChange={(ev) => editEx(i, (x) => ({ ...x, pick: ev.target.value, closeMatch: false }))}>
                     {['In your plan', 'In your library', 'Used before', 'Known from Hevy'].map((g) => {
                       const items = options.filter((o) => o.group === g);
-                      return items.length ? (
-                        <optgroup key={g} label={g}>
-                          {items.map((o) => (
-                            <option key={o.id} value={o.id}>
-                              {o.label}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ) : null;
+                      return items.length ? <optgroup key={g} label={g}>{items.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</optgroup> : null;
                     })}
                     <option value={NEW}>New exercise</option>
                   </select>
                 </label>
                 {e.pick === NEW && (
-                  <div className="hv-new">
-                    <label className="hv-f">
-                      <span className="hv-l">Name</span>
-                      <input className="field hv-in wide" value={e.newName} onChange={(ev) => editEx(i, (x) => ({ ...x, newName: ev.target.value }))} />
-                    </label>
-                    <label className="hv-f">
-                      <span className="hv-l">What the number is</span>
-                      <select className="hv-select" aria-label="Load kind" value={e.load} onChange={(ev) => editEx(i, (x) => ({ ...x, load: ev.target.value as LoadKind }))}>
+                  <>
+                    <label className="tl-field"><span>Name</span><input value={e.newName} onChange={(ev) => editEx(i, (x) => ({ ...x, newName: ev.target.value }))} /></label>
+                    <label className="tl-field">
+                      <span>What the number is</span>
+                      <select aria-label="Load kind" value={e.load} onChange={(ev) => editEx(i, (x) => ({ ...x, load: ev.target.value as LoadKind }))}>
                         <option value="stack">Machine or cable stack</option>
                         <option value="plates">Plates on a machine</option>
                         <option value="barbell">Barbell, total kg</option>
@@ -389,86 +316,54 @@ export function HevyImport() {
                         <option value="body">Bodyweight</option>
                       </select>
                     </label>
-                    <label className="hv-f">
-                      <span className="hv-l">Counts</span>
-                      <select className="hv-select" aria-label="Measure" value={e.measure} onChange={(ev) => editEx(i, (x) => ({ ...x, measure: ev.target.value as Measure }))}>
+                    <label className="tl-field">
+                      <span>Counts</span>
+                      <select aria-label="Measure" value={e.measure} onChange={(ev) => editEx(i, (x) => ({ ...x, measure: ev.target.value as Measure }))}>
                         <option value="reps">Reps</option>
                         <option value="seconds">Seconds held</option>
                       </select>
                     </label>
-                    <label className="hv-f">
-                      <span className="hv-l">Trains (optional)</span>
-                      <select className="hv-select" aria-label="What it trains" value={e.family} onChange={(ev) => editEx(i, (x) => ({ ...x, family: ev.target.value }))}>
+                    <label className="tl-field">
+                      <span>Trains (optional)</span>
+                      <select aria-label="What it trains" value={e.family} onChange={(ev) => editEx(i, (x) => ({ ...x, family: ev.target.value }))}>
                         <option value="">Not sure</option>
-                        {FAMILY_CHOICES.map((f) => (
-                          <option key={f.id} value={f.id}>
-                            {f.label}
-                          </option>
-                        ))}
+                        {FAMILY_CHOICES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
                       </select>
                     </label>
-                    <span className="k-q">Saved as “{idFromName(e.newName) || '…'}”.</span>
-                  </div>
+                  </>
                 )}
-                <div className="hv-sets">
-                  {e.sets.map((s, j) => (
-                    <div key={s.key} className={s.unsure ? 'hv-set unsure' : 'hv-set'}>
-                      <span className="hv-no">{j + 1}</span>
-                      <DecField className="field hv-in" label={`Set ${j + 1} kilograms`} placeholder="kg" value={s.kg} onChange={(v) => editEx(i, (x) => ({ ...x, sets: x.sets.map((y) => (y.key === s.key ? { ...y, kg: v, unsure: undefined } : y)) }))} />
-                      <IntField className="field hv-in" label={e.measure === 'seconds' ? `Set ${j + 1} seconds` : `Set ${j + 1} reps`} placeholder={e.measure === 'seconds' ? 'sec' : 'reps'} value={s.n} onChange={(v) => editEx(i, (x) => ({ ...x, sets: x.sets.map((y) => (y.key === s.key ? { ...y, n: v, unsure: undefined } : y)) }))} />
-                      <button type="button" className="hv-x" aria-label={`Remove set ${j + 1}`} onClick={() => editEx(i, (x) => ({ ...x, sets: x.sets.filter((y) => y.key !== s.key) }))}>
-                        <Icon name="close" size={20} stroke={2} />
-                      </button>
-                      {s.unsure && (
-                        <span className="hv-why">
-                          <Icon name="help" size={16} stroke={2} /> Check this row: {s.unsure}.
-                        </span>
-                      )}
+                {e.sets.map((s, j) => (
+                  <div key={s.key}>
+                    <div className={`tl-hset${s.unsure ? ' unsure' : ''}`}>
+                      <b>{j + 1}</b>
+                      <DecField label={`Set ${j + 1} kilograms`} placeholder="kg" value={s.kg} onChange={(v) => editEx(i, (x) => ({ ...x, sets: x.sets.map((y) => (y.key === s.key ? { ...y, kg: v, unsure: undefined } : y)) }))} />
+                      <IntField label={e.measure === 'seconds' ? `Set ${j + 1} seconds` : `Set ${j + 1} reps`} placeholder={e.measure === 'seconds' ? 'sec' : 'reps'} value={s.n} onChange={(v) => editEx(i, (x) => ({ ...x, sets: x.sets.map((y) => (y.key === s.key ? { ...y, n: v, unsure: undefined } : y)) }))} />
+                      <button type="button" className="lk-btn" aria-label={`Remove set ${j + 1}`} onClick={() => editEx(i, (x) => ({ ...x, sets: x.sets.filter((y) => y.key !== s.key) }))}>×</button>
                     </div>
-                  ))}
-                </div>
-                <button type="button" className="hv-add" onClick={() => editEx(i, (x) => ({ ...x, sets: [...x.sets, { key: ++keySeq, setNo: x.sets.length + 1, kg: x.sets.at(-1)?.kg, n: undefined }] }))}>
-                  + Add a set
-                </button>
-              </Panel>
+                    {s.unsure && <p className="tl-err">Check this row: {s.unsure}.</p>}
+                  </div>
+                ))}
+                <button type="button" className="lk-btn" onClick={() => editEx(i, (x) => ({ ...x, sets: [...x.sets, { key: ++keySeq, setNo: x.sets.length + 1, kg: x.sets.at(-1)?.kg, n: undefined }] }))}>Add a set</button>
+              </section>
             ))}
 
-            {draft.cardio.length > 0 && <Sect>Cardio</Sect>}
             {draft.cardio.map((c, i) => (
-              <Panel key={`${c.name}-${i}`} ink="#8fdcb6">
-                <b className="k-lb">{c.name}</b>
-                <div className="hv-grid">
-                  <label className="hv-f">
-                    <span className="hv-l">Kilometres</span>
-                    <DecField className="field hv-in wide" label={`${c.name} kilometres`} value={c.km} onChange={(v) => edit((d) => ({ ...d, cardio: d.cardio.map((x, j) => (j === i ? { ...x, km: v } : x)) }))} />
-                  </label>
-                  <label className="hv-f">
-                    <span className="hv-l">Minutes</span>
-                    <DecField className="field hv-in wide" label={`${c.name} minutes`} value={c.minutes} onChange={(v) => edit((d) => ({ ...d, cardio: d.cardio.map((x, j) => (j === i ? { ...x, minutes: v } : x)) }))} />
-                  </label>
-                </div>
-                <button type="button" className="hv-add" onClick={() => edit((d) => ({ ...d, cardio: d.cardio.filter((_, j) => j !== i) }))}>
-                  Remove this
-                </button>
-                <span className="k-q">Goes in the session notes for now.</span>
-              </Panel>
+              <section className="tl-hx" key={`${c.name}-${i}`}>
+                <h3>Cardio: {c.name}</h3>
+                <label className="tl-field"><span>Kilometres</span><DecField label={`${c.name} kilometres`} value={c.km} onChange={(v) => edit((d) => ({ ...d, cardio: d.cardio.map((x, j) => (j === i ? { ...x, km: v } : x)) }))} /></label>
+                <label className="tl-field"><span>Minutes</span><DecField label={`${c.name} minutes`} value={c.minutes} onChange={(v) => edit((d) => ({ ...d, cardio: d.cardio.map((x, j) => (j === i ? { ...x, minutes: v } : x)) }))} /></label>
+                <button type="button" className="lk-btn" onClick={() => edit((d) => ({ ...d, cardio: d.cardio.filter((_, j) => j !== i) }))}>Remove this cardio</button>
+              </section>
             ))}
 
-            <button type="button" className="hv-add" onClick={() => fileRef.current?.click()}>
-              + Add another screenshot of this workout
-            </button>
+            <button type="button" className="lk-btn" onClick={pick}>Add another screenshot</button>
+            <div className="lk-foot">
+              <button type="button" className="lk-btn main" disabled={!ready} onClick={save}>{saving ? 'Saving…' : `Save the workout${sets ? ` (${sets} sets)` : ''}`}</button>
+            </div>
           </>
         )}
       </div>
-
-      {draft && (
-        <div className="hv-save">
-          <Action wide disabled={!ready} onClick={save}>
-            {saving ? 'Saving…' : `Save the workout${sets ? ` (${sets} sets)` : ''}`}
-          </Action>
-        </div>
-      )}
-    </div>
+    </TrainPage>
   );
 }
 

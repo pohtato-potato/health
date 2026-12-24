@@ -126,7 +126,9 @@ function RecordHero({ record, lift }: { record: SetEntry; lift: Lift }) {
   const gained = before && loaded ? +(record.loadKg! - (before.loadKg ?? 0)).toFixed(3) : 0;
   const unit = record.seconds !== undefined ? 'seconds' : 'reps';
   const line = !before ? '' : gained && !assist ? `${fmtKg(gained)} ${record.loadUnit === 'plates' ? 'plates' : 'kg'} over your old best.` : gained ? `${fmtKg(-gained)} less help than your old best.` : `Your most ${unit} at this load.`;
-  const shown = upTo.slice(-9).map((s) => (loaded ? s.loadKg ?? 0 : valueOfSet(s) ?? 0));
+  // At one unchanging load the climb is in the reps.
+  const byLoad = loaded && new Set(upTo.slice(-9).map((s) => s.loadKg)).size > 1;
+  const shown = upTo.slice(-9).map((s) => (byLoad ? s.loadKg ?? 0 : valueOfSet(s) ?? 0));
   const low = Math.min(...shown) * 0.7, span = Math.max(...shown) - low || 1;
   return (
     <div className="tl-rec">
