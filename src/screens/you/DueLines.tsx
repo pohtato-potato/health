@@ -3,7 +3,6 @@ import { saveBackup } from '../../db/backup';
 import type { DueItem } from '../../domain/dueLines';
 import { lastFullWeek } from '../../domain/weekly';
 import { go } from '../../router';
-import { Action, Panel } from '../../ui/kit/Kit';
 
 export const STORY_SEEN_KEY = 'you-story-seen';
 
@@ -15,12 +14,8 @@ export function readStorySeen(): string | undefined {
   }
 }
 
-/** Each due thing in its own ink: the story lavender like Reports, the year and backups gold, slips coral. */
-const INK: Record<string, string> = { story: '#c2b2ff', year: '#f2c46d', backup: '#f2c46d', checkup: '#ff9a76', checkin: '#f4aedb', bridge: '#8fdcb6' };
-
 /**
- * What is due (look pass): the first is the page's one glowing action, inside its filled panel; any others are
- * quiet tappable panels under it.
+ * What is due: one row each, the first first. A tap does it or opens it.
  */
 export function DueLines({ items, today, onBridge }: { items: DueItem[]; today: string; onBridge?: () => void }) {
   const [failed, setFailed] = useState(false);
@@ -48,24 +43,15 @@ export function DueLines({ items, today, onBridge }: { items: DueItem[]; today: 
     }
     go(d.path);
   };
-  const [first, ...rest] = items;
   return (
-    <div className="k-col" style={{ gap: 8 }}>
-      {first && (
-        <Panel ink={INK[first.id] ?? '#ede6da'} className="k-due">
-          <span className="k-row">
-            <b>{first.text}</b>
-            <Action sm onClick={() => void act(first)}>{first.action}</Action>
-          </span>
-        </Panel>
-      )}
-      {rest.map((d) => (
-        <Panel key={d.id} ink={INK[d.id] ?? '#ede6da'} onClick={() => void act(d)} label={`${d.text}: ${d.action}`}>
-          <b>{d.text}</b>
-          <span className="k-lb">{d.action}</span>
-        </Panel>
+    <div>
+      {items.map((d) => (
+        <button key={d.id} type="button" className="lk-ln" onClick={() => void act(d)}>
+          <span>{d.text}</span>
+          <span className="yo-sw">{d.action}</span>
+        </button>
       ))}
-      {failed && <span className="k-q" role="alert">That backup didn't save. Nothing has changed; try again, or use Settings.</span>}
+      {failed && <p className="yo-err" role="alert">That backup didn't save. Nothing has changed; try again, or use Settings.</p>}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { useToast } from '../../../ui/Toasts';
 import { fmtInt } from '../../../domain/format';
 import { KIND_WORDS, type PlaceKind } from '../../../walk/map/kinds';
 import { CITY_LIST, PLACES, walkDays, whenLine } from '../../../walk/map/model';
-import { journeyStart } from '../../Journey';
+import { journeyStart } from '../../../domain/journeyClock';
 import { Glyph, Head } from './Bits';
 import './walk-map.css';
 

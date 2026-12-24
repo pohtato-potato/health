@@ -5,7 +5,7 @@ import { usualAndBig, whereLine, whereNow } from '../walk/page';
 import { stretchAt } from '../walk/road';
 import { STRETCHES } from '../walk/content';
 import { walkDays } from '../walk/map/model';
-import { journeyStart } from './Journey';
+import { journeyStart } from '../domain/journeyClock';
 import { Head } from './walk/map/Bits';
 import { WalkMap } from './walk/map/WalkMap';
 import './walk/map/walk-map.css';

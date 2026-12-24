@@ -5,11 +5,11 @@ import { CheckSteps, RatioCard, TapeCard, TeeRow } from '../../src/screens/check
 describe('y8-body Body check-in, the monthly one', () => {
   it('four steps in order, named in words, the current one marked', () => {
     const out = html(<CheckSteps at="tape" />);
-    const at = ['Photos', 'Tape', 'T-shirt', 'Done'].map((w) => out.indexOf(`>${w}<`));
+    const at = ['Tape', 'Photos', 'T-shirt', 'Done'].map((w) => out.indexOf(`>${w}<`));
     expect(at.every((n) => n > -1)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(out).toMatch(/aria-current="step"[^>]*>(<i[^>]*><\/i>)?Tape</);
-    expect(out).toContain('Step 2 of 4');
+    expect(out).toContain('Step 1 of 4');
   });
 
   it('a tape reading shows its name, its number in inches and last time', () => {

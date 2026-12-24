@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { scheduleDing, unlockAudio } from '../audio';
 import { bump, patchSettings } from '../db/actions';
 import { useSettings } from '../db/hooks';
 import { takeSnapshot } from '../db/snapshots';
@@ -7,23 +6,27 @@ import { fmtDayMonth } from '../domain/format';
 import { fmtKg, loadOptions } from '../domain/loads';
 import { upgradePlan, validatePlan, type PlanDef } from '../domain/plan';
 import { undoImport, undoOnOffer } from '../domain/planImport';
-import { prefOn, type Settings } from '../domain/types';
+import { type Settings } from '../domain/types';
 import { go, openSheet } from '../router';
 import { askConfirm } from '../ui/Confirm';
 import { DecField, IntField, LinkRow, SwitchRow } from '../ui/controls';
-import { Icon } from '../ui/Icon';
+import '../look/forms';
+import { YOU_AIM } from '../screens/you/kit';
 import { Sheet } from '../ui/Sheet';
 import { useToast } from '../ui/Toasts';
 import { PlanImportSheet } from './PlanImportSheet';
 
-/** Everything about how a session runs. Opens from Train and from Settings. */
+/**
+ * Plan, plates and the buzz. Opens from Train and from Settings. The rest ding, screen-on and tempo coach switches went
+ * with the live workout; their saved values are left as they were.
+ */
 export function SessionSettingsSheet() {
   const settings = useSettings();
   const toast = useToast();
   const planInput = useRef<HTMLInputElement>(null);
   const [plan, setPlan] = useState<PlanDef>();
   const [plating, setPlating] = useState(false);
-  if (!settings) return <Sheet title="Session settings">{null}</Sheet>;
+  if (!settings) return <Sheet title="Session settings" page={YOU_AIM} className="lk-form yo-edit">{null}</Sheet>;
   const p = settings.prefs;
   const plates = settings.equipment.plates;
   const undo = undoOnOffer(settings);
@@ -42,8 +45,8 @@ export function SessionSettingsSheet() {
     }
   };
   return (
-    <Sheet title="Session settings" tall>
-      <div className="list yu-set-page">
+    <Sheet title="Session settings" tall page={YOU_AIM} className="lk-form yo-edit">
+      <div className="list yu-set-page yo-set-rows">
         <LinkRow
           title="Plan"
           sub={settings.plan ? `${settings.plan.sessions.length} sessions · ${settings.plan.flags.length} joint checks` : 'None yet'}
@@ -99,24 +102,7 @@ export function SessionSettingsSheet() {
           onClick={() => setPlating(true)}
         />
         <SwitchRow title="Resistance band" checked={settings.equipment.band} onChange={(v) => patchSettings((s) => ({ equipment: { ...s.equipment, band: v } }))} />
-        <SwitchRow title="Soft ding when rest ends" sub="Plays in your headphones over your music" checked={p.ding} onChange={(v) => setPref('ding', v)} />
-        <button
-          type="button"
-          className="li"
-          onClick={() => {
-            unlockAudio();
-            scheduleDing(0.05);
-          }}
-        >
-          <span className="s">
-            <span>Test the ding</span>
-            <small>Play music first, then tap: it should sound over it</small>
-          </span>
-          <Icon name="play" size={18} stroke={1.8} color="var(--quiet)" />
-        </button>
-        <SwitchRow title="Keep the screen on during sessions" sub="So the timer and ding stay on time" checked={p.wakeLock} onChange={(v) => setPref('wakeLock', v)} />
         <SwitchRow title="Buzz on records" checked={p.buzz} onChange={(v) => setPref('buzz', v)} />
-        <SwitchRow title="Tempo coach" sub="A Coach button on slow-lowering sets: the phone buzzes 3 seconds down, 1 up" checked={prefOn(p, 'tempoCoach')} onChange={(v) => setPref('tempoCoach', v)} />
       </div>
       {plating && <PlatesEditor settings={settings} onClose={() => setPlating(false)} />}
       {plan && <PlanImportSheet plan={plan} settings={settings} onClose={() => setPlan(undefined)} />}
@@ -130,7 +116,7 @@ function PlatesEditor({ settings, onClose }: { settings: Settings; onClose: () =
   const [sleeve, setSleeve] = useState<number | undefined>(settings.equipment.sleeveMm);
   const eq = { ...settings.equipment, plates, fixed: parseList(fixed), sleeveMm: sleeve };
   return (
-    <Sheet title="Plates and dumbbells" sub="Loads are per dumbbell. Plates go on in matching pairs." onClose={onClose} tall>
+    <Sheet title="Plates and dumbbells" sub="Loads are per dumbbell. Plates go on in matching pairs." onClose={onClose} tall page={YOU_AIM} className="lk-form yo-edit">
       {plates.map((p, i) => (
         <div key={i} className="col gap6">
         <div className="grid3" style={{ alignItems: 'end' }}>

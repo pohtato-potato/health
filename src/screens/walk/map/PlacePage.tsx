@@ -7,7 +7,7 @@ import { usualAndBig } from '../../../walk/page';
 import { stretchAt } from '../../../walk/road';
 import { KIND_WORDS } from '../../../walk/map/kinds';
 import { PLACES, inDays, kmAhead, passedOn, walkDays, whenLine } from '../../../walk/map/model';
-import { journeyStart } from '../../Journey';
+import { journeyStart } from '../../../domain/journeyClock';
 import { Sources } from '../Sources';
 import { Chevron, Glyph, Head } from './Bits';
 import './walk-map.css';

@@ -19,7 +19,7 @@ import { warmArt } from '../art/warm';
 import { nextRegionAhead, walkWarmIds } from '../walk/art/plates';
 import { regionAt } from '../domain/regions';
 import { Sheet } from '../ui/Sheet';
-import { journeyStart } from './Journey';
+import { journeyStart } from '../domain/journeyClock';
 import { HabitLine } from './football/HabitLine';
 import { NewsBannerView } from './walk/NewsBanner';
 import { PlaceStatusRow } from './walk/PlaceStatusRow';

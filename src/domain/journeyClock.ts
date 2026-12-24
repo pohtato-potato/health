@@ -1,3 +1,4 @@
+import type { Day, Settings } from './types';
 import { addDays, daysBetween, type DayKey } from './dates';
 
 export type ClockPhase = 'night' | 'dawn' | 'day' | 'dusk';
@@ -41,4 +42,12 @@ export function onThisDay(today: DayKey, events: { date: DayKey; text: string }[
     const e = date ? events.find((x) => x.date === date) : undefined;
     return e ? [{ ago: a.ago, date, text: e.text }] : [];
   });
+}
+
+/** The journey starts at the earliest thing on record. */
+export function journeyStart(settings: Settings, days: Day[]): DayKey {
+  const created = new Date(settings.createdAt);
+  const c = `${created.getFullYear()}-${String(created.getMonth() + 1).padStart(2, '0')}-${String(created.getDate()).padStart(2, '0')}`;
+  const first = [...days].sort((a, b) => a.date.localeCompare(b.date))[0]?.date;
+  return first && first < c ? first : c;
 }

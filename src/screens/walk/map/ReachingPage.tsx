@@ -7,7 +7,7 @@ import { arrivalFor, passportPages } from '../../../walk/arrivals';
 import { cardFor } from '../../../walk/cards';
 import { stepsByDay } from '../../../walk/runs';
 import { kmAhead, passedOn, placeById, walkDays, CITY_LIST } from '../../../walk/map/model';
-import { journeyStart } from '../../Journey';
+import { journeyStart } from '../../../domain/journeyClock';
 import { Head } from './Bits';
 import './walk-map.css';
 

@@ -14,15 +14,10 @@ describe('You page removals (12 Nov)', () => {
     expect(src('screens/You.tsx')).not.toMatch(/GoToBox/);
     expect(existsSync(new URL('../src/screens/you/GoToBox.tsx', import.meta.url))).toBe(false);
   });
-  // y6-deck (redesign, Nov): Did you know, the finding, the lifts and Surprise are now the kinds of one Today's lift deck.
-  it('Did you know, Surprise, Today\'s lift, How\'s today and the momentum panel stay', () => {
-    const b = src('screens/you/TodaysLift.tsx');
-    expect(b).toMatch(/Did you know/);
-    expect(b).toMatch(/Surprise/);
-    expect(b).toMatch(/A finding/);
+  // Redesign (23 Dec): You is the top, Then and now, and Earned; everything else is one tap away.
+  it('You keeps what is due, and leads with the top, Then and now, and Earned', () => {
     const y = src('screens/You.tsx');
-    for (const c of ['<LiftDeck', '<HowsToday', '<MomentumPanel', '<TrophyCase', '<Doors', '<FootballLine', '<FilmPoster', '<ClockChip', '<DueLines'])
-      expect(y).toContain(c);
+    for (const c of ['<DueLines', '<Hero', '<ThenAndNow', 'name="Earned"']) expect(y).toContain(c);
   });
   it('stored questions stay in settings so old backups restore', () => {
     expect(src('domain/types.ts')).toMatch(/youQuestions\?:/);

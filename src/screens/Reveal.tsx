@@ -10,10 +10,11 @@ import { periodStats } from '../domain/period';
 import { prefOn, type CheckIn, type Pose } from '../domain/types';
 import { db } from '../db/db';
 import { useAllDays, useAllEntries, useAllSets, useMeasurements, useSessions, useSettings, useToday } from '../db/hooks';
-import { back } from '../router';
+import { patchSettings } from '../db/actions';
+import { Loading, YouPage } from './you/kit';
 import { Seg } from '../ui/controls';
 import { Icon } from '../ui/Icon';
-import { journeyStart } from './Journey';
+import { journeyStart } from '../domain/journeyClock';
 import { Sealed } from './you/Sealed';
 import { benchmarkOn, benchmarkProgress } from '../domain/benchmark';
 
@@ -102,16 +103,10 @@ export function RevealPage() {
   const measurements = useMeasurements();
   const unlocks = useLiveQuery(() => db.achievements.toArray(), []);
   const [pose, setPose] = useState<Pose>('front');
-  if (!settings || !checkins || !days || !entries || !sessions || !sets || !measurements || !unlocks) return <div className="page bare" />;
+  const [date, setDate] = useState('');
+  if (!settings || !checkins || !days || !entries || !sessions || !sets || !measurements || !unlocks) return <Loading />;
   const goal = settings.goalDate;
   const lines = checkins.filter((c): c is CheckIn & { line: string } => !!c.line?.trim());
-  const backLink = (
-    <button type="button" className="backlink" onClick={() => back('/you')}>
-      <Icon name="left" size={20} stroke={1.8} />
-      You
-    </button>
-  );
-
   if (!goal || today < goal) {
     const b = goal && settings.heightCm ? benchmarkProgress(measurements, settings.heightCm, today) : undefined;
     const f = b && goal ? benchmarkOn(b, today, goal) : undefined;
@@ -123,28 +118,32 @@ export function RevealPage() {
       ...(f ? [{ n: `${f.range[0].toFixed(2)}–${f.range[1].toFixed(2)}`, what: 'benchmark forecast' }] : []),
     ];
     return (
-      <div className="page bare rv-page">
-        {backLink}
-        {goal
-          ? <Sealed days={daysBetween(today, goal)} date={goal} inside={inside} locked={prefOn(settings.prefs, 'lockPhotos') && !!settings.photoKey} />
-          : <div className="t15 q lh">Set a goal date in Settings, and everything you seal opens on that day.</div>}
-      </div>
+      <YouPage title="Goal day" sub="Sealed until your goal day" parent="/looking" className="rv-page">
+        <div className="lk-pad">
+          {goal ? <Sealed days={daysBetween(today, goal)} date={goal} inside={inside} locked={prefOn(settings.prefs, 'lockPhotos') && !!settings.photoKey} />
+            : (
+              <div className="yo-form">
+                <h2>No day picked yet</h2>
+                <p>Pick a day. Everything you seal stays shut until then.</p>
+                <label htmlFor="rv-date">Your date</label>
+                <input id="rv-date" type="date" min={addDays(today, 1)} value={date} onChange={(e) => setDate(e.target.value)} />
+                <button type="button" className="lk-btn main" disabled={date <= today} onClick={() => void patchSettings({ goalDate: date })}>Seal until then</button>
+              </div>
+            )}
+        </div>
+      </YouPage>
     );
   }
 
   if (prefOn(settings.prefs, 'lockPhotos') && settings.photoKey && !unlockedPhotos) {
     return (
-      <div className="page bare" style={{ alignItems: 'center', textAlign: 'center', gap: 16 }}>
-        <div style={{ alignSelf: 'flex-start' }}>{backLink}</div>
-        <Icon name="lock" size={44} color="var(--gold)" />
-        <div className="sf" style={{ fontSize: 28 }}>
-          It's reveal day
+      <YouPage title="Goal day" parent="/looking">
+        <div className="lk-pad">
+          <h2>It is goal day</h2>
+          <p className="yo-p">Your photos are behind your fingerprint. Unlock to see the year.</p>
+          <button type="button" className="lk-btn main wide" onClick={() => void unlockWithFingerprint(settings.photoKey!)}>Unlock</button>
         </div>
-        <div className="t15 q lh">Your photos are behind your fingerprint. Unlock to see the year.</div>
-        <button type="button" className="btn lg" onClick={() => void unlockWithFingerprint(settings.photoKey!)}>
-          Unlock
-        </button>
-      </div>
+      </YouPage>
     );
   }
 
@@ -169,11 +168,10 @@ export function RevealPage() {
   ];
 
   return (
-    <div className="page bare">
-      {backLink}
+    <YouPage title="Goal day" sub={fmtDayMonth(goal)} parent="/looking">
+      <div className="lk-pad col gap16">
       <div className="col gap6">
-        <div className="lbl gold">Reveal day · {fmtDayMonth(goal)}</div>
-        <h1 className="h1">The year, opened</h1>
+        <h1>The year, opened</h1>
         <div className="t15 q lh">
           From {fmtDayMonth(start)} {start.slice(0, 4)}: {checkins.length} check-ins and {lines.length} sealed line{lines.length === 1 ? '' : 's'}.
         </div>
@@ -218,6 +216,7 @@ export function RevealPage() {
           ))}
         </div>
       )}
-    </div>
+      </div>
+    </YouPage>
   );
 }

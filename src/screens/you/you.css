@@ -1,0 +1,190 @@
+/* You and everything behind it (design board 5). Floors: 15px letters, 44px buttons. */
+.lk.yo .yo-val { font-size: 22px; text-align: right; color: var(--c, var(--lk-ink)); white-space: nowrap; }
+/* The older cards, headings and tape numbers that sit on You's pages take the new lettering. */
+.yo { --serif: 'DM Sans Variable', 'DM Sans', system-ui, sans-serif; --sans: var(--serif); }
+.yo .num { font-weight: 700; }
+.yo-chev { flex: none; opacity: 0.85; }
+.lk.yo .yo-p { margin: 10px 0; }
+.lk.yo .yo-soft { color: var(--soft); font-size: 16px; }
+.lk.yo .lk-btn.wide { width: 100%; margin-top: 12px; }
+.lk.yo .yo-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.yo-ends { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
+
+/* Segmented choice */
+.lk .yo-pick { display: flex; gap: 4px; margin: 12px 0; padding: 4px; border-radius: 16px; background: #0d1b29e6; }
+.lk .yo-pick button { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 2px; border-radius: 12px; text-align: center; font-weight: 700; font-size: 16px; }
+.lk .yo-pick button[aria-pressed='true'] { background: var(--c, #f7f6ec); color: #13161c; font-weight: 800; }
+
+/* Big figures */
+.yo-tot { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 18px; padding-top: 20px; font-weight: 700; }
+.lk .yo-tot b { display: block; font-size: 32px; line-height: 1.15; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.lk .yo-tot b.none { font-size: 20px; line-height: 1.85; color: var(--soft); }
+
+/* The top of You: one number, then every day as a star. */
+.lk .yo-hero { padding: 0 18px; }
+.lk .yo-hero .big { font-size: 76px; color: var(--c); }
+.lk .yo-hero .big em { font-style: normal; font-size: 32px; margin-left: 6px; }
+.lk .yo-hero .big.words { font-size: 36px; line-height: 1.15; }
+.lk .yo-graph { position: relative; margin: 8px -18px 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.lk .yo-graph svg { display: block; width: 100%; height: auto; }
+.yo-graph input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.yo-graph:has(:focus-visible) { outline: 3px solid #ffd98a; }
+.lk .yo-marklab { position: absolute; top: -4px; white-space: nowrap; font-size: 16px; font-weight: 750; padding: 4px 10px; border-radius: 10px; background: #f7f6ec; color: #13161c; pointer-events: none; }
+.lk .yo-markbtn { width: 100%; }
+
+/* Then and now */
+.yo-cmp { border-top: 1px solid #ffffff2b; padding: 14px 0 12px; font-weight: 700; }
+.lk .yo-cmp b { display: block; font-size: 30px; line-height: 1.15; color: var(--c); }
+.lk .yo-cmp b.none { font-size: 19px; color: var(--soft); line-height: 1.4; }
+.yo-ab { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: center; font-size: 20px; margin-top: 3px; }
+.yo-ab span:first-child { color: #d9d0a6; }
+
+/* Earned on You */
+.lk .yo-earn { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; min-height: 100px; }
+.lk .yo-earn b { display: block; font-size: 22px; line-height: 1.2; color: var(--gold); }
+.yo-medal { flex: none; filter: drop-shadow(0 0 9px #ffc23d88); }
+.lk .yo-medal text { font: 800 20px 'DM Sans Variable', system-ui, sans-serif; }
+
+/* Tracks */
+.lk .yo-trk { display: block; width: 100%; text-align: left; padding: 16px 0 18px; border-top: 1px solid #ffffff2b; }
+.lk .yo-trk b { display: block; font-size: 32px; color: var(--c); margin: 1px 0 8px; }
+.lk .yo-trk b em { font-style: normal; font-size: 18px; }
+.lk .yo-trk b.none { font-size: 20px; color: var(--soft); }
+
+/* Weeks */
+.yo-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lk .yo-tiles button { display: flex; flex-direction: column; align-items: stretch; text-align: left; min-width: 0; border-radius: 18px; padding: 14px; font-weight: 700; background: linear-gradient(#0c1a36c4, #0c1a3670); box-shadow: inset 0 1px 0 #ffffff33; }
+.lk .yo-tiles button b { display: block; font-size: 24px; }
+
+/* Any day */
+.yo-anyn { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 14px; margin-top: 20px; font-weight: 700; }
+.lk .yo-anyn b { display: block; font-size: 32px; line-height: 1.15; color: var(--c); }
+.lk .yo-anyn b.none { font-size: 19px; color: var(--soft); }
+.lk .yo-dock { position: sticky; bottom: var(--lk-tabs); z-index: 5; display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 8px; align-items: center; margin-top: 16px; padding: 10px 14px; background: #111c26f5; border-top: 1px solid #33434f; }
+.lk .yo-dock input { width: 100%; height: 48px; accent-color: #fffdf2; }
+.lk .yo-dock .lk-btn { min-height: 52px; padding: 0; font-size: 26px; }
+
+/* Forms on these pages */
+.yo-form { display: grid; gap: 8px; margin-top: 10px; }
+.lk .yo-form label { font-weight: 700; margin-top: 4px; }
+.lk .yo :is(input, select, textarea), .lk.yo :is(input[type='text'], input[type='number'], input[type='date'], input[type='time'], input[type='search'], select, textarea) { width: 100%; min-width: 0; min-height: 52px; padding: 10px 14px; border-radius: 14px; border: 1px solid #ffffff55; background: #0d1822; color: #f7f6ec; font-size: 18px; color-scheme: dark; }
+.lk.yo textarea { min-height: 96px; resize: vertical; }
+.lk .yo-err { color: #ffd98a; font-weight: 700; }
+
+/* A switch row */
+.lk .yo-sw { flex: none; min-width: 52px; text-align: center; padding: 6px 10px; border-radius: 999px; border: 2px solid #ffffff66; font-size: 15px; font-weight: 800; }
+.lk [aria-checked='true'] > .yo-sw { background: #93f0c8; border-color: #93f0c8; color: #06261a; }
+
+.lk .yo-empty { padding: 30px 18px; text-align: center; }
+.lk .yo-empty p { margin: 12px auto 24px; max-width: 28ch; font-size: 20px; }
+
+@media (max-width: 360px) {
+  .lk .yo-hero .big { font-size: 64px; }
+  .lk .yo-tot b { font-size: 27px; }
+  .lk .yo-tiles button b { font-size: 21px; }
+}
+.yo-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.yo-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin: 14px 0; text-align: center; font-size: 15px; }
+.yo-cal button { min-height: 52px; min-width: 0; padding: 2px 0; border: 2px solid transparent; border-radius: 12px; background: #ffffff0d; color: inherit; font: inherit; display: grid; align-content: center; }
+.yo-cal button.has { background: #ffdc9333; }
+.yo-cal button[aria-pressed='true'] { border-color: #fffdf2; }
+.yo-cal button:disabled { opacity: 0.4; }
+.yo-cal b { min-height: 1.2em; color: #ffdc93; }
+.yo-near { margin-top: 14px; }
+.yo-near p { margin: 4px 0; }
+.yo-bar { height: 10px; border-radius: 5px; background: #ffffff1f; overflow: hidden; }
+.yo-bar i { display: block; height: 100%; border-radius: 5px; background: #94cdff; }
+.yo-group { margin-top: 18px; }
+.yo-badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.yo-badge { min-width: 0; min-height: 44px; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 8px 4px; border: 2px solid transparent; border-radius: 14px; background: none; color: inherit; font: inherit; font-size: 15px; overflow-wrap: anywhere; }
+.yo-badge[aria-expanded='true'] { border-color: #ffdc93; }
+.yo-badge.no .yo-medal { filter: grayscale(1) brightness(0.7); }
+.yo-title { display: block; margin-top: 10px; font-size: 30px; color: #c0a5ff; overflow-wrap: anywhere; }
+/* The wardrobe, rewards and themes keep their parts; letters stay at 15px or more here. */
+.yo .ch-t span, .yo .ch-rn span, .yo .ch-thm span, .yo .ch-k span { font-size: 15px; }
+.yo-stretch { display: block; width: 100%; min-height: 44px; margin-top: 14px; padding: 16px; border: 0; border-radius: 22px; background: #ffffff0f; color: inherit; font: inherit; text-align: left; }
+.yo-stretch h2 { margin: 8px 0 2px; }
+.yo-stretch small { font-size: 15px; opacity: 0.85; }
+.yo-stretch p { margin: 6px 0 0; }
+.yo-stretch.amber { background: #ffb547; color: #2a1500; }
+.yo-play { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #2a1500; color: #ffb547; font-size: 22px; }
+.yo-squares { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; }
+.yo-squares i { aspect-ratio: 1; border-radius: 4px; border: 1.5px solid #5d7486; }
+.yo-eras { display: flex; gap: 3px; height: 16px; }
+.yo-eras i { border-radius: 4px; }
+.yo .yo-stretch.amber small { opacity: 1; color: #2a1500; }
+.yo.yu-page small, .yo.yu-page span, .yo.rv-page span, .yo.rv-page small { font-size: max(15px, 1em); }
+.yo-gauges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.yo-gauges button { min-height: 88px; min-width: 0; border: 3px solid; border-radius: 22px; background: #ffffff0d; color: inherit; font: inherit; display: grid; align-content: center; justify-items: center; }
+.yo-gauges small { font-size: 15px; }
+.yo-gauges b { font-size: 20px; overflow-wrap: anywhere; }
+.yo-set { margin: 10px 12px; border: 2px solid; border-radius: 22px; background: #ffffff0a; overflow: hidden; }
+.yo-set > button { display: flex; align-items: center; width: 100%; min-height: 60px; padding: 10px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.yo-set > .list { border: 0; background: none; }
+.yo .lk-ln > .lk-btn { width: auto; flex: 0 0 auto; margin: 0; padding-inline: 16px; }
+.yo-set > button { gap: 12px; }
+.yo .yo-form input:not([type='checkbox']), .yo .yo-form select { min-height: 48px; }
+.yo small, .yo .tiles small { font-size: max(15px, 1em); }
+.yo .md-stk span, .yo .md-at span, .yo .md-key span, .yo .sn-t span { font-size: 15px; }
+/* At 340 wide the seven days still get 44px each. */
+@media (max-width: 360px) { .yo-cal { gap: 2px; margin-inline: -8px; } .yo-cal button { border-radius: 9px; } }
+.yo .yo-form label { display: grid; gap: 6px; }
+.yo .yo-form input:not([type='checkbox']), .yo .yo-form select { width: 100%; box-sizing: border-box; padding: 0 14px; border: 2px solid #ffffff40; border-radius: 14px; background: #ffffff0d; color: #fffdf2; font: 600 17px var(--sans); }
+.yo .yo-form select option { color: #0b1022; }
+/* The night sky at the top: stars fall into place, the clouds drift, today's star rings. */
+.yo-sky { overflow: visible; }
+.yo-trail { filter: drop-shadow(0 0 5px var(--c)) drop-shadow(0 0 14px var(--c)); }
+.yo-clouds { animation: yo-drift 14s ease-in-out infinite alternate; }
+.yo-dust { opacity: .35; animation: yo-twinkle 4.6s ease-in-out infinite; }
+.yo-star { animation: yo-fall .9s cubic-bezier(.16, 1, .3, 1) both; }
+.yo-ping { transform-box: fill-box; transform-origin: center; animation: yo-ping 2.6s ease-out infinite; }
+@keyframes yo-drift { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+@keyframes yo-twinkle { 50% { opacity: .8; } }
+@keyframes yo-fall { from { opacity: 0; transform: translateY(-34px); } }
+@keyframes yo-ping { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(2.4); } }
+@media (prefers-reduced-motion: reduce) {
+  .yo-clouds, .yo-dust, .yo-star { animation: none; }
+  .yo-ping { animation: none; opacity: .7; }
+}
+/* One track, below the chart. */
+.yo-meter { height: 14px; border-radius: 9px; background: #ffffff1f; overflow: hidden; }
+.yo-meter i { display: block; height: 100%; background: #a4f3cd; border-radius: 9px; }
+.yo-day { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 34px; font-size: 16px; }
+.yo-day i { height: 14px; border-radius: 9px; background: #a4f3cd; }
+.yo-cards { display: grid; gap: 10px; }
+.yo .yo-cards .card { margin: 0; padding: 14px; border: 0; border-radius: 20px; background: #ffffff0d; }
+.yo .yo-cards .card :is(div, span, p, .lbl, .t12, .t13, .t14, .t15) { font-size: max(15px, 1em); }
+.yo .yo-cards button { min-height: 48px; }
+
+/* Rows inside a Settings group, and inside the editors that open from it. */
+.yo-set > .list, .lk-form.yo-edit .lk-body { --kcal: #7fd8ff; }
+.yo-set > .list { padding: 0 0 4px; }
+.yo :is(.yo-set > .list) .li, .lk-form.yo-edit .lk-body .li { min-height: 56px; margin: 0; padding: 10px 14px; border: 0; border-top: 1px solid #ffffff26; border-radius: 0; background: none; color: #f7f6ec; font-size: 17px; font-weight: 700; }
+.yo .yo-set > .list .li .s, .lk-form.yo-edit .lk-body .li .s { display: grid; gap: 2px; min-width: 0; }
+.yo .yo-set > .list .li small, .lk-form.yo-edit .lk-body .li small { color: #c3d2de; font-size: 15px; font-weight: 500; line-height: 1.35; }
+.yo .yo-set > .list .li .v { color: #8fd9ff; font-size: 17px; font-weight: 800; text-align: right; }
+.yo .yo-set > .list .li .t12 { font-size: 15px; }
+.yo .yo-set > .list button.li { width: 100%; cursor: pointer; }
+.yo .yo-set > .list .li button.s { min-height: 44px; border: 0; background: none; color: inherit; font: inherit; }
+.yo .yo-set > .list .field { min-height: 48px; border: 1px solid #ffffff4d; border-radius: 14px; background: #ffffff14; color: #f7f6ec; font: 650 18px var(--sans); }
+.yo .yo-set > .list .chip { min-height: 44px; padding: 0 16px; border: 1px solid #ffffff4d; border-radius: 999px; background: #ffffff0f; color: #f7f6ec; font-size: 15px; font-weight: 700; }
+.yo .yo-set > .list .flabel .lbl { font-size: 15px; text-transform: none; color: #c3d2de; }
+.yo .yo-set > .list .col { padding-inline: 14px !important; }
+/* A switch: the knob's side says on or off, the colour only repeats it. */
+.yo .yo-set input.sw, .lk-form.yo-edit .lk-body input.sw { appearance: none; flex: none; position: relative; width: 62px; height: 44px; margin: 0; border: 0; background: none; cursor: pointer; }
+.yo .yo-set input.sw::before, .lk-form.yo-edit .lk-body input.sw::before { content: ''; position: absolute; inset: 5px 0; border: 2px solid #ffffff8c; border-radius: 999px; background: #0d1822; }
+.yo .yo-set input.sw::after, .lk-form.yo-edit .lk-body input.sw::after { content: ''; position: absolute; top: 11px; left: 6px; width: 22px; height: 22px; border-radius: 50%; background: #dbe6ee; transition: transform .2s; }
+.yo .yo-set input.sw:checked::before, .lk-form.yo-edit .lk-body input.sw:checked::before { border-color: #93f0c8; background: #93f0c8; }
+.yo .yo-set input.sw:checked::after, .lk-form.yo-edit .lk-body input.sw:checked::after { transform: translateX(28px); background: #06261a; }
+.lk-form.yo-edit .lk-body .seg button { min-height: 44px; }
+/* Correction notes' saved list, as rows. */
+.yo .ar-sec { margin-top: 22px; }
+.yo .ar-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.yo .ar-h { margin: 0; font: 800 21px var(--sans); color: #ffc98a; }
+.yo .ar-hd span { font: 800 17px var(--sans); }
+.yo .dc-sub { font-size: 17px; color: #c3d2de; }
+.yo .cr-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 12px 0; border: 0; border-top: 1px solid #ffffff26; border-radius: 0; background: none; }
+.yo .cr-row > span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.yo .cr-row b { font: 700 17px var(--sans); }
+.yo .cr-row small { font: 500 15px var(--sans); color: #c3d2de; }
+.yo .cr-row button { flex: none; min-height: 48px; padding: 0 16px; border: 0; border-radius: 999px; background: #ffffff1f; color: #f7f6ec; font: 800 15px var(--sans); }
