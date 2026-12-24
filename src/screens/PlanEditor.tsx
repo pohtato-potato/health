@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { allExercises, CHALLENGE_IDS, CHALLENGE_NAMES, exerciseLibrary, groupExercises, hasGym, isSuperset, placeOfSession, targetText, validatePlan, type ExerciseDef, type Guide, type LoadKind, type Measure, type Place, type PlanDef, type SessionDef } from '../domain/plan';
 import { addExercise, addWorkout, moveExercise, removeExercise, removeWorkout, setSuperset, updateExercise } from '../domain/planEdit';
 import { patchSettings } from '../db/actions';
+import { dayKey } from '../domain/dates';
+import { fmtDayMonth } from '../domain/format';
 import { uid } from '../db/db';
 import { useAllSets, useSessions, useSettings } from '../db/hooks';
 import { back, useRoute } from '../router';
@@ -38,7 +40,9 @@ function Editor({ initial }: { initial: PlanDef }) {
   const wanted = initial.sessions.find((s) => s.id === params.get('s'));
   const sessions = useSessions();
   const sets = useAllSets();
-  const library = useSettings()?.exerciseLibrary;
+  const stored = useSettings();
+  const library = stored?.exerciseLibrary;
+  const versions = stored?.planVersions ?? [];
   const [creating, setCreating] = useState(false);
   const [wName, setWName] = useState('');
   const [wFocus, setWFocus] = useState('');
@@ -47,10 +51,26 @@ function Editor({ initial }: { initial: PlanDef }) {
   const [sid, setSid] = useState(home?.id ?? wanted?.id ?? initial.sessions[0].id);
   const [open, setOpen] = useState<string | null>(home ? asked : null);
   const session = plan.sessions.find((s) => s.id === sid)!;
-  const dirty = plan !== initial;
+  // By content: saving a version rewrites settings, which hands the same plan back as a new object.
+  const dirty = JSON.stringify(plan) !== JSON.stringify(initial);
   const errs = validatePlan(plan);
 
   const change = (next: SessionDef) => setPlan({ ...plan, sessions: plan.sessions.map((s) => (s.id === sid ? next : s)) });
+  const keepVersion = async () => {
+    await patchSettings((s) => ({ planVersions: [{ at: Date.now(), plan }, ...(s.planVersions ?? [])] }));
+    toast({ text: 'Version saved.' });
+  };
+  // A version only fills the page: nothing changes until the plan is saved, and it can be taken back.
+  const showVersion = (kept: PlanDef) => {
+    const was = plan;
+    const show = (p: PlanDef) => {
+      setPlan(p);
+      setSid((id) => (p.sessions.some((s) => s.id === id) ? id : p.sessions[0].id));
+      setOpen(null);
+    };
+    show(kept);
+    toast({ text: 'Version shown. Save the plan to use it.', action: { label: 'Undo', run: () => show(was) } });
+  };
   const save = async () => {
     if (errs.length) return;
     await patchSettings({ plan });
@@ -198,6 +218,19 @@ function Editor({ initial }: { initial: PlanDef }) {
               Remove this workout
             </button>
           )}
+        </div>
+      </Field>
+
+      <Field name="Saved versions" hue={TRAIN_HUE}>
+        <div className="tl-col">
+          {versions.map((v, i) => (
+            <div className="lk-ln" key={v.at}>
+              <span>Version {versions.length - i}, {fmtDayMonth(dayKey(new Date(v.at)))}</span>
+              <button type="button" className="lk-btn" aria-label={`Use version ${versions.length - i}`} onClick={() => showVersion(v.plan)}>Use this</button>
+            </div>
+          ))}
+          {!versions.length && <p>None yet. Keep a copy before you change much.</p>}
+          <button type="button" className="lk-btn" disabled={errs.length > 0} onClick={() => void keepVersion()}>Save this as a version</button>
         </div>
       </Field>
 

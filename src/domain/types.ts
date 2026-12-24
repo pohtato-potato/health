@@ -234,6 +234,8 @@ export interface Settings {
   backup: { lastQuick?: number; lastFull?: number; lastFullBytes?: number; nudgeDays: number };
   bridgeDriveSync?: { lastSync: string; importedAt: number; failed: number };
   plan?: PlanDef;
+  /** Plans the owner chose to keep from the plan page, newest first. Older backups have none. */
+  planVersions?: { at: number; plan: PlanDef }[];
   /** Up to three question ids kept on the You page. */
   youQuestions?: string[];
   /** Questions kept on Insights. They answer afresh each time. */
