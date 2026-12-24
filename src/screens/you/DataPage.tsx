@@ -23,7 +23,8 @@ import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toasts';
 import { PROJECT_INSTRUCTIONS, ReviewSheet } from '../Review';
 import { SnapTiles } from '../settings/DataParts';
-import { Ln, Loading, YouPage } from './kit';
+import '../../look/forms';
+import { Ln, Loading, YOU_AIM, YouPage } from './kit';
 
 export function DataPage() {
   const settings = useSettings();
@@ -143,12 +144,12 @@ export function DataPage() {
       {sheet === 'bridge' && <BridgeSyncSheet onClose={() => setSheet(null)} />}
       {sheet === 'review' && <ReviewSheet onClose={() => setSheet(null)} />}
       {pending && (
-        <Sheet title="Restore this backup?" onClose={() => setPending(null)}>
+        <Sheet title="Restore this backup?" onClose={() => setPending(null)} page={YOU_AIM} className="lk-form yo-edit">
           <div className="t15 lh">
             From {new Date(pending.file.exportedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}: {summarise(pending.file)}
             {pending.media ? `, ${pending.media.photos.length} photos and ${pending.media.clips.length} clips` : ''}.
           </div>
-          <div className="t15 apri lh">This replaces everything on this phone with the backup. Anything logged since then is lost, so back up first if unsure.</div>
+          <div className="t15 lh">This replaces everything on this phone with the backup. Anything logged since then is lost, so back up first if unsure.</div>
           <button type="button" className="btn lg block" disabled={busy} onClick={async () => {
             setBusy(true);
             try {
