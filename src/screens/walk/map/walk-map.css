@@ -408,3 +408,6 @@
 
 /* The news banner's label is under the floor in the old sheet. */
 .wkp .walk-news-text small { font-size: 15px; }
+/* A long saved place name wraps instead of running off the side. */
+.wkp .td-chips { flex-wrap: wrap; }
+.wkp .td-chips .chip { max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
