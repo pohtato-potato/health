@@ -1,17 +1,16 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { headlineFor, newMedicine } from '../domain/trackRules';
-import { TRACK_LOOK } from './tracks/look';
-import { TrackGround } from './tracks/Template';
 import { addDays, dayKey, dayRange, daysBetween } from '../domain/dates';
 import { fmtDayShort, fmtTime } from '../domain/format';
 import { courseOn, dayDoses, dayTone, DEFAULT_MED_REWARDS, keptCount, refillBy } from '../domain/medicines';
-import { slotTime } from '../domain/checklist';
+import { slotTime, tickFor } from '../domain/checklist';
 import type { Appointment, ChecklistItem, MedRewards } from '../domain/types';
-import { patchSettings } from '../db/actions';
+import { patchSettings, setTick } from '../db/actions';
 import { useAllDays, useSettings, useToday } from '../db/hooks';
-import { back, openSheet } from '../router';
+import { openSheet } from '../router';
+import { Field, HUE } from '../look/Page';
+import { Loading, YouPage } from './you/kit';
 import { IntField, SwitchRow, TimeTile } from '../ui/controls';
-import { Icon } from '../ui/Icon';
 import { ApptLeaf, DoseGrid, MedHero, StockBar } from './meds/MedParts';
 
 const REWARD_ROWS: { id: keyof MedRewards; title: string; sub: string }[] = [
@@ -30,7 +29,7 @@ export function MedicinesPage() {
   const [adding, setAdding] = useState(false);
   const [draftName, setDraftName] = useState('');
   const [draftSlot, setDraftSlot] = useState('8 am');
-  if (!settings || !days) return <div className="page bare" />;
+  if (!settings || !days) return <Loading />;
   const head = headlineFor('meds', { today, settings, days, entries: [], sessions: [], sets: [], measurements: [] });
   const meds = settings.checklist.filter((i) => i.active && i.med);
   const rewards = settings.medRewards ?? DEFAULT_MED_REWARDS;
@@ -41,68 +40,80 @@ export function MedicinesPage() {
     .reduce((a, x) => ({ planned: a.planned + x.planned, onTime: a.onTime + x.onTime, late: a.late + x.late, missed: a.missed + x.missed }), { planned: 0, onTime: 0, late: 0, missed: 0 });
   const appts = (settings.appointments ?? []).filter((a) => a.date >= today).sort((a, b) => a.date.localeCompare(b.date));
 
+  // One row for every dose due today: its key is the checklist's own.
+  const todayDay = byDate.get(today);
+  const doses = meds.flatMap((m) => courseOn(today, m).map((slot, n) => ({ m, slot, key: `${m.id}:${n}`, taken: todayDay?.ticks?.[`${m.id}:${n}`] })));
+  const left = doses.filter((d) => d.taken === undefined).length;
+  const tick = (key: string, slot: string, on: boolean) => {
+    const { at, recordedLate } = tickFor(today, slot, settings, todayDay, on, Date.now());
+    void setTick(today, key, on, at, recordedLate);
+  };
+
   return (
-    <>
-    <TrackGround track="meds" />
-    <div className="page bare yu-page yu-track" style={{ '--c': TRACK_LOOK.meds.accent, '--g': TRACK_LOOK.meds.ground } as CSSProperties}>
-      <div className="row base">
-        <button type="button" className="backlink yu-cl" onClick={() => back('/tracks')}>
-          <Icon name="left" size={20} stroke={1.8} />
-          Tracks
-        </button>
-        <button type="button" className="chip sm" onClick={() => setAdding(true)}>+ Add</button>
+    <YouPage title="Medicines">
+      <div className="lk-pad">
+        <h1>{meds.length === 0 ? 'No medicines yet' : left === 0 ? 'All taken for today' : `${left} left for today`}</h1>
+        {head.next && <p className="yo-p">{head.next}</p>}
+        {doses.map((d) => (
+          <div key={d.key} className="lk-ln">
+            <span>{d.m.name}<small>{d.taken === undefined ? `Due ${minutesLabel(slotTime(d.slot, settings, todayDay))}` : `Taken ${fmtTime(d.taken)}`}</small></span>
+            {d.taken === undefined
+              ? <button type="button" className="lk-btn main" aria-label={`Mark ${d.m.name} taken`} onClick={() => tick(d.key, d.slot, true)}>Mark taken</button>
+              : <button type="button" className="lk-btn" aria-label={`Undo ${d.m.name}`} onClick={() => tick(d.key, d.slot, false)}>Undo</button>}
+          </div>
+        ))}
+        <button type="button" className="lk-btn wide" onClick={() => setAdding(true)}>+ Add a medicine or supplement</button>
+        {adding && (
+          <div className="yo-form">
+            <label>Name<input autoFocus value={draftName} onChange={(e) => setDraftName(e.target.value)} /></label>
+            <label>When<input value={draftSlot} onChange={(e) => setDraftSlot(e.target.value)} /></label>
+            <div className="lk-acts">
+              <button type="button" className="lk-btn" onClick={() => { setAdding(false); setDraftName(''); }}>Cancel</button>
+              <button type="button" className="lk-btn main" disabled={!draftName.trim()} onClick={async () => {
+                const item = newMedicine(draftName, draftSlot, Date.now());
+                if (item) await patchSettings((st) => ({ checklist: [...st.checklist, item] }));
+                setAdding(false);
+                setDraftName('');
+              }}>Save</button>
+            </div>
+          </div>
+        )}
+        {meds.length === 0 && !adding && (
+          <>
+            <p className="yo-p">Add one here, or mark an item on your checklist as a medicine, to follow its course, stock and doses on time.</p>
+            <button type="button" className="lk-btn wide" onClick={() => openSheet('checklist')}>Open the checklist</button>
+          </>
+        )}
       </div>
 
-      <MedHero taken={month.onTime} planned={month.planned} late={month.late} missed={month.missed} />
-      {head.next && <div className="t14 q">{head.next}</div>}
       {meds.length > 0 && (
-        <>
-          <div className="lbl">Last 7 days</div>
+        <Field name="Your medicines" hue={HUE.prog}>
+          {meds.map((m) => <MedCard key={m.id} item={m} today={today} days={days} settings={settings} showKept={rewards.keptCount} />)}
+        </Field>
+      )}
+
+      <Field name="Appointments" hue={HUE.night}>
+        <Appointments appts={appts} today={today} />
+      </Field>
+
+      {meds.length > 0 && (
+        <Field name="Last 7 days" hue={HUE.back}>
+          <MedHero taken={month.onTime} planned={month.planned} late={month.late} missed={month.missed} />
           <DoseGrid days={week} rows={meds.map((m) => ({ name: m.name, tones: week.map((date) => dayTone(dayDoses([m], dayOf(date), settings))) }))} />
-        </>
+        </Field>
       )}
-
-      {adding && (
-        <div className="yu-card yu-form">
-          <label>Name<input autoFocus value={draftName} onChange={(e) => setDraftName(e.target.value)} /></label>
-          <label>When<input value={draftSlot} onChange={(e) => setDraftSlot(e.target.value)} /></label>
-          <div className="row" style={{ gap: 8 }}>
-            <button type="button" className="btn ghost sm grow" onClick={() => { setAdding(false); setDraftName(''); }}>Cancel</button>
-            <button type="button" className="btn sm grow" disabled={!draftName.trim()} onClick={async () => {
-              const item = newMedicine(draftName, draftSlot, Date.now());
-              if (item) await patchSettings((st) => ({ checklist: [...st.checklist, item] }));
-              setAdding(false);
-              setDraftName('');
-            }}>Save</button>
-          </div>
-        </div>
-      )}
-      {meds.length === 0 && !adding && (
-        <div className="card">
-          <div className="t15 lh">Add a medicine or supplement to the checklist, then mark it as one here to track its course, stock and on-time doses.</div>
-          <button type="button" className="btn sm" onClick={() => openSheet('checklist')}>
-            Open the checklist
-          </button>
-        </div>
-      )}
-
-      {meds.map((m) => (
-        <MedCard key={m.id} item={m} today={today} days={days} settings={settings} showKept={rewards.keptCount} />
-      ))}
 
       <OtherItems items={settings.checklist.filter((i) => i.active && !i.med)} />
 
-      <Appointments appts={appts} today={today} />
-
-      <div className="lbl">What an on-time dose gives you</div>
-      <div className="list">
-        {REWARD_ROWS.map((r) => (
-          <SwitchRow key={r.id} title={r.title} sub={r.sub} checked={rewards[r.id]} onChange={(v) => void patchSettings({ medRewards: { ...rewards, [r.id]: v } })} />
-        ))}
-      </div>
-      <div className="t14 d lh">Reminders stay in the app: the next dose shows on Today two hours ahead. No phone notifications.</div>
-    </div>
-    </>
+      <Field name="What an on-time dose gives you" hue={HUE.meal}>
+        <div className="list">
+          {REWARD_ROWS.map((r) => (
+            <SwitchRow key={r.id} title={r.title} sub={r.sub} checked={rewards[r.id]} onChange={(v) => void patchSettings({ medRewards: { ...rewards, [r.id]: v } })} />
+          ))}
+        </div>
+        <p className="yo-p yo-soft">Reminders stay in the app: the next dose shows on Today two hours ahead. No phone notifications.</p>
+      </Field>
+    </YouPage>
   );
 }
 
@@ -139,7 +150,7 @@ function MedCard({ item, today, days, settings, showKept }: { item: ChecklistIte
       {med.stock && refill && <StockBar left={med.stock.left} daysLeft={daysBetween(today, refill)} refill={refill} today={today} />}
       <div className="row" style={{ gap: 8, justifyContent: 'flex-start' }}>
         <StockEditor left={med.stock?.left} onSave={(left) => void save({ stock: left === undefined ? undefined : { left, perDose: med.stock?.perDose ?? 1 } })} />
-        <button type="button" className="chip sm" onClick={() => setEdit(true)}>
+        <button type="button" className="lk-btn" onClick={() => setEdit(true)}>
           Edit
         </button>
       </div>
@@ -177,7 +188,7 @@ function MedEditor({ item, settings, today, onDone }: { item: ChecklistItem; set
         <div key={i} className="row" style={{ gap: 8 }}>
           <TimeTile label={`${label} ${i + 1}`} minutes={toMin(x)} onChange={(m) => set(list.map((y, j) => (j === i ? slotText(m) : y)))} />
           {list.length > 1 && (
-            <button type="button" className="chip sm" aria-label={`Remove ${label.toLowerCase()} ${i + 1}`} onClick={() => set(list.filter((_, j) => j !== i))}>
+            <button type="button" className="lk-btn" aria-label={`Remove ${label.toLowerCase()} ${i + 1}`} onClick={() => set(list.filter((_, j) => j !== i))}>
               Remove
             </button>
           )}
@@ -256,10 +267,10 @@ function MedEditor({ item, settings, today, onDone }: { item: ChecklistItem; set
         </label>
       </div>
       <div className="row" style={{ gap: 8 }}>
-        <button type="button" className="btn ghost grow" onClick={onDone}>
+        <button type="button" className="lk-btn grow" onClick={onDone}>
           Cancel
         </button>
-        <button type="button" className="btn grow" onClick={() => void save()}>
+        <button type="button" className="lk-btn main grow" onClick={() => void save()}>
           Save
         </button>
       </div>
@@ -272,7 +283,7 @@ function StockEditor({ left, onSave }: { left?: number; onSave: (left?: number) 
   const [v, setV] = useState(left === undefined ? '' : String(left));
   if (!open)
     return (
-      <button type="button" className="chip sm" style={{ alignSelf: 'flex-start' }} onClick={() => setOpen(true)}>
+      <button type="button" className="lk-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setOpen(true)}>
         {left === undefined ? 'Track how many are left' : 'Restocked'}
       </button>
     );
@@ -281,7 +292,7 @@ function StockEditor({ left, onSave }: { left?: number; onSave: (left?: number) 
       <input className="field" inputMode="numeric" aria-label="How many are left" value={v} onChange={(e) => setV(e.target.value.replace(/[^\d.]/g, ''))} />
       <button
         type="button"
-        className="btn sm"
+        className="lk-btn"
         onClick={() => {
           onSave(v === '' ? undefined : Number(v));
           setOpen(false);
@@ -298,20 +309,19 @@ function OtherItems({ items }: { items: ChecklistItem[] }) {
   if (!items.length) return null;
   const mark = (i: ChecklistItem, kind: 'medicine' | 'supplement') => patchSettings((s) => ({ checklist: s.checklist.map((x) => (x.id === i.id ? { ...x, med: { kind } } : x)) }));
   return (
-    <div className="card">
-      <div className="lbl">On the checklist</div>
+    <Field name="On the checklist" hue={HUE.list}>
       {items.map((i) => (
         <div key={i.id} className="row" style={{ gap: 8 }}>
           <span className="t15 grow">{i.name}</span>
-          <button type="button" className="chip sm" onClick={() => void mark(i, 'medicine')}>
+          <button type="button" className="lk-btn" onClick={() => void mark(i, 'medicine')}>
             Medicine
           </button>
-          <button type="button" className="chip sm" onClick={() => void mark(i, 'supplement')}>
+          <button type="button" className="lk-btn" onClick={() => void mark(i, 'supplement')}>
             Supplement
           </button>
         </div>
       ))}
-    </div>
+    </Field>
   );
 }
 
@@ -322,7 +332,7 @@ function Appointments({ appts, today }: { appts: Appointment[]; today: string })
   const save = (list: Appointment[]) => patchSettings({ appointments: list });
   return (
     <>
-      <div className="lbl">Appointments</div>
+      {appts.length === 0 && <p className="yo-p">Nothing booked.</p>}
       {appts.map((a) => (
         <div key={a.id} className="card">
           <ApptLeaf date={a.date} title={a.title} when={`${fmtDayShort(a.date)}${a.time !== undefined ? `, ${minutesLabel(a.time)}` : ''}`} />
@@ -337,7 +347,7 @@ function Appointments({ appts, today }: { appts: Appointment[]; today: string })
             <input className="field" value={note} placeholder="A note to take along" onChange={(e) => setNote(e.target.value)} spellCheck autoCapitalize="sentences" />
             <button
               type="button"
-              className="btn sm"
+              className="lk-btn"
               disabled={!note.trim()}
               onClick={() => {
                 void save(appts.map((x) => (x.id === a.id ? { ...x, notes: [...x.notes, note.trim()] } : x)));
@@ -347,7 +357,7 @@ function Appointments({ appts, today }: { appts: Appointment[]; today: string })
               Add
             </button>
           </div>
-          <button type="button" className="chip sm" style={{ alignSelf: 'flex-start' }} onClick={() => void save(appts.filter((x) => x.id !== a.id))}>
+          <button type="button" className="lk-btn" style={{ alignSelf: 'flex-start' }} onClick={() => void save(appts.filter((x) => x.id !== a.id))}>
             Done, remove it
           </button>
         </div>
@@ -357,7 +367,7 @@ function Appointments({ appts, today }: { appts: Appointment[]; today: string })
         <input className="field" type="date" aria-label="Appointment date" value={date} min={dayKey()} onChange={(e) => setDate(e.target.value)} />
         <button
           type="button"
-          className="btn sm"
+          className="lk-btn"
           disabled={!title.trim() || !date}
           onClick={() => {
             void save([...appts, { id: `ap${Date.now()}`, date, title: title.trim(), notes: [] }]);

@@ -32,6 +32,7 @@ import { TracksPage, TrackPage } from './screens/you/Tracks';
 import { MomentumPage } from './screens/you/Momentum';
 import { ComparePage } from './screens/you/Compare';
 import { DayPage } from './screens/you/Day';
+import { DataPage } from './screens/you/DataPage';
 import { LookingPage } from './screens/you/Looking';
 import { EarnedPage } from './screens/you/Earned';
 import { BodyPage } from './screens/you/Body';
@@ -50,7 +51,7 @@ import { db } from './db/db';
 import { MoreSheet } from './sheets/LogSheet';
 import { SessionSettingsSheet } from './sheets/SessionSettings';
 import { dailySnapshot } from './db/snapshots';
-import { Checkup, EditHistory, Snapshots } from './screens/DataPages';
+import { Checkup, EditHistory } from './screens/DataPages';
 import { MorningLog } from './sheets/MorningLog';
 import { AddFood } from './sheets/AddFood';
 import { EntrySheet, FoodForm, QuickKcal } from './sheets/FoodForms';
@@ -197,7 +198,7 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/year': { el: () => <Suspense fallback={null}><YearPage /></Suspense>, tab: 'you' },
   '/checkup': { el: () => <Checkup /> },
   '/history': { el: () => <EditHistory /> },
-  '/snapshots': { el: () => <Snapshots /> },
+  '/snapshots': { el: () => <Moved to="/data" /> },
   '/experiments': { el: () => <Moved to="/track" params={EXPERIMENTS_MOVED} /> },
   '/track': { el: () => <TrackPage /> },
   '/food': { el: () => <FoodToday /> },
@@ -211,7 +212,7 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/weeks': { el: () => <WeeksPage />, tab: 'you' },
   '/day': { el: () => <DayPage />, tab: 'you' },
   '/looking': { el: () => <LookingPage />, tab: 'you' },
-  '/data': { el: () => <Moved to="/settings" />, tab: 'you' },
+  '/data': { el: () => <DataPage />, tab: 'you' },
   '/insights': { el: () => <Moved to="/tracks" />, tab: 'you' },
   '/earned': { el: () => <EarnedPage />, tab: 'you' },
   '/review': { el: () => <Moved to="/reports/week" /> },

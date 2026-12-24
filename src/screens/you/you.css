@@ -111,3 +111,14 @@
 .yo-eras i { border-radius: 4px; }
 .yo-stretch.amber small { opacity: 1; }
 .yo.yu-page small, .yo.yu-page span, .yo.rv-page span, .yo.rv-page small { font-size: max(15px, 1em); }
+.yo-gauges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.yo-gauges button { min-height: 88px; min-width: 0; border: 3px solid; border-radius: 22px; background: #ffffff0d; color: inherit; font: inherit; display: grid; align-content: center; justify-items: center; }
+.yo-gauges small { font-size: 15px; }
+.yo-gauges b { font-size: 20px; overflow-wrap: anywhere; }
+.yo-set { margin: 10px 12px; border: 2px solid; border-radius: 22px; background: #ffffff0a; overflow: hidden; }
+.yo-set > button { display: flex; align-items: center; width: 100%; min-height: 60px; padding: 10px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.yo-set > .list { border: 0; background: none; }
+.yo .lk-ln > .lk-btn { width: auto; flex: 0 0 auto; margin: 0; padding-inline: 16px; }
+.yo-set > button { gap: 12px; }
+.yo .yo-form input:not([type='checkbox']), .yo .yo-form select { min-height: 48px; }
+.yo small, .yo .tiles small { font-size: max(15px, 1em); }

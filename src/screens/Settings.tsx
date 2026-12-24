@@ -1,92 +1,54 @@
 import { SetRowHead } from './settings/SetRow';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, createContext, useContext } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode, createContext, useContext } from 'react';
 import { fmtDayMonth, fmtDuration, fmtInt } from '../domain/format';
-import { dayKey } from '../domain/dates';
 import { DEFAULT_MEAL_TIMES, MEAL_NAMES, MEALS, prefOn, type ChecklistItem, type Place, type PlaceKind, type Settings, type Targets } from '../domain/types';
 import { homePlace } from '../domain/places';
 import { bump, patchSettings, setTargets } from '../db/actions';
-import { backupWords, saveBackup, summarise, type FileCheck } from '../db/backup';
-import { spokenLine } from '../domain/voice';
-import { checkFullBackupFile, readBackupFile, restoreAll, saveFullBackup, type ParsedBackup } from '../db/fullBackup';
+import { backupWords } from '../db/backup';
 import { canUseFingerprint, registerFingerprint } from '../checkin/lock';
-import { saveWorkbook } from '../export/saveWorkbook';
-import { db, uid } from '../db/db';
+import { uid } from '../db/db';
 import { useSettings, useToday } from '../db/hooks';
-import { askPersist, usePwa } from '../pwa';
-import { back, go, openSheet, useRoute } from '../router';
+import { go, openSheet, useRoute } from '../router';
 import { DecField, IntField, LinkRow, Seg, SwitchRow, TimeTile } from '../ui/controls';
-import { Icon, type IconName } from '../ui/Icon';
-import { PageHead, Sect } from '../ui/kit/Kit';
+import type { IconName } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
 import { useToast } from '../ui/Toasts';
+import { INK, Loading, YouPage } from './you/kit';
 import { targetsFor } from '../state/derived';
 import { ThemeSheet, useUnlockedIds } from '../ui/Theme';
-import { PROJECT_INSTRUCTIONS, ReviewSheet } from './Review';
 import { themeById } from '../domain/themes';
 import { askConfirm } from '../ui/Confirm';
 import { setupGaps } from '../domain/setupCheck';
-import { saveAuditPack } from '../export/saveAuditPack';
-import { parseFoodFixes, type FoodFix } from '../domain/foodFixes';
-import { FoodFixSheet } from '../sheets/FoodFixSheet';
 
-import { BridgeSyncSheet } from '../sheets/BridgeSyncSheet';
 
-type Editor = null | 'targets' | 'item' | 'homes' | 'you' | 'theme' | 'review' | 'bridge';
+type Editor = null | 'targets' | 'item' | 'homes' | 'you' | 'theme';
 
 export function SettingsScreen() {
   const settings = useSettings();
   const today = useToday();
   const { params } = useRoute();
-  const pwa = usePwa();
   const toast = useToast();
-  const [busy, setBusy] = useState(false);
   const [editor, setEditor] = useState<Editor>(null);
   const [item, setItem] = useState<ChecklistItem | null>(null);
-  const [pending, setPending] = useState<{ kind: 'backup'; parsed: ParsedBackup } | null>(null);
-  const backupInput = useRef<HTMLInputElement>(null);
-  const fixesInput = useRef<HTMLInputElement>(null);
-  const [foodFixes, setFoodFixes] = useState<{ fixes: FoodFix[]; from?: string } | null>(null);
-  const checkInput = useRef<HTMLInputElement>(null);
-  const [checked, setChecked] = useState<FileCheck>();
-  const [savedLine, setSavedLine] = useState('');
   const unlocked = useUnlockedIds();
 
   const [open, setOpen] = useState<string | null>(params.get('at'));
   useEffect(() => {
     const at = params.get('at');
     if (at) {
-      const id = at === 'data' || at === 'backup' || at === 'export' || at === 'storage' ? 'backups' : at === 'walk' ? 'walking' : at;
+      if (['data', 'backup', 'export', 'storage', 'backups'].includes(at)) return go('/data', undefined, { replace: true });
+      const id = at === 'walk' ? 'walking' : at;
       setOpen(id);
       requestAnimationFrame(() => document.getElementById(`s-${id}`)?.scrollIntoView({ block: 'start' }));
     }
   }, [params, settings === undefined]);
 
-  if (!settings) return <div className="page bare" />;
+  const [q, setQ] = useState('');
+  if (!settings) return <Loading />;
   const t = targetsFor(settings, today);
   const p = settings.prefs;
   const setPref = (k: keyof Settings['prefs'], v: boolean) => patchSettings((s) => ({ prefs: { ...s.prefs, [k]: v } }));
 
-  const pickFixes = async (f: File | undefined) => {
-    if (!f) return;
-    let raw: unknown;
-    try {
-      raw = JSON.parse(await f.text());
-    } catch {
-      return toast({ text: 'That file doesn’t open as a food fix file.' });
-    }
-    const fixes = parseFoodFixes(raw);
-    if (typeof fixes === 'string') return toast({ text: fixes });
-    setFoodFixes({ fixes, from: typeof (raw as { from?: unknown }).from === 'string' ? (raw as { from: string }).from : undefined });
-  };
-  const pickBackup = async (f: File | undefined) => {
-    if (!f) return;
-    try {
-      setPending({ kind: 'backup', parsed: await readBackupFile(f) });
-    } catch (e) {
-      toast({ text: (e as Error).message });
-    }
-  };
-  const last = settings.backup.lastQuick;
   const meds = settings.checklist.filter((i) => i.active && i.med).length;
   const summary: Record<string, string> = {
     you: [settings.name, settings.heightCm ? `${settings.heightCm} cm` : '', settings.goalDate ? `reveal ${fmtDayMonth(settings.goalDate)}` : ''].filter(Boolean).join(' · '),
@@ -94,20 +56,27 @@ export function SettingsScreen() {
     walking: `${settings.places?.length ?? 0} places · meal times`,
     checklist: `${settings.checklist.filter((i) => i.active).length} items${meds ? ` · ${meds} medicine${meds === 1 ? '' : 's'}` : ''}`,
     'food-categories': `${settings.foodCategories?.length ?? 0} categor${settings.foodCategories?.length === 1 ? 'y' : 'ies'}`,
-    backups: backupWords(settings, today),
     lastfm: settings.lastfm?.key ? `Last.fm connected · ${settings.lastfm.users.length} user${settings.lastfm.users.length === 1 ? '' : 's'}` : 'Last.fm not connected',
     moments: `Gremlin ${prefOn(p, 'gremlin') ? 'on' : 'off'} · ${themeById(settings.theme)?.name ?? 'Dusk'}`,
     privacy: `photos ${prefOn(p, 'blurPhotos') ? 'blurred' : 'shown'}${prefOn(p, 'lockPhotos') && settings.photoKey ? ' · locked' : ''}`,
   };
 
   return (
-    <div className="page bare k-page k-light you yu-set-page set-k">
-      <PageHead back="You" onBack={() => back('/you')} title="Settings" family="upkeep" />
-      <SetupCard settings={settings} />
+    <YouPage title="Settings">
+      <div className="lk-pad set-k">
+        <div className="yo-gauges">
+          {([['Calories', `${fmtInt(t.kcalMin)} to ${fmtInt(t.kcalMax)}`, INK.kcal], ['Protein', `${t.proteinG} g`, INK.protein], ['Steps', fmtInt(t.steps), INK.steps], ['Sleep', fmtDuration(t.sleepMin), INK.sleep]] as const).map(([name, v, c]) => (
+            <button key={name} type="button" style={{ borderColor: c }} onClick={() => setEditor('targets')} aria-label={`${name} target ${v}. Change targets`}><small>{name}</small><b style={{ color: c }}>{v}</b></button>
+          ))}
+        </div>
+        <label className="yo-form">
+          <span>Find a setting</span>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+        <SetupCard settings={settings} />
+      </div>
 
-      <OpenGroup.Provider value={{ open, toggle: (id) => setOpen(open === id ? null : id), summary }}>
-      <Sect>You</Sect>
-      <div className="k-panel k-set">
+      <OpenGroup.Provider value={{ open, toggle: (id) => setOpen(open === id ? null : id), summary, q: q.trim().toLowerCase() }}>
       <Group id="you" title="About you" icon="sheet" ink="#ffc94d">
         <LinkRow title="Name" value={settings.name || 'Not set'} onClick={() => setEditor('you')} />
         <LinkRow title="Height" value={settings.heightCm ? `${settings.heightCm} cm` : 'Not set'} onClick={() => setEditor('you')} />
@@ -208,10 +177,6 @@ export function SettingsScreen() {
         </div>
       </Group>
 
-      </div>
-
-      <Sect>The app</Sect>
-      <div className="k-panel k-set">
       <Group id="moments" title="Moments and themes" icon="kit" ink="#b9a0ff">
         <SwitchRow title="The Gremlin" sub="Its lines around the app. Off, the app just gives you the facts." checked={prefOn(p, 'gremlin')} onChange={(v) => { setPref('gremlin', v); void bump('voices', { value: v ? 'on' : 'off' }); }} />
         <LinkRow title="Theme" value={themeById(settings.theme)?.name ?? 'Dusk'} onClick={() => setEditor('theme')} />
@@ -222,10 +187,7 @@ export function SettingsScreen() {
 
       <NavRow icon="ground" ink="#ff9a76" title="Football" sub="Sound, bedtime and the club's own settings" onClick={() => go('/football/story', { view: 'settings' })} />
       <NavRow icon="desk" ink="#4fd2ff" title="Session" sub="Plan, plates, rest ding and buzz. Also on Train." onClick={() => openSheet('session-settings')} />
-      </div>
 
-      <Sect>Your data</Sect>
-      <div className="k-panel k-set">
       <Group id="privacy" title="Privacy" icon="deal" ink="#8fd8ff">
         <SwitchRow title="Blur photos until tapped" checked={prefOn(p, 'blurPhotos')} onChange={(v) => setPref('blurPhotos', v)} />
         {canUseFingerprint() && (
@@ -246,286 +208,64 @@ export function SettingsScreen() {
         )}
       </Group>
 
-      <Group id="backups" title="Backups and data" icon="save" ink="#5fe3a1" plain>
-        <div className="col gap12" style={{ padding: '18px 18px 6px', background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 20 }}>
-          <div className="row" style={{ justifyContent: 'flex-start', alignItems: 'flex-start' }}>
-            <div style={{ width: 10, height: 10, borderRadius: 5, marginTop: 5, flexShrink: 0, background: last && Date.now() - last < 3 * 86_400_000 ? 'var(--sage)' : 'var(--gold)' }} />
-            <div className="col gap2">
-              <div className="t15">{backupWords(settings, today)}</div>
-              <div className="t12 q">Everything you've logged, in one small file.</div>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="btn"
-            onClick={async () => {
-              try {
-                const r = await saveBackup();
-                if (r !== 'cancelled') { toast({ kicker: 'Backup', text: r === 'shared' ? 'Handed over. Pick Drive to keep it safe.' : 'Saved to Downloads.', tone: 'sage' }); setSavedLine(spokenLine(settings, today, 'backup', String(Date.now()))); }
-              } catch (e) {
-                toast({ text: (e as Error).message });
-              }
-            }}
-          >
-            Back up now
-          </button>
-          <button
-            type="button"
-            className="btn ghost"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              try {
-                const r = await saveFullBackup();
-                if (r !== 'cancelled') toast({ kicker: 'Full backup', text: r === 'shared' ? 'Handed over. Pick Drive to keep it safe.' : 'Saved to Downloads.', tone: 'sage' });
-              } catch (e) {
-                toast({ text: (e as Error).message });
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            Full backup, with photos
-          </button>
-          <div className="t12 q lh">
-            A quick backup holds every number you've logged: one small file for Google Drive. A full backup adds your photos and form clips. Photos only change at check-ins, so one full backup after each check-in is enough.
-            {settings.backup.lastFull ? ` Last full backup: ${fmtDayMonth(dayKey(new Date(settings.backup.lastFull)))}${settings.backup.lastFullBytes ? `, ${(settings.backup.lastFullBytes / 1e6).toFixed(1)} MB` : ''}.` : ''}
-          </div>
-          <div className="li" style={{ minHeight: 64 }}>
-            <span className="s">
-              <span>Nudge me after</span>
-              <small>A banner on Today, not a notification</small>
-            </span>
-            <select
-              className="field sm"
-              style={{ width: 110 }}
-              value={settings.backup.nudgeDays}
-              onChange={(e) => patchSettings((s) => ({ backup: { ...s.backup, nudgeDays: Number(e.target.value) } }))}
-            >
-              {[1, 2, 3, 7].map((n) => (
-                <option key={n} value={n}>
-                  {n} day{n === 1 ? '' : 's'}
-                </option>
-              ))}
-            </select>
-          </div>
-          {savedLine && <div className="voice" role="status">{savedLine}</div>}
-          <LinkRow title="Check a backup file" sub="Looks inside without restoring" onClick={() => checkInput.current?.click()} />
-          <input ref={checkInput} type="file" accept="application/json,.json,application/zip,.zip" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void checkFullBackupFile(f).then(setChecked); }} />
-          {checked && (
-            <div className="yu-card" role="status">
-              <b>{checked.ok ? 'This file opens and reads correctly.' : 'This file has a problem.'}</b>
-              <span className="yu-q">{checked.ok ? `${checked.newestDay ? `Up to ${fmtDayMonth(checked.newestDay)}. ` : ''}${checked.summary}.` : checked.why}</span>
-            </div>
-          )}
-          <LinkRow title="Restore from a backup" sub="A snapshot of your numbers is taken first" onClick={() => backupInput.current?.click()} />
-          <input ref={backupInput} type="file" accept="application/json,.json,application/zip,.zip" hidden onChange={(e) => (pickBackup(e.target.files?.[0]), (e.target.value = ''))} />
-        </div>
-        <div className="list">
-          <LinkRow title="Health Bridge" sub="Sync from Google Drive or import day files" onClick={() => setEditor('bridge')} />
-          <LinkRow title="Data check-up" sub="Slips in your data, each with a fix" onClick={() => go('/checkup')} />
-          <LinkRow title="Food fixes from a file" sub="Corrections the coach sends: each offered once" onClick={() => fixesInput.current?.click()} />
-          <input ref={fixesInput} type="file" accept="application/json,.json" hidden onChange={(e) => (void pickFixes(e.target.files?.[0]), (e.target.value = ''))} />
-          <LinkRow title="Edit history" sub="Every change by day, with undo" onClick={() => go('/history')} />
-          <LinkRow title="Snapshots" sub="Seven daily copies, and one before any big change" onClick={() => go('/snapshots')} />
-        </div>
-        <div className="col gap12" style={{ padding: 18, background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 20 }}>
-          <div className="col gap2">
-            <div className="t15">Export workbook (.xlsx)</div>
-            <div className="t12 q">12 sheets, every log, no photos. Readable by Claude, Excel and Google Sheets.</div>
-          </div>
-          <div className="row" style={{ flexWrap: 'wrap', gap: 6, justifyContent: 'flex-start' }}>
-            {['README', 'Summary', 'Daily', 'Food log', 'My foods', 'Sets', 'Sessions', 'Weekly', 'Measurements', 'Records', 'Targets history', 'Plan'].map((n, i) => (
-              <span key={n} className="t12" style={{ padding: '6px 10px', borderRadius: 12, background: 'var(--raised)', color: i < 2 ? 'var(--pearl)' : 'var(--quiet)' }}>
-                {n}
-              </span>
-            ))}
-          </div>
-          <button
-            type="button"
-            className="btn ghost"
-            onClick={async () => {
-              try {
-                const r = await saveWorkbook();
-                if (r !== 'cancelled') toast({ kicker: 'Workbook', text: r === 'shared' ? 'Handed over. Save it or send it to Claude.' : 'Saved to Downloads.', tone: 'sage' });
-              } catch (e) {
-                toast({ text: `Export failed: ${(e as Error).message}` });
-              }
-            }}
-          >
-            Export workbook
-          </button>
-          <button
-            type="button"
-            className="btn ghost"
-            onClick={async () => {
-              try {
-                const r = await saveAuditPack();
-                if (r !== 'cancelled') toast({ kicker: 'Audit pack', text: 'Ready for Claude: the workbook, usage, edits and notes. No secrets inside.', tone: 'sage' });
-              } catch (e) {
-                toast({ text: `Export failed: ${(e as Error).message}` });
-              }
-            }}
-          >
-            Export the audit pack
-          </button>
-          <div className="col gap8">
-            <span className="lbl">Review day</span>
-            <div className="row wrap" style={{ gap: 6, justifyContent: 'flex-start' }} role="radiogroup" aria-label="Review day">
-              {['Off', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => {
-                const v = i === 0 ? undefined : i - 1;
-                const on = settings.reviewDay === v;
-                return (
-                  <button key={d} type="button" role="radio" aria-checked={on} className={`chip sm${on ? ' on' : ''}`} onClick={() => patchSettings({ reviewDay: v })}>
-                    {d}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-        <button type="button" className="card" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }} onClick={() => setEditor('review')}>
-          <span className="col gap2">
-            <span className="t15">Monthly review with Claude</span>
-            <span className="t12 q">A ready-made prompt, plus the workbook, in one tap</span>
-          </span>
-          <Icon name="right" size={18} stroke={1.8} color="var(--dim)" />
-        </button>
-        <div className="card" style={{ gap: 10 }}>
-          <div className="row base">
-            <span className="t15">Claude Project instructions</span>
-            <button
-              type="button"
-              className="btn ghost sm"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(PROJECT_INSTRUCTIONS);
-                  toast({ kicker: 'Copied', text: 'Paste into a Claude Project’s instructions.', tone: 'sage' });
-                } catch {
-                  toast({ kicker: 'Copy', text: 'Select the text and copy it by hand.', tone: 'sage' });
-                }
-              }}
-            >
-              Copy
-            </button>
-          </div>
-          <div className="t12 q lh">Make a Project in Claude for your monthly reviews and paste these in, so every month is read against the last.</div>
-          <div className="t13 lh prompt-box">{PROJECT_INSTRUCTIONS}</div>
-        </div>
-        <div className="list">
-        <div className="li" style={{ minHeight: 64 }}>
-          <span className="s">
-            <span>{pwa.persisted ? 'Protected storage is on' : 'Protected storage is off'}</span>
-            <small>{pwa.persisted ? "Chrome won't clear Health's data when space runs low." : 'Ask Chrome not to clear Health’s data when space runs low.'}</small>
-          </span>
-          {!pwa.persisted && (
-            <button type="button" className="btn sm" onClick={async () => toast({ text: (await askPersist()) ? 'Protected storage is on.' : 'Chrome said not yet. Installing the app usually unlocks it.' })}>
-              Turn on
-            </button>
-          )}
-        </div>
-        <button
-          type="button"
-          className="li"
-          style={{ color: '#e38a7c' }}
-          onClick={async () => {
-            if (!(await askConfirm({ title: 'Erase everything on this phone?', body: 'Make a backup first: this cannot be undone.', yes: 'Erase', danger: true }))) return;
-            if (!(await askConfirm({ title: 'Really erase everything?', yes: 'Erase everything', danger: true }))) return;
-            await db.delete();
-            window.location.replace(window.location.pathname);
-          }}
-        >
-          Erase everything on this phone
-        </button>
-        <div className="li" style={{ minHeight: 64 }}>
-          <span className="s">
-            <span>Shortcuts</span>
-            <small>Long-press the Health icon for Morning log, Add food and Start session.</small>
-          </span>
-        </div>
-        {!pwa.installed && (
-          <div className="li" style={{ minHeight: 64 }}>
-            <span className="s">
-              <span>Install</span>
-              <small>In Chrome, tap ⋮ then Add to Home screen, and open Health from its icon.</small>
-            </span>
-          </div>
-        )}
-        </div>
-      </Group>
-
       <Group id="lastfm" title="Connections" icon="link" ink="#4fd2ff">
         <LastfmFields settings={settings} />
       </Group>
-      </div>
+      <NavRow icon="save" ink="#5fe3a1" title="Backups and data" sub={backupWords(settings, today)} onClick={() => go('/data')} />
       </OpenGroup.Provider>
 
-      <div className="k-q" style={{ paddingTop: 18, textAlign: 'center', fontSize: 14 }}>
-        Health {__APP_VERSION__} · everything stays on this phone
-      </div>
+      <p className="yo-p yo-soft" style={{ textAlign: 'center' }}>
+        Health {__APP_VERSION__}, everything stays on this phone
+      </p>
 
       {editor === 'targets' && <TargetsEditor targets={t} onClose={() => setEditor(null)} />}
       {editor === 'item' && <ItemEditor item={item} onClose={() => setEditor(null)} />}
       {editor === 'homes' && <HomesEditor settings={settings} onClose={() => setEditor(null)} />}
       {editor === 'you' && <YouEditor settings={settings} onClose={() => setEditor(null)} />}
-      {editor === 'bridge' && <BridgeSyncSheet onClose={() => setEditor(null)} />}
-      {editor === 'review' && <ReviewSheet onClose={() => setEditor(null)} />}
       {editor === 'theme' && unlocked && <ThemeSheet settings={settings} unlocked={unlocked} today={today} onClose={() => setEditor(null)} />}
-      {pending?.kind === 'backup' && (
-        <Sheet title="Restore this backup?" onClose={() => setPending(null)}>
-          <div className="t15 lh">
-            From {new Date(pending.parsed.file.exportedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}: {summarise(pending.parsed.file)}
-            {pending.parsed.media ? `, ${pending.parsed.media.photos.length} photos and ${pending.parsed.media.clips.length} clips` : ''}.
-          </div>
-          <div className="t14 apri lh">This replaces everything on this phone with the backup. Anything logged since then is lost, so back up first if unsure.</div>
-          <button
-            type="button"
-            className="btn lg block"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              try {
-                await restoreAll(pending.parsed);
-                setPending(null);
-                toast({ kicker: 'Restored', text: summarise(pending.parsed.file), tone: 'sage' });
-              } catch (e) {
-                toast({ text: (e as Error).message });
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            Replace and restore
-          </button>
-        </Sheet>
-      )}
-      {foodFixes && <FoodFixSheet fixes={foodFixes.fixes} from={foodFixes.from} onClose={() => setFoodFixes(null)} />}
-    </div>
+    </YouPage>
   );
 }
 
-const OpenGroup = createContext<{ open: string | null; toggle: (id: string) => void; summary: Record<string, string> }>({ open: null, toggle: () => {}, summary: {} });
+const OpenGroup = createContext<{ open: string | null; toggle: (id: string) => void; summary: Record<string, string>; q: string }>({ open: null, toggle: () => {}, summary: {}, q: '' });
 
-/** A Settings group as one row (board three): its drawn mark, name and summary; tapping it opens the group beneath. */
-function Group({ id, title, icon, ink, children, plain }: { id: string; title: string; icon: IconName; ink: string; children: ReactNode; plain?: boolean }) {
-  const { open, toggle, summary } = useContext(OpenGroup);
-  const isOpen = open === id;
+/** What each group holds, so a search finds it by any of its settings. */
+const WORDS: Record<string, string> = {
+  you: 'name height goal date birthday',
+  targets: 'calories protein steps sleep training free meal suggest',
+  walking: 'loop stride places walk meal times yesterday',
+  checklist: 'medicines supplements items',
+  'food-categories': 'food categories tabs',
+  moments: 'gremlin theme moments seasonal quiet confetti',
+  privacy: 'photos blur fingerprint lock',
+  lastfm: 'last.fm music connections',
+};
+
+/** A Settings group as a coloured field: its name and summary; tapping it opens the group beneath. */
+function Group({ id, title, icon, ink, children }: { id: string; title: string; icon: IconName; ink: string; children: ReactNode }) {
+  const { open, toggle, summary, q } = useContext(OpenGroup);
+  if (q && !`${title} ${WORDS[id] ?? ''}`.toLowerCase().includes(q)) return null;
+  const isOpen = open === id || (!!q && open !== `shut-${id}`);
   return (
-    <section id={`s-${id}`} className="k-set-g" style={{ scrollMarginTop: 16 }}>
-      <button type="button" className="k-set-row" aria-expanded={isOpen} onClick={() => toggle(id)}>
+    <section id={`s-${id}`} className="yo-set" style={{ scrollMarginTop: 80, borderColor: ink }}>
+      <button type="button" aria-expanded={isOpen} onClick={() => toggle(id)}>
         <SetRowHead icon={icon} ink={ink} title={title} sub={summary[id] || undefined} end={isOpen ? 'up' : 'right'} />
       </button>
-      {isOpen && <div className="k-set-open">{plain ? children : <div className="list">{children}</div>}</div>}
+      {isOpen && <div className="list">{children}</div>}
     </section>
   );
 }
 
 /** A Settings row that opens somewhere else. */
 function NavRow({ icon, ink, title, sub, onClick }: { icon: IconName; ink: string; title: string; sub: string; onClick: () => void }) {
+  const { q } = useContext(OpenGroup);
+  if (q && !`${title} ${sub}`.toLowerCase().includes(q)) return null;
   return (
-    <button type="button" className="k-set-row" onClick={onClick}>
-      <SetRowHead icon={icon} ink={ink} title={title} sub={sub} end="right" />
-    </button>
+    <section className="yo-set" style={{ borderColor: ink }}>
+      <button type="button" onClick={onClick}>
+        <SetRowHead icon={icon} ink={ink} title={title} sub={sub} end="right" />
+      </button>
+    </section>
   );
 }
 
