@@ -86,7 +86,7 @@ export function EarnedPage() {
   const nameOf = (a: AchDef) => (a.cat === 'secret' && !got(a) ? '???' : a.name);
   const badge = (a: AchDef) => (
     <button key={a.id} type="button" className={`yo-badge${got(a) ? '' : ' no'}`} aria-expanded={open === a.id} onClick={() => setOpen(open === a.id ? undefined : a.id)}>
-      <Medal face={got(a) ? '' : '?'} size={56} />
+      <Medal def={a} got={!!got(a)} />
       <span>{nameOf(a)}</span>
     </button>
   );
@@ -109,7 +109,7 @@ export function EarnedPage() {
         <h1>You have earned {have.length} of {ACTIVE_ACHIEVEMENTS.length} badges</h1>
         {newest ? (
           <>
-            <Medal face="" size={150} />
+            <Medal def={newest} size={176} />
             <p className="yo-p yo-soft">Newest badge</p>
             <h2>{newest.name}</h2>
             <p className="yo-p">{about(newest)}</p>

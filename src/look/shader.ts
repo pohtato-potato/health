@@ -15,6 +15,21 @@ void main(){float h=R.y/R.x;vec2 p=gl_FragCoord.xy/R.x;p.y=h-p.y;
  if(F>0.){float d=length(p-L);float k=1.-F;c+=FC*(exp(-abs(d-F*1.9)*13.)*k*.95+k*k*k*.42/(1.+d*d*4.));}
  c+=(h1(gl_FragCoord.xy+fract(T))-.5)/170.;gl_FragColor=vec4(c,1.);}`;
 
+/** First light, behind You: stars at the top, the sun low on the water. `Y` is how far the page has scrolled, in widths. */
+export const DAWN_SKY = `${NOISE}uniform vec2 R,L;uniform float T,F,B,Y;uniform vec3 CC,DD,FC;
+void main(){float h=R.y/R.x;vec2 p=gl_FragCoord.xy/R.x;p.y=h-p.y;float y=p.y/h,Yy=Y*.16;
+ float hz=.90+Yy*.30;float up=hz-y;
+ vec3 c=mix(vec3(.008,.018,.055),vec3(.03,.075,.15),exp(-max(up,0.)*2.2));float sun=length(vec2(p.x-.5,(y-hz)*h*.55));
+ c+=vec3(1.,.62,.30)*exp(-abs(up)*8.)*exp(-pow(p.x-.5,2.)*1.6)*.85*B+CC*exp(-abs(up-.16)*4.6)*.62+vec3(1.,.84,.6)*exp(-sun*6.)*.7;
+ for(int i=0;i<3;i++){float f=float(i);float cl=fbm(vec2(p.x*(1.5+f*.7)+T*(.05+.03*f)+f*5.,(y+Yy*.4)*h*(5.-f)+f*3.));float band=smoothstep(.50,.78,cl)*exp(-pow((up-.13-.17*f)*4.2,2.));
+  c+=mix(vec3(1.,.70,.46),CC,clamp(up*3.2,0.,1.))*band*(.42-.08*f);}
+ float sea=smoothstep(0.,.012,-up);c=mix(c,vec3(.010,.040,.075)+vec3(1.,.66,.36)*exp(up*9.)*exp(-pow((p.x-.5)*(1.6+ns(vec2(p.x*3.,y*90.+T*.6))*2.),2.))*(.25+.75*ns(vec2(p.x*7.,y*130.-T*.9)))*.5,sea);
+ for(int i=0;i<2;i++){float f=float(i);float sc=46.+f*34.;vec2 u=vec2(p.x,p.y+Y*(.05+.05*f))*sc+f*31.;vec2 id=floor(u);float r1=h1(id+f),s=step(.978,r1);vec2 of=vec2(h1(id+1.3),h1(id+2.7))*.6+.2;
+  float tw=.55+.45*sin(T*(1.+2.*h1(id+5.))+r1*60.);c+=vec3(.86,.93,1.)*s*tw*smoothstep(.17,.0,length(fract(u)-of))*(.95-.2*f)*smoothstep(.70,.25,y);}
+ float y0=dot(c,vec3(.2126,.7152,.0722)),cap=.115;if(y0>.17)c*=(.17+cap*(1.-exp(-(y0-.17)/cap)))/y0;
+ if(F>0.){float d=length(p-L);float k=1.-F;c+=FC*(exp(-abs(d-F*1.9)*13.)*k*.95+k*k*k*.42/(1.+d*d*4.));}
+ c+=(h1(gl_FragCoord.xy+fract(T))-.5)/170.;gl_FragColor=vec4(c,1.);}`;
+
 export const RINGS = `${NOISE}uniform vec2 R,L;uniform float T,V[4],W[4],Z[4],A[4];uniform vec3 Q[4];
 void main(){vec2 p=(gl_FragCoord.xy/R-.5)*330.;float r=length(p),a9=atan(p.x,p.y)/6.28318+1.;vec3 c=vec3(0.);float al=0.;
  for(int i=0;i<4;i++){if(Z[i]<.01)continue;float ri=W[i],hw=7.4+max(0.,W[i]-100.)*.55,f=V[i],an=fract(a9-A[i]);vec3 q=Q[i]*Z[i];vec3 c0=c;float al0=al;float dr=abs(r-ri),tr=smoothstep(.8,-.8,dr-hw);

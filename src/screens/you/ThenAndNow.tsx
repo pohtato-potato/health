@@ -24,7 +24,7 @@ export function ThenAndNow({ you, at, name = 'Then and now' }: { you: YouInput &
   const day = at ?? you.today;
   const upTo = (m: Map<DayKey, number>) => new Map([...m].filter(([d]) => d <= day));
   return (
-    <Field name={name} hue="#d9d0a6">
+    <Field name={name} hue="#8fe6f2">
       {ROWS.map((r) => {
         const all = seriesOf(r.key, you);
         // A later day in the past compares the 30 days ending on it; today uses the last 30 full days.
@@ -35,8 +35,8 @@ export function ThenAndNow({ you, at, name = 'Then and now' }: { you: YouInput &
             {r.name}
             {c ? (
               <>
-                <b>{changeWords(c.delta, r)}</b>
-                <span className="yo-ab" role="img" aria-label={`${r.name}: from ${r.fmt(c.from)} to ${r.fmt(c.to)}`}><span>{r.fmt(c.from)}</span><span aria-hidden="true">→</span><span>{r.fmt(c.to)}</span></span>
+                <b>{changeWords(r.body ? c.delta : Math.round(c.to) - Math.round(c.from), r)}</b>
+                <span className="yo-ab" role="img" aria-label={`${r.name}: from ${r.fmt(c.from)} to ${r.fmt(c.to)}`}><span>{r.fmt(c.from)}</span><svg width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="#d9d0a6" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 6h23M19 1l5 5-5 5" /></svg><span>{r.fmt(c.to)}</span></span>
               </>
             ) : (
               <b className="none">{r.body ? (all.size ? 'One reading so far. The next shows the change.' : 'No reading yet') : only === undefined ? 'Not logged' : `${r.fmt(only)} lately. Needs 60 days to compare.`}</b>

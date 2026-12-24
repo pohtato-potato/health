@@ -5,7 +5,7 @@ import type { Aim } from '../../look/Light';
 import { back as goBack } from '../../router';
 import './you.css';
 
-export const YOU_AIM: Aim = { c: '#7fd8ff', d: '#8f7dff', at: [0.3, 0.25] };
+export const YOU_AIM: Aim = { c: '#7fe3f5', d: '#8f7dff', at: [0.3, 0.32], sky: true };
 
 /** A page behind You: its name, a way back, and the light. `parent` is where Back goes when opened directly. */
 export function YouPage({ title, sub, parent = '/you', aim = YOU_AIM, end, children, className, onBack }: { title: ReactNode; sub?: ReactNode; parent?: string; aim?: Aim; end?: ReactNode; children: ReactNode; className?: string; onBack?: () => void }) {

@@ -10,20 +10,32 @@
 .lk.yo .yo-chart { display: block; width: 100%; height: auto; overflow: visible; }
 .yo-ends { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
 
+/* First light: a page sits straight on the sky, with a soft dark pool behind each section so words stay readable. */
+.lk.yo .lk-fld { margin-top: 30px; padding-bottom: 18px; background: radial-gradient(130% 74% at 40% 50%, #050b18b8, #050b1880 55%, transparent 78%); }
+.lk.yo .lk-fld::before { content: none; }
+.lk.yo .lk-nm h2 { font-size: 32px; }
+.lk.yo .lk-nm[data-stuck], .lk.yo .lk-stick { background: linear-gradient(#050c1a 88%, #050c1a00); }
+.lk.yo :is(.lk-ln, .yo-cmp, .yo-trk) { border-top-color: #ffffff1c; }
+.lk.yo .lk-btn:not(.main, :disabled, [aria-pressed='true']) { background: #0b1830b8; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--h, #a9d7ff) 42%, transparent); }
+.lk.yo .lk-btn.main:not(:disabled) { background: linear-gradient(115deg, var(--c, #a9d7ff), #dffcff); }
+.lk.yo .lit { color: color-mix(in srgb, var(--c, #ffdc93) 45%, #fff); text-shadow: 0 0 14px color-mix(in srgb, var(--c, #ffdc93) 70%, transparent), 0 0 44px color-mix(in srgb, var(--c, #ffdc93) 55%, transparent); }
+
 /* Segmented choice */
-.lk .yo-pick { display: flex; gap: 4px; margin: 12px 0; padding: 4px; border-radius: 16px; background: #0d1b29e6; }
-.lk .yo-pick button { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 2px; border-radius: 12px; text-align: center; font-weight: 700; font-size: 16px; }
-.lk .yo-pick button[aria-pressed='true'] { background: var(--c, #f7f6ec); color: #13161c; font-weight: 800; }
+.lk .yo-pick { display: flex; gap: 4px; margin: 12px 0; padding: 4px; border-radius: 16px; background: #0a1530b0; }
+.lk .yo-pick button { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 2px; border-radius: 12px; text-align: center; font-weight: 700; font-size: 17px; }
+.lk .yo-pick button[aria-pressed='true'] { background: var(--c, #f7f6ec); color: #13161c; }
 
 /* Big figures */
 .yo-tot { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 18px; padding-top: 20px; font-weight: 700; }
-.lk .yo-tot b { display: block; font-size: 32px; line-height: 1.15; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.lk .yo-tot b { display: block; font-size: 34px; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .lk .yo-tot b.none { font-size: 20px; line-height: 1.85; color: var(--soft); }
 
 /* The top of You: one number, then every day as a star. */
 .lk .yo-hero { padding: 0 18px; }
-.lk .yo-hero .big { font-size: 76px; color: var(--c); }
-.lk .yo-hero .big em { font-style: normal; font-size: 32px; margin-left: 6px; }
+.lk .yo-hero .big { font-size: 80px; }
+.lk .yo-hero .big em { font-style: normal; font-size: 35px; letter-spacing: -0.01em; margin-left: 4px; }
+.lk .yo-hero h2 { margin-top: 4px; }
+.lk .yo-hero small { margin-top: 6px; }
 .lk .yo-hero .big.words { font-size: 36px; line-height: 1.15; }
 .lk .yo-graph { position: relative; margin: 8px -18px 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .lk .yo-graph svg { display: block; width: 100%; height: auto; }
@@ -34,16 +46,16 @@
 
 /* Then and now */
 .yo-cmp { border-top: 1px solid #ffffff2b; padding: 14px 0 12px; font-weight: 700; }
-.lk .yo-cmp b { display: block; font-size: 30px; line-height: 1.15; color: var(--c); }
+.lk .yo-cmp b { display: block; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; color: var(--c); }
 .lk .yo-cmp b.none { font-size: 19px; color: var(--soft); line-height: 1.4; }
 .yo-ab { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: center; font-size: 20px; margin-top: 3px; }
 .yo-ab span:first-child { color: #d9d0a6; }
 
 /* Earned on You */
-.lk .yo-earn { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; min-height: 100px; }
-.lk .yo-earn b { display: block; font-size: 22px; line-height: 1.2; color: var(--gold); }
-.yo-medal { flex: none; filter: drop-shadow(0 0 9px #ffc23d88); }
-.lk .yo-medal text { font: 800 20px 'DM Sans Variable', system-ui, sans-serif; }
+.lk .yo-earn { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; min-height: 96px; }
+.lk .yo-earn b { display: block; font-size: 24px; font-weight: 800; line-height: 1.2; color: var(--gold); }
+.yo-medal { flex: none; max-width: 100%; }
+.lk .yo-medal text { font-family: 'DM Sans Variable', system-ui, sans-serif; font-weight: 850; }
 
 /* Tracks */
 .lk .yo-trk { display: block; width: 100%; text-align: left; padding: 16px 0 18px; border-top: 1px solid #ffffff2b; }
@@ -124,7 +136,6 @@
 .yo .lk-ln > .lk-btn { width: auto; flex: 0 0 auto; margin: 0; padding-inline: 16px; }
 .yo-set > button { gap: 12px; }
 .yo .yo-form input:not([type='checkbox']), .yo .yo-form select { min-height: 48px; }
-.yo small, .yo .tiles small { font-size: max(15px, 1em); }
 .yo .md-stk span, .yo .md-at span, .yo .md-key span, .yo .sn-t span { font-size: 15px; }
 /* At 340 wide the seven days still get 44px each. */
 @media (max-width: 360px) { .yo-cal { gap: 2px; margin-inline: -8px; } .yo-cal button { border-radius: 9px; } }
@@ -134,16 +145,12 @@
 /* The night sky at the top: stars fall into place, the clouds drift, today's star rings. */
 .yo-sky { overflow: visible; }
 .yo-trail { filter: drop-shadow(0 0 5px var(--c)) drop-shadow(0 0 14px var(--c)); }
-.yo-clouds { animation: yo-drift 14s ease-in-out infinite alternate; }
-.yo-dust { opacity: .35; animation: yo-twinkle 4.6s ease-in-out infinite; }
 .yo-star { animation: yo-fall .9s cubic-bezier(.16, 1, .3, 1) both; }
 .yo-ping { transform-box: fill-box; transform-origin: center; animation: yo-ping 2.6s ease-out infinite; }
-@keyframes yo-drift { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
-@keyframes yo-twinkle { 50% { opacity: .8; } }
 @keyframes yo-fall { from { opacity: 0; transform: translateY(-34px); } }
 @keyframes yo-ping { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(2.4); } }
 @media (prefers-reduced-motion: reduce) {
-  .yo-clouds, .yo-dust, .yo-star { animation: none; }
+  .yo-star { animation: none; }
   .yo-ping { animation: none; opacity: .7; }
 }
 /* One track, below the chart. */

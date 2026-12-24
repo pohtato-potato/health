@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
-import { HOME_AIM, Light, type Aim } from './Light';
+import { useEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { HOME_AIM, Light, type Aim, type Follow } from './Light';
 import './look.css';
 
 /** Section colours. Each section has its own. */
@@ -37,25 +37,37 @@ export function PageTop({ title, sub, back, end, stick }: { title: ReactNode; su
  */
 export function LookPage({ children, aim = HOME_AIM, flash, className, scrollRef, follow = true, label }: { children: ReactNode; aim?: Aim; flash?: { colour: string; n: number }; className?: string; scrollRef?: Ref<HTMLDivElement>; follow?: boolean; label?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [seen, setSeen] = useState<Aim>();
+  const live = useRef<Follow>({ y: 0, wake: () => {} });
+  // One look at the page per scroll frame: which names are stuck, which sections have come into view, and where the light goes.
   useEffect(() => {
     const el = ref.current;
-    if (!el || !follow) return;
+    if (!el) return;
     let id = 0;
     const look = () => {
       id = 0;
-      const mid = window.innerHeight * 0.4;
-      const hit = [...el.querySelectorAll<HTMLElement>('.lk-fld')].find((f) => { const r = f.getBoundingClientRect(); return r.top < mid && r.bottom > mid; });
-      const h = hit && getComputedStyle(hit).getPropertyValue('--h').trim();
-      setSeen(h ? { c: h, at: [0.32, 0.5] } : undefined);
+      const inner = el.querySelector<HTMLElement>('.lk-in')!, w = el.clientWidth || 390;
+      live.current.y = Math.max(0, inner.scrollTop - inner.getBoundingClientRect().top) / w;
+      let at: HTMLElement | undefined, top = 0;
+      for (const f of el.querySelectorAll<HTMLElement>('.lk-fld')) {
+        const r = f.getBoundingClientRect();
+        f.querySelector('.lk-nm')?.toggleAttribute('data-stuck', r.top < 0 && r.bottom > 0);
+        if (r.top < window.innerHeight * 0.9 && r.bottom > 0) f.setAttribute('data-on', '');
+        if (r.top <= 230) { at = f; top = r.top; }
+      }
+      const h = follow && at && getComputedStyle(at).getPropertyValue('--h').trim();
+      live.current.aim = h ? { c: h, at: [0.12, Math.max(0.02, top / w + 0.1)], power: 0.95 } : undefined;
+      live.current.wake(0.6);
     };
     const on = () => { id ||= requestAnimationFrame(look); };
+    look();
     window.addEventListener('scroll', on, { passive: true, capture: true });
-    return () => { window.removeEventListener('scroll', on, { capture: true }); cancelAnimationFrame(id); };
+    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(on);
+    ro?.observe(el.querySelector('.lk-in')!);
+    return () => { window.removeEventListener('scroll', on, { capture: true }); ro?.disconnect(); cancelAnimationFrame(id); };
   }, [follow]);
   return (
     <div ref={ref} className={`lk${className ? ` ${className}` : ''}`} aria-label={label}>
-      <Light aim={seen ?? aim} flash={flash} />
+      <Light aim={aim} flash={flash} follow={live} />
       <div ref={scrollRef} className="lk-in">{children}</div>
     </div>
   );
@@ -63,19 +75,9 @@ export function LookPage({ children, aim = HOME_AIM, flash, className, scrollRef
 
 /** A section with its own colour and a name that sticks while you read it. */
 export function Field({ name, hue, end, children, id, className }: { name: ReactNode; hue: string; end?: ReactNode; children: ReactNode; id?: string; className?: string }) {
-  const mark = useRef<HTMLSpanElement>(null);
-  const [stuck, setStuck] = useState(false);
-  useEffect(() => {
-    const el = mark.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < 1), { threshold: [0, 1], rootMargin: '0px 0px 100000px 0px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
   return (
     <section id={id} className={`lk-fld${className ? ` ${className}` : ''}`} style={{ '--h': hue } as CSSProperties}>
-      <span ref={mark} className="lk-mark" aria-hidden="true" />
-      <div className={`lk-nm${stuck ? ' stuck' : ''}`}>
+      <div className="lk-nm">
         <h2>{name}</h2>
         {end}
       </div>

@@ -46,6 +46,8 @@ const MEALS: Meal[] = ['breakfast', 'lunch', 'snacks', 'dinner'];
 const RING = { kcal: '#ffb066', protein: '#c0a5ff', steps: '#a4f3cd', sleep: '#94cdff' } as const;
 type Reading = keyof typeof RING;
 const ORDER: Reading[] = ['kcal', 'protein', 'steps', 'sleep'];
+/** The big reading starts on steps; the arrows turn it in this order. */
+const TURN: Reading[] = ['steps', 'protein', 'kcal', 'sleep'];
 const NAME: Record<Reading, string> = { kcal: 'Calories', protein: 'Protein', steps: 'Steps', sleep: 'Sleep' };
 /** Where each number leads: food for calories and protein, the ring for steps, the morning log for sleep. */
 const OPEN: Record<Reading, () => void> = { kcal: () => go('/food'), protein: () => go('/food'), steps: () => openSheet('steps'), sleep: () => openSheet('morning') };
@@ -72,7 +74,7 @@ export function Today() {
     toast({ kicker: '↑ ↑ ↓ ↓ ← → ← →', text: 'Konami code accepted.', sub: 'Thirty lives not included. The Retro theme is yours.', tone: 'lavender' });
   });
   const [turn, setTurn] = useState(0);
-  const [flash, setFlash] = useState({ colour: RING.kcal as string, n: 0 });
+  const [flash, setFlash] = useState({ colour: RING.steps as string, n: 0 });
 
   const day = days?.find((d) => d.date === today);
   const ringDay = settings && days && entries ? dayRings(settings, today, day, entries) : undefined;
@@ -112,7 +114,7 @@ export function Today() {
     kcal: entries.length ? fmtInt(totals.kcal) : undefined,
     protein: entries.length ? String(Math.round(totals.protein)) : undefined,
     steps: day?.steps !== undefined ? fmtInt(totals.steps) : undefined,
-    sleep: sleepMin !== undefined ? fmtDuration(sleepMin).replace(/ m$/, '') : undefined,
+    sleep: sleepMin !== undefined ? fmtDuration(sleepMin).replace(/ ([hm])/g, '$1') : undefined,
   };
   const unit: Record<Reading, string> = { kcal: 'kcal', protein: 'g', steps: '', sleep: '' };
   const aim: Record<Reading, string> = {
@@ -121,7 +123,7 @@ export function Today() {
     steps: `${fmtInt(goal)}${totals.eased ? ', eased' : ''}`,
     sleep: fmtDuration(targets.sleepMin),
   };
-  const read = ORDER[turn];
+  const read = TURN[turn];
   const stepsLeft = Math.max(0, goal - totals.steps);
 
   const up = nextUp(settings, sessions, sets, days, false, 'home', body);
@@ -137,7 +139,8 @@ export function Today() {
   const due: { key: string; name: string; when: string; go: () => void }[] = [];
   if (dose && dose.at - nowMs <= 2 * 3_600_000) due.push({ key: 'dose', name: dose.name, when: `at ${fmtTime(dose.at)}`, go: () => openSheet('checklist') });
   if (day?.morning && weighInToCome(day, settings.places ?? [])) due.push({ key: 'weigh', name: 'Weigh in', when: 'to come', go: () => openSheet('morning') });
-  if (waistToCome({ today, measurements, morningDone: !!day?.morning, momentKind: r.perfect ? 'perfect' : 'day' })) due.push({ key: 'waist', name: 'Waist', when: 'due this week', go: () => openSheet('waist') });
+  const waistDue = waistToCome({ today, measurements, morningDone: !!day?.morning, momentKind: r.perfect ? 'perfect' : 'day' });
+  if (waistDue) due.push({ key: 'waist', name: 'Waist', when: 'due this week', go: () => openSheet('waist') });
   const SHORT: Record<string, [string, string]> = { year: ['Your year', 'ready'], story: ['Your week', 'ready'], checkin: ['Check-in', 'due'], bridge: ['Meals', 'to check'], backup: ['Backup', 'save now'], checkup: ['Data check', 'to look at'] };
   for (const d of dueItems({ today, settings, days, lastCheckIn: lastCheckIn ?? undefined, storySeenWeek: readStorySeen(), bridgeMeals: bridgeMeals?.length ?? 0 }))
     due.push({ key: d.id, name: SHORT[d.id][0], when: SHORT[d.id][1], go: () => go(d.path) });
@@ -158,11 +161,11 @@ export function Today() {
   const chip = chipFor(days, today);
 
   return (
-    <LookPage flash={flash}>
+    <LookPage flash={flash} aim={{ c: RING[read], d: '#7f8cff', at: [0.5, 0.72], power: 0.75 + 0.16 * r.closed }}>
       <PageTop title="Today" sub={[fmtDayShort(today), here?.name, chip.now ? chip.text : undefined].filter(Boolean).join(' · ')} end={<b className="lk-now">{fmtTime(nowMs)}</b>} />
       {due.length > 0 && (
         <section className="lk-due" aria-label="Due now">
-          <h2><i aria-hidden="true" />Due now</h2>
+          <h2><i aria-hidden="true" />{Math.min(3, due.length)} due now</h2>
           <div>{due.slice(0, 3).map((d) => <button key={d.key} type="button" onClick={d.go}><b>{d.name}</b><small>{d.when}</small></button>)}</div>
         </section>
       )}
@@ -183,7 +186,7 @@ export function Today() {
       <div className="lk-four">
         {ORDER.map((k) => (
           <button key={k} type="button" style={{ '--c': RING[k] } as React.CSSProperties} onClick={OPEN[k]}>
-            <span>{NAME[k]}</span>
+            <span className="lk-tl"><RingKey of={k} />{NAME[k]}</span>
             <b className={value[k] ? '' : 'none'}>{value[k] ?? 'Not logged'}{value[k] && unit[k] && <em> {unit[k]}</em>}</b>
             <small>{r[k].closed ? '✓ Closed' : `of ${aim[k]}`}</small>
           </button>
@@ -191,7 +194,7 @@ export function Today() {
       </div>
       <div className="lk-pair lk-pad">
         <button type="button" className="lk-btn" onClick={() => (morningNext ? openSheet('morning') : go('/close'))}>{morningNext ? 'Morning log' : day?.foodDone || day?.partial ? 'Day closed' : 'Close the day'}</button>
-        <button type="button" className="lk-btn" onClick={() => openSheet('more')}>More logs</button>
+        <button type="button" className="lk-btn" onClick={() => openSheet('more')}>More logs{waistDue && <em className="lk-pip">1 due</em>}</button>
       </div>
 
       {slots.length > 0 && (
@@ -220,7 +223,7 @@ export function Today() {
           const of = entries.filter((e) => e.meal === m);
           return (
             <div key={m} className="lk-meal">
-              <div><h3>{MEAL_NAMES[m]}</h3><b>{of.length ? `${fmtInt(of.reduce((n, e) => n + e.kcal, 0))} kcal · ${Math.round(of.reduce((n, e) => n + e.protein, 0))} g` : 'Not logged'}</b></div>
+              <div><h3>{MEAL_NAMES[m]}</h3><b className={of.length ? undefined : 'none'}>{of.length ? `${fmtInt(of.reduce((n, e) => n + e.kcal, 0))} kcal · ${Math.round(of.reduce((n, e) => n + e.protein, 0))} g` : 'Not logged'}</b></div>
               {of.length ? (
                 <button type="button" className="lk-ln" onClick={() => go('/food', { meal: m })}><span>{of.map((e) => e.name).join(', ')}</span><Chevron /></button>
               ) : (
@@ -238,6 +241,15 @@ export function Today() {
       <SeasonStrip settings={settings} today={today} />
       <OnThisDayCard />
     </LookPage>
+  );
+}
+
+/** A tiny copy of the four rings, with this tile's own ring lit and thicker. */
+function RingKey({ of }: { of: Reading }) {
+  return (
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+      {ORDER.map((k, i) => <circle key={k} cx="13" cy="13" r={11.5 - i * 3} stroke={k === of ? RING[k] : '#ffffff45'} strokeWidth={k === of ? 2.8 : 1.2} />)}
+    </svg>
   );
 }
 

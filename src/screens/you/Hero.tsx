@@ -30,9 +30,8 @@ function headline(k: Hero, you: YouInput & { start: string }): { n?: string; wor
 }
 
 const W = 390, H = 236;
-// The sky behind: fixed places, so it is the same sky every time.
-const CLOUDS = [[70, 74, 150, 78], [236, 150, 185, 90], [352, 66, 120, 70]] as const;
-const DUST = Array.from({ length: 46 }, (_, i) => [(i * 137.5) % W, (i * 89.3 + 11) % (H - 26), 0.6 + (i % 3) * 0.35] as const);
+/** Each era keeps its own colour, in turn. */
+const ERA = ['#8fe0dc', '#ffc98a', '#cdc3ff'];
 
 /** Every day is a star: its height is that day's number, its size and brightness the rings closed. */
 function Stars({ you, kind, at }: { you: YouInput & { start: string }; kind: Hero; at?: number }) {
@@ -53,18 +52,7 @@ function Stars({ you, kind, at }: { you: YouInput & { start: string }; kind: Her
   const spans = eras(you.settings, you.start, you.today);
   return (
     <svg className="yo-sky" viewBox={`0 0 ${W} ${H + 6}`} role="img" aria-label={`All ${n} days as stars. Higher means a bigger number. Brighter means more rings closed.`}>
-      <defs>
-        <radialGradient id="yo-cloud">
-          <stop offset="0" stopColor={colour} stopOpacity=".34" />
-          <stop offset=".55" stopColor={colour} stopOpacity=".12" />
-          <stop offset="1" stopColor={colour} stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <g className="yo-clouds">
-        {CLOUDS.map(([cx, cy, rx, ry]) => <ellipse key={cx} cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#yo-cloud)" />)}
-      </g>
-      {DUST.map(([cx, cy, r], i) => <circle key={i} className="yo-dust" style={{ animationDelay: `${-(i % 7) * 0.7}s` }} cx={cx} cy={cy} r={r} fill="#dff2ff" />)}
-      <polyline className="yo-trail" points={run.map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')} fill="none" stroke={colour} strokeOpacity=".8" strokeWidth="2.2" strokeLinejoin="round" />
+      <polyline className="yo-trail" points={run.map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')} fill="none" stroke={colour} strokeOpacity=".75" strokeWidth="2.2" strokeLinejoin="round" pathLength={1} />
       {list.map(([d, v]) => {
         const i = daysBetween(you.start, d), q = rings.get(d) ?? 0, r = kind === 'waist' ? 4.6 : 0.9 + q * 0.62;
         const now = d === you.today;
@@ -85,8 +73,8 @@ function Stars({ you, kind, at }: { you: YouInput & { start: string }; kind: Her
         const a = x(daysBetween(you.start, e.from)), b = x(daysBetween(you.start, e.to));
         return (
           <g key={e.n}>
-            <path d={`M${a} ${H - 12}H${b}`} stroke="#cdc3ff" strokeWidth="3" strokeLinecap="round" />
-            {b - a > 20 && <text x={(a + b) / 2} y={H + 5} textAnchor="middle" fill="#cdc3ff" fontSize="16" fontWeight="800">{roman(e.n)}</text>}
+            <path d={`M${a + 3} ${H - 12}H${Math.max(a + 3, b - 3)}`} stroke={ERA[(e.n - 1) % ERA.length]} strokeWidth="3" strokeLinecap="round" />
+            {b - a > 20 && <text x={(a + b) / 2} y={H + 6} textAnchor="middle" fill={ERA[(e.n - 1) % ERA.length]} fontSize="17" fontWeight="800" fontFamily="'Fraunces Variable', Fraunces, serif">{roman(e.n)}</text>}
           </g>
         );
       })}

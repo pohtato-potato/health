@@ -29,7 +29,7 @@
 .lk.trn .lk-fld { margin: 16px 10px 0; padding: 0 14px 20px; border-radius: 26px; background: radial-gradient(420px circle at 50% 0, #1b3f96b8, #0c1a3cc4 72%); box-shadow: inset 0 1px 0 #7fb0ff80, 0 14px 26px #00000080; }
 .lk.trn .lk-fld::before { content: none; }
 .lk.trn .lk-nm { margin: 0 -14px; padding: 16px 14px 10px; border-radius: 26px 26px 0 0; }
-.lk.trn .lk-nm.stuck { background: linear-gradient(#12265a 86%, transparent); box-shadow: inset 0 1px 0 #7fb0ff80; }
+.lk.trn .lk-nm[data-stuck] { background: linear-gradient(#12265a 86%, transparent); box-shadow: inset 0 1px 0 #7fb0ff80; }
 .tl-mrow i, .tl-wk4 i { box-shadow: 0 0 14px #2f6bff70; }
 
 /* Sets by muscle */
