@@ -183,3 +183,15 @@
 /* The floors inside the older parts these pages still use: 15px letters, 44px buttons. */
 .lk.lk :is(.chip, .chip span, .datechip-pick, .t11, .t12, .t13, .t14, .q, .k-q, .lbl, .link, .nd-tl, .md-cap, small, .ml-alsochip, .round, .af-pill, .dc-tier, .dc-date, .dc-rib, .dc-foot, .mb-count, .mb-n) { font-size: 15px; }
 .lk.lk :is(.round, .chip) { min-width: 44px; min-height: 44px; }
+
+/* Pop-ups: the new letters and night blue, not the old serif and purple. */
+.toast, .toast :is(span, button, b, p), .moment, .moment :is(h1, h2, h3, p, span, b, button, div, small, text) { font-family: 'DM Sans Variable', system-ui, sans-serif; font-style: normal; }
+.toast, .toast.gold, .toast.sage, .toast.lavender { background: #132432; border: 1px solid #ffffff4d; color: #f3f2ec; }
+.toast.gold { border-color: #ffdc93; }
+.toast.sage { border-color: #a4f3cd; }
+.toast.lavender { border-color: #7fe3f5; }
+.toast .k, .toast .v, .toast .x { font-size: 16px; }
+.toast .k { font-weight: 750; }
+.toast .act { min-height: 44px; border: 1px solid #ffffff66; border-radius: 14px; font-size: 16px; }
+.moment { background: radial-gradient(120% 70% at 50% 18%, #1d3a52, #0a121b 70%); }
+.moment :is(.t12, .t13, .t14, .t15, .k, .q, .moment-sub) { font-size: 16px; }
