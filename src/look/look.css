@@ -178,11 +178,6 @@
 .lk-hist { margin: 0; }
 .lk-hist svg { width: 100%; }
 
-/* Morning log */
-.lk-feel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.lk-feel > :last-child { grid-column: 1 / -1; }
-.lk-body .lk-foot { margin: 0 -18px; }
-
 /* Dawn: the same rising sun, in the new type. */
 .dawn, .dawn :is(p, h2, span, b, button) { font-family: 'DM Sans Variable', system-ui, sans-serif; font-style: normal; }
 

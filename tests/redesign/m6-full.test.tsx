@@ -6,9 +6,9 @@ import { alsoThisMorning } from '../../src/domain/morningLog';
 import { StepsRing } from '../../src/ui/StepsRing';
 
 describe('Good morning, the whole page (m6-full, m6-also)', () => {
-  it('runs dial, rested, weigh-in, soreness (the body chart), then "Also this morning"', () => {
+  it('runs dial, feeling, weigh-in, soreness (the body chart), then "Also this morning"', () => {
     const src = readFileSync('src/sheets/MorningLog.tsx', 'utf8');
-    const at = ['<NightDial', 'How rested?', 'ml-weigh', '<BodyChart', 'Also this morning'].map((k) => src.indexOf(k));
+    const at = ['<NightDial', 'How do you feel?', 'ml-weigh', '<BodyChart', 'Also this morning'].map((k) => src.indexOf(k));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });

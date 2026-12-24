@@ -18,6 +18,7 @@ export function Sheet({
   head,
   className,
   page,
+  end,
 }: {
   title?: ReactNode;
   sub?: ReactNode;
@@ -29,6 +30,8 @@ export function Sheet({
   className?: string;
   /** Drawn as a full page in the new look, with this light behind it, rather than as a bottom sheet. */
   page?: Aim;
+  /** Sits at the right of a full page's title. */
+  end?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; dy: number } | null>(null);
@@ -73,7 +76,7 @@ export function Sheet({
     return createPortal(
       <div className="lk-sheet" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
         <LookPage aim={page} follow={false} className={`lk-full${className ? ` ${className}` : ''}`}>
-          <PageTop title={head ? '' : title} sub={head ? undefined : sub} back={onClose} stick />
+          <PageTop title={head ? '' : title} sub={head ? undefined : sub} back={onClose} end={end} stick />
           <div className="lk-body" style={ready ? undefined : { pointerEvents: 'none' }}>
             {head && <div>{head}</div>}
             {children}
