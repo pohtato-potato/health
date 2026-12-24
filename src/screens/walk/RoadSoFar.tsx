@@ -2,12 +2,12 @@ import { useAllDays } from '../../db/hooks';
 import { fmtDayMonth } from '../../domain/format';
 import { regionAt } from '../../domain/regions';
 import { kmFromSteps } from '../../domain/walk';
-import { back, go } from '../../router';
-import { Icon } from '../../ui/Icon';
+import { go } from '../../router';
 import { flyoverAllowed } from '../../walk/mapView';
 import { auroraFor } from '../../walk/page';
 import { roadSoFar, type RoadEvent } from '../../walk/roadSoFar';
 import { stepsByDay } from '../../walk/runs';
+import { Glyph, Head } from './map/Bits';
 import { WalkFrame } from './WalkFrame';
 
 const WORDS: Record<RoadEvent['kind'], (e: RoadEvent) => string> = {
@@ -38,14 +38,7 @@ export function RoadSoFarPage() {
   const byDate = [...new Set(events.map((e) => e.date))].reverse();
   return (
     <WalkFrame as="main" tint={auroraFor(regionAt(km))}>
-      <button type="button" className="backlink" onClick={() => back('/walk')}>
-        <Icon name="left" size={20} stroke={1.8} />
-        Walk
-      </button>
-      <div className="walk-head">
-        <h1 className="walk-title">Wrapped</h1>
-        <p className="walk-sub">The road so far: every place you’ve reached, newest first.</p>
-      </div>
+      <Head title="The road so far" sub="Every place you’ve reached, newest first" />
       <div className="walk-end-btns">
         {flyoverAllowed(km) && (
           <button type="button" className="walk-primary" onClick={() => go('/map', { play: '1' })}>
@@ -62,7 +55,15 @@ export function RoadSoFarPage() {
         </button>
       </div>
       {byDate.length === 0 ? (
-        <p className="walk-para">Your first steps will start the road.</p>
+        <>
+          <div className="wk-art on">
+            <Glyph kind="city" size={160} />
+          </div>
+          <p className="walk-para center">Your first steps will start the road. Delhi is where it begins.</p>
+          <button type="button" className="walk-primary" onClick={() => go('/walk', {}, { replace: true })}>
+            Back to the walk
+          </button>
+        </>
       ) : (
         <ol className="walk-road">
           {byDate.map((date) => (

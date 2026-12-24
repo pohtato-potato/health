@@ -28,6 +28,7 @@ import { useRoadNews } from './walk/useRoadNews';
 import { Bar, Chevron, Glyph, Section } from './walk/map/Bits';
 import { WalkMap } from './walk/map/WalkMap';
 import './walk/map/walk-map.css';
+import './walk/map/walk-pages.css';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 

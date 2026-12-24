@@ -51,3 +51,22 @@ export const Bar = ({ done }: { done: number }) => (
     <i style={{ width: `${Math.max(0, Math.min(1, done)) * 100}%` }} />
   </span>
 );
+
+/** A page with nothing on it yet: a lit drawing, what will be here, and the way on. */
+export function Empty({ title, line, kind, action, onAction, children }: { title: string; line: ReactNode; kind: PlaceKind; action: string; onAction: () => void; children?: ReactNode }) {
+  return (
+    <>
+      <Head title={title} />
+      <div className="wk-art on">
+        <Glyph kind={kind} size={160} />
+      </div>
+      <div className="wk-empty">
+        <p>{line}</p>
+        {children}
+        <button type="button" className="wk-btn main wide" onClick={onAction}>
+          {action}
+        </button>
+      </div>
+    </>
+  );
+}

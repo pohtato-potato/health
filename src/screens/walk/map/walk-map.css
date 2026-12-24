@@ -411,3 +411,5 @@
 /* A long saved place name wraps instead of running off the side. */
 .wkp .td-chips { flex-wrap: wrap; }
 .wkp .td-chips .chip { max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+/* Short pages keep the dark ground to the bottom of the screen. */
+.page.wkp { min-height: 100dvh; }
