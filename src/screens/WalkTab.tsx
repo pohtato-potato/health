@@ -25,7 +25,7 @@ import { nextRegionAhead, walkWarmIds } from '../walk/art/plates';
 import { regionAt } from '../domain/regions';
 import { OnTheRoad } from './walk/OnTheRoad';
 import { placesFree, routeKm, runState, stepsByDay } from '../walk/runs';
-import { journeyStart } from './Journey';
+import { journeyStart } from '../domain/journeyClock';
 import { PlaceStatusRow } from './walk/PlaceStatusRow';
 import { StatusLines } from './walk/StatusLines';
 import { Action, Door, Doors, Hero, Panel, Sect } from '../ui/kit/Kit';

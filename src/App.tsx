@@ -32,11 +32,11 @@ import { TracksPage, TrackPage } from './screens/you/Tracks';
 import { MomentumPage } from './screens/you/Momentum';
 import { ComparePage } from './screens/you/Compare';
 import { DayPage } from './screens/you/Day';
+import { LookingPage } from './screens/you/Looking';
 import { EarnedPage } from './screens/you/Earned';
 import { BodyPage } from './screens/you/Body';
 import { DrinksPage } from './screens/you/Drinks';
 import { WeeksPage, ReportsPage, ReportPage } from './screens/you/Weeks';
-import { Journey } from './screens/Journey';
 import { You } from './screens/You';
 import { Setup } from './screens/Setup';
 import { FoodToday } from './screens/FoodToday';
@@ -129,7 +129,7 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/train': { el: () => <Train />, tab: 'train' },
   '/tracks': { el: () => <TracksPage />, tab: 'you' },
   '/compare': { el: () => <ComparePage />, tab: 'you' },
-  '/journey': { el: () => <Journey /> },
+  '/journey': { el: () => <Moved to="/looking" /> },
   '/walk': { el: () => <WalkTab />, tab: 'walk' },
   '/football': { el: () => <Football />, tab: 'football' },
   '/football/club': { el: () => <Football />, tab: 'football' },
@@ -210,7 +210,7 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/momentum': { el: () => <MomentumPage />, tab: 'you' },
   '/weeks': { el: () => <WeeksPage />, tab: 'you' },
   '/day': { el: () => <DayPage />, tab: 'you' },
-  '/looking': { el: () => <Moved to="/reports" />, tab: 'you' },
+  '/looking': { el: () => <LookingPage />, tab: 'you' },
   '/data': { el: () => <Moved to="/settings" />, tab: 'you' },
   '/insights': { el: () => <Moved to="/tracks" />, tab: 'you' },
   '/earned': { el: () => <EarnedPage />, tab: 'you' },

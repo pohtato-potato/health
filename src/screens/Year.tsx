@@ -4,8 +4,10 @@ import { addDays } from '../domain/dates';
 import { fmtDayMonth } from '../domain/format';
 import { DayOne, MonthTiles, YearCounts } from './you/YearParts';
 import { spokenLine } from '../domain/voice';
-import { back } from '../router';
-import { PageHead } from '../ui/kit/Kit';
+import { Field, HUE } from '../look/Page';
+import { useYou } from './you/data';
+import { Ln, Loading, YouPage } from './you/kit';
+import { YearSquares } from './you/YearSquares';
 import { useMonthInput } from './reports/useMonthInput';
 
 function Replay({ frames, onClose }: { frames: ReplayFrame[]; onClose: () => void }) {
@@ -21,11 +23,12 @@ function Replay({ frames, onClose }: { frames: ReplayFrame[]; onClose: () => voi
   );
 }
 
-/** The year at a glance: by month, the most-ofs, a replay, and day one against today. */
+/** The year so far: day one against today, a square for every day, the almanac and a replay. */
 export function YearPage() {
   const input = useMonthInput();
+  const you = useYou();
   const [playing, setPlaying] = useState(false);
-  if (!input) return <div className="page bare k-page k-light you" />;
+  if (!input || !you) return <Loading />;
   const months = almanac(input);
   const lists = mostOf(input);
   const compare = dayOneAgainstToday(input);
@@ -41,54 +44,33 @@ export function YearPage() {
   const line = spokenLine(input.settings, input.today, 'milestone', `year${input.today}`);
   if (playing && frames.length) return <Replay frames={frames} onClose={() => setPlaying(false)} />;
   return (
-    <div className="page bare k-page k-light you yu-page">
-      <div className="k-page">
-        <PageHead back="You" onBack={() => back('/you')} title="Your year" family="back" />
+    <YouPage title="Your year" sub={first ? `${logged} day${logged === 1 ? '' : 's'} logged, from ${fmtDayMonth(first)}` : undefined} parent="/looking" className="yu-page">
+      <div className="lk-pad">
         {line && <div className="voice">{line}</div>}
-        {first && <p className="yr-sub">From {fmtDayMonth(first)}. {logged} day{logged === 1 ? '' : 's'} logged so far.</p>}
-        {!months.length && <div className="yu-card"><b>Nothing here yet</b><span className="yu-q">Your year fills in as you log.</span></div>}
-        {months.length > 0 && <MonthTiles tiles={tiles} />}
-        {first && (
-          <section className="yu-sec">
-            <h2>Day one against today</h2>
-            <DayOne first={first} today={input.today} />
-          </section>
-        )}
+        {!months.length && <><h2>Nothing here yet</h2><p className="yo-p">Your year fills in as you log.</p></>}
+        {first && <><h3>Day one against today</h3><DayOne first={first} today={input.today} /></>}
         {months.length > 0 && <YearCounts counts={[{ n: logged, what: 'days logged' }, { n: km, what: 'km walked' }, { n: sessions, what: 'sessions' }, { n: sets, what: 'sets' }]} />}
-        {frames.length > 0 && <button type="button" className="btn" onClick={() => setPlaying(true)}>Play the replay</button>}
-        {months.length > 0 && (
-          <section className="yu-sec">
-            <h2>The first two weeks against the latest</h2>
-            <div className="yu-card">
-              <div className="yu-thennow">
-                <span /><span className="head">First two weeks</span><span className="head">Latest</span>
-                {compare.map((r) => <div key={r.label} style={{ display: 'contents' }}><span>{r.label}</span><b>{r.then}</b><b>{r.now}</b></div>)}
-              </div>
-            </div>
-          </section>
-        )}
-        {months.length > 0 && (
-          <section className="yu-sec">
-            <h2>The almanac</h2>
-            <ul className="yu-almanac" style={{ margin: 0, padding: 0 }}>
-              {months.map((m) => (
-                <li key={m.month} className="yu-card">
-                  <b>{m.label}</b>
-                  {m.empty ? <span className="yu-q">{m.empty}</span> : m.lines.map((l) => <span key={l} className="yu-q">{l}</span>)}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {lists.map((l) => (
-          <section key={l.title} className="yu-sec">
-            <h2>{l.title}</h2>
-            <div className="yu-card">
-              {l.rows.map((r) => <div key={r.name} className="yu-diary-row" style={{ gridTemplateColumns: '1fr auto' }}><span style={{ color: 'var(--text)', fontSize: 15 }}>{r.name}</span><span className="yu-q">{r.value}</span></div>)}
-            </div>
-          </section>
-        ))}
+        {frames.length > 0 && <button type="button" className="lk-btn main wide" onClick={() => setPlaying(true)}>Play the replay</button>}
       </div>
-    </div>
+      {months.length > 0 && (
+        <>
+          <Field name="Every day" hue={HUE.back}>
+            <YearSquares you={you} />
+            <MonthTiles tiles={tiles} />
+          </Field>
+          <Field name="The first two weeks against the latest" hue={HUE.prog}>
+            {compare.map((r) => <Ln key={r.label} name={r.label} sub={`First: ${r.then}`} value={r.now} />)}
+          </Field>
+          <Field name="The almanac" hue={HUE.meal}>
+            {months.map((m) => <div key={m.month} className="lk-ln"><span>{m.label}{(m.empty ? [m.empty] : m.lines).map((l) => <small key={l}>{l}</small>)}</span></div>)}
+          </Field>
+        </>
+      )}
+      {lists.map((l) => (
+        <Field key={l.title} name={l.title} hue={HUE.night}>
+          {l.rows.map((r) => <Ln key={r.name} name={r.name} value={r.value} />)}
+        </Field>
+      ))}
+    </YouPage>
   );
 }

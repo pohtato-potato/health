@@ -9,7 +9,7 @@ import { ROUTE } from '../domain/walk';
 import { db } from '../db/db';
 import { useAllDays, useAllEntries, useAllSets, useMeasurements, useSessions, useSettings, useToday } from '../db/hooks';
 import { back, go, useRoute } from '../router';
-import { journeyStart } from './Journey';
+import { journeyStart } from '../domain/journeyClock';
 import { StoryFrame } from './you/StorySlide';
 import { wrappedSlides } from './you/wrappedSlides';
 

@@ -13,7 +13,7 @@ export function MonthlyFilmPage() {
   if (!input) return <div className="page bare" />;
   const month = params.get('m') ?? lastMonth(input.today);
   const slides = storySlides(month, input);
-  const close = () => back('/you');
+  const close = () => back('/looking');
   if (!slides.length) {
     return (
       <div className="yu-st" style={{ '--g': 'linear-gradient(170deg,#c2b2ff,#8fd8ff)' } as CSSProperties}>

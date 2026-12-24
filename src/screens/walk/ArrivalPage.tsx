@@ -6,7 +6,7 @@ import { go, useRoute } from '../../router';
 import type { RegionId } from '../../ui/light';
 import { arrivalFor, passportCounts, passportPages } from '../../walk/arrivals';
 import { stepsByDay } from '../../walk/runs';
-import { journeyStart } from '../Journey';
+import { journeyStart } from '../../domain/journeyClock';
 import { ArrivalFallback, ArrivalView, StateLineView } from './Arrival';
 
 /** The land, in words, for each region the walk crosses. */
