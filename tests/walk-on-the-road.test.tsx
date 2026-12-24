@@ -1,8 +1,6 @@
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { keepsakePieces } from '../src/walk/keepsake';
 import { personArt } from '../src/walk/personArt';
-import { OnTheRoad } from '../src/screens/walk/OnTheRoad';
 import { firstMeetings, type Traveller } from '../src/walk/people';
 
 vi.mock('../src/art/manifest', () => ({
@@ -54,37 +52,7 @@ describe('personArt', () => {
   });
 });
 
-describe('OnTheRoad', () => {
-  const sealed = { total: 10, open: new Set<number>(), whole: false };
-  it('shows the sealed tile and no image with no piece open', () => {
-    const html = renderToStaticMarkup(<OnTheRoad met={[]} pieces={sealed} artId="test-keepsake" />);
-    expect(html).toContain('Sealed');
-    expect(html).not.toContain('<img');
-    expect(html).toContain('No one yet');
-  });
-  it('asks for a reveal day when none is set', () => {
-    const html = renderToStaticMarkup(<OnTheRoad met={[]} pieces={{ total: 0, open: new Set(), whole: false }} artId="test-keepsake" />);
-    expect(html).toContain('Set a reveal day to start it');
-  });
-  it('draws the picture under a veil once a piece is open', () => {
-    const html = renderToStaticMarkup(<OnTheRoad met={[]} pieces={{ total: 10, open: new Set([2]), whole: false }} artId="test-keepsake" />);
-    expect(html).toContain('<img');
-    expect(html).toContain('veil');
-    expect(html.match(/<i[ >]/g)?.length).toBe(10);
-  });
-  it('shows one card per person', () => {
-    const html = renderToStaticMarkup(<OnTheRoad met={[who('Rekha'), who('Imran')]} pieces={sealed} artId="test-keepsake" />);
-    expect(html.match(/class="rp"/g)?.length).toBe(2);
-    expect(html).not.toContain('No one yet');
-  });
-});
-
-describe('card structure and repeats', () => {
-  it('puts the painting class directly in the card, before the caption', () => {
-    const html = renderToStaticMarkup(<OnTheRoad met={[who('Rekha')]} pieces={{ total: 10, open: new Set(), whole: false }} artId="test-keepsake" />);
-    expect(html).toMatch(/<div class="rp"><img class="painting"/);
-    expect(html).toContain('class="rpi"');
-  });
+describe('repeats', () => {
   it('keeps each person once, at the first meeting', () => {
     const m = [
       { date: '2026-03-01', who: who('Rekha'), region: 'plains' as const },

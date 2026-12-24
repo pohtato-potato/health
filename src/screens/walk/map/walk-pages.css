@@ -1,0 +1,99 @@
+/*
+ * The pages behind the map (stretch, route, join, finish, road so far, chapter film): the older walk parts keep
+ * their markup and take the map's letters, panels and buttons here. Scoped to .wkp, .wk-end and .wk-film.
+ */
+.page.wkp.walk3,
+.wk-end,
+.wk-film {
+  --serif: 'DM Sans Variable', system-ui, sans-serif;
+  --sans: 'DM Sans Variable', system-ui, sans-serif;
+}
+.page.wkp.walk3 {
+  --text: var(--wk-ink);
+  --k-cream: var(--wk-ink);
+  --k-quiet: var(--wk-soft);
+  --act: var(--wk-good);
+  --act-ink: #06231a;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: radial-gradient(130% 380px at 80% 0%, var(--walk-glow), transparent 75%), var(--wk-ground);
+  padding-left: 18px;
+  padding-right: 18px;
+}
+.page.wkp.walk3 .wk-head,
+.page.wkp.walk3 .wk-empty { padding-left: 0; padding-right: 0; }
+.wk-empty { display: flex; flex-direction: column; gap: 14px; text-align: center; }
+.page.wkp.walk3 .walk-title { font: 800 30px/1.12 var(--sans); }
+.page.wkp.walk3 .walk-moment-title { font: 800 30px/1.12 var(--sans); }
+.page.wkp.walk3 .walk-h2,
+.page.wkp.walk3 .walk-h3,
+.page.wkp.walk3 .k-title,
+.page.wkp.walk3 .k-sect { font: 800 21px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--wk-ink); }
+.page.wkp.walk3 .k-title.lg { font-size: 34px; }
+.page.wkp.walk3 .walk-para,
+.page.wkp.walk3 .walk-voice { font: 400 17px/1.45 var(--sans); }
+.page.wkp.walk3 .walk-sub,
+.page.wkp.walk3 .k-under,
+.page.wkp.walk3 .walk-road-date { font-size: 16px; color: var(--wk-soft); }
+.page.wkp.walk3 .walk-kind { font-size: 16px; letter-spacing: 0; text-transform: none; font-weight: 750; color: var(--wk-warm); }
+.page.wkp.walk3 .walk-dispatch,
+.page.wkp.walk3 .walk-collection,
+.page.wkp.walk3 .walk-years,
+.page.wkp.walk3 .walk-deeper,
+.page.wkp.walk3 .walk-halts,
+.page.wkp.walk3 .walk-chron { background: var(--wk-raise); border: 0; border-radius: 20px; box-shadow: inset 0 0 0 1.5px var(--wk-line); }
+.page.wkp.walk3 .walk-stretch { display: flex; flex-direction: column; gap: 13px; background: none; border: 0; padding: 0; box-shadow: none; }
+.page.wkp.walk3 .walk-halts li,
+.page.wkp.walk3 .walk-chron li,
+.page.wkp.walk3 .walk-road ul li { font-size: 17px; }
+.page.wkp.walk3 .walk-halts li .st { font-size: 16px; }
+.page.wkp.walk3 .walk-primary,
+.page.wkp.walk3 .walk-ghost,
+.page.wkp.walk3 .k-act,
+.page.wkp.walk3 .k-back,
+.wk-end .walk-primary,
+.wk-end .walk-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 16px;
+  background: #101b3aee;
+  box-shadow: inset 0 0 0 1.5px #ffcf9466;
+  color: #eef2ff;
+  font: 750 17px/1.2 var(--sans);
+  text-align: center;
+}
+.page.wkp.walk3 .walk-primary,
+.page.wkp.walk3 .k-act,
+.wk-end .walk-primary { background: #a4f3cd; box-shadow: 0 0 30px #a4f3cd55; color: #06231a; }
+.page.wkp.walk3 .k-back { align-self: flex-start; }
+.page.wkp.walk3 .walk-sources a { display: inline-block; padding: 6px 0; color: var(--wk-ink); }
+.page.wkp.walk3 .walk-sources li { font-size: 16px; }
+
+/* The half-screen note at a stretch's end. */
+.wk-end { display: flex; flex-direction: column; gap: 12px; font-family: var(--sans); }
+.wk-end .walk-title { font: 800 28px/1.15 var(--sans); }
+.wk-end .walk-kind { font-size: 16px; letter-spacing: 0; text-transform: none; font-weight: 750; color: #ffcf94; }
+.wk-end .walk-para { font-size: 17px; }
+.wk-end .walk-end-btns > * { align-self: stretch; }
+
+/* The chapter film keeps its paintings; its letters and buttons match the map. */
+.wk-film { font-family: var(--sans); }
+.wk-film .btn { min-height: 48px; font: 750 17px var(--sans); }
+.wk-film .t14 { font-size: 17px; }
+
+/* Where you are and your status, on the Walk tab. */
+.wkp .walk-place-status { font-family: 'DM Sans Variable', system-ui, sans-serif; }
+.wkp .walk-place-status .walk-ps-toggle { min-height: 52px; border: 0; border-radius: 16px; background: var(--wk-raise); box-shadow: inset 0 0 0 1.5px #ffcf9466; color: var(--wk-ink); font: 750 17px/1.2 'DM Sans Variable', system-ui, sans-serif; }
+.wkp .walk-place-status .walk-ps-change { font-size: 16px; color: var(--wk-warm); }
+.wkp .walk-place-status .td-h3 { font: 800 19px/1.2 'DM Sans Variable', system-ui, sans-serif; color: var(--wk-ink); margin: 14px 0 8px; }
+.wkp .walk-place-status .chip { min-height: 48px; border-radius: 16px; font: 750 16px 'DM Sans Variable', system-ui, sans-serif; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wkp .walk-halo { animation: none; }
+}
