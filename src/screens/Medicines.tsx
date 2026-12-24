@@ -1,3 +1,4 @@
+import { useToast } from '../ui/Toasts';
 import { useState } from 'react';
 import { headlineFor, newMedicine } from '../domain/trackRules';
 import { addDays, dayKey, dayRange, daysBetween } from '../domain/dates';
@@ -330,6 +331,20 @@ function Appointments({ appts, today }: { appts: Appointment[]; today: string })
   const [date, setDate] = useState(addDays(today, 7));
   const [note, setNote] = useState('');
   const save = (list: Appointment[]) => patchSettings({ appointments: list });
+  const toast = useToast();
+  /** Removing can be taken back: it goes into the list as it then stands, in its old place. */
+  const remove = async (a: Appointment) => {
+    const at = appts.indexOf(a);
+    await save(appts.filter((x) => x.id !== a.id));
+    toast({
+      text: `${a.title} removed`,
+      action: { label: 'Undo', run: () => void patchSettings((st) => {
+        const list = (st.appointments ?? []).filter((x) => x.id !== a.id);
+        list.splice(at, 0, a);
+        return { appointments: list };
+      }) },
+    });
+  };
   return (
     <>
       {appts.length === 0 && <p className="yo-p">Nothing booked.</p>}
@@ -357,7 +372,7 @@ function Appointments({ appts, today }: { appts: Appointment[]; today: string })
               Add
             </button>
           </div>
-          <button type="button" className="lk-btn" style={{ alignSelf: 'flex-start' }} onClick={() => void save(appts.filter((x) => x.id !== a.id))}>
+          <button type="button" className="lk-btn" style={{ alignSelf: 'flex-start' }} onClick={() => void remove(a)}>
             Done, remove it
           </button>
         </div>
