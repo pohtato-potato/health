@@ -13,6 +13,8 @@ import { spokenLine } from '../domain/voice';
 import { kmFromSteps, positionAt } from '../domain/walk';
 import { back, go } from '../router';
 import { LookPage } from '../look/Page';
+import { Stars, nearness } from './close/Stars';
+import '../look/night.css';
 import { storyWeek, weekNumber } from '../domain/weekly';
 import { DayCard, breakout, dayTier, tierLine, type DayStat } from './close/DayCard';
 import { MonthBinder, type BinderDay } from './close/MonthBinder';
@@ -44,21 +46,6 @@ function RecordMoment({ r }: { r: DayRecord }) {
 }
 
 const NIGHT_AIM = { c: '#c9bfff', d: '#ffdc93', at: [0.5, 0.25] as [number, number] };
-
-/** How close the day got: the average of each ring, none counting for more than closed. */
-export const nearness = (rings: number[]) => (rings.length ? rings.reduce((n, r) => n + Math.min(1, Math.max(0, r)), 0) / rings.length : 0);
-
-/** Tonight's star, as bright and as big as the rings got close. The words say it too. */
-function NightStar({ near }: { near: number }) {
-  return (
-    <figure className="lk-star">
-      <svg viewBox="0 0 100 100" width="120" height="120" aria-hidden="true" style={{ opacity: 0.25 + 0.75 * near, filter: `drop-shadow(0 0 ${Math.round(4 + 26 * near)}px #ffdc93)`, transform: `scale(${0.7 + 0.3 * near})` }}>
-        <path d="M50 4l11 33h35l-28 21 11 34-29-21-29 21 11-34L4 37h35z" fill="#ffdc93" />
-      </svg>
-      <figcaption>Tonight’s star shines at {Math.round(near * 100)}%</figcaption>
-    </figure>
-  );
-}
 
 /** Day closed (s19): the totals against targets, training and the walk, a Gremlin line, tomorrow, and a star for a perfect day. */
 export function DayClosed({ date, summary: s, onDone, opp }: { date: string; summary: DaySummary; onDone: () => void; opp?: string }) {
@@ -153,13 +140,44 @@ export function DayClosed({ date, summary: s, onDone, opp }: { date: string; sum
   }, { kcal: 0, protein: 0, steps: 0 });
   const picked = openDay && openDay !== date ? cardOf(openDay) : undefined;
 
+  // The fortnight's stars, ending tonight.
+  const near = Array.from({ length: 14 }, (_, i) => {
+    const k = addDays(date, i - 13);
+    const dd = days.find((x) => x.date === k);
+    if (k !== date && !dd && !byDate.has(k)) return 0;
+    const r = k === date ? rings : dayRings(settings, k, dd, byDate.get(k) ?? []).rings;
+    return nearness([r.kcal, r.protein, r.steps, r.sleep].slice(0, r.of));
+  });
+  const all = [
+    { name: 'Calories', r: rings.kcal, value: s.kcal, short: rings.kcal.state === 'over' ? `Calories ${fmtInt(s.kcal - targets.kcalMax)} over your range` : undefined },
+    { name: 'Protein', r: rings.protein, value: s.protein },
+    { name: 'Steps', r: rings.steps, value: s.steps ?? 0 },
+    { name: 'Sleep', r: rings.sleep, value: rings.sleep.value },
+  ].slice(0, rings.of);
+  const closedNames = all.filter((x) => x.r.closed).map((x) => x.name.toLowerCase());
+  const join = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0]);
+  const short = all.filter((x) => !x.r.closed).map((x) => (!x.value ? `${x.name} not logged` : x.short ?? `${x.name} ${Math.min(99, Math.floor(x.r.progress * 100))}% there`));
+  const said = closedNames.length === all.length ? `You closed all ${all.length === 4 ? 'four' : all.length} rings.` : [closedNames.length ? `You closed ${join(closedNames)}.` : '', ...short.map((x) => `${x}.`)].filter(Boolean).join(' ');
+  const tot = [
+    { u: 'kcal', v: s.kcal ? fmtInt(s.kcal) : 'No', c: 'var(--lk-kcal, #ffb066)' },
+    { u: 'g protein', v: s.protein ? String(s.protein) : 'No', c: '#c0a5ff' },
+    { u: 'steps', v: s.steps === undefined ? 'No' : fmtInt(s.steps), c: '#a4f3cd' },
+    { u: 'asleep', v: rings.sleep.value ? `${Math.floor(rings.sleep.value / 60)}h ${String(rings.sleep.value % 60).padStart(2, '0')}m` : 'No sleep', c: '#94cdff' },
+  ];
+
   return (
     <LookPage aim={NIGHT_AIM}>
     <div className="page dayclosed closed-sky">
-      <h1 className="dc-h1">{dayName}’s card</h1>
-      <NightStar near={nearness(ringList)} />
-      <DayCard reveal tier={dayTier(rings.closed, rings.of)} dateLabel={`${parseDay(date).getDate()} ${month.slice(0, 3)}`} title={`${dayName} ${where}`} rings={ringList} stats={stats} ribbon={brk} foot={brk ? brk.foot : opp ? `Shape sealed for ${opp}` : tierLine({ kcal: rings.kcal.closed, protein: rings.protein.closed, steps: rings.steps.closed, sleep: rings.sleep.closed }, rings.of, { kcal: rings.kcal.state, proteinG: targets.proteinG - s.protein, steps: s.stepsLeft ?? targets.steps, sleepMin: targets.sleepMin - rings.sleep.value })} />
-      {rings.perfect && <p className="k-q dc-perfect">A perfect day. Its star is in {month}’s sky.</p>}
+      <h1 className="nt-h1">{dayName}, closed</h1>
+      <p className="nt-said">{said}{day?.partial ? ' Food left as partial.' : ''}</p>
+      <Stars near={near} from={addDays(date, -13)} />
+      <p className="nt-key">Your last 14 days. Higher and brighter means closer to your rings.</p>
+      <div className="nt-tot">
+        {tot.map((t) => <div key={t.u}><b className="tn" style={{ '--c': t.c } as React.CSSProperties}>{t.v}</b>{t.u}</div>)}
+      </div>
+      {records.map((r) => <RecordMoment key={r.kind} r={r} />)}
+      {rings.perfect && <p className="nt-said">A perfect day. Its star is in {month}’s sky.</p>}
+      <h2 className="nt-good">Good night</h2>
       <div className="dc-acts">
         <button type="button" className="k-act quiet" onClick={() => go('/reports/week', { w: storyWeek(date) })}>
           The week
@@ -187,7 +205,7 @@ export function DayClosed({ date, summary: s, onDone, opp }: { date: string; sum
         </div>
       )}
       <MonthBinder month={month} days={monthCells} total={monthDays} today={now} onOpen={(k) => setOpenDay(k === date ? null : k)} />
-      {records.map((r) => <RecordMoment key={r.kind} r={r} />)}
+      <DayCard tier={dayTier(rings.closed, rings.of)} dateLabel={`${parseDay(date).getDate()} ${month.slice(0, 3)}`} title={`${dayName} ${where}`} rings={ringList} stats={stats} ribbon={brk} foot={brk ? brk.foot : opp ? `Shape sealed for ${opp}` : tierLine({ kcal: rings.kcal.closed, protein: rings.protein.closed, steps: rings.steps.closed, sleep: rings.sleep.closed }, rings.of, { kcal: rings.kcal.state, proteinG: targets.proteinG - s.protein, steps: s.stepsLeft ?? targets.steps, sleepMin: targets.sleepMin - rings.sleep.value })} />
       <div className="card" style={{ gap: 0, padding: '4px 16px' }}>
         {done.length > 0 && row(findSession(settings.plan!, done[0].session)?.name ?? `Session ${done[0].session}`, rec ? `${rec.exercise.toLowerCase()} record, ${rec.reps ?? rec.seconds}` : 'done')}
         {s.checklist.total > 0 && row('Checklist', `${s.checklist.done} of ${s.checklist.total}${meds.length ? ` · ${doses.onTime} on time` : ''}`)}

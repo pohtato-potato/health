@@ -16,6 +16,7 @@ import { checklistSlots, dayRings } from '../state/derived';
 import { Check } from '../ui/Check';
 import { DateChip, useLogDate } from '../ui/DateChip';
 import { Icon } from '../ui/Icon';
+import '../look/night.css';
 import { useToast } from '../ui/Toasts';
 import { DayClosed } from './DayClosed';
 import { tonightTarget, usualWake } from '../domain/sleepRegularity';
@@ -32,10 +33,10 @@ export function CloseDay() {
   const sessions = useSessions();
   const [closed, setClosed] = useState(false);
   const [showDraft, setShowDraft] = useState(false);
-  const [allIn, setAllIn] = useState(true);
+  const [allIn, setAllIn] = useState<boolean | null>(null);
   const tonightMatch = useTonight();
   const today = useToday();
-  if (!settings || !days || !entries || !history || !sessions) return <div className="page k-page k-light cd-page" />;
+  if (!settings || !days || !entries || !history || !sessions) return <LookPage aim={NIGHT_AIM}>{null}</LookPage>;
 
   const dayMap = new Map(days.map((d) => [d.date, d]));
   const day = dayMap.get(date);
@@ -59,132 +60,106 @@ export function CloseDay() {
   const sealed = !!(day?.foodDone || day?.partial);
   const opp = isToday && tonightMatch?.opp && !tonightMatch.played.length ? tonightMatch.opp.name : undefined;
   const dParam: Record<string, string> = isToday ? {} : { d: date };
+  const missing = MEALS.filter((m) => !entries.some((e) => e.meal === m));
   const close = async () => {
+    if (allIn === null) return;
     if (allIn) await closeDay(date, true);
     else await closeDay(date, false, Date.now(), true);
     setClosed(true);
   };
   return (
     <LookPage aim={NIGHT_AIM}>
-    <PageTop title={isToday ? 'Close the day' : `Close ${weekdayName}`} back={() => back('/today')} stick />
-    <div className="page k-page k-light cd-page">
-      <div className="cd-moon" aria-hidden="true"><i /></div>
-      <p className="k-q cd-where">
-        {place.name}
-        {place.kind === 'office' ? ' day' : ''}
-        {isToday ? ' · runs until 4 am' : ` · ${fmtDayLong(date)}`}
-      </p>
-      <DateChip value={date} onChange={setDate} />
+      <PageTop title={isToday ? 'Close the day' : `Close ${weekdayName}`} sub={`${fmtDayLong(date)} · ${place.name}${place.kind === 'office' ? ' day' : ''}`} back={() => back('/today')} stick />
+      <div className="lk-body cd-page">
+        <DateChip value={date} onChange={(d) => { setDate(d); setAllIn(null); }} />
 
-      <section className="k-panel cd-sum" aria-label="The day">
+        {sealed ? (
+          <>
+            <h2 className="cd-ask">This day is closed</h2>
+            <p className="cd-line">{day?.foodDone ? 'Closed with all the food in.' : 'Closed as a partial day: averages leave its food out.'} Tonight’s shape is sealed.</p>
+            <button type="button" className="cd-btn" onClick={() => void closeDay(date, false)}>Open the day again</button>
+          </>
+        ) : (
+          <>
+            <h2 className="cd-ask" id="cd-allin">Is all the food in?</h2>
+            <p className="cd-line">{missing.length ? <><b>{missing.length} not logged:</b> {missing.map((m) => MEAL_NAMES[m].toLowerCase()).join(', ')}</> : 'All four meals are logged.'}</p>
+            <div className="cd-choices" role="radiogroup" aria-labelledby="cd-allin">
+              <button type="button" role="radio" aria-checked={allIn === true} onClick={() => setAllIn(true)}>
+                Yes, that’s everything<small>{entries.length ? `${fmtInt(totals.kcal)} kcal counts in your averages` : 'Nothing eaten is logged'}</small>
+              </button>
+              <button type="button" role="radio" aria-checked={allIn === false} onClick={() => setAllIn(false)}>
+                No, it’s a partial day<small>Food stays out of your averages</small>
+              </button>
+            </div>
+            <button type="button" className="cd-btn main" disabled={allIn === null} onClick={() => void close()}>{allIn === null ? 'Choose one first' : 'Close the day'}</button>
+          </>
+        )}
+
+        {opp && <p className="cd-line"><b>Tonight v {opp}</b> is played once you close. It waits in the morning parcel.</p>}
+
+        <h2 className="cd-h">The day so far</h2>
         <button type="button" className="cd-row" onClick={() => openSheet('steps', dParam)}>
-          <span>Steps</span>
-          <b className="cd-v tn" style={{ color: 'var(--steps)' }}>{day?.steps !== undefined ? fmtInt(day.steps) : 'Not logged'}</b>
+          <span>Steps</span><b className="tn">{day?.steps !== undefined ? fmtInt(day.steps) : 'Not logged'}</b>
         </button>
         <button type="button" className="cd-row" onClick={() => go('/food', dParam)}>
-          <span>Food</span>
-          <b className="cd-v tn" style={{ color: 'var(--kcal)' }}>{entries.length ? `${fmtInt(totals.kcal)} · ${Math.round(totals.protein)} g` : 'Nothing yet'}</b>
+          <span>Food</span><b className="tn">{entries.length ? `${fmtInt(totals.kcal)} · ${Math.round(totals.protein)} g` : 'Nothing yet'}</b>
         </button>
-        {!sealed && (
-          <div className="cd-row">
-            <span id="cd-allin">Is all the food in?</span>
-            <span className="cd-yn" role="radiogroup" aria-labelledby="cd-allin">
-              <button type="button" role="radio" aria-checked={allIn} onClick={() => setAllIn(true)}>Yes</button>
-              <button type="button" role="radio" aria-checked={!allIn} onClick={() => setAllIn(false)}>partly</button>
-            </span>
-          </div>
-        )}
-        {slots.length > 0 && (
-          <div className="cd-row">
-            <span>Checklist</span>
-            <b className="tn" style={{ color: 'var(--steps)' }}>{taken} of {slots.length}</b>
-          </div>
-        )}
         {!day?.sleep && (
           <button type="button" className="cd-row" onClick={() => openSheet('morning', dParam)}>
-            <span>Sleep</span>
-            <span className="k-q">Add last night’s</span>
+            <span>Sleep</span><b>Add last night’s</b>
           </button>
         )}
-      </section>
+        <p className="cd-line">{tonight.text}</p>
 
-      {opp && (
-        <div className="k-panel" style={{ '--ink': 'var(--k-coral)' } as React.CSSProperties}>
-          <span><b className="k-lb">Tonight v {opp}</b> is played once you close. It waits in the morning parcel.</span>
-        </div>
-      )}
-      <div className="k-panel flat" style={{ '--ink': 'var(--sleep)' } as React.CSSProperties}>
-        <Icon name="sleep" size={20} color="var(--sleep)" />
-        <span className="grow">{tonight.text}</span>
-      </div>
+        <details className="cd-fold">
+          <summary>Meals{entries.length ? `, ${entries.length} logged` : ''}</summary>
+          {draft.length > 0 && (
+            <button type="button" className="cd-btn" aria-expanded={showDraft} onClick={() => setShowDraft(!showDraft)}>
+              Usual {weekdayName}
+            </button>
+          )}
+          {showDraft && draft.length > 0 && <UsualDraft key={date} draft={draft} date={date} label={`a usual ${weekdayName} at ${place.name}`} />}
+          <MealBoard date={date} entries={entries} times={mealTimesFor(settings, place)} />
+        </details>
 
-      <h2 className="k-sect">Meals</h2>
-      {draft.length > 0 && (
-        <button type="button" className={`af-pill${showDraft ? ' on' : ''}`} style={{ alignSelf: 'flex-start', alignItems: 'center' }} aria-expanded={showDraft} onClick={() => setShowDraft(!showDraft)}>
-          Usual {weekdayName}
-        </button>
-      )}
-      {showDraft && draft.length > 0 && <UsualDraft key={date} draft={draft} date={date} label={`a usual ${weekdayName} at ${place.name}`} />}
-      <MealBoard date={date} entries={entries} times={mealTimesFor(settings, place)} />
-
-      {slots.length > 0 && (
-        <>
-          <h2 className="k-sect">Checklist</h2>
-          <div className="k-panel cd-slots" style={{ gap: 0 }}>
-          {slots.map((sl) => {
-            const st = slotStatus(day, sl.key);
-            const due = atOn(date, slotTime(sl.slot, settings, day));
-            return (
-              <div key={sl.key} className="col" style={{ borderTop: '1px solid var(--divider)' }}>
-                <div className="row" style={{ gap: 8, minHeight: 50 }}>
-                  <Check
-                    checked={st.kind === 'taken'}
-                    missed={st.kind === 'missed'}
-                    onChange={(on) => void (on && now - due > 2 * 3_600_000 ? setTick(date, sl.key, true, due, now) : setTick(date, sl.key, on))}
-                    label={`${sl.name} · ${sl.slot.toLowerCase()}`}
-                    detail={st.kind === 'taken' ? `${fmtTime(st.at)}${st.late ? ' · recorded late' : ''}` : st.kind === 'missed' ? 'missed' : `due ${fmtTime(due)}`}
-                  />
-                </div>
-                {st.kind === 'not-logged' && due < now && (
-                  <div className="row" style={{ gap: 6, justifyContent: 'flex-start', paddingBottom: 10 }}>
-                    <button type="button" className="chip sm" onClick={() => void setTick(date, sl.key, true, due, now - due > 2 * 3_600_000 ? now : undefined)}>
-                      At {fmtTime(due)}
-                    </button>
-                    <button type="button" className="chip sm" onClick={() => void setTick(date, sl.key, true)}>
-                      Now
-                    </button>
-                    <button type="button" className="chip sm" style={{ color: 'var(--rose)' }} onClick={() => void setMissed(date, sl.key, true)}>
-                      Missed
-                    </button>
+        {slots.length > 0 && (
+          <details className="cd-fold">
+            <summary>Checklist, {taken} of {slots.length}</summary>
+            <div className="cd-slots">
+              {slots.map((sl) => {
+                const st = slotStatus(day, sl.key);
+                const due = atOn(date, slotTime(sl.slot, settings, day));
+                return (
+                  <div key={sl.key} className="col" style={{ borderTop: '1px solid #ffffff2b' }}>
+                    <div className="row" style={{ gap: 8, minHeight: 50 }}>
+                      <Check
+                        checked={st.kind === 'taken'}
+                        missed={st.kind === 'missed'}
+                        onChange={(on) => void (on && now - due > 2 * 3_600_000 ? setTick(date, sl.key, true, due, now) : setTick(date, sl.key, on))}
+                        label={`${sl.name} · ${sl.slot.toLowerCase()}`}
+                        detail={st.kind === 'taken' ? `${fmtTime(st.at)}${st.late ? ' · recorded late' : ''}` : st.kind === 'missed' ? 'missed' : `due ${fmtTime(due)}`}
+                      />
+                    </div>
+                    {st.kind === 'not-logged' && due < now && (
+                      <div className="row" style={{ gap: 6, justifyContent: 'flex-start', paddingBottom: 10 }}>
+                        <button type="button" className="chip sm" onClick={() => void setTick(date, sl.key, true, due, now - due > 2 * 3_600_000 ? now : undefined)}>
+                          At {fmtTime(due)}
+                        </button>
+                        <button type="button" className="chip sm" onClick={() => void setTick(date, sl.key, true)}>
+                          Now
+                        </button>
+                        <button type="button" className="chip sm" style={{ color: 'var(--rose)' }} onClick={() => void setMissed(date, sl.key, true)}>
+                          Missed
+                        </button>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            );
-          })}
-          </div>
-        </>
-      )}
-
-      {sealed ? (
-        <>
-          <div className="k-panel flat cd-sealed" style={{ '--ink': 'var(--steps)' } as React.CSSProperties}>
-            <Icon name="check" size={20} />
-            <span className="grow">{day?.foodDone ? 'Closed with all the food in.' : 'Closed as a partial day: averages leave its food out.'} Tonight’s shape is sealed.</span>
-          </div>
-          <button type="button" className="k-act quiet wide" onClick={() => void closeDay(date, false)}>
-            Open the day again
-          </button>
-        </>
-      ) : (
-        <div className="cd-go">
-          <p className="k-q">{allIn ? 'Closing seals tonight’s shape.' : 'A partial day stays out of your food averages; nothing counts against you.'}</p>
-          <button type="button" className="td-moonbtn cd-moonbtn" onClick={() => void close()}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 15.5 A7.5 7.5 0 1 1 9.5 4.5 A6 6 0 0 0 17.5 15.5 Z" /></svg>
-            Close the day
-          </button>
-        </div>
-      )}
-    </div>
+                );
+              })}
+            </div>
+          </details>
+        )}
+      </div>
     </LookPage>
   );
 }
