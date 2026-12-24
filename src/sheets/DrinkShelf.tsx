@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, Dispatch, SetStateAction } from 'react';
 import { DRINKS } from '../domain/foods';
 
 /** Each drink's glass colour and bottle shape. */
@@ -14,8 +14,8 @@ const PATH = {
 };
 
 /** The bar: bottles on a shelf, tap one to pour a glass. The glasses on the counter are taken back with a tap. */
-export function DrinkShelf({ counts, onChange }: { counts: Record<string, number>; onChange: (next: Record<string, number>) => void }) {
-  const set = (id: string, by: number) => onChange({ ...counts, [id]: Math.max(0, (counts[id] ?? 0) + by) });
+export function DrinkShelf({ counts, onChange }: { counts: Record<string, number>; onChange: Dispatch<SetStateAction<Record<string, number>>> }) {
+  const set = (id: string, by: number) => onChange((c) => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + by) }));
   const poured = DRINKS.filter((d) => counts[d.id]);
   return (
     <div className="lk-bar">
