@@ -30,7 +30,7 @@ Today, steps ring, Food, More logs, Drinks, Night out, Free meal, Waist, Morning
 - Off Today: the painting scene, the "Next" moment card with its one-tap protein add, the voice line and drawer,
   the food search box (search is in Add food) and the up-next log buckets.
 - Due now lists health imports waiting for review, but not the data checkup.
-- The five words are stored as the 1 to 5 the app already keeps. No stored data shape changed.
+- The five words are stored as the 1 to 5 the app already keeps.
 - Morning log, Dawn, Close the day and Good night are redrawn to board 5. Pop-ups show one at a time, and one
   with Undo goes first.
 - Add food, its forms, Save as a meal, the entry editor and the checklist are full pages in the new look.
