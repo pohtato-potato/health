@@ -9,7 +9,7 @@ import { daySummary, usualDay, type DraftEntry } from '../domain/usualDay';
 import { addEntries, closeDay, moveEntry, setMissed, setTick } from '../db/actions';
 import { useAllDays, useEntries, useEntriesBetween, useSessions, useSettings, useToday } from '../db/hooks';
 import { back, go, openSheet } from '../router';
-import { PageHead } from '../ui/kit/Kit';
+import { LookPage, PageTop } from '../look/Page';
 import { useTonight } from '../football/store/hooks';
 import '../styles/food.css';
 import { checklistSlots, dayRings } from '../state/derived';
@@ -65,8 +65,9 @@ export function CloseDay() {
     setClosed(true);
   };
   return (
+    <LookPage aim={NIGHT_AIM}>
+    <PageTop title={isToday ? 'Close the day' : `Close ${weekdayName}`} back={() => back('/today')} stick />
     <div className="page k-page k-light cd-page">
-      <PageHead back="Today" onBack={() => back('/today')} title={isToday ? 'Close the day' : `Close ${weekdayName}`} />
       <div className="cd-moon" aria-hidden="true"><i /></div>
       <p className="k-q cd-where">
         {place.name}
@@ -184,9 +185,11 @@ export function CloseDay() {
         </div>
       )}
     </div>
+    </LookPage>
   );
 }
 
+const NIGHT_AIM = { c: '#c9bfff', d: '#6c8cff', at: [0.5, 0.3] as [number, number] };
 
 /** Prefills a draft from a usual day; nothing is saved until "Add". */
 function UsualDraft({ draft, date, label }: { draft: DraftEntry[]; date: string; label: string }) {

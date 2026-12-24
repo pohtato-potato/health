@@ -12,6 +12,7 @@ import type { DaySummary } from '../domain/usualDay';
 import { spokenLine } from '../domain/voice';
 import { kmFromSteps, positionAt } from '../domain/walk';
 import { back, go } from '../router';
+import { LookPage } from '../look/Page';
 import { storyWeek, weekNumber } from '../domain/weekly';
 import { DayCard, breakout, dayTier, tierLine, type DayStat } from './close/DayCard';
 import { MonthBinder, type BinderDay } from './close/MonthBinder';
@@ -39,6 +40,23 @@ function RecordMoment({ r }: { r: DayRecord }) {
       <b className="record-v">{r.value}</b>
       <span className="t15">{r.sub}</span>
     </div>
+  );
+}
+
+const NIGHT_AIM = { c: '#c9bfff', d: '#ffdc93', at: [0.5, 0.25] as [number, number] };
+
+/** How close the day got: the average of each ring, none counting for more than closed. */
+export const nearness = (rings: number[]) => (rings.length ? rings.reduce((n, r) => n + Math.min(1, Math.max(0, r)), 0) / rings.length : 0);
+
+/** Tonight's star, as bright and as big as the rings got close. The words say it too. */
+function NightStar({ near }: { near: number }) {
+  return (
+    <figure className="lk-star">
+      <svg viewBox="0 0 100 100" width="120" height="120" aria-hidden="true" style={{ opacity: 0.25 + 0.75 * near, filter: `drop-shadow(0 0 ${Math.round(4 + 26 * near)}px #ffdc93)`, transform: `scale(${0.7 + 0.3 * near})` }}>
+        <path d="M50 4l11 33h35l-28 21 11 34-29-21-29 21 11-34L4 37h35z" fill="#ffdc93" />
+      </svg>
+      <figcaption>Tonight’s star shines at {Math.round(near * 100)}%</figcaption>
+    </figure>
   );
 }
 
@@ -136,8 +154,10 @@ export function DayClosed({ date, summary: s, onDone, opp }: { date: string; sum
   const picked = openDay && openDay !== date ? cardOf(openDay) : undefined;
 
   return (
+    <LookPage aim={NIGHT_AIM}>
     <div className="page dayclosed closed-sky">
       <h1 className="dc-h1">{dayName}’s card</h1>
+      <NightStar near={nearness(ringList)} />
       <DayCard reveal tier={dayTier(rings.closed, rings.of)} dateLabel={`${parseDay(date).getDate()} ${month.slice(0, 3)}`} title={`${dayName} ${where}`} rings={ringList} stats={stats} ribbon={brk} foot={brk ? brk.foot : opp ? `Shape sealed for ${opp}` : tierLine({ kcal: rings.kcal.closed, protein: rings.protein.closed, steps: rings.steps.closed, sleep: rings.sleep.closed }, rings.of, { kcal: rings.kcal.state, proteinG: targets.proteinG - s.protein, steps: s.stepsLeft ?? targets.steps, sleepMin: targets.sleepMin - rings.sleep.value })} />
       {rings.perfect && <p className="k-q dc-perfect">A perfect day. Its star is in {month}’s sky.</p>}
       <div className="dc-acts">
@@ -186,5 +206,6 @@ export function DayClosed({ date, summary: s, onDone, opp }: { date: string; sum
         Edit the day
       </button>
     </div>
+    </LookPage>
   );
 }

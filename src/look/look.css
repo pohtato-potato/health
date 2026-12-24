@@ -22,7 +22,7 @@
 .lk h3 { font: 750 19px/1.25 'DM Sans Variable', system-ui, sans-serif; }
 :where(.lk) small { display: block; font-size: 15px; font-weight: 550; line-height: 1.35; color: var(--soft); }
 :where(.lk) :where(button, input, select, textarea) { font: inherit; color: inherit; }
-:where(.lk) :where(button) { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; touch-action: manipulation; }
+:where(.lk) :where(button) { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
 .lk :focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
 
 /* Page tops */
@@ -51,7 +51,7 @@
 .lk .lk-nm.stuck { background: linear-gradient(color-mix(in srgb, var(--h) 14%, #0a121b) 86%, transparent); }
 
 /* Rows */
-.lk .lk-ln { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; padding: 10px 0; border-top: 1px solid #ffffff2b; font-weight: 700; color: var(--lk-ink); text-decoration: none; }
+.lk .lk-ln { text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; padding: 10px 0; border-top: 1px solid #ffffff2b; font-weight: 700; color: var(--lk-ink); text-decoration: none; }
 .lk .lk-ln > span:first-child { flex: 1; min-width: 0; }
 
 /* Big glowing numbers */
@@ -60,7 +60,7 @@
 
 /* Tiles */
 .lk-four { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 18px 0; }
-.lk .lk-four > button { display: flex; flex-direction: column; min-height: 108px; padding: 13px 15px 14px; border-radius: 20px; font-weight: 700; background: radial-gradient(120% 130% at 10% 100%, color-mix(in srgb, var(--c) 34%, transparent), transparent 75%), #0b141dd0; }
+.lk .lk-four > button { text-align: left; display: flex; flex-direction: column; min-height: 108px; padding: 13px 15px 14px; border-radius: 20px; font-weight: 700; background: radial-gradient(120% 130% at 10% 100%, color-mix(in srgb, var(--c) 34%, transparent), transparent 75%), #0b141dd0; }
 .lk .lk-four b { font-size: 30px; line-height: 1.15; color: var(--c); text-shadow: 0 0 14px color-mix(in srgb, var(--c) 55%, transparent); }
 .lk .lk-four b em { font-style: normal; font-size: 17px; }
 .lk .lk-four b.none { font-size: 21px; line-height: 1.65; }
@@ -107,7 +107,7 @@
 .lk .lk-due h2 { display: flex; align-items: center; gap: 10px; font-size: 19px; color: #c9f6ff; }
 .lk-due i { width: 12px; height: 12px; border-radius: 50%; background: #7fe3f5; }
 .lk-due > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.lk .lk-due button { flex: 1 1 90px; min-height: 58px; padding: 6px 10px; border-radius: 13px; background: #071c2acc; line-height: 1.25; }
+.lk .lk-due button { text-align: left; flex: 1 1 90px; min-height: 58px; padding: 6px 10px; border-radius: 13px; background: #071c2acc; line-height: 1.25; }
 .lk .lk-due b { display: block; font-size: 16px; overflow-wrap: normal; }
 .lk .lk-due small { color: #bfe9f2; }
 .lk-banners { padding: 0 14px; }
@@ -166,7 +166,7 @@
 
 /* Free meal */
 .lk-thalis { display: grid; gap: 8px; }
-.lk .lk-thalis button { display: flex; align-items: center; gap: 14px; min-height: 96px; padding: 10px 14px; border-radius: 20px; background: #ffffff0d; }
+.lk .lk-thalis button { text-align: left; display: flex; align-items: center; gap: 14px; min-height: 96px; padding: 10px 14px; border-radius: 20px; background: #ffffff0d; }
 .lk .lk-thalis button[aria-pressed='true'] { box-shadow: inset 0 0 0 2.5px #ffdc93, 0 0 24px #ffdc9355; background: #ffdc931f; }
 .lk-thalis svg { flex: none; width: auto; }
 .lk-field { display: grid; gap: 6px; font-weight: 700; }
@@ -185,3 +185,8 @@
 
 /* Dawn: the same rising sun, in the new type. */
 .dawn, .dawn :is(p, h2, span, b, button) { font-family: 'DM Sans Variable', system-ui, sans-serif; font-style: normal; }
+
+/* Close the day and Good night: the older pages, on the new light. */
+.lk .page.cd-page, .lk .page.dayclosed { background: none; min-height: 0; padding-top: 0; padding-bottom: 0; }
+.lk .page, .lk .page :is(h1, h2, h3, p, b, span, button, small) { font-family: 'DM Sans Variable', system-ui, sans-serif; font-style: normal; }
+.lk .lk-star { display: grid; justify-items: center; gap: 4px; margin: 0; font-weight: 700; color: var(--gold); text-align: center; }
