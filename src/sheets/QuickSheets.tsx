@@ -86,12 +86,12 @@ function StepsForm({ date, today, initial, treadmill, imported, at, target, loop
   const say = tooMany ? 'That is more than 100,000. Check the number.' : lower && !correct ? `Lower than ${fmtInt(initial!)}. The higher count stays.` : shown >= target ? 'Closes your steps ring' : `${fmtInt(target - shown)} to go`;
   return (
     <Sheet title="Steps" sub={imported ? 'Apple Health, by Health Bridge' : date === today ? 'Today, from Samsung Health' : fmtDayMonth(date)} page={STEPS_AIM}>
-      <div className="lk-pad"><DateChip value={date} onChange={onDate} /></div>
+      <DateChip value={date} onChange={onDate} />
       <div className="lk-ringlog">
         <Dial solo={2} rings={['Calories', 'Protein', 'Steps', 'Sleep'].map((label, i) => ({ label, progress: i === 2 ? shown / target : 0, closed: i === 2 && shown >= target, colour: '#a4f3cd', text: i === 2 ? fmtInt(shown) : '' }))} />
         <div className="mid"><span>Steps</span><b className="big lit">{fmtInt(shown)}</b></div>
       </div>
-      <p className="lk-pad lk-center" role="status">{say}</p>
+      <p className="lk-center" role="status">{say}</p>
       <div className="lk-padbox">
         {initial !== undefined && !more && (
           <div className="lk-pair" role="group" aria-label="How to count">

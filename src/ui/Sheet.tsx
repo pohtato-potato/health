@@ -73,8 +73,11 @@ export function Sheet({
     return createPortal(
       <div className="lk-sheet" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
         <LookPage aim={page} follow={false} className={`lk-full${className ? ` ${className}` : ''}`}>
-          <PageTop title={title} sub={sub} back={onClose} end={head} stick />
-          <div style={ready ? { display: 'contents' } : { display: 'contents', pointerEvents: 'none' }}>{children}</div>
+          <PageTop title={head ? '' : title} sub={head ? undefined : sub} back={onClose} stick />
+          <div className="lk-body" style={ready ? undefined : { pointerEvents: 'none' }}>
+            {head && <div>{head}</div>}
+            {children}
+          </div>
         </LookPage>
       </div>,
       document.body,

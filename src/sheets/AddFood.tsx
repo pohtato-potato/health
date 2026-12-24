@@ -141,6 +141,7 @@ export function AddFood() {
 
   return (
     <Sheet
+      page={{ c: '#ffb066', d: '#c0a5ff', at: [0.3, 0.2] }}
       tall
       head={
         <div className="col af-head" style={{ gap: 10 }}>
