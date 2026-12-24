@@ -16,7 +16,7 @@ export const TRAIN_HUE = '#8fbcff';
 /** A Train page. Give `title` for the pages behind Train; the main page draws its own top. */
 export function TrainPage({ title, sub, parent = '/train', children }: { title?: ReactNode; sub?: ReactNode; parent?: string; children: ReactNode }) {
   return (
-    <LookPage aim={TRAIN_AIM} follow={false} className="tl">
+    <LookPage aim={TRAIN_AIM} follow={false} className="trn">
       {title !== undefined && <PageTop title={title} sub={sub} back={() => back(parent)} stick />}
       {children}
     </LookPage>
