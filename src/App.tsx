@@ -7,9 +7,8 @@ import { SceneCheck } from './screens/proto/SceneCheck';
 import { ArtCheck } from './screens/dev/ArtCheck';
 import { Suspense, lazy, useEffect, useRef, type ComponentType, type ReactNode } from 'react';
 import { RegionRoot } from './ui/live/RegionFrame';
-import { findSession } from './domain/plan';
-import { useActiveSession, useNow, useSettings, useToday } from './db/hooks';
-import { go, useRoute, type Route } from './router';
+import { useSettings, useToday } from './db/hooks';
+import { useRoute, type Route } from './router';
 import { visitsFor } from './domain/visits';
 import { logUsage } from './db/usage';
 import { TabBar } from './ui/TabBar';
@@ -33,6 +32,7 @@ import { Receipt } from './screens/train/Receipt';
 import { SavedWorkoutPage } from './screens/train/Saved';
 import { HistoryPage } from './screens/train/History';
 import { LiftsPage } from './screens/train/Lifts';
+import { OldPastSheet, OldReplay, OldSession } from './screens/train/Redirects';
 import { Tracks, TrackPage } from './screens/Tracks';
 import { Journey } from './screens/Journey';
 import { You } from './screens/You';
@@ -40,12 +40,6 @@ import { Insights } from './screens/Insights';
 import { Earned } from './screens/Earned';
 import { Setup } from './screens/Setup';
 import { FoodToday } from './screens/FoodToday';
-import { SessionScreen } from './screens/Session';
-import { clock } from './screens/NextUpCard';
-import { QuietSession } from './screens/QuietSession';
-import { sessionClock } from './domain/quietSession';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from './db/db';
 import { MoreSheet } from './sheets/LogSheet';
 import { SessionSettingsSheet } from './sheets/SessionSettings';
 import { dailySnapshot } from './db/snapshots';
@@ -60,11 +54,9 @@ import { SaveMealSheet } from './sheets/Meals';
 import { CloseDay } from './screens/CloseDay';
 import { PlanEditor } from './screens/PlanEditor';
 import { RecordsWall } from './screens/RecordsWall';
-import { MuscleMapPage } from './screens/MuscleMap';
 import { ShortSessionSheet } from './sheets/ShortSession';
 import { AddExerciseSheet } from './sheets/AddExerciseSheet';
 import { CardioSheet } from './sheets/CardioSheet';
-import { PastWorkoutSheet } from './sheets/PastWorkoutSheet';
 import { WalkTab } from './screens/WalkTab';
 import { MedicinesPage } from './screens/Medicines';
 import { ExerciseGuidePage } from './screens/ExerciseGuide';
@@ -97,7 +89,6 @@ const ArrivalRedirect = page(() => import('./screens/Postcard'), 'ArrivalRedirec
 const CharacterPage = page(() => import('./screens/Character'), 'CharacterPage');
 const PhysioPage = page(() => import('./screens/Physio'), 'PhysioPage');
 const RevealPage = page(() => import('./screens/Reveal'), 'RevealPage');
-const Replay = page(() => import('./screens/live/Replay'), 'Replay');
 const SettingsScreen = page(() => import('./screens/Settings'), 'SettingsScreen');
 const ReportsHome = page(() => import('./screens/reports/ReportsHome'), 'ReportsHome');
 const WeeklyStory = page(() => import('./screens/reports/WeeklyStory'), 'WeeklyStory');
@@ -125,7 +116,7 @@ const SHEETS: Record<string, () => ReactNode> = {
   short: () => <ShortSessionSheet />,
   'add-ex': () => <AddExerciseSheet />,
   cardio: () => <CardioSheet />,
-  'past-workout': () => <PastWorkoutSheet />,
+  'past-workout': () => <OldPastSheet />,
   savemeal: () => <SaveMealSheet />,
 };
 
@@ -209,19 +200,19 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/plan': { el: () => <PlanEditor /> },
   '/hevy': { el: () => <Suspense fallback={null}><HevyImport /></Suspense> },
   '/records': { el: () => <RecordsWall /> },
-  '/muscles': { el: () => <MuscleMapPage /> },
+  '/muscles': { el: () => <Moved to="/train" /> },
   '/you': { el: () => <You />, tab: 'you' },
   '/insights': { el: () => <Insights />, tab: 'you' },
   '/earned': { el: () => <Earned /> },
   '/review': { el: () => <Moved to="/reports/week" /> },
   '/settings': { el: () => <SettingsScreen /> },
-  '/session': { el: () => <SessionScreen /> },
+  '/session': { el: () => <OldSession /> },
   '/session/log': { el: () => <LogScreen /> },
   '/session/done': { el: () => <Receipt /> },
   '/session/view': { el: () => <SavedWorkoutPage /> },
   '/train/history': { el: () => <HistoryPage /> },
   '/train/lifts': { el: () => <LiftsPage /> },
-  '/session/replay': { el: () => <Replay /> },
+  '/session/replay': { el: () => <OldReplay /> },
   '/achievements': { el: () => <AchievementsPage /> },
   // Readiness is retired (R3 x-ready); its stored answers stay. The body log takes its place.
   '/readiness': { el: () => <Moved to="/body" /> },
@@ -295,8 +286,6 @@ export function App() {
       {/* O42 slip 20: while a page's code loads, its name shows rather than a blank page. */}
       <Suspense fallback={<div className="page"><p className="k-q page-loading" role="status">Opening {(route.path.split('/').filter(Boolean).pop() ?? 'today').replace(/-/g, ' ')}…</p></div>}><RouteBoundary path={route.path} params={route.params}>{page.el()}</RouteBoundary></Suspense>
       {page.tab && <TabBar active={page.tab} />}
-      {/* Train shows its own "Back to the session" panel, so the floating pill would only cover it. */}
-      {page.tab && route.path !== '/train' && <ResumePill />}
       {sheet && SHEETS[sheet]?.()}
       <CelebrationWatcher />
       <AchievementWatcher />
@@ -306,7 +295,6 @@ export function App() {
       <MaintenanceWatcher />
       <ChallengeWatcher />
       <CardViewerHost />
-      {!route.path.startsWith('/session') && <QuietSession />}
     </div>
   );
 }
@@ -346,20 +334,4 @@ function OpenCounters() {
     if (settings.birthday && today.slice(5) === settings.birthday) void bump('birthday', { day: today });
   }, [settings?.setupDone, settings?.birthday, today]);
   return null;
-}
-
-function ResumePill() {
-  const active = useActiveSession();
-  const settings = useSettings();
-  const now = useNow(1000);
-  const sets = useLiveQuery(async () => (active ? await db.sets.where('sessionId').equals(active.id).toArray() : []), [active?.id]);
-  if (!active || !settings) return null;
-  const name = settings.plan ? findSession(settings.plan, active.session)?.name : undefined;
-  return (
-    <button type="button" className="resume" onClick={() => go('/session')}>
-      <span className="dot" />
-      {name ?? `Session ${active.session}`} · {clock(sessionClock(active, sets ?? [], now))}
-      <span className="q">Resume</span>
-    </button>
-  );
 }
