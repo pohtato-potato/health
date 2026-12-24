@@ -30,6 +30,8 @@ import { Today } from './screens/Today';
 import { Train } from './screens/Train';
 import { LogScreen } from './screens/train/Log';
 import { Receipt } from './screens/train/Receipt';
+import { SavedWorkoutPage } from './screens/train/Saved';
+import { HistoryPage } from './screens/train/History';
 import { Tracks, TrackPage } from './screens/Tracks';
 import { Journey } from './screens/Journey';
 import { You } from './screens/You';
@@ -94,7 +96,6 @@ const ArrivalRedirect = page(() => import('./screens/Postcard'), 'ArrivalRedirec
 const CharacterPage = page(() => import('./screens/Character'), 'CharacterPage');
 const PhysioPage = page(() => import('./screens/Physio'), 'PhysioPage');
 const RevealPage = page(() => import('./screens/Reveal'), 'RevealPage');
-const SessionView = page(() => import('./screens/SessionView'), 'SessionView');
 const Replay = page(() => import('./screens/live/Replay'), 'Replay');
 const SettingsScreen = page(() => import('./screens/Settings'), 'SettingsScreen');
 const ReportsHome = page(() => import('./screens/reports/ReportsHome'), 'ReportsHome');
@@ -216,7 +217,8 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/session': { el: () => <SessionScreen /> },
   '/session/log': { el: () => <LogScreen /> },
   '/session/done': { el: () => <Receipt /> },
-  '/session/view': { el: () => <SessionView /> },
+  '/session/view': { el: () => <SavedWorkoutPage /> },
+  '/train/history': { el: () => <HistoryPage /> },
   '/session/replay': { el: () => <Replay /> },
   '/achievements': { el: () => <AchievementsPage /> },
   // Readiness is retired (R3 x-ready); its stored answers stay. The body log takes its place.
