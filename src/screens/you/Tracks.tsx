@@ -42,7 +42,7 @@ function spanRange(you: You, span: number): DayKey[] {
 function figure(you: You, k: Key, days: DayKey[]): number | undefined {
   const all = seriesOf(k, you);
   if (TRACKS[k].line) return sorted(all).pop()?.[1];
-  if (k === 'sets') return days.reduce((n, d) => n + (all.get(d) ?? 0), 0);
+  if (k === 'sets') return days.some((d) => all.has(d)) ? days.reduce((n, d) => n + (all.get(d) ?? 0), 0) : undefined;
   // Today is not over, so it stays out of the averages.
   return meanBetween(all, days[0], addDays(you.today, -1));
 }

@@ -36,7 +36,7 @@ function Tile({ you, from, to, name, sub, onClick }: { you: You; from: DayKey; t
       <small>{sub}</small>
       <div style={{ margin: '10px 0' }}><Bars values={s.stepsByDay} h={120} colour={INK.steps} label={`Steps each day, ${name}`} /></div>
       <b style={{ color: s.steps === undefined ? undefined : INK.steps }}>{s.steps === undefined ? 'Not logged' : fmtInt(s.steps)}</b>steps
-      <b style={{ color: INK.sets }}>{s.workouts}</b>workout{s.workouts === 1 ? '' : 's'}
+      {s.workouts > 0 && <><b style={{ color: INK.sets }}>{s.workouts}</b>workout{s.workouts === 1 ? '' : 's'}</>}
     </button>
   );
 }
@@ -81,7 +81,7 @@ export function ReportsPage() {
     return (
       <button key={from} type="button" className="yo-trk" onClick={open} style={tint(INK.steps)}>
         <h3>{name}</h3>
-        <small>{s.steps === undefined ? 'Steps not logged' : `${fmtInt(s.steps)} steps`}, {s.workouts} workout{s.workouts === 1 ? '' : 's'}</small>
+        <small>{s.steps === undefined ? 'Steps not logged' : `${fmtInt(s.steps)} steps`}{s.workouts > 0 && `, ${s.workouts} workout${s.workouts === 1 ? '' : 's'}`}</small>
         <Bars values={s.stepsByDay} h={44} colour={INK.steps} label={`Steps each day, ${name}`} />
       </button>
     );
@@ -198,7 +198,7 @@ export function ReportPage({ mode }: { mode: 'week' | 'month' }) {
       <div className="lk-pad">
         <Pick label="Report length" items={[['week', 'Week'], ['month', 'Month']]} value={mode} onPick={(v) => go(`/reports/${v}`, v === 'week' ? { w: weekStart(to > you.today ? you.today : to) } : { m: to.slice(0, 7) }, { replace: true })} />
         {empty ? <h2>Nothing was logged</h2> : <h1>{s.steps === undefined ? 'Steps not logged' : `${fmtInt(s.steps)} steps`}</h1>}
-        <p className="yo-p">{s.workouts} workout{s.workouts === 1 ? '' : 's'}, {s.sets} set{s.sets === 1 ? '' : 's'}{sleeps.length ? `, ${fmtDuration(sleeps.reduce((a, b) => a + b, 0) / sleeps.length)} asleep a night` : ''}</p>
+        {s.workouts > 0 && <p className="yo-p">{s.workouts} workout{s.workouts === 1 ? '' : 's'}, {s.sets} set{s.sets === 1 ? '' : 's'}{sleeps.length ? `, ${fmtDuration(sleeps.reduce((a, b) => a + b, 0) / sleeps.length)} asleep a night` : ''}</p>}
         <Bars values={s.stepsByDay} h={100} colour={INK.steps} label="Steps each day" />
         <small>Steps each day</small>
         {road?.id === 'road' && <p className="yo-p">On the road: around {road.reached}.{road.ahead && road.aheadKm !== undefined ? ` ${road.ahead} is ${fmtInt(road.aheadKm)} km ahead.` : ''}</p>}

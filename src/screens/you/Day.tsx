@@ -72,7 +72,7 @@ export function DayPage() {
       )}
       <Field name="That week" hue={HUE.back}>
         <Bars values={week.stepsByDay} colour={INK.steps} label="Steps, Monday to Sunday" />
-        <Figures items={[{ v: week.steps === undefined ? undefined : fmtInt(week.steps), label: 'steps', c: INK.steps }, { v: fmtInt(week.workouts), label: 'workouts', c: INK.sets }]} />
+        <Figures items={[{ v: week.steps === undefined ? undefined : fmtInt(week.steps), label: 'steps', c: INK.steps }, ...(week.workouts ? [{ v: fmtInt(week.workouts), label: 'workouts', c: INK.sets }] : [])]} />
         <button type="button" className="lk-btn wide" onClick={() => go('/reports/week', { w: week.from })}>Open that week’s report</button>
       </Field>
       <div className="yo-dock">

@@ -46,7 +46,7 @@ export function YearPage() {
   return (
     <YouPage title="Your year" sub={first ? `${logged} day${logged === 1 ? '' : 's'} logged, from ${fmtDayMonth(first)}` : undefined} parent="/looking" className="yu-page">
       <div className="lk-pad">
-        {line && <div className="voice">{line}</div>}
+        {line && months.length > 0 && <div className="voice">{line}</div>}
         {!months.length && <><h2>Nothing here yet</h2><p className="yo-p">Your year fills in as you log.</p></>}
         {first && <><h3>Day one against today</h3><DayOne first={first} today={input.today} /></>}
         {months.length > 0 && <YearCounts counts={[{ n: logged, what: 'days logged' }, { n: km, what: 'km walked' }, { n: sessions, what: 'sessions' }, { n: sets, what: 'sets' }]} />}

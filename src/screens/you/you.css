@@ -109,7 +109,7 @@
 .yo-squares i { aspect-ratio: 1; border-radius: 4px; border: 1.5px solid #5d7486; }
 .yo-eras { display: flex; gap: 3px; height: 16px; }
 .yo-eras i { border-radius: 4px; }
-.yo-stretch.amber small { opacity: 1; }
+.yo .yo-stretch.amber small { opacity: 1; color: #2a1500; }
 .yo.yu-page small, .yo.yu-page span, .yo.rv-page span, .yo.rv-page small { font-size: max(15px, 1em); }
 .yo-gauges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .yo-gauges button { min-height: 88px; min-width: 0; border: 3px solid; border-radius: 22px; background: #ffffff0d; color: inherit; font: inherit; display: grid; align-content: center; justify-items: center; }
@@ -122,3 +122,9 @@
 .yo-set > button { gap: 12px; }
 .yo .yo-form input:not([type='checkbox']), .yo .yo-form select { min-height: 48px; }
 .yo small, .yo .tiles small { font-size: max(15px, 1em); }
+.yo .md-stk span, .yo .md-at span, .yo .md-key span, .yo .sn-t span { font-size: 15px; }
+/* At 340 wide the seven days still get 44px each. */
+@media (max-width: 360px) { .yo-cal { gap: 2px; margin-inline: -8px; } .yo-cal button { border-radius: 9px; } }
+.yo .yo-form label { display: grid; gap: 6px; }
+.yo .yo-form input:not([type='checkbox']), .yo .yo-form select { width: 100%; box-sizing: border-box; padding: 0 14px; border: 2px solid #ffffff40; border-radius: 14px; background: #ffffff0d; color: #fffdf2; font: 600 17px var(--sans); }
+.yo .yo-form select option { color: #0b1022; }

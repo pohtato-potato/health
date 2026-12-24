@@ -46,11 +46,11 @@ export function MomentumPage() {
           const workouts = you.sessions.filter((s) => s.status === 'done' && s.date >= e.from && s.date <= e.to).length;
           return (
             <div key={e.n} className="lk-ln">
-              <b className="yo-val" style={{ '--c': INK.era, fontSize: 40, textAlign: 'left', minWidth: 56 } as React.CSSProperties}>{roman(e.n)}</b>
+              <b className="yo-val" style={{ '--c': INK.era, fontSize: 40, textAlign: 'left', width: 56, flex: '0 0 56px' } as React.CSSProperties}>{roman(e.n)}</b>
               <span>
                 {e.name}
                 <small>{fmtDayMonth(e.from)} to {e.current ? 'now' : fmtDayMonth(e.to)}</small>
-                <small>{avg === undefined ? 'Steps not logged' : `${fmtInt(Math.round(avg))} steps a day`}, {workouts} workout{workouts === 1 ? '' : 's'}</small>
+                <small>{avg === undefined ? 'Steps not logged' : `${fmtInt(Math.round(avg))} steps a day`}{workouts > 0 && `, ${workouts} workout${workouts === 1 ? '' : 's'}`}</small>
               </span>
             </div>
           );

@@ -52,11 +52,12 @@ export function LookingPage() {
   const dayBy = new Map(you.days.map((d) => [d.date, d]));
   const perfect = [...logged].filter((d) => d <= today && dayRings(settings, d, dayBy.get(d), you.entries.filter((e) => e.date === d)).rings.perfect);
   const tallies: [string, Tally, string][] = [
-    ['Days at the step goal', stepTallyFor(settings, you.days, today, seasonStart), 'days'],
-    ['Sessions', trainingTallyFor(you.sessions, today, seasonStart), 'done'],
-    ['Perfect days', tally(perfect, today, seasonStart), 'days'],
+    // A tally of nothing logged is missing, not zero.
+    ...(you.days.some((d) => d.steps !== undefined) ? [['Days at the step goal', stepTallyFor(settings, you.days, today, seasonStart), 'days'] as [string, Tally, string]] : []),
+    ...(you.sessions.length ? [['Sessions', trainingTallyFor(you.sessions, today, seasonStart), 'done'] as [string, Tally, string]] : []),
+    ...(logged.size ? [['Perfect days', tally(perfect, today, seasonStart), 'days'] as [string, Tally, string]] : []),
   ];
-  const walked = (s: typeof week) => `${s.steps === undefined ? 'Steps not logged' : `${fmtInt(s.steps)} steps`}, ${s.workouts} workout${s.workouts === 1 ? '' : 's'}.`;
+  const walked = (s: typeof week) => `${s.steps === undefined ? 'Steps not logged' : `${fmtInt(s.steps)} steps`}${s.workouts ? `, ${s.workouts} workout${s.workouts === 1 ? '' : 's'}` : ''}.`;
 
   return (
     <YouPage title="Looking back" sub="Pick a stretch of time">
