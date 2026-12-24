@@ -1,5 +1,8 @@
 /* You and everything behind it (design board 5). Floors: 15px letters, 44px buttons. */
 .lk.yo .yo-val { font-size: 22px; text-align: right; color: var(--c, var(--lk-ink)); white-space: nowrap; }
+/* The older cards, headings and tape numbers that sit on You's pages take the new lettering. */
+.yo { --serif: 'DM Sans Variable', 'DM Sans', system-ui, sans-serif; --sans: var(--serif); }
+.yo .num { font-weight: 700; }
 .yo-chev { flex: none; opacity: 0.85; }
 .lk.yo .yo-p { margin: 10px 0; }
 .lk.yo .yo-soft { color: var(--soft); font-size: 16px; }
