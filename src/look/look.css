@@ -190,3 +190,7 @@
 .lk .page.cd-page, .lk .page.dayclosed { background: none; min-height: 0; padding-top: 0; padding-bottom: 0; }
 .lk .page, .lk .page :is(h1, h2, h3, p, b, span, button, small) { font-family: 'DM Sans Variable', system-ui, sans-serif; font-style: normal; }
 .lk .lk-star { display: grid; justify-items: center; gap: 4px; margin: 0; font-weight: 700; color: var(--gold); text-align: center; }
+
+/* The floors inside the older parts these pages still use: 15px letters, 44px buttons. */
+.lk.lk :is(.chip, .chip span, .datechip-pick, .t11, .t12, .t13, .t14, .q, .k-q, .lbl, .link, .nd-tl, .md-cap) { font-size: 15px; }
+.lk.lk :is(.round, .chip) { min-width: 44px; min-height: 44px; }
