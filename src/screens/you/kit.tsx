@@ -75,9 +75,10 @@ export function Bars({ values, h = 110, colour, label, marks, floor }: { values:
 }
 
 /** A line through the days that have a value, with a dot on each reading when there are few. */
-export function Line({ values, h = 110, colour, label, mark, dashed }: { values: (number | undefined | null)[]; h?: number; colour: string; label: string; mark?: number; dashed?: boolean }) {
+export function Line({ values, h = 110, colour, label, mark, dashed, span = 0 }: { values: (number | undefined | null)[]; h?: number; colour: string; label: string; mark?: number; dashed?: boolean; /** Smallest spread drawn, so a one-point wobble stays small. */ span?: number }) {
   const known = values.filter((v): v is number => v != null);
-  const lo = Math.min(...known), hi = Math.max(...known);
+  let lo = Math.min(...known), hi = Math.max(...known);
+  if (hi - lo < span) { const mid = (hi + lo) / 2; lo = mid - span / 2; hi = mid + span / 2; }
   const x = (i: number) => 8 + (i / Math.max(1, values.length - 1)) * (W - 16);
   const y = (v: number) => (hi === lo ? h / 2 : h - 10 - ((v - lo) / (hi - lo)) * (h - 20));
   const pts = values.flatMap((v, i) => (v == null ? [] : [{ i, v }]));

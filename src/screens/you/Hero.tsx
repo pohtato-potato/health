@@ -55,8 +55,8 @@ function Stars({ you, kind, at }: { you: YouInput & { start: string }; kind: Her
         const i = daysBetween(you.start, d), q = rings.get(d) ?? 0, r = kind === 'waist' ? 4.6 : Math.min(3.6, 0.9 + q * 0.62);
         return (
           <g key={d}>
-            <circle cx={x(i)} cy={y(v)} r={r * 3.2} fill={colour} opacity={0.05 + q * 0.05} />
-            <circle cx={x(i)} cy={y(v)} r={r} fill="#fff" opacity={0.45 + q * 0.13} />
+            <circle cx={x(i)} cy={y(v)} r={r * (n > 60 ? 2 : 3.2)} fill={colour} opacity={0.04 + q * 0.04} />
+            <circle cx={x(i)} cy={y(v)} r={n > 60 ? r * 0.8 : r} fill="#fff" opacity={0.45 + q * 0.13} />
           </g>
         );
       })}

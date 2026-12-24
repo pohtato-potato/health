@@ -3,7 +3,6 @@ import { saveBackup } from '../../db/backup';
 import type { DueItem } from '../../domain/dueLines';
 import { lastFullWeek } from '../../domain/weekly';
 import { go } from '../../router';
-import { Ln } from './kit';
 
 export const STORY_SEEN_KEY = 'you-story-seen';
 
@@ -47,7 +46,10 @@ export function DueLines({ items, today, onBridge }: { items: DueItem[]; today: 
   return (
     <div>
       {items.map((d) => (
-        <Ln key={d.id} name={d.text} value={<span className="yo-sw">{d.action}</span>} onClick={() => void act(d)} />
+        <button key={d.id} type="button" className="lk-ln" onClick={() => void act(d)}>
+          <span>{d.text}</span>
+          <span className="yo-sw">{d.action}</span>
+        </button>
       ))}
       {failed && <p className="yo-err" role="alert">That backup didn't save. Nothing has changed; try again, or use Settings.</p>}
     </div>

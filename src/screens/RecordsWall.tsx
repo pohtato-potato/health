@@ -4,16 +4,15 @@ import { allExercises, realSets, topOfRange, type ExerciseDef } from '../domain/
 import { medalsFor, type Medal } from '../domain/records';
 import { strengthForecast } from '../domain/strengthForecast';
 import { useAllSets, useSettings } from '../db/hooks';
-import { back } from '../router';
-import { Icon } from '../ui/Icon';
+import { INK, Ln, Loading, tint, YouPage } from './you/kit';
 
-const MEDAL_INK: Record<Medal, string> = { gold: 'var(--gold)', silver: '#c9c6d6', bronze: '#d39a6e' };
+const PLACE: Record<Medal, string> = { gold: 'Best', silver: 'Second', bronze: 'Third' };
 
 /** Every exercise's three best sets, by clean reps times load. */
 export function RecordsWall() {
   const settings = useSettings();
   const sets = useAllSets();
-  if (!settings?.plan || !sets) return <div className="page bare" />;
+  if (!settings || !sets) return <Loading />;
   const eq = settings.equipment;
   /** The next weight step at the top of the range: what the forecast aims for. */
   const forecastTarget = (ex: ExerciseDef, kg: number | null) => {
@@ -22,49 +21,31 @@ export function RecordsWall() {
     const reps = topOfRange(ex);
     return next !== undefined && reps !== undefined ? { kg: next, reps } : undefined;
   };
-  const rows = allExercises(settings.plan)
+  const rows = (settings.plan ? allExercises(settings.plan) : [])
     .map((ex) => ({ ex, medals: medalsFor(ex, sets) }))
     .filter((r) => r.medals.length)
     .sort((a, b) => b.medals[0].score - a.medals[0].score);
+  const count = realSets(sets).filter((x) => x.mark === '!!').length;
 
   return (
-    <div className="page bare">
-      <button type="button" className="backlink" onClick={() => back('/train')}>
-        <Icon name="left" size={20} stroke={1.8} />
-        Train
-      </button>
-      <h1 className="h1">Records</h1>
-      {/* O42 slip 26: the same count as Train's Records door. */}
-      <div className="t17">{fmtInt(realSets(sets).filter((x) => x.mark === '!!').length)} records set</div>
-      <div className="t14 q lh">The three best sessions for each exercise, counted in clean reps times the weight.</div>
-      {rows.length === 0 && <div className="t15 q">Records appear after your first sessions.</div>}
-      {rows.map(({ ex, medals }) => (
-        <div key={ex.id} className="card" style={{ gap: 8 }}>
-          <div className="t17">{ex.name}</div>
-          {(() => {
-            const target = forecastTarget(ex, medals[0].loadKg);
-            const f = target ? strengthForecast(ex, sets, target) : undefined;
-            return f?.date && target ? (
-              <div className="t13 q">
-                {fmtKg(target.kg)} kg × {target.reps} around {fmtDayMonth(f.date)}
-              </div>
-            ) : null;
-          })()}
-          {medals.map((m) => (
-            <div key={m.medal} className="row base" style={{ minHeight: 32 }}>
-              <span className="row" style={{ gap: 10, justifyContent: 'flex-start' }}>
-                <i className="medal" style={{ background: MEDAL_INK[m.medal] }} aria-label={m.medal} />
-                <span className="t15 tn">
-                  {m.loadKg !== null ? `${fmtKg(m.loadKg)} kg × ` : ''}
-                  {m.reps}
-                  {m.clean < m.reps ? <span className="t12 q"> · {m.clean} clean</span> : null}
-                </span>
-              </span>
-              <span className="t13 q">{fmtDayMonth(m.date)}</span>
+    <YouPage title="Personal records" sub={count ? `${fmtInt(count)} record${count === 1 ? '' : 's'} set` : 'Your three best for every lift'} parent="/weeks">
+      <div className="lk-pad">
+        {rows.length === 0 && <p className="yo-p">Records appear after your first sessions.</p>}
+        {rows.map(({ ex, medals }, i) => {
+          const [best, ...rest] = medals;
+          const target = forecastTarget(ex, best.loadKg);
+          const f = target ? strengthForecast(ex, sets, target) : undefined;
+          return (
+            <div key={ex.id} className="yo-trk" style={tint(INK.gold)}>
+              <h3>{ex.name}</h3>
+              <b className="lit" style={{ fontSize: i ? 40 : 56 }}>{best.loadKg !== null ? `${fmtKg(best.loadKg)} kg × ` : ''}{best.reps}</b>
+              <small>{PLACE[best.medal]}, {fmtDayMonth(best.date)}{best.clean < best.reps ? `, ${best.clean} clean` : ''}</small>
+              {rest.map((m) => <Ln key={m.medal} name={PLACE[m.medal]} sub={fmtDayMonth(m.date)} value={`${m.loadKg !== null ? `${fmtKg(m.loadKg)} kg × ` : ''}${m.reps}`} />)}
+              {f?.date && target && <small>Next: {fmtKg(target.kg)} kg × {target.reps}, around {fmtDayMonth(f.date)}</small>}
             </div>
-          ))}
-        </div>
-      ))}
-    </div>
+          );
+        })}
+      </div>
+    </YouPage>
   );
 }

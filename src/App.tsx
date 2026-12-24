@@ -28,10 +28,13 @@ import { bump, patchSettings } from './db/actions';
 import { DEFAULT_EQUIPMENT, DEFAULT_PLAN } from './domain/defaultPlan';
 import { Today } from './screens/Today';
 import { Train } from './screens/Train';
-import { Tracks, TrackPage } from './screens/Tracks';
+import { TracksPage, TrackPage } from './screens/you/Tracks';
+import { MomentumPage } from './screens/you/Momentum';
+import { ComparePage } from './screens/you/Compare';
+import { DayPage } from './screens/you/Day';
+import { WeeksPage, ReportsPage, ReportPage } from './screens/you/Weeks';
 import { Journey } from './screens/Journey';
 import { You } from './screens/You';
-import { Insights } from './screens/Insights';
 import { Earned } from './screens/Earned';
 import { Setup } from './screens/Setup';
 import { FoodToday } from './screens/FoodToday';
@@ -96,10 +99,6 @@ const RevealPage = page(() => import('./screens/Reveal'), 'RevealPage');
 const SessionView = page(() => import('./screens/SessionView'), 'SessionView');
 const Replay = page(() => import('./screens/live/Replay'), 'Replay');
 const SettingsScreen = page(() => import('./screens/Settings'), 'SettingsScreen');
-const ReportsHome = page(() => import('./screens/reports/ReportsHome'), 'ReportsHome');
-const WeeklyStory = page(() => import('./screens/reports/WeeklyStory'), 'WeeklyStory');
-const MonthPage = page(() => import('./screens/reports/MonthPage'), 'MonthPage');
-const Archive = page(() => import('./screens/reports/Archive'), 'Archive');
 const Corrections = page(() => import('./screens/reports/Corrections'), 'Corrections');
 const DawnPage = page(() => import('./screens/Dawn'), 'DawnPage');
 const WrappedPage = page(() => import('./screens/Reports'), 'WrappedPage');
@@ -129,7 +128,8 @@ const SHEETS: Record<string, () => ReactNode> = {
 const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/today': { el: () => <Today />, tab: 'today' },
   '/train': { el: () => <Train />, tab: 'train' },
-  '/tracks': { el: () => <Tracks />, tab: 'you' },
+  '/tracks': { el: () => <TracksPage />, tab: 'you' },
+  '/compare': { el: () => <ComparePage />, tab: 'you' },
   '/journey': { el: () => <Journey /> },
   '/walk': { el: () => <WalkTab />, tab: 'walk' },
   '/football': { el: () => <Football />, tab: 'football' },
@@ -208,12 +208,12 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/records': { el: () => <RecordsWall /> },
   '/muscles': { el: () => <MuscleMapPage /> },
   '/you': { el: () => <You />, tab: 'you' },
-  '/momentum': { el: () => <Moved to="/insights" />, tab: 'you' },
-  '/weeks': { el: () => <Moved to="/reports" />, tab: 'you' },
-  '/day': { el: () => <Moved to="/you" />, tab: 'you' },
+  '/momentum': { el: () => <MomentumPage />, tab: 'you' },
+  '/weeks': { el: () => <WeeksPage />, tab: 'you' },
+  '/day': { el: () => <DayPage />, tab: 'you' },
   '/looking': { el: () => <Moved to="/reports" />, tab: 'you' },
   '/data': { el: () => <Moved to="/settings" />, tab: 'you' },
-  '/insights': { el: () => <Insights />, tab: 'you' },
+  '/insights': { el: () => <Moved to="/tracks" />, tab: 'you' },
   '/earned': { el: () => <Earned /> },
   '/review': { el: () => <Moved to="/reports/week" /> },
   '/settings': { el: () => <SettingsScreen /> },
@@ -227,10 +227,10 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/body': { el: () => <BodyLogPage /> },
   '/checkin': { el: () => <CheckInScreen /> },
   '/photos': { el: () => <PhotosPage /> },
-  '/reports': { el: () => <ReportsHome />, tab: 'you' },
-  '/reports/week': { el: () => <WeeklyStory />, tab: 'you' },
-  '/reports/month': { el: () => <MonthPage />, tab: 'you' },
-  '/reports/archive': { el: () => <Archive />, tab: 'you' },
+  '/reports': { el: () => <ReportsPage />, tab: 'you' },
+  '/reports/week': { el: () => <ReportPage key="week" mode="week" />, tab: 'you' },
+  '/reports/month': { el: () => <ReportPage key="month" mode="month" />, tab: 'you' },
+  '/reports/archive': { el: () => <Moved to="/reports" />, tab: 'you' },
   '/reports/corrections': { el: () => <Corrections />, tab: 'you' },
   '/week': { el: () => <Moved to="/reports/week" /> },
   '/receipt': { el: () => <Moved to="/reports/week" /> },
