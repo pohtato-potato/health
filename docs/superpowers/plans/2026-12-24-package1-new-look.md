@@ -24,6 +24,7 @@ Today, steps ring, Food, More logs, Drinks, Night out, Free meal, Waist, Morning
 ### Owner's calls (from the briefs)
 - Glow light, always moving; DM Sans; blue and green for good; five sleep words; hold to tick.
 - What board 5 leaves off Today stays off; Due now is right as built; the older parts are redrawn.
+- Do everything left open, rest day and watch scores included.
 
 ### Claude's calls (change any of them)
 - Off Today: the painting scene, the "Next" moment card with its one-tap protein add, the voice line and drawer,
@@ -32,7 +33,7 @@ Today, steps ring, Food, More logs, Drinks, Night out, Free meal, Waist, Morning
 - The five words are stored as the 1 to 5 the app already keeps. No stored data shape changed.
 - Morning log, Dawn, Close the day and Good night are redrawn to board 5. Pop-ups show one at a time, and one
   with Undo goes first.
-- Still in the old sheet style: Add food, Create a food, Quick kcal, From the label, Checklist edit.
-- The board's "Rest day today" switch and watch scores are left out: nothing stores them, and no data shape
-  changes without the owner's word.
+- Add food, its forms, Save as a meal, the entry editor and the checklist are full pages in the new look.
+- Rest day and watch scores are new optional day fields (`restDay`, `watch`), so old entries read as before.
+  A rest day only changes Today's "Next" line; training and match numbers ignore it. Nothing reads the scores yet.
 - Components no longer used by Today were left in place, with their tests.
