@@ -8,10 +8,10 @@ import './you.css';
 export const YOU_AIM: Aim = { c: '#7fd8ff', d: '#8f7dff', at: [0.3, 0.25] };
 
 /** A page behind You: its name, a way back, and the light. `parent` is where Back goes when opened directly. */
-export function YouPage({ title, sub, parent = '/you', aim = YOU_AIM, end, children, className }: { title: ReactNode; sub?: ReactNode; parent?: string; aim?: Aim; end?: ReactNode; children: ReactNode; className?: string }) {
+export function YouPage({ title, sub, parent = '/you', aim = YOU_AIM, end, children, className, onBack }: { title: ReactNode; sub?: ReactNode; parent?: string; aim?: Aim; end?: ReactNode; children: ReactNode; className?: string; onBack?: () => void }) {
   return (
     <LookPage aim={aim} className={`yo${className ? ` ${className}` : ''}`}>
-      <PageTop title={title} sub={sub} back={() => goBack(parent)} end={end} stick />
+      <PageTop title={title} sub={sub} back={onBack ?? (() => goBack(parent))} end={end} stick />
       {children}
     </LookPage>
   );

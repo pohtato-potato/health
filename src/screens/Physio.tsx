@@ -6,10 +6,12 @@ import type { Day, SetEntry, Settings, TrainingSession } from '../domain/types';
 import { bump } from '../db/actions';
 import { downloadBlob } from '../db/backup';
 import { useAllDays, useAllSets, useSessions, useSettings, useToday } from '../db/hooks';
-import { back } from '../router';
-import { Icon } from '../ui/Icon';
+import { discomfortByExercise } from '../domain/trackStats';
+import { realSets } from '../domain/plan';
+import { Field, HUE } from '../look/Page';
+import { Ln, Loading, YouPage } from './you/kit';
 import { useToast } from '../ui/Toasts';
-import { doneSessions, flagEvents } from '../state/derived';
+import { doneSessions, flagEvents, nextUp } from '../state/derived';
 
 const WEEKS = 8;
 
@@ -85,7 +87,7 @@ export function PhysioPage() {
   const days = useAllDays();
   const today = useToday();
   const toast = useToast();
-  if (!settings || !sessions || !sets || !days) return <div className="page bare" />;
+  if (!settings || !sessions || !sets || !days) return <Loading />;
   const s = physioSummary(settings, sessions, sets, days, today);
   const text = physioText(s, settings.name);
 
@@ -100,61 +102,42 @@ export function PhysioPage() {
     }
   };
 
+  const plan = settings.plan;
+  const swapsNow = plan ? nextUp(settings, sessions, sets, days)?.swaps ?? [] : [];
+  const tags = discomfortByExercise(realSets(sets));
+  const nameOf = (id: string) => exName(plan, id);
+
   return (
-    <div className="page bare">
-      <button type="button" className="backlink" onClick={() => back('/tracks')}>
-        <Icon name="left" size={20} stroke={1.8} />
-        Back
-      </button>
-      <div className="col gap6">
-        <h1 className="h1">For your physio</h1>
-        <div className="t15 q lh">
-          The last {WEEKS} weeks: every joint flag, every swap, and how the exercises that load those joints are going. {s.sessions} sessions.
-        </div>
-      </div>
-      <div className="card" style={{ gap: 8 }}>
-        <div className="lbl apri">Joint flags</div>
-        {s.groups.map((g) => (
-          <div key={g.group} className="row t15">
-            <span>{g.group}</span>
-            <span className="q">{g.n ? `${g.n} · last ${fmtDayMonth(g.last!)} (${daysBetween(g.last!, today)} days ago)` : 'none'}</span>
-          </div>
-        ))}
-        {s.events.map((e, i) => (
-          <div key={i} className="t13 q">
-            {fmtDayMonth(e.date)} · {e.label} ({e.where})
-          </div>
-        ))}
-      </div>
-      {s.swaps.length > 0 && (
-        <div className="card" style={{ gap: 8 }}>
-          <div className="lbl">Swaps</div>
-          {s.swaps.map((w, i) => (
-            <div key={i} className="t14 lh">
-              {fmtDayMonth(w.date)} · {w.text}
-            </div>
-          ))}
-        </div>
+    <YouPage title="For your physio" sub={`The last ${WEEKS} weeks, ${s.sessions} session${s.sessions === 1 ? '' : 's'}`} parent="/body">
+      <Field name="Joint flags" hue={HUE.meal}>
+        {s.groups.length === 0 && <p className="yo-p">Your plan has no joint checks.</p>}
+        {s.groups.map((g) => <Ln key={g.group} name={g.group} sub={g.n ? `Last ${fmtDayMonth(g.last!)}, ${daysBetween(g.last!, today)} days ago` : 'No flags'} value={g.n} />)}
+        {s.events.map((e, i) => <Ln key={i} name={e.label} sub={`${fmtDayMonth(e.date)}, ${e.where}`} />)}
+      </Field>
+      {(s.swaps.length > 0 || swapsNow.length > 0) && (
+        <Field name="Swaps" hue={HUE.next}>
+          {swapsNow.map((w) => <Ln key={w.from} name={`${nameOf(w.from)} is out for ${w.flag.group.toLowerCase()}`} sub={`${nameOf(w.to)} covers it`} />)}
+          {s.swaps.map((w, i) => <Ln key={i} name={w.text} sub={fmtDayMonth(w.date)} />)}
+        </Field>
       )}
       {s.exercises.length > 0 && (
-        <div className="card" style={{ gap: 10 }}>
-          <div className="lbl">Exercises that load those joints</div>
+        <Field name="Exercises that load those joints" hue={HUE.prog}>
           {s.exercises.map((x) => (
-            <div key={x.name} className="col gap2">
-              <span className="t15">{x.name}</span>
-              {(x.lines.length ? x.lines : ['Not done in this period']).map((l) => (
-                <span key={l} className="t13 q tn">
-                  {l}
-                </span>
-              ))}
+            <div key={x.name} className="lk-ln">
+              <span>{x.name}{(x.lines.length ? x.lines : ['Not done in this period']).map((l) => <small key={l}>{l}</small>)}</span>
             </div>
           ))}
-        </div>
+        </Field>
       )}
-      <button type="button" className="btn lg block" onClick={share}>
-        Share as text
-      </button>
-      <div className="t12 d center lh">Shared only when you tap, as plain text. No photos, no food, no weight.</div>
-    </div>
+      {tags.length > 0 && (
+        <Field name="Discomfort, by exercise" hue={HUE.night}>
+          {tags.map((t) => <Ln key={t.exercise} name={t.exercise} sub={Object.entries(t.tags).map(([k, n]) => `${k} × ${n}`).join(', ')} />)}
+        </Field>
+      )}
+      <div className="lk-pad">
+        <button type="button" className="lk-btn main wide" onClick={share}>Share as text</button>
+        <p className="yo-p yo-soft">Shared only when you tap, as plain text. No photos, no food, no weight.</p>
+      </div>
+    </YouPage>
   );
 }

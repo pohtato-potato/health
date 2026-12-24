@@ -5,8 +5,8 @@ import { DecField, IntField, Stepper } from '../../ui/controls';
 /** The four-weekly check-in's pure parts (board W8, y8-body). No router here, so they render in tests. */
 export type CheckStep = 'photos' | 'tape' | 'tshirt' | 'result';
 const STEPS: { id: CheckStep; name: string }[] = [
-  { id: 'photos', name: 'Photos' },
   { id: 'tape', name: 'Tape' },
+  { id: 'photos', name: 'Photos' },
   { id: 'tshirt', name: 'T-shirt' },
   { id: 'result', name: 'Done' },
 ];
@@ -24,13 +24,14 @@ export function CheckSteps({ at }: { at: CheckStep }) {
 }
 
 /** One tape reading: its name, a yellow tape that slides to the number, the number large between − and + (type it or step it), and last time. */
-export function TapeCard({ label, hint, value, onChange }: { label: string; hint: string; value: number; onChange: (v: number) => void }) {
+export function TapeCard({ label, hint, value, onChange, kept, onKeep }: { label: string; hint: string; value: number; onChange: (v: number) => void; kept?: boolean; onKeep?: (keep: boolean) => void }) {
   return (
     <div className="ck-m">
       <span className="ck-m-h">{label}</span>
       <div className="ck-tape" aria-hidden="true"><span style={{ '--x': `${-((value * 100) % 100)}px` } as CSSProperties} /></div>
       <Stepper value={value} onChange={onChange} step={0.1} min={20} max={70} decimals={1} unit="in" size={36} label={label} />
       <span className="ck-m-lt">{hint}</span>
+      {onKeep && <button type="button" className="lk-btn wide" aria-pressed={kept} onClick={() => onKeep(!kept)}>{kept ? '✓ Will be saved' : 'Keep this reading'}</button>}
     </div>
   );
 }

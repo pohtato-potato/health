@@ -1,4 +1,3 @@
-import { RegionFrame } from '../ui/live/RegionFrame';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { scheduleDing, unlockAudio } from '../audio';
@@ -14,6 +13,7 @@ import { db, uid } from '../db/db';
 import { useAllDays, useSettings } from '../db/hooks';
 import { go } from '../router';
 import { Icon } from '../ui/Icon';
+import { Loading, YouPage } from './you/kit';
 import { useToast } from '../ui/Toasts';
 import { saveFullBackup } from '../db/fullBackup';
 import { askConfirm } from '../ui/Confirm';
@@ -56,7 +56,7 @@ export function CheckInScreen() {
   const last = frozen.current;
   const toast = useToast();
   const [savingFull, setSavingFull] = useState(false);
-  const [step, setStep] = useState<Step>('photos');
+  const [step, setStep] = useState<Step>('tape');
   const [shots, setShots] = useState<Partial<Record<Pose, Shot>>>({});
   const [pose, setPose] = useState<Pose>('front');
   const [standing, setStanding] = useState<number | null>(null);
@@ -69,11 +69,22 @@ export function CheckInScreen() {
   const [saved, setSaved] = useState<CheckIn | null>(null);
   const started = useRef(Date.now());
 
-  if (!settings || !days || !last) return <RegionFrame className="bare ci-k ck-page" />;
+  if (!settings || !days || !last) return <Loading />;
+  // What the tape shows before it is touched. Only a reading that was taken is saved.
   const std = standing ?? last.lastWaist?.waistStanding ?? 36;
   const rel = relaxed ?? last.lastRelaxed?.waistRelaxed ?? std + 1;
   const sl = slouched ?? last.lastSlouch?.waistSlouched ?? std + 1.5;
   const sh = shoulders ?? last.lastShoulders?.shoulders ?? 46;
+
+  const tape: Partial<Measurement> = {
+    ...(relaxed !== null && { waistRelaxed: relaxed }),
+    ...(standing !== null && { waistStanding: standing }),
+    ...(slouched !== null && { waistSlouched: slouched }),
+    ...(shoulders !== null && { shoulders }),
+    ...entered(readings),
+  };
+  const teeAll = tee.shoulders && tee.arms && tee.stomach ? { ...tee } : undefined;
+  const anything = Object.keys(tape).length > 0 || Object.keys(shots).length > 0 || !!teeAll || !!line.trim();
 
   const save = async () => {
     const id = uid();
@@ -84,39 +95,32 @@ export function CheckInScreen() {
       await db.photos.put({ id: pid, checkinId: id, date, pose: p, blob: s.blob, width: s.width, height: s.height });
       photos[p] = pid;
     }
-    const m: Measurement = { id: uid(), date, at: Date.now(), waistStanding: std, waistRelaxed: rel, waistSlouched: sl, shoulders: sh, ...entered(readings) };
-    await db.measurements.put(m);
-    const tshirt = tee.shoulders && tee.arms && tee.stomach ? { ...tee } : undefined;
-    const c: CheckIn = { id, date, at: Date.now(), photos, measurementId: m.id, tshirt, line: line.trim() || undefined };
+    const m: Measurement | undefined = Object.keys(tape).length ? { ...tape, id: uid(), date, at: Date.now() } : undefined;
+    if (m) await db.measurements.put(m);
+    const c: CheckIn = { id, date, at: Date.now(), photos, measurementId: m?.id, tshirt: teeAll, line: line.trim() || undefined };
     await db.checkins.put(c);
     setSaved(c);
     setStep('result');
   };
 
-  const header = (
-    <div className="row">
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Leave the check-in"
-        onClick={async () => {
-          if (step === 'result' || (await askConfirm({ title: 'Leave the check-in?', body: 'Nothing from it is saved yet.', yes: 'Leave', no: 'Stay' }))) go('/today', undefined, { replace: true });
-        }}
-      >
-        <Icon name="close" size={20} stroke={1.8} />
-      </button>
-      <h1 className="ck-title">Body check-in</h1>
-      <div style={{ width: 44 }} />
-    </div>
+  const leave = async () => {
+    if (step === 'result' || !anything || (await askConfirm({ title: 'Leave the check-in?', body: 'Nothing from it is saved yet.', yes: 'Leave', no: 'Stay' }))) go('/body', undefined, { replace: true });
+  };
+  const page = (children: React.ReactNode) => (
+    <YouPage title="Check-in" sub={step === 'result' ? 'Done' : undefined} onBack={() => void leave()}>
+      <div className="lk-pad col gap14">
+        <CheckSteps at={step} />
+        {children}
+        {step !== 'result' && <button type="button" className="lk-btn wide" disabled={!anything} onClick={() => void save()}>Stop here and keep what is done</button>}
+      </div>
+    </YouPage>
   );
-  const top = <>{header}<CheckSteps at={step} /></>;
 
   if (step === 'photos') {
     const done = POSES.filter((p) => shots[p]).length;
-    return (
-      <RegionFrame className="bare ci-k ck-page" style={{ gap: 14, paddingTop: 'calc(12px + var(--safe-top))' }}>
-        {top}
-        <h1 className="h1">Photos</h1>
+    return page(
+      <>
+        <h2>Three photos</h2>
         <div className="seg" role="tablist">
           {POSES.map((p) => (
             <button key={p} type="button" role="tab" className={p === pose ? 'on' : undefined} onClick={() => setPose(p)}>
@@ -139,23 +143,22 @@ export function CheckInScreen() {
           onRetake={() => setShots((x) => ({ ...x, [pose]: undefined }))}
         />
         <div className="row" style={{ gap: 10 }}>
-          <button type="button" className="btn ghost" onClick={() => setStep('tape')}>
+          <button type="button" className="lk-btn" onClick={() => setStep('tshirt')}>
             {done ? 'Skip the rest' : 'Skip photos'}
           </button>
-          <button type="button" className="btn grow" disabled={done < 3} onClick={() => setStep('tape')}>
-            Next: tape measure
+          <button type="button" className="lk-btn main grow" disabled={done < 3} onClick={() => setStep('tshirt')}>
+            Next: T-shirt
           </button>
         </div>
-      </RegionFrame>
+      </>,
     );
   }
 
   if (step === 'tape') {
-    return (
-      <RegionFrame className="bare ci-k ck-page" style={{ gap: 16, paddingTop: 'calc(12px + var(--safe-top))' }}>
-        {top}
-        <h1 className="h1">Tape measure</h1>
-        <div className="card" style={{ gap: 6 }}>
+    return page(
+      <>
+        <h2>Tape measure</h2>
+        <div className="col gap6">
           <div className="t14 lh">
             <b style={{ fontWeight: 500 }}>Waist:</b> <span className="q">at the navel. Tape level, snug but not tight, breathe out normally.</span>
           </div>
@@ -166,25 +169,24 @@ export function CheckInScreen() {
             <b style={{ fontWeight: 500 }}>Arms:</b> <span className="q">flexed, at the widest point. Optional.</span>
           </div>
         </div>
-        <TapeCard label="Waist, relaxed" hint={last.lastRelaxed ? `Last time ${last.lastRelaxed.waistRelaxed} · stand normally, breathe out, don't pull in` : "Stand normally, breathe out, don't pull in"} value={rel} onChange={setRelaxed} />
-        <TapeCard label="Waist, stomach tucked" hint={last.lastWaist ? `Last time ${last.lastWaist.waistStanding}` : 'First reading'} value={std} onChange={setStanding} />
-        <TapeCard label="Waist, slouched" hint={last.lastSlouch ? `Last time ${last.lastSlouch.waistSlouched} · the gap tracks posture` : 'The gap from standing tracks posture'} value={sl} onChange={setSlouched} />
-        <TapeCard label="Shoulders" hint={last.lastShoulders ? `Last time ${last.lastShoulders.shoulders}` : 'First reading'} value={sh} onChange={setShoulders} />
-        <RatioCard ratio={sh / std} was={last.lastShoulders && last.lastWaist ? last.lastShoulders.shoulders! / last.lastWaist.waistStanding! : undefined} />
+        <TapeCard label="Waist, relaxed" hint={last.lastRelaxed ? `Last time ${last.lastRelaxed.waistRelaxed} · stand normally, breathe out, don't pull in` : "Stand normally, breathe out, don't pull in"} value={rel} onChange={setRelaxed} kept={relaxed !== null} onKeep={(k) => setRelaxed(k ? rel : null)} />
+        <TapeCard label="Waist, stomach tucked" hint={last.lastWaist ? `Last time ${last.lastWaist.waistStanding}` : 'First reading'} value={std} onChange={setStanding} kept={standing !== null} onKeep={(k) => setStanding(k ? std : null)} />
+        <TapeCard label="Waist, slouched" hint={last.lastSlouch ? `Last time ${last.lastSlouch.waistSlouched} · the gap tracks posture` : 'The gap from standing tracks posture'} value={sl} onChange={setSlouched} kept={slouched !== null} onKeep={(k) => setSlouched(k ? sl : null)} />
+        <TapeCard label="Shoulders" hint={last.lastShoulders ? `Last time ${last.lastShoulders.shoulders}` : 'First reading'} value={sh} onChange={setShoulders} kept={shoulders !== null} onKeep={(k) => setShoulders(k ? sh : null)} />
+        {standing !== null && shoulders !== null && <RatioCard ratio={sh / std} was={last.lastShoulders && last.lastWaist ? last.lastShoulders.shoulders! / last.lastWaist.waistStanding! : undefined} />}
         <ExtraReadings values={readings} last={last.lastReadings} onChange={(k, v) => setReadings((r) => ({ ...r, [k]: v }))} />
-        <button type="button" className="btn lg block" onClick={() => setStep('tshirt')}>
-          Next: t-shirt test
+        <button type="button" className="lk-btn main wide" onClick={() => setStep('photos')}>
+          Next: photos
         </button>
-      </RegionFrame>
+      </>,
     );
   }
 
   if (step === 'tshirt') {
     const lastTee = last.last?.tshirt;
-    return (
-      <RegionFrame className="bare ci-k ck-page" style={{ gap: 16, paddingTop: 'calc(12px + var(--safe-top))' }}>
-        {top}
-        <h1 className="h1">T-shirt test and your line</h1>
+    return page(
+      <>
+        <h2>T-shirt test and your line</h2>
         <Capture
           pose="tshirt"
           ghostId={last.last?.photos.tshirt}
@@ -201,10 +203,10 @@ export function CheckInScreen() {
           <input value={line} onChange={(e) => setLine(e.target.value)} placeholder="How do these four weeks feel?" />
           <span>Sealed until {settings.goalDate ? fmtDayMonth(settings.goalDate) : 'reveal day'}, then read back in order.</span>
         </label>
-        <button type="button" className="btn lg block" onClick={save}>
-          Seal this check-in
+        <button type="button" className="lk-btn main wide" disabled={!anything} onClick={() => void save()}>
+          Keep this check-in
         </button>
-      </RegionFrame>
+      </>,
     );
   }
 
@@ -217,11 +219,11 @@ export function CheckInScreen() {
   const delta = (now: number, before?: number) => (before === undefined ? undefined : now - before);
   const fmtD = (d?: number) => (d === undefined ? '' : `${d > 0 ? '+' : d < 0 ? '−' : '±'}${fmt1(Math.abs(d))}`);
   const rows: [string, string, string][] = [
-    ['Waist, standing', `${std} in`, prevW ? `${fmtD(delta(std, prevW.waistStanding))} since ${fmtDayMonth(prevW.date)}` : 'first reading'],
-    ['Waist, slouched', `${sl} in`, last.lastSlouch ? fmtD(delta(sl, last.lastSlouch.waistSlouched)) : 'first reading'],
-    ['Posture gap', `${fmt1(sl - std)} in`, last.lastSlouch && last.lastWaist ? `${fmtD(sl - std - (last.lastSlouch.waistSlouched! - last.lastWaist.waistStanding!))}${sl - std < last.lastSlouch.waistSlouched! - last.lastWaist.waistStanding! ? ', standing taller' : ''}` : ''],
-    ['Shoulders', `${sh} in`, last.lastShoulders ? fmtD(delta(sh, last.lastShoulders.shoulders)) : 'first reading'],
-    ['Shoulder-to-waist', (sh / std).toFixed(2), last.lastShoulders && last.lastWaist ? fmtRatio(sh / std - last.lastShoulders.shoulders! / last.lastWaist.waistStanding!) : 'your starting point'],
+    ...(tape.waistStanding !== undefined ? [['Waist, standing', `${std} in`, prevW ? `${fmtD(delta(std, prevW.waistStanding))} since ${fmtDayMonth(prevW.date)}` : 'first reading']] as [string, string, string][] : []),
+    ...(tape.waistSlouched !== undefined ? [['Waist, slouched', `${sl} in`, last.lastSlouch ? fmtD(delta(sl, last.lastSlouch.waistSlouched)) : 'first reading']] as [string, string, string][] : []),
+    ...(tape.waistStanding !== undefined && tape.waistSlouched !== undefined ? [['Posture gap', `${fmt1(sl - std)} in`, last.lastSlouch && last.lastWaist ? `${fmtD(sl - std - (last.lastSlouch.waistSlouched! - last.lastWaist.waistStanding!))}${sl - std < last.lastSlouch.waistSlouched! - last.lastWaist.waistStanding! ? ', standing taller' : ''}` : '']] as [string, string, string][] : []),
+    ...(tape.shoulders !== undefined ? [['Shoulders', `${sh} in`, last.lastShoulders ? fmtD(delta(sh, last.lastShoulders.shoulders)) : 'first reading']] as [string, string, string][] : []),
+    ...(tape.shoulders !== undefined && tape.waistStanding !== undefined ? [['Shoulder-to-waist', (sh / std).toFixed(2), last.lastShoulders && last.lastWaist ? fmtRatio(sh / std - last.lastShoulders.shoulders! / last.lastWaist.waistStanding!) : 'your starting point']] as [string, string, string][] : []),
     ...STRENGTH_READINGS.flatMap((r) => {
       const now = readings[r.key];
       if (now === undefined) return [];
@@ -233,16 +235,13 @@ export function CheckInScreen() {
   ];
   const next = addDays(dayKey(), CHECKIN_EVERY_DAYS);
 
-  return (
-    <RegionFrame className="bare ci-k ck-page" style={{ gap: 16, paddingTop: 'calc(12px + var(--safe-top))' }}>
-      {top}
+  return page(
+    <>
       <div className="col gap6">
-        <h1 className="h1" style={{ fontSize: 32 }}>
-          Check-in complete
-        </h1>
-        <div className="t14 q">All done in {minutes} minute{minutes === 1 ? '' : 's'}. Here's the four weeks.</div>
+        <h2>Check-in kept</h2>
+        <div className="t14 q">All done in {minutes} minute{minutes === 1 ? '' : 's'}. Only what you took was saved.</div>
       </div>
-      <div className="card" style={{ gap: 0 }}>
+      {rows.length > 0 && <div className="card" style={{ gap: 0 }}>
         {rows.map(([a, b, c]) => (
           <div key={a} className="row base" style={{ padding: '10px 0', borderTop: '1px solid var(--divider)' }}>
             <span className="t14 q">{a}</span>
@@ -252,7 +251,7 @@ export function CheckInScreen() {
             </span>
           </div>
         ))}
-      </div>
+      </div>}
       {saved?.line && (
         <div className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Icon name="lock" size={20} color="var(--gold)" />
@@ -291,15 +290,15 @@ export function CheckInScreen() {
       <div className="t13 q center">Next check-in: {fmtDayMonth(next)}</div>
       <div className="row" style={{ gap: 10 }}>
         {last.count > 0 && (
-          <button type="button" className="btn ghost grow" onClick={() => go('/photos', undefined, { replace: true })}>
+          <button type="button" className="lk-btn grow" onClick={() => go('/photos', undefined, { replace: true })}>
             Compare
           </button>
         )}
-        <button type="button" className="btn grow" onClick={() => go('/today', undefined, { replace: true })}>
+        <button type="button" className="lk-btn main grow" onClick={() => go('/body', undefined, { replace: true })}>
           Done
         </button>
       </div>
-    </RegionFrame>
+    </>,
   );
 }
 

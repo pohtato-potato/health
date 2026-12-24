@@ -32,6 +32,8 @@ import { TracksPage, TrackPage } from './screens/you/Tracks';
 import { MomentumPage } from './screens/you/Momentum';
 import { ComparePage } from './screens/you/Compare';
 import { DayPage } from './screens/you/Day';
+import { BodyPage } from './screens/you/Body';
+import { DrinksPage } from './screens/you/Drinks';
 import { WeeksPage, ReportsPage, ReportPage } from './screens/you/Weeks';
 import { Journey } from './screens/Journey';
 import { You } from './screens/You';
@@ -82,7 +84,6 @@ function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, n
 // Pages opened now and then load on demand; the tabs, sessions and sheets stay in the main bundle.
 const AchievementsPage = page(() => import('./screens/AchievementsPage'), 'AchievementsPage');
 const Football = page(() => import('./screens/football/Football'), 'Football');
-const BodyLogPage = page(() => import('./screens/BodyLog'), 'BodyLogPage');
 const CheckInScreen = page(() => import('./screens/CheckIn'), 'CheckInScreen');
 const PhotosPage = page(() => import('./screens/Photos'), 'PhotosPage');
 const MapPage = page(() => import('./screens/MapPage'), 'MapPage');
@@ -224,7 +225,8 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/achievements': { el: () => <AchievementsPage /> },
   // Readiness is retired (R3 x-ready); its stored answers stay. The body log takes its place.
   '/readiness': { el: () => <Moved to="/body" /> },
-  '/body': { el: () => <BodyLogPage /> },
+  '/body': { el: () => <BodyPage />, tab: 'you' },
+  '/drinks': { el: () => <DrinksPage />, tab: 'you' },
   '/checkin': { el: () => <CheckInScreen /> },
   '/photos': { el: () => <PhotosPage /> },
   '/reports': { el: () => <ReportsPage />, tab: 'you' },

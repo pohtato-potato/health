@@ -80,3 +80,10 @@
   .lk .yo-tot b { font-size: 27px; }
   .lk .yo-tiles button b { font-size: 21px; }
 }
+.yo-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.yo-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin: 14px 0; text-align: center; font-size: 15px; }
+.yo-cal button { min-height: 52px; min-width: 0; padding: 2px 0; border: 2px solid transparent; border-radius: 12px; background: #ffffff0d; color: inherit; font: inherit; display: grid; align-content: center; }
+.yo-cal button.has { background: #ffdc9333; }
+.yo-cal button[aria-pressed='true'] { border-color: #fffdf2; }
+.yo-cal button:disabled { opacity: 0.4; }
+.yo-cal b { min-height: 1.2em; color: #ffdc93; }

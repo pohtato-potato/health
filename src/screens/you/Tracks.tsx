@@ -1,13 +1,15 @@
 /** Tracks and worth knowing, and one track: six measures, each with its chart, highest and lowest. */
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { bump } from '../../db/actions';
 import { db } from '../../db/db';
-import { addDays, dayRange, daysBetween, type DayKey } from '../../domain/dates';
+import { addDays, dayKey, dayRange, daysBetween, type DayKey } from '../../domain/dates';
 import { fmtDayMonth, fmtDuration, fmtInt } from '../../domain/format';
 import { insightCards, statOfWeek, trackRecord } from '../../domain/insightCards';
 import { meanBetween, seriesOf, sorted, SPAN, type MeasureKey } from '../../domain/youStats';
 import { Field, HUE } from '../../look/Page';
 import { go, openSheet, setParam, useRoute } from '../../router';
+import { Moved } from '../reports/Moved';
 import { useYou } from './data';
 import { Bars, INK, Line, Ln, Loading, Pick, tint, YouPage } from './kit';
 
@@ -23,9 +25,13 @@ const TRACKS: Record<Key, { name: string; group: string; unit: string; line?: bo
   sleep: { name: 'Sleep', group: 'Food and sleep', unit: 'a night', fmt: (n) => fmtDuration(n) },
 };
 const KEYS = Object.keys(TRACKS) as Key[];
+/** Old links to tracks that are pages of their own now. */
+const ELSEWHERE: Record<string, string> = { drinks: '/drinks', joints: '/body', readiness: '/body', compare: '/compare', own: '/tracks' };
 /** Old links: the pages they used to open are these now. */
 const LEGACY: Record<string, Key> = { shape: 'weight', training: 'sets', food: 'kcal', calories: 'kcal', protein: 'kcal', water: 'kcal' };
 
+/** The names the visit counter has always used. */
+const LEGACY_NAME: Record<string, string> = { weight: 'shape', waist: 'shape', calories: 'food', protein: 'food', water: 'food', kcal: 'food', sets: 'training' };
 /** The days of a span, ending today, never before the first logged day. */
 function spanRange(you: You, span: number): DayKey[] {
   const from = addDays(you.today, -(span - 1));
@@ -128,8 +134,14 @@ export function TracksPage() {
 export function TrackPage() {
   const you = useYou();
   const { params } = useRoute();
-  if (!you) return <Loading />;
   const raw = params.get('k') ?? 'steps';
+  // Achievements count which tracks were visited, by the names they have always had.
+  const visit = LEGACY_NAME[raw] ?? raw;
+  useEffect(() => {
+    void bump('tracks', { value: `${dayKey()}|${visit}` });
+  }, [visit]);
+  if (ELSEWHERE[raw]) return <Moved to={ELSEWHERE[raw]} />;
+  if (!you) return <Loading />;
   const k: Key = LEGACY[raw] ?? (KEYS.includes(raw as Key) ? (raw as Key) : 'steps');
   const t = TRACKS[k];
   const whole = daysBetween(you.start, you.today) + 1;
