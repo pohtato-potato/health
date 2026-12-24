@@ -159,10 +159,10 @@ export function DayClosed({ date, summary: s, onDone, opp }: { date: string; sum
   const short = all.filter((x) => !x.r.closed).map((x) => (!x.value ? `${x.name} not logged` : x.short ?? `${x.name} ${Math.min(99, Math.floor(x.r.progress * 100))}% there`));
   const said = closedNames.length === all.length ? `You closed all ${all.length === 4 ? 'four' : all.length} rings.` : [closedNames.length ? `You closed ${join(closedNames)}.` : '', ...short.map((x) => `${x}.`)].filter(Boolean).join(' ');
   const tot = [
-    { u: 'kcal', v: s.kcal ? fmtInt(s.kcal) : 'No', c: 'var(--lk-kcal, #ffb066)' },
-    { u: 'g protein', v: s.protein ? String(s.protein) : 'No', c: '#c0a5ff' },
-    { u: 'steps', v: s.steps === undefined ? 'No' : fmtInt(s.steps), c: '#a4f3cd' },
-    { u: 'asleep', v: rings.sleep.value ? `${Math.floor(rings.sleep.value / 60)}h ${String(rings.sleep.value % 60).padStart(2, '0')}m` : 'No sleep', c: '#94cdff' },
+    { u: 'kcal', v: s.kcal ? fmtInt(s.kcal) : 'None', c: 'var(--lk-kcal, #ffb066)' },
+    { u: 'g protein', v: s.protein ? String(s.protein) : 'None', c: '#c0a5ff' },
+    { u: 'steps', v: s.steps === undefined ? 'None' : fmtInt(s.steps), c: '#a4f3cd' },
+    { u: 'asleep', v: rings.sleep.value ? `${Math.floor(rings.sleep.value / 60)}h ${String(rings.sleep.value % 60).padStart(2, '0')}m` : 'None', c: '#94cdff' },
   ];
 
   return (
