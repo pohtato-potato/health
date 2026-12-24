@@ -156,7 +156,7 @@
 /* The bar */
 .lk .lk-neon { font-size: 24px; font-weight: 800; text-align: center; color: #ffd9f4; text-shadow: 0 0 10px #ff4fd8, 0 0 30px #ff4fd8; }
 .lk-shelf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.lk .lk-shelf button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 10px 4px 12px; border-radius: 16px; border-bottom: 5px solid #6b4a2b; background: #ffffff0d; text-align: center; }
+.lk .lk-shelf button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 10px 4px 12px; border-radius: 16px 16px 0 0; border-bottom: 5px solid #6b4a2b; background: #ffffff0d; text-align: center; }
 .lk-shelf svg { color: var(--c); filter: drop-shadow(0 0 10px var(--c)); }
 .lk .lk-shelf button:active svg { transform: rotate(-12deg); }
 .lk-shelf b { font-size: 15px; line-height: 1.2; }
