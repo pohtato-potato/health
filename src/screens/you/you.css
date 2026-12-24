@@ -143,3 +143,12 @@
   .yo-clouds, .yo-dust, .yo-star { animation: none; }
   .yo-ping { animation: none; opacity: .7; }
 }
+/* One track, below the chart. */
+.yo-meter { height: 14px; border-radius: 9px; background: #ffffff1f; overflow: hidden; }
+.yo-meter i { display: block; height: 100%; background: #a4f3cd; border-radius: 9px; }
+.yo-day { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 34px; font-size: 16px; }
+.yo-day i { height: 14px; border-radius: 9px; background: #a4f3cd; }
+.yo-cards { display: grid; gap: 10px; }
+.yo .yo-cards .card { margin: 0; padding: 14px; border: 0; border-radius: 20px; background: #ffffff0d; }
+.yo .yo-cards .card :is(div, span, p, .lbl, .t12, .t13, .t14, .t15) { font-size: max(15px, 1em); }
+.yo .yo-cards button { min-height: 48px; }

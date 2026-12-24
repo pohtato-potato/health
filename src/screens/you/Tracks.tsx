@@ -11,6 +11,7 @@ import { Field, HUE } from '../../look/Page';
 import { go, openSheet, setParam, useRoute } from '../../router';
 import { Moved } from '../reports/Moved';
 import { useYou } from './data';
+import { TrackDetail } from './TrackDetail';
 import { Bars, INK, Line, Ln, Loading, Pick, tint, YouPage } from './kit';
 
 type You = NonNullable<ReturnType<typeof useYou>>;
@@ -168,6 +169,7 @@ export function TrackPage() {
         {(k === 'waist' || k === 'weight') && <button type="button" className="lk-btn wide" onClick={() => openSheet(k === 'waist' ? 'waist' : 'morning')}>{k === 'waist' ? 'Log your waist' : 'Log your weight'}</button>}
         {k === 'sets' && <button type="button" className="lk-btn wide" onClick={() => go('/records')}>Personal records</button>}
       </div>
+      <TrackDetail you={you} k={k} range={days} />
     </YouPage>
   );
 }
