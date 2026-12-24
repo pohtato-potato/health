@@ -14,7 +14,6 @@ import { visitsFor } from './domain/visits';
 import { logUsage } from './db/usage';
 import { TabBar } from './ui/TabBar';
 import { RouteBoundary } from './ui/ErrorBoundary';
-import { ShelfPage } from './screens/walk/ShelfPage';
 import { RouteScreen } from './screens/walk/RouteScreen';
 import { JoinPage } from './screens/walk/JoinPage';
 import { FinishPage } from './screens/walk/FinishPage';
@@ -83,13 +82,15 @@ const BodyLogPage = page(() => import('./screens/BodyLog'), 'BodyLogPage');
 const CheckInScreen = page(() => import('./screens/CheckIn'), 'CheckInScreen');
 const PhotosPage = page(() => import('./screens/Photos'), 'PhotosPage');
 const MapPage = page(() => import('./screens/MapPage'), 'MapPage');
-const PostcardPage = page(() => import('./screens/Postcard'), 'PostcardPage');
+const WalksPage = page(() => import('./screens/walk/map/WalksPage'), 'WalksPage');
 const StretchPage = page(() => import('./screens/walk/RoadPages'), 'StretchPage');
-const StopPage = page(() => import('./screens/walk/RoadPages'), 'StopPage');
-const ArrivalPage = page(() => import('./screens/walk/ArrivalPage'), 'ArrivalPage');
+const PlacePage = page(() => import('./screens/walk/map/PlacePage'), 'PlacePage');
+const PlacesPage = page(() => import('./screens/walk/map/PlacesPage'), 'PlacesPage');
+const ReachingPage = page(() => import('./screens/walk/map/ReachingPage'), 'ReachingPage');
 const ChapterFilmPage = page(() => import('./screens/walk/ChapterFilm'), 'ChapterFilmPage');
 const RoadSoFarPage = page(() => import('./screens/walk/RoadSoFar'), 'RoadSoFarPage');
-const ArrivalRedirect = page(() => import('./screens/Postcard'), 'ArrivalRedirect');
+const ArrivalRedirect = page(() => import('./screens/walk/map/Redirects'), 'ArrivalRedirect');
+const PostcardRedirect = page(() => import('./screens/walk/map/Redirects'), 'PostcardRedirect');
 const CharacterPage = page(() => import('./screens/Character'), 'CharacterPage');
 const PhysioPage = page(() => import('./screens/Physio'), 'PhysioPage');
 const RevealPage = page(() => import('./screens/Reveal'), 'RevealPage');
@@ -230,14 +231,15 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/week': { el: () => <Moved to="/reports/week" /> },
   '/receipt': { el: () => <Moved to="/reports/week" /> },
   '/map': { el: () => <MapPage /> },
-  '/postcard': { el: () => <PostcardPage /> },
+  '/postcard': { el: () => <PostcardRedirect /> },
   '/stretch': { el: () => <StretchPage /> },
-  '/stop': { el: () => <StopPage /> },
-  '/arrive': { el: () => <ArrivalPage /> },
+  '/stop': { el: () => <PlacePage /> },
+  '/places': { el: () => <PlacesPage /> },
+  '/arrive': { el: () => <ReachingPage /> },
   '/chapter': { el: () => <ChapterFilmPage /> },
   '/road': { el: () => <RoadSoFarPage /> },
   '/passport': { el: () => <Moved to="/walk" /> },
-  '/routes': { el: () => <ShelfPage /> },
+  '/routes': { el: () => <WalksPage /> },
   '/route': { el: () => <RouteScreen /> },
   '/join': { el: () => <JoinPage /> },
   '/finish': { el: () => <FinishPage /> },

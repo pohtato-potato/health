@@ -2,9 +2,8 @@ import { useSettings, useToday } from '../../db/hooks';
 import { spokenLine } from '../../domain/voice';
 import type { ReactNode } from 'react';
 import { back, useRoute } from '../../router';
-import { STOPS, STRETCHES } from '../../walk/content';
+import { STRETCHES } from '../../walk/content';
 import { WalkVista } from '../../walk/WalkVista';
-import { StopView } from './StopView';
 import { BackLink } from '../../ui/kit/Kit';
 import { StretchView } from './StretchView';
 
@@ -36,18 +35,6 @@ export function StretchPage() {
     <RoadPage km={s.fromKm}>
       <StretchView stretch={s} onBack={() => back('/walk')} />
       {settings && <div className="voice">{spokenLine(settings, today, 'stretch', s.id + today)}</div>}
-    </RoadPage>
-  );
-}
-
-/** A small stop's card of facts, at #/stop?id=… */
-export function StopPage() {
-  const id = useRoute().params.get('id');
-  const s = STOPS.find((x) => x.id === id);
-  if (!s) return <div className="page walk3">That stop isn't written yet.</div>;
-  return (
-    <RoadPage km={s.km}>
-      <StopView stop={s} onBack={() => back('/walk')} />
     </RoadPage>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { fmt1, fmtDayLong, fmtDayMonth, fmtInt } from '../../../domain/format';
-import { go } from '../../../router';
+import { clearParam, go } from '../../../router';
 import { createMap, LEVELS, type Level, type MapHandle, type Pick } from '../../../walk/map/draw';
 import { KIND_WORDS, type PlaceKind } from '../../../walk/map/kinds';
 import { CITY_LIST, STATE_KM, placeById, whenLine, type WalkDays } from '../../../walk/map/model';
@@ -37,7 +37,7 @@ function chosen(pick: Pick, walk: WalkDays): Chosen | undefined {
  * The map with its three distances and the slider back through the days. `head` sits on top of the map on the Walk
  * page; `full` is the map's own page.
  */
-export function WalkMap({ walk, usualKm, full = false, start = 'near', head }: { walk: WalkDays; usualKm: number; full?: boolean; start?: Level; head?: ReactNode }) {
+export function WalkMap({ walk, usualKm, full = false, start = 'near', head, autoplay }: { walk: WalkDays; usualKm: number; full?: boolean; start?: Level; head?: ReactNode; autoplay?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapHandle>(null);
   const [level, setLevel] = useState<Level>(start);
@@ -81,6 +81,12 @@ export function WalkMap({ walk, usualKm, full = false, start = 'near', head }: {
     setLevel('road');
     map.current?.go('road');
   };
+  // Opened to replay the road: once, and coming back doesn't play it again.
+  useEffect(() => {
+    if (!autoplay || last < 1) return;
+    clearParam('play');
+    play();
+  }, []);
   const show = (d: number) => {
     setPlaying(false);
     setDay(d >= last ? null : d);

@@ -333,7 +333,8 @@
 .wk-key .state { height: 18px; border-radius: 5px; background: #3fbf9066; box-shadow: inset 0 0 0 1.5px #7ff0c6; }
 
 /* Every place: the page is the road. */
-.wk-thread { position: relative; margin: 4px 18px 0 0; padding: 0; list-style: none; }
+.wk-thread { position: relative; margin: 4px 18px 0 0; }
+.wk-thread ol { margin: 0; padding: 0; list-style: none; }
 .wk-thread > svg { position: absolute; left: 0; top: 0; }
 .wk-thread .ta { fill: none; stroke: #9fb0e6; stroke-width: 4; stroke-dasharray: 1 11; stroke-linecap: round; }
 .wk-thread .tg { fill: none; stroke: #d8ffee; stroke-width: 5; }
@@ -368,7 +369,7 @@
 
 .wk-arrive { position: relative; animation: wk-arrive 1.4s cubic-bezier(0.16, 1, 0.3, 1); }
 .wk-arrive > svg { display: block; width: 100%; height: auto; }
-.wk-arrive .title { position: absolute; left: 18px; right: 18px; top: 26px; text-align: center; }
+.wk-arrive .title { text-shadow: 0 0 6px #070b1e, 0 0 12px #070b1e, 0 0 2px #070b1e; position: absolute; left: 18px; right: 18px; top: 26px; text-align: center; }
 .wk-arrive .title span { font-size: 19px; color: #dff3ff; }
 .wk-arrive .title h1 { font-size: 40px; margin: 4px 0 8px; text-shadow: 0 0 30px #8fdcff90; }
 .wk-arrive .shim { animation: wk-shim 3s ease-in-out var(--d, 0s) infinite; }

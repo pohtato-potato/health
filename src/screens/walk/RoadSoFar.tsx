@@ -48,7 +48,7 @@ export function RoadSoFarPage() {
       </div>
       <div className="walk-end-btns">
         {flyoverAllowed(km) && (
-          <button type="button" className="walk-primary" onClick={() => go('/map', { fly: '1' })}>
+          <button type="button" className="walk-primary" onClick={() => go('/map', { play: '1' })}>
             Replay the whole road
           </button>
         )}
