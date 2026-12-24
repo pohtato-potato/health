@@ -17,7 +17,7 @@ export function MapPage() {
   const walk = useMemo(() => (days && settings ? walkDays(days, journeyStart(settings, days), today) : undefined), [days, settings, today]);
   if (!walk || !days) return <div className="page" />;
   return (
-    <div className="page wk">
+    <div className="page wkp">
       <Head title="The map" sub={stateAt(walk.km)} />
       <WalkMap walk={walk} usualKm={usualAndBig(days, today).usualKm} full start={v === 'india' || v === 'road' ? v : 'near'} />
       <ul className="wk-key">

@@ -35,7 +35,7 @@ export function Head({ title, sub, to = '/walk' }: { title: string; sub?: ReactN
 /** A section with its title, and at most one small action beside it. */
 export function Section({ title, aside, tone, children }: { title: string; aside?: ReactNode; tone: 'good' | 'warm' | 'sky' | 'peach'; children: ReactNode }) {
   return (
-    <section className={`wk-sec ${tone}`}>
+    <section className={`wk-sec t-${tone}`}>
       <div className="wk-sec-head">
         <h2>{title}</h2>
         {aside}

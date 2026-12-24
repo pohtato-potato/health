@@ -1,51 +1,37 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
-import { addDays, daysBetween } from '../domain/dates';
-import { fmtDayMonth, fmtInt } from '../domain/format';
-import { seasonalThemeOn } from '../domain/themes';
-import { prefOn, type RouteRun } from '../domain/types';
-import { kmFromSteps } from '../domain/walk';
+import { useEffect, useMemo, useState } from 'react';
+import { daysBetween, parseDay } from '../domain/dates';
+import { fmt1, fmtDayMonth, fmtInt } from '../domain/format';
+import { PLACE_COUNT, statesReached } from '../domain/walk';
 import { changePlace } from '../db/actions';
 import { db } from '../db/db';
 import { useAllDays, useDay, useSettings, useToday } from '../db/hooks';
-import { go } from '../router';
-import type { Festive } from '../walk/art/festive';
-import { kindOf, routeById } from '../walk/catalogue';
-import { STOPS, STRETCHES } from '../walk/content';
-import { arrivedToday, nearestPlace, statusLines, stoneFor, stopLine, timeAtPace, tomorrowLine, usualAndBig, whereLine, whereNow } from '../walk/page';
-import { stopToday, stretchAt, stretchDay, stretchEndToShow } from '../walk/road';
+import { go, openSheet } from '../router';
+import { routeById } from '../walk/catalogue';
+import { STRETCHES } from '../walk/content';
 import type { Stretch } from '../walk/content/types';
-import { Sheet } from '../ui/Sheet';
-import { StretchEndView } from './walk/StretchEndView';
-import { firstMeetings, peopleMet } from '../walk/people';
-import { keepsakePieces } from '../walk/keepsake';
-import { personArt } from '../walk/personArt';
+import { usualAndBig, whereLine, whereNow } from '../walk/page';
+import { stretchAt, stretchEndToShow } from '../walk/road';
+import { routeKm, runState, stepsByDay } from '../walk/runs';
+import { KIND_WORDS } from '../walk/map/kinds';
+import { PLACES, chapterProgress, inDays, kmAhead, lastSeven, nextCity, nextPlace, passedOn, stateAt, walkDays, whenLine } from '../walk/map/model';
 import { warmArt } from '../art/warm';
 import { nextRegionAhead, walkWarmIds } from '../walk/art/plates';
 import { regionAt } from '../domain/regions';
-import { OnTheRoad } from './walk/OnTheRoad';
-import { placesFree, routeKm, runState, stepsByDay } from '../walk/runs';
+import { Sheet } from '../ui/Sheet';
 import { journeyStart } from './Journey';
-import { PlaceStatusRow } from './walk/PlaceStatusRow';
-import { StatusLines } from './walk/StatusLines';
-import { Action, Door, Doors, Hero, Panel, Sect } from '../ui/kit/Kit';
-import { WalkTitle } from './walk/WalkTitle';
-import { WalkTop } from './walk/WalkTop';
-import { WalkStrip } from './walk/WalkStrip';
-import { stripFor } from '../walk/strip';
-import { NewsBannerView } from './walk/NewsBanner';
-import { skyLine } from '../walk/sky';
-import { useRoadNews } from './walk/useRoadNews';
 import { HabitLine } from './football/HabitLine';
+import { NewsBannerView } from './walk/NewsBanner';
+import { PlaceStatusRow } from './walk/PlaceStatusRow';
+import { StretchEndView } from './walk/StretchEndView';
+import { useRoadNews } from './walk/useRoadNews';
+import { Bar, Chevron, Glyph, Section } from './walk/map/Bits';
+import { WalkMap } from './walk/map/WalkMap';
+import './walk/map/walk-map.css';
 
-/** "1 challenge place free", or both kinds, in words. */
-function freeLine(free: { challenge: number; expedition: number }): string {
-  const part = (n: number, kind: string) => `${n} ${kind} ${n === 1 ? 'place' : 'places'} free`;
-  if (!free.challenge && !free.expedition) return 'Every place is taken';
-  return [free.challenge && part(free.challenge, 'challenge'), free.expedition && part(free.expedition, 'expedition')].filter(Boolean).join(' · ');
-}
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-/** The Walk tab: the scene and the stone, where you are, a few lines about today, tomorrow, your routes, the doors. */
+/** The Walk tab: the map leads, then what's next, the last seven days, what's behind you and the whole road. */
 export function WalkTab() {
   const today = useToday();
   const days = useAllDays();
@@ -55,6 +41,7 @@ export function WalkTab() {
   const seenStretches = useLiveQuery(async () => new Set((await db.seen.where('id').startsWith('walk-stretch:').toArray()).map((s) => s.id)), []);
   const [showing, setShowing] = useState<{ done: Stretch; next?: Stretch }>();
   const news = useRoadNews();
+  const walk = useMemo(() => (days && settings ? walkDays(days, journeyStart(settings, days), today) : undefined), [days, settings, today]);
   const end = days && seenStretches ? stretchEndToShow(stepsByDay(days), STRETCHES, seenStretches) : undefined;
   useEffect(() => {
     if (!end?.show) return;
@@ -63,102 +50,177 @@ export function WalkTab() {
     // Only a newly ended stretch matters here.
   }, [end?.show?.id]);
   // Keep today's plates offline once the walk's distance is known; the result is ignored.
-  const loaded = !!days;
+  const loaded = !!walk;
   useEffect(() => {
-    if (!days) return;
-    const k = kmFromSteps([...stepsByDay(days).values()].reduce((a, b) => a + b, 0));
-    void warmArt(walkWarmIds(regionAt(k), nextRegionAhead(k)));
+    if (walk) void warmArt(walkWarmIds(regionAt(walk.km), nextRegionAhead(walk.km)));
     // Once, when the days first load.
   }, [loaded]);
-  if (!days || !settings) return <div className="page" />;
+  if (!walk || !days || !settings) return <div className="page" />;
 
+  const km = walk.km;
   const steps = stepsByDay(days);
-  const km = kmFromSteps([...steps.values()].reduce((a, b) => a + b, 0));
-  const todayKm = kmFromSteps(steps.get(today) ?? 0);
-  const where = whereNow(km);
-  const near = nearestPlace(km);
-  const dayN = daysBetween(journeyStart(settings, days), today) + 1;
-  const { usualKm, bigKm } = usualAndBig(days, today);
-  const festive = prefOn(settings.prefs, 'seasonal') ? (seasonalThemeOn(today, settings.birthday) as Festive | undefined) : undefined;
-  // Someone met on the road shows for the day they were met and the day after, as steps are often logged late.
-  const allMet = peopleMet(days.filter((d) => d.date <= today));
-  const met = allMet
-    .filter((m) => m.date >= addDays(today, -1))
-    .at(-1);
-  const stop = stopToday(steps, today, STOPS);
-  const lines = statusLines({ arrival: arrivedToday(steps, today), stop: stop && stopLine(stop), person: met?.who, status: day?.status, sky: skyLine(today), near });
+  const { usualKm } = usualAndBig(days, today);
   const stretch = stretchAt(km, STRETCHES);
-  const tomorrow = tomorrowLine(km, usualKm, bigKm);
+  const place = nextPlace(km);
+  const city = nextCity(km);
+  const next = place ?? city;
+  const reachedToday = PLACES.filter((p) => p.km <= km && passedOn(walk, p.km) === today && daysBetween(walk.dates[0], today) > 0).at(-1);
+  const week = lastSeven(walk);
+  const most = Math.max(1, ...week.map((d) => d.km));
+  const behind = PLACES.filter((p) => p.km <= km).slice(-3).reverse();
+  const chapters = chapterProgress(km);
+  const going = (runs ?? []).flatMap((run) => {
+    const def = routeById(run.id);
+    if (!def) return [];
+    const at = routeKm(run, def, steps);
+    const state = runState(run, def, at);
+    return state === 'finished' ? [] : [{ run, def, km: at, state }];
+  });
 
-  const walking = (runs ?? [])
-    .map((run: RouteRun) => {
-      const def = routeById(run.id);
-      if (!def) return undefined;
-      const routeKmNow = routeKm(run, def, steps);
-      const state = runState(run, def, routeKmNow);
-      if (state === 'finished') return undefined;
-      const page = [...def.pages].reverse().find((p) => p.km <= routeKmNow);
-      const target = run.target && run.target >= today ? `aiming for ${fmtDayMonth(run.target)}` : undefined;
-      return { run, def, km: routeKmNow, state, line: page?.line, target };
-    })
-    .filter((x) => x !== undefined);
-  const challenges = walking.filter((w) => kindOf(w.def) === 'challenge');
-  const expeditions = walking.filter((w) => kindOf(w.def) === 'expedition');
-
-  // Look pass (board four, "Walk, in layered dusk"): the scene leads and runs larger, the stretch's name under it,
-  // kilometres from Delhi as the big number, tomorrow as one panel, routes as doors, one glowing action. The scene
-  // is drawn in layered dusk (fork L6) on the Walk light.
-  const routes = [...challenges, ...expeditions];
   return (
-    <div className="page walk2 k-light walk">
-      <div className="walk2-col k-page">
-        <WalkTop km={km} todayKm={todayKm} stone={stoneFor(km)} festive={festive} />
-        {stretch ? (
-          <WalkTitle where={stretch.name} sub={`${stretch.plain} · day ${stretchDay(steps, today, stretch)} of ${timeAtPace(stretch.toKm - stretch.fromKm, usualKm)}`} onWhere={() => go('/stretch', { id: stretch.id })} />
-        ) : (
-          <WalkTitle where={whereLine(where)} sub={`Day ${fmtInt(Math.max(1, dayN))} on the road`} />
-        )}
-        <div className="k-row end">
-          <Hero value={fmtInt(Math.round(km))} ink="var(--steps)" size="md" label="km from Delhi" />
-          <span className="k-col k-r"><b className="k-num">{steps.has(today) ? todayKm.toFixed(1) : '0'}</b><span className="k-q">km today</span>{steps.has(today) && <span className="k-q">{fmtInt(steps.get(today) ?? 0)} steps</span>}{!!day?.cardioSteps && <span className="k-q">+{fmtInt(day.cardioSteps)} from the treadmill</span>}</span>
-        </div>
-        <WalkStrip strip={stripFor(km, todayKm, stretch, STOPS)} onOpen={() => go('/map')} />
-        <PlaceStatusRow settings={settings} today={today} day={day} onPlace={(id) => void changePlace(today, id)} />
-        <Panel ink="#8fdcb6">
-          <StatusLines
-            today={steps.has(today) ? undefined : 'Today: no steps logged yet'}
-            personArt={met ? personArt(met.who) : undefined}
-            lines={lines} onOpen={(path) => go(path.split('?')[0], Object.fromEntries(new URLSearchParams(path.split('?')[1] ?? '')))} tomorrow={days.some((d) => d.steps !== undefined) ? tomorrow : "Log today's steps and you'll set off from Delhi."} />
-        </Panel>
-        <HabitLine axis="Pace" />
+    <div className="page wkp">
+      <WalkMap
+        walk={walk}
+        usualKm={usualKm}
+        head={
+          <div className="wm-hd">
+            <div>
+              <h1>Walk</h1>
+              <p>
+                {stretch?.name ?? whereLine(whereNow(km))}, {stateAt(km)}
+              </p>
+            </div>
+            <button type="button" className="wk-btn" onClick={() => go('/map')}>
+              Map
+            </button>
+          </div>
+        }
+      />
 
+      {reachedToday && (
+        <button type="button" className="wk-next" onClick={() => go('/arrive', { p: reachedToday.id })}>
+          <Glyph kind={reachedToday.kind} size={54} />
+          <span>
+            <small>Reached today</small>
+            <b>{reachedToday.name}</b>
+          </span>
+          <Chevron />
+        </button>
+      )}
+      {next && (
+        <button type="button" className="wk-next" onClick={() => (place ? go('/stop', { id: place.id }) : go('/places'))}>
+          <Glyph kind={place?.kind ?? 'city'} size={54} />
+          <span>
+            <small>Next, {fmtInt(kmAhead(km, next.km))} km on</small>
+            <b>{next.name}</b>
+            <small>
+              {next.km - km <= usualKm ? 'A usual day gets you there tomorrow.' : `You should reach it ${inDays(next.km - km, usualKm)}.`}
+              {place && city && ` ${city.name} is ${fmtInt(kmAhead(km, city.km))} km on.`}
+            </small>
+          </span>
+          <Chevron />
+        </button>
+      )}
+
+      <div className="wk-pad">
         {news?.banner && <NewsBannerView banner={news.banner} kmById={news.kmById} onOpen={news.open} onDismiss={news.dismiss} />}
-
-        {routes.length > 0 && (
-          <>
-            <Sect>Your routes</Sect>
-            <Doors two label="Your routes">
-              {routes.map((r) => (
-                <Door key={r.run.id} icon={kindOf(r.def) === 'challenge' ? 'route' : 'map'} name={r.state === 'set down' ? `${r.def.name} · set down` : r.def.name} value={`${fmtInt(Math.round(r.km))} km`} family="walk" onClick={() => go('/route', { id: r.run.id })} />
-              ))}
-            </Doors>
-          </>
-        )}
-
-        <Action wide onClick={() => go('/routes')}>Choose a walk</Action>
-        <span className="k-q" style={{ textAlign: 'center', marginTop: -4 }}>{freeLine(placesFree(runs ?? [], new Map(walking.map((w) => [w.run.id, w.km]))))}</span>
-
-        <Doors two label="More of the walk">
-          <Door icon="map" family="walk" name="Map" value={`${fmtInt(Math.round(km))} km`} onClick={() => go('/map')} />
-          <Door icon="book" family="walk" name="Wrapped" value="The road" onClick={() => go('/road')} />
-        </Doors>
-
-        <Sect>On the road</Sect>
-        <OnTheRoad
-          met={firstMeetings(allMet).map((m) => m.who).reverse()}
-          pieces={keepsakePieces(journeyStart(settings, days), settings.goalDate, days.filter((d) => d.steps !== undefined || !!d.sleep).map((d) => d.date), today)}
-        />
+        <button type="button" className="wk-btn main wide" onClick={() => openSheet('steps')}>
+          {steps.has(today) ? 'Change today’s steps' : 'Log today’s steps'}
+        </button>
+        {!!day?.cardioSteps && <p className="wk-small">{fmtInt(day.cardioSteps)} steps from the treadmill today.</p>}
+        <PlaceStatusRow settings={settings} today={today} day={day} onPlace={(id) => void changePlace(today, id)} />
       </div>
+
+      <Section title="Last seven days" tone="good" aside={<span>{fmtInt(week.reduce((n, d) => n + d.km, 0))} km</span>}>
+        <ol className="wk-days">
+          {week.map((d) => (
+            <li key={d.date} className={d.date === today ? 'now' : ''} aria-label={`${fmtDayMonth(d.date)}, ${fmt1(d.km)} km`}>
+              <b>{d.km < 10 ? fmt1(d.km) : fmtInt(d.km)}</b>
+              <i style={{ height: Math.max(4, (d.km / most) * 96) }} />
+              <span>{d.date === today ? 'Now' : WEEKDAYS[parseDay(d.date).getDay()]}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="wk-note">A usual day is {fmt1(usualKm)} km.</p>
+      </Section>
+
+      <Section
+        title="Behind you"
+        tone="warm"
+        aside={
+          <button type="button" className="wk-btn" onClick={() => go('/places')}>
+            Every place
+          </button>
+        }
+      >
+        {behind.length === 0 && <p>{km > 0 ? 'Your first place is still ahead.' : "Log today's steps and you'll set off from Delhi."}</p>}
+        {behind.map((p) => (
+          <button key={p.id} type="button" className="wk-line" onClick={() => go('/stop', { id: p.id })}>
+            <Glyph kind={p.kind} size={34} />
+            <span>
+              {p.name}
+              <small>
+                {KIND_WORDS[p.kind]} · {whenLine(walk, p.km)}
+              </small>
+            </span>
+            <Chevron />
+          </button>
+        ))}
+      </Section>
+
+      <Section title="The whole road" tone="sky">
+        {chapters.map((c) => (
+          <div key={c.name} className="wk-chapter">
+            <b>{c.name}</b>
+            <small>
+              {c.done >= 1
+                ? `All ${fmtInt(c.end - c.start)} km walked`
+                : c.done > 0
+                  ? `${fmtInt(km - c.start)} of ${fmtInt(c.end - c.start)} km. At your pace, ${inDays(c.end - km, usualKm)}`
+                  : `${fmtInt(c.end - c.start)} km, after that`}
+            </small>
+            <Bar done={c.done} />
+          </div>
+        ))}
+        <p className="wk-note">
+          {statesReached(km).length} of {PLACE_COUNT} states and territories walked into.
+        </p>
+        <div className="wk-pad" style={{ padding: '12px 0 0' }}>
+          <button type="button" className="wk-btn wide" onClick={() => go('/map', { v: 'india' })}>
+            See it on the map
+          </button>
+          <button type="button" className="wk-btn wide" onClick={() => go('/road')}>
+            The road so far
+          </button>
+        </div>
+      </Section>
+
+      <Section
+        title={going.length > 1 ? 'Other walks' : 'Another walk'}
+        tone="peach"
+        aside={
+          <button type="button" className="wk-btn" onClick={() => go('/routes')}>
+            Choose
+          </button>
+        }
+      >
+        {going.length === 0 && <p>Your steps can count on a second road as well.</p>}
+        {going.map((g) => (
+          <button key={g.run.id} type="button" className="wk-walk" onClick={() => go('/route', { id: g.run.id })}>
+            <h3>{g.def.name}</h3>
+            <span className="wk-small">
+              {fmtInt(g.km)} of {fmtInt(g.def.km)} km{g.state === 'set down' ? '. Set down' : ''}
+              {g.run.target && g.run.target >= today ? `. Aiming for ${fmtDayMonth(g.run.target)}` : ''}
+            </span>
+            <Bar done={g.km / g.def.km} />
+          </button>
+        ))}
+      </Section>
+
+      <div className="wk-pad">
+        <HabitLine axis="Pace" />
+      </div>
+
       {showing && (
         <Sheet onClose={() => setShowing(undefined)}>
           <StretchEndView

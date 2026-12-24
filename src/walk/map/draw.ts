@@ -204,7 +204,7 @@ export function createMap(el: HTMLElement, opts: { full: boolean; level: Level }
   const lean = () => (w < 340 ? 0.11 : 0.06);
   function framing(lv: Level): View {
     // The numbers sit low on the right, so the road is kept a little left of centre.
-    const head = opts.full ? 30 : 112;
+    const head = opts.full ? 58 : 112;
     if (lv === 'near') {
       const [x, y] = pointAtKm(viewKm());
       const u = w / 9;
