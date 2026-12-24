@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { closeSheet } from '../router';
+import type { Aim } from '../look/Light';
+import { LookPage, PageTop } from '../look/Page';
 import { Icon } from './Icon';
 
 /**
@@ -15,6 +17,7 @@ export function Sheet({
   onClose = closeSheet,
   head,
   className,
+  page,
 }: {
   title?: ReactNode;
   sub?: ReactNode;
@@ -24,6 +27,8 @@ export function Sheet({
   head?: ReactNode;
   /** A sheet's own world, e.g. night out's neon street. */
   className?: string;
+  /** Drawn as a full page in the new look, with this light behind it, rather than as a bottom sheet. */
+  page?: Aim;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; dy: number } | null>(null);
@@ -63,6 +68,18 @@ export function Sheet({
       window.setTimeout(() => ref.current && (ref.current.style.transition = ''), 220);
     }
   };
+
+  if (page) {
+    return createPortal(
+      <div className="lk-sheet" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
+        <LookPage aim={page} follow={false} className={`lk-full${className ? ` ${className}` : ''}`}>
+          <PageTop title={title} sub={sub} back={onClose} end={head} stick />
+          <div style={ready ? { display: 'contents' } : { display: 'contents', pointerEvents: 'none' }}>{children}</div>
+        </LookPage>
+      </div>,
+      document.body,
+    );
+  }
 
   return createPortal(
     <>
