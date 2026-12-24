@@ -183,11 +183,11 @@ export function SettingsScreen() {
         <LinkRow title="Theme" value={themeById(settings.theme)?.name ?? 'Dusk'} onClick={() => setEditor('theme')} />
         <SwitchRow title="Moments" sub="Full-screen celebrations for records, firsts and perfect days" checked={prefOn(p, 'moments')} onChange={(v) => setPref('moments', v)} />
         <SwitchRow title="Seasonal themes" sub="Diwali, Holi and your birthday take over for the day" checked={prefOn(p, 'seasonal')} onChange={(v) => setPref('seasonal', v)} />
-        <SwitchRow title="Quiet in public" sub="No confetti or buzz from 10 pm to 7 am, or while a session runs in the background" checked={prefOn(p, 'quietPublic')} onChange={(v) => setPref('quietPublic', v)} />
+        <SwitchRow title="Quiet in public" sub="No confetti or buzz from 10 pm to 7 am, or while the app is in the background" checked={prefOn(p, 'quietPublic')} onChange={(v) => setPref('quietPublic', v)} />
       </Group>
 
       <NavRow icon="ground" ink="#ff9a76" title="Football" sub="Sound, bedtime and the club's own settings" onClick={() => go('/football/story', { view: 'settings' })} />
-      <NavRow icon="desk" ink="#4fd2ff" title="Session" sub="Plan, plates, rest ding and buzz. Also on Train." onClick={() => openSheet('session-settings')} />
+      <NavRow icon="desk" ink="#4fd2ff" title="Session" sub="Plan, plates, band and buzz" onClick={() => openSheet('session-settings')} />
 
       <Group id="privacy" title="Privacy" icon="deal" ink="#8fd8ff">
         <SwitchRow title="Blur photos until tapped" checked={prefOn(p, 'blurPhotos')} onChange={(v) => setPref('blurPhotos', v)} />
