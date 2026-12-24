@@ -32,12 +32,12 @@ import { TracksPage, TrackPage } from './screens/you/Tracks';
 import { MomentumPage } from './screens/you/Momentum';
 import { ComparePage } from './screens/you/Compare';
 import { DayPage } from './screens/you/Day';
+import { EarnedPage } from './screens/you/Earned';
 import { BodyPage } from './screens/you/Body';
 import { DrinksPage } from './screens/you/Drinks';
 import { WeeksPage, ReportsPage, ReportPage } from './screens/you/Weeks';
 import { Journey } from './screens/Journey';
 import { You } from './screens/You';
-import { Earned } from './screens/Earned';
 import { Setup } from './screens/Setup';
 import { FoodToday } from './screens/FoodToday';
 import { SessionScreen } from './screens/Session';
@@ -82,7 +82,6 @@ function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, n
 }
 
 // Pages opened now and then load on demand; the tabs, sessions and sheets stay in the main bundle.
-const AchievementsPage = page(() => import('./screens/AchievementsPage'), 'AchievementsPage');
 const Football = page(() => import('./screens/football/Football'), 'Football');
 const CheckInScreen = page(() => import('./screens/CheckIn'), 'CheckInScreen');
 const PhotosPage = page(() => import('./screens/Photos'), 'PhotosPage');
@@ -94,7 +93,6 @@ const ArrivalPage = page(() => import('./screens/walk/ArrivalPage'), 'ArrivalPag
 const ChapterFilmPage = page(() => import('./screens/walk/ChapterFilm'), 'ChapterFilmPage');
 const RoadSoFarPage = page(() => import('./screens/walk/RoadSoFar'), 'RoadSoFarPage');
 const ArrivalRedirect = page(() => import('./screens/Postcard'), 'ArrivalRedirect');
-const CharacterPage = page(() => import('./screens/Character'), 'CharacterPage');
 const PhysioPage = page(() => import('./screens/Physio'), 'PhysioPage');
 const RevealPage = page(() => import('./screens/Reveal'), 'RevealPage');
 const SessionView = page(() => import('./screens/SessionView'), 'SessionView');
@@ -215,14 +213,14 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/looking': { el: () => <Moved to="/reports" />, tab: 'you' },
   '/data': { el: () => <Moved to="/settings" />, tab: 'you' },
   '/insights': { el: () => <Moved to="/tracks" />, tab: 'you' },
-  '/earned': { el: () => <Earned /> },
+  '/earned': { el: () => <EarnedPage />, tab: 'you' },
   '/review': { el: () => <Moved to="/reports/week" /> },
   '/settings': { el: () => <SettingsScreen /> },
   '/session': { el: () => <SessionScreen /> },
   '/session/done': { el: () => <SessionDone /> },
   '/session/view': { el: () => <SessionView /> },
   '/session/replay': { el: () => <Replay /> },
-  '/achievements': { el: () => <AchievementsPage /> },
+  '/achievements': { el: () => <Moved to="/earned" /> },
   // Readiness is retired (R3 x-ready); its stored answers stay. The body log takes its place.
   '/readiness': { el: () => <Moved to="/body" /> },
   '/body': { el: () => <BodyPage />, tab: 'you' },
@@ -251,7 +249,7 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/diary': { el: () => <Moved to="/reports" /> },
   '/climate': { el: () => <Moved to="/reports/month" /> },
   '/wrapped': { el: () => <WrappedPage /> },
-  '/character': { el: () => <CharacterPage /> },
+  '/character': { el: () => <Moved to="/earned" /> },
   '/physio': { el: () => <PhysioPage /> },
   '/reveal': { el: () => <RevealPage /> },
   '/dawn': { el: () => <DawnPage /> },

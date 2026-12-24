@@ -87,3 +87,15 @@
 .yo-cal button[aria-pressed='true'] { border-color: #fffdf2; }
 .yo-cal button:disabled { opacity: 0.4; }
 .yo-cal b { min-height: 1.2em; color: #ffdc93; }
+.yo-near { margin-top: 14px; }
+.yo-near p { margin: 4px 0; }
+.yo-bar { height: 10px; border-radius: 5px; background: #ffffff1f; overflow: hidden; }
+.yo-bar i { display: block; height: 100%; border-radius: 5px; background: #94cdff; }
+.yo-group { margin-top: 18px; }
+.yo-badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.yo-badge { min-width: 0; min-height: 44px; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 8px 4px; border: 2px solid transparent; border-radius: 14px; background: none; color: inherit; font: inherit; font-size: 15px; overflow-wrap: anywhere; }
+.yo-badge[aria-expanded='true'] { border-color: #ffdc93; }
+.yo-badge.no .yo-medal { filter: grayscale(1) brightness(0.7); }
+.yo-title { display: block; margin-top: 10px; font-size: 30px; color: #c0a5ff; overflow-wrap: anywhere; }
+/* The wardrobe, rewards and themes keep their parts; letters stay at 15px or more here. */
+.yo .ch-t span, .yo .ch-rn span, .yo .ch-thm span, .yo .ch-k span { font-size: 15px; }
