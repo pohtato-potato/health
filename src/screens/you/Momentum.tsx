@@ -1,10 +1,11 @@
 /** Momentum and eras: how steadily the habits have been kept, and the stretches between changes of target. */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { fmtDayMonth, fmtInt } from '../../domain/format';
 import { momentumChange, momentumNeeds, momentumOn, momentumReasons, momentumSeries, trendRows } from '../../domain/momentum';
 import { eras, meanBetween, roman, seriesOf } from '../../domain/youStats';
 import { Field, HUE } from '../../look/Page';
 import { useYou } from './data';
+import { EraForm } from './EraForm';
 import { INK, Line, Ln, Loading, YouPage } from './kit';
 
 const AREA = { steps: 'Steps', protein: 'Protein', sleep: 'Sleep', training: 'Training' } as const;
@@ -20,9 +21,13 @@ export function MomentumPage() {
     reasons: momentumReasons(you.today, you),
     trends: trendRows(you.today, you),
   }), [you]);
+  /** The era being started ('new') or changed (its id). */
+  const [editing, setEditing] = useState<string>();
   if (!you || !m) return <Loading />;
   const steps = seriesOf('steps', you);
   const list = eras(you.settings, you.start, you.today).reverse();
+  const mine = you.settings.myEras ?? [];
+  const ahead = mine.filter((e) => e.from > you.today);
   return (
     <YouPage title="Momentum and eras">
       <Field name="Momentum" hue={HUE.mom}>
@@ -40,21 +45,26 @@ export function MomentumPage() {
         <p className="yo-p yo-soft">Weight and calories never enter it.</p>
       </Field>
       <Field name="Eras" hue={HUE.era}>
-        <p className="yo-p yo-soft">A new era starts when your targets change.</p>
+        <p className="yo-p yo-soft">A new era starts when your targets change, or when you start one.</p>
         {list.map((e) => {
           const avg = meanBetween(steps, e.from, e.to);
           const workouts = you.sessions.filter((s) => s.status === 'done' && s.date >= e.from && s.date <= e.to).length;
           return (
             <div key={e.n} className="lk-ln">
               <b className="yo-val" style={{ '--c': INK.era, fontSize: 40, textAlign: 'left', width: 56, flex: '0 0 56px' } as React.CSSProperties}>{roman(e.n)}</b>
-              <span>
+              <span style={{ flex: 1, minWidth: 0 }}>
                 {e.name}
                 <small>{fmtDayMonth(e.from)} to {e.current ? 'now' : fmtDayMonth(e.to)}</small>
                 <small>{avg === undefined ? 'Steps not logged' : `${fmtInt(Math.round(avg))} steps a day`}{workouts > 0 && `, ${workouts} workout${workouts === 1 ? '' : 's'}`}</small>
               </span>
+              {e.id && <button type="button" className="lk-btn" aria-label={`Change ${e.name}`} onClick={() => setEditing(e.id)}>Change</button>}
             </div>
           );
         })}
+        {ahead.map((e) => <Ln key={e.id} name={e.name} sub={`Starts ${fmtDayMonth(e.from)}`} value="Change" label={`Change ${e.name}`} onClick={() => setEditing(e.id)} />)}
+        {editing
+          ? <EraForm key={editing} era={mine.find((e) => e.id === editing)} today={you.today} onDone={() => setEditing(undefined)} />
+          : <button type="button" className="lk-btn wide" onClick={() => setEditing('new')}>Start a new era</button>}
       </Field>
     </YouPage>
   );

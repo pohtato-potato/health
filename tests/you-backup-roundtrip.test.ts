@@ -47,6 +47,29 @@ describe('a full backup and restore', () => {
     expect([...new Uint8Array(await clip.blob.arrayBuffer())]).toEqual([4, 5]);
   });
 
+  it('carries your own eras and lines, and takes a backup from before them', async () => {
+    const myEras = [{ id: 'era-a', name: 'Made-up stretch', from: '2026-11-02', to: '2026-11-20' }];
+    const lines = { '2026-11-02': 'A made-up week.', '2026-11': 'A made-up month.' };
+    await db.settings.put({ ...defaultSettings(), myEras, lines });
+    await db.days.put({ date: '2026-11-04', steps: 100 });
+    const { bytes, name } = await buildFullBackup();
+    const parsed = await readBackupFile(new File([bytes as BlobPart], name));
+    await wipe();
+    await restoreAll(parsed);
+    expect(await db.settings.get('app')).toMatchObject({ myEras, lines });
+
+    const older = await exportData();
+    const s = older.tables.settings![0] as unknown as Record<string, unknown>;
+    delete s.myEras;
+    delete s.lines;
+    await wipe();
+    await restoreData(parseBackup(JSON.stringify(older)));
+    const back = await db.settings.get('app');
+    expect(back?.myEras).toBeUndefined();
+    expect(back?.lines).toBeUndefined();
+    expect(await db.days.count()).toBe(1);
+  });
+
   it('takes an older backup without restDay or watch, and adds neither', async () => {
     await seed();
     const file = await exportData();

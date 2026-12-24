@@ -208,6 +208,9 @@ export interface CustomTrack {
   createdAt: number;
 }
 
+/** An era you started yourself, on top of the ones a change of targets makes. */
+export interface OwnEra { id: string; name: string; from: DayKey; to?: DayKey }
+
 export interface Settings {
   id: 'app';
   setupDone: boolean;
@@ -216,6 +219,9 @@ export interface Settings {
   goalDate?: DayKey;
   voice: VoiceId;
   targets: TargetsRecord[];
+  myEras?: OwnEra[];
+  /** Your line about a week ('2026-12-14') or a month ('2026-12'). */
+  lines?: Record<string, string>;
   checklist: ChecklistItem[];
   /** v2: doctor appointments, with notes to take along. */
   appointments?: Appointment[];

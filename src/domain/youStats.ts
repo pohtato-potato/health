@@ -145,24 +145,31 @@ export function spanStats(i: Pick<YouInput, 'days' | 'sessions' | 'sets'>, from:
 /** The last full week, Monday to Sunday. */
 export const lastWeek = (today: DayKey): [DayKey, DayKey] => [addDays(weekStart(today), -7), addDays(weekStart(today), -1)];
 
-export interface Era { n: number; from: DayKey; to: DayKey; name: string; current: boolean }
+export interface Era { n: number; from: DayKey; to: DayKey; name: string; current: boolean; /** Set for an era you started yourself. */ id?: string }
 
-/** Eras are the stretches between changes to your targets, named by the plan's phase where it has a name. */
-export function eras(settings: Pick<Settings, 'targets'>, start: DayKey, today: DayKey): Era[] {
+/**
+ * Eras are the stretches between changes to your targets, named by the plan's phase where it has a name.
+ * An era you started yourself cuts in at its first day; if it has an end, the stretch after it goes by the targets again.
+ */
+export function eras(settings: Pick<Settings, 'targets' | 'myEras'>, start: DayKey, today: DayKey): Era[] {
   const records = [...settings.targets].filter((r) => r.from <= today).sort((a, b) => a.from.localeCompare(b.from));
-  const froms: { from: DayKey; name?: string }[] = [];
-  for (const r of records) {
-    const from = r.from < start ? start : r.from;
-    if (froms.length && froms[froms.length - 1].from === from) froms[froms.length - 1] = { from, name: r.name };
-    else froms.push({ from, name: r.name });
+  const cuts = new Map<DayKey, { name?: string; id?: string }>();
+  const at = (d: DayKey) => (d < start ? start : d);
+  for (const r of records) cuts.set(at(r.from), { name: r.name });
+  if (![...cuts.keys()].some((d) => d <= start)) cuts.set(start, {});
+  const mine = [...(settings.myEras ?? [])].filter((e) => e.from <= today && (!e.to || e.to >= start)).sort((a, b) => a.from.localeCompare(b.from));
+  for (const e of mine) {
+    cuts.set(at(e.from), { name: e.name, id: e.id });
+    if (e.to && e.to < today && !cuts.has(addDays(e.to, 1))) cuts.set(addDays(e.to, 1), { name: records.filter((r) => r.from <= addDays(e.to!, 1)).pop()?.name });
   }
-  if (!froms.length || froms[0].from > start) froms.unshift({ from: start, name: undefined });
-  return froms.map((f, k) => ({
+  const froms = [...cuts].sort(([a], [b]) => a.localeCompare(b));
+  return froms.map(([from, c], k) => ({
     n: k + 1,
-    from: f.from,
-    to: k + 1 < froms.length ? addDays(froms[k + 1].from, -1) : today,
-    name: f.name?.trim() || (k === 0 ? 'The beginning' : 'New targets'),
+    from,
+    to: k + 1 < froms.length ? addDays(froms[k + 1][0], -1) : today,
+    name: c.name?.trim() || (k === 0 ? 'The beginning' : 'New targets'),
     current: k === froms.length - 1,
+    ...(c.id ? { id: c.id } : {}),
   }));
 }
 

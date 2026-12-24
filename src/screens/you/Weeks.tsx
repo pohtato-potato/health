@@ -2,6 +2,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { saveBackup } from '../../db/backup';
+import { patchSettings } from '../../db/actions';
 import { db } from '../../db/db';
 import { useFoods, useSightings } from '../../db/hooks';
 import { addDays, dayRange, weekStart, type DayKey } from '../../domain/dates';
@@ -146,6 +147,27 @@ function HabitRows({ you, days: whole }: { you: You; days: DayKey[] }) {
   );
 }
 
+/** A sentence of your own about this stretch, saved as you type. */
+function YourLine({ id, mode, saved }: { id: string; mode: 'week' | 'month'; saved: string }) {
+  const [text, setText] = useState(saved);
+  const save = (v: string) => {
+    setText(v);
+    void patchSettings((s) => {
+      const { [id]: _old, ...rest } = s.lines ?? {};
+      return { lines: v ? { ...rest, [id]: v } : rest };
+    });
+  };
+  return (
+    <Field name="Your line" hue="#c9b3ff">
+      <div className="yo-form">
+        <label htmlFor="yo-line">What made this {mode} what it was?</label>
+        <textarea id="yo-line" value={text} placeholder="A sentence is plenty" onChange={(e) => save(e.target.value)} />
+        <p className="yo-p yo-soft">Saved as you type.</p>
+      </div>
+    </Field>
+  );
+}
+
 /** One week or month. It reads that stretch only, so an old one opens as it was. */
 export function ReportPage({ mode }: { mode: 'week' | 'month' }) {
   const you = useYou();
@@ -246,6 +268,7 @@ export function ReportPage({ mode }: { mode: 'week' | 'month' }) {
           <button type="button" className="lk-btn wide" onClick={() => void saveBackup().then((r) => { if (r !== 'cancelled') toast({ text: 'Backup saved', tone: 'sage' }); }).catch((e: Error) => toast({ text: e.message }))}>Back up now</button>
         </Field>
       )}
+      <YourLine key={mode === 'week' ? week : month} id={mode === 'week' ? week : month} mode={mode} saved={you.settings.lines?.[mode === 'week' ? week : month] ?? ''} />
       <div className="lk-pad">
         <CorrectionNotes from={from} to={to} list={corrections} />
         <button type="button" className="lk-btn wide" onClick={() => go('/reports/corrections')}>Put a number right</button>
