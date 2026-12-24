@@ -413,3 +413,7 @@
 .wkp .td-chips .chip { max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
 /* Short pages keep the dark ground to the bottom of the screen. */
 .page.wkp { min-height: 100dvh; }
+/* One place: its sources sit in from the edge like the rest of the page. */
+.wkp:not(.walk3) > .walk-sources { padding: 0 18px; }
+/* Stars sit behind the words on reaching a place, never across them. */
+.wk-arrive .title p { text-shadow: 0 0 4px #070b1e, 0 0 8px #070b1e, 0 0 12px #070b1e; font-weight: 700; }
