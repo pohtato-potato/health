@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../src/domain/dates';
 import { ALL_STOPS, crossings, kmFromSteps } from '../src/domain/walk';
-import type { RouteRun } from '../src/db/types';
+import type { RouteRun } from '../src/domain/types';
 import { CITY_LIST, PLACES, passedOn, walkDays } from '../src/walk/map/model';
 import { routeKm, runState, stepsByDay } from '../src/walk/runs';
 
