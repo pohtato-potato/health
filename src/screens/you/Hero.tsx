@@ -30,6 +30,9 @@ function headline(k: Hero, you: YouInput & { start: string }): { n?: string; wor
 }
 
 const W = 390, H = 236;
+// The sky behind: fixed places, so it is the same sky every time.
+const CLOUDS = [[70, 74, 150, 78], [236, 150, 185, 90], [352, 66, 120, 70]] as const;
+const DUST = Array.from({ length: 46 }, (_, i) => [(i * 137.5) % W, (i * 89.3 + 11) % (H - 26), 0.6 + (i % 3) * 0.35] as const);
 
 /** Every day is a star: its height is that day's number, its size and brightness the rings closed. */
 function Stars({ you, kind, at }: { you: YouInput & { start: string }; kind: Hero; at?: number }) {
@@ -41,25 +44,42 @@ function Stars({ you, kind, at }: { you: YouInput & { start: string }; kind: Her
   const lo = Math.min(...vals), hi = Math.max(...vals);
   const x = (i: number) => ((i + 0.5) / n) * W;
   const y = (v: number) => (hi === lo ? (H - 40) / 2 : 22 + ((hi - v) / (hi - lo)) * (H - 62));
-  // Steps and sleep are read as a seven-day run; weight and waist join their readings.
-  const run = list.map(([d], i) => {
-    const near = kind === 'steps' || kind === 'sleep' ? list.filter(([e]) => e <= d && e > addDays(d, -7)).map(([, v]) => v) : [list[i][1]];
+  // The trail is the seven-day run; the stars are the days themselves, scattered around it.
+  const run = list.map(([d]) => {
+    const near = list.filter(([e]) => e <= d && e > addDays(d, -7)).map(([, v]) => v);
     return [daysBetween(you.start, d), near.reduce((a, b) => a + b, 0) / near.length] as const;
   });
   const colour = INK[kind];
   const spans = eras(you.settings, you.start, you.today);
   return (
-    <svg viewBox={`0 0 ${W} ${H + 6}`} role="img" aria-label={`All ${n} days as stars. Higher means a bigger number. Brighter means more rings closed.`}>
-      <polyline points={run.map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')} fill="none" stroke={colour} strokeOpacity=".75" strokeWidth="2.4" strokeLinejoin="round" />
+    <svg className="yo-sky" viewBox={`0 0 ${W} ${H + 6}`} role="img" aria-label={`All ${n} days as stars. Higher means a bigger number. Brighter means more rings closed.`}>
+      <defs>
+        <radialGradient id="yo-cloud">
+          <stop offset="0" stopColor={colour} stopOpacity=".34" />
+          <stop offset=".55" stopColor={colour} stopOpacity=".12" />
+          <stop offset="1" stopColor={colour} stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <g className="yo-clouds">
+        {CLOUDS.map(([cx, cy, rx, ry]) => <ellipse key={cx} cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#yo-cloud)" />)}
+      </g>
+      {DUST.map(([cx, cy, r], i) => <circle key={i} className="yo-dust" style={{ animationDelay: `${-(i % 7) * 0.7}s` }} cx={cx} cy={cy} r={r} fill="#dff2ff" />)}
+      <polyline className="yo-trail" points={run.map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')} fill="none" stroke={colour} strokeOpacity=".8" strokeWidth="2.2" strokeLinejoin="round" />
       {list.map(([d, v]) => {
-        const i = daysBetween(you.start, d), q = rings.get(d) ?? 0, r = kind === 'waist' ? 4.6 : Math.min(3.6, 0.9 + q * 0.62);
+        const i = daysBetween(you.start, d), q = rings.get(d) ?? 0, r = kind === 'waist' ? 4.6 : 0.9 + q * 0.62;
+        const now = d === you.today;
         return (
-          <g key={d}>
-            <circle cx={x(i)} cy={y(v)} r={r * (n > 60 ? 2 : 3.2)} fill={colour} opacity={0.04 + q * 0.04} />
-            <circle cx={x(i)} cy={y(v)} r={n > 60 ? r * 0.8 : r} fill="#fff" opacity={0.45 + q * 0.13} />
+          <g key={d} className="yo-star" style={{ animationDelay: `${Math.min(i, 120) * 24}ms` }}>
+            <circle cx={x(i)} cy={y(v)} r={r * 3.4} fill={colour} opacity={0.05 + q * 0.05} />
+            <circle cx={x(i)} cy={y(v)} r={now ? 5.5 : r} fill="#fff" opacity={now ? 1 : 0.42 + q * 0.145} />
           </g>
         );
       })}
+      {list.length > 0 && (() => {
+        // The newest star keeps a ring going out from it.
+        const [d, v] = list[list.length - 1];
+        return <circle className="yo-ping" cx={x(daysBetween(you.start, d))} cy={y(v)} r="8" fill="none" stroke={colour} strokeWidth="2.5" />;
+      })()}
       {at !== undefined && <path d={`M${x(at)} 14V${H - 24}`} stroke="#fffdf2" strokeWidth="2.5" />}
       {spans.length > 1 && spans.map((e) => {
         const a = x(daysBetween(you.start, e.from)), b = x(daysBetween(you.start, e.to));

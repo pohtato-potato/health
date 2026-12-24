@@ -128,3 +128,18 @@
 .yo .yo-form label { display: grid; gap: 6px; }
 .yo .yo-form input:not([type='checkbox']), .yo .yo-form select { width: 100%; box-sizing: border-box; padding: 0 14px; border: 2px solid #ffffff40; border-radius: 14px; background: #ffffff0d; color: #fffdf2; font: 600 17px var(--sans); }
 .yo .yo-form select option { color: #0b1022; }
+/* The night sky at the top: stars fall into place, the clouds drift, today's star rings. */
+.yo-sky { overflow: visible; }
+.yo-trail { filter: drop-shadow(0 0 5px var(--c)) drop-shadow(0 0 14px var(--c)); }
+.yo-clouds { animation: yo-drift 14s ease-in-out infinite alternate; }
+.yo-dust { opacity: .35; animation: yo-twinkle 4.6s ease-in-out infinite; }
+.yo-star { animation: yo-fall .9s cubic-bezier(.16, 1, .3, 1) both; }
+.yo-ping { transform-box: fill-box; transform-origin: center; animation: yo-ping 2.6s ease-out infinite; }
+@keyframes yo-drift { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+@keyframes yo-twinkle { 50% { opacity: .8; } }
+@keyframes yo-fall { from { opacity: 0; transform: translateY(-34px); } }
+@keyframes yo-ping { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(2.4); } }
+@media (prefers-reduced-motion: reduce) {
+  .yo-clouds, .yo-dust, .yo-star { animation: none; }
+  .yo-ping { animation: none; opacity: .7; }
+}
