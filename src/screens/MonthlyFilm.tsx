@@ -16,7 +16,7 @@ export function MonthlyFilmPage() {
   const close = () => back('/looking');
   if (!slides.length) {
     return (
-      <div className="yu-st" style={{ '--g': 'linear-gradient(170deg,#c2b2ff,#8fd8ff)' } as CSSProperties}>
+      <div className="yu-st" style={{ '--g': '#c2b2ff', '--ink': '#160a3d' } as CSSProperties}>
         <div className="yu-st-b"><p className="yu-st-n"><span>Nothing was logged this month, so there's no story yet.</span></p></div>
         <div className="yu-st-nav"><span /><button type="button" className="on" onClick={close}>Close</button></div>
       </div>
