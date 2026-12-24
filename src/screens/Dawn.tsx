@@ -54,7 +54,7 @@ export function DawnPage() {
         <>
           <span className="dawn-lab">Last night</span>
           <p className="dawn-big tn">{fmtDuration(min)}</p>
-          <p className="dawn-note">{nightLine(min)}{day?.sleep ? ` ${fmtClock(day.sleep.asleep)} to ${fmtClock(day.sleep.woke)}${day.sleep.rested ? `, rested ${day.sleep.rested} of 5` : ''}.` : ''}</p>
+          <p className="dawn-note">{nightLine(min)}{day?.sleep ? ` ${fmtClock(day.sleep.asleep)} to ${fmtClock(day.sleep.woke)}${day.sleep.rested ? `, ${['worn out', 'tired', 'all right', 'good', 'fresh'][day.sleep.rested - 1]}` : ''}.` : ''}</p>
         </>
       ),
     });

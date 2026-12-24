@@ -40,7 +40,7 @@ export function MorningLog() {
   const sessions = useSessions();
   const sets = useAllSets();
   const measurements = useMeasurements();
-  if (!settings || !days || !sessions || !sets || !measurements) return <Sheet title="Good morning">{null}</Sheet>;
+  if (!settings || !days || !sessions || !sets || !measurements) return <Sheet title="Good morning" page={DAWN_AIM}>{null}</Sheet>;
   return <MorningForm key={date} settings={settings} today={date} onDate={setDate} days={days} measurements={measurements} questions={morningQuestions(settings.plan, sessions, sets, date)} />;
 }
 
@@ -125,7 +125,7 @@ function MorningForm({ settings, today, onDate, days, measurements, questions }:
         weightKg: weight,
         sleep: asleep !== undefined && woke !== undefined ? { asleep, woke, rested, ...(carried ? { carried: true } : {}) } : undefined,
         sleepTimesEdited,
-        yesterdaySteps: settings.prefs.confirmSteps && stepsEdited ? steps : undefined,
+        yesterdaySteps: stepsEdited ? steps : undefined,
         place,
         energy,
         stomach,
@@ -156,7 +156,7 @@ function MorningForm({ settings, today, onDate, days, measurements, questions }:
 
   const pledged = yesterday?.pledge?.at;
   return (
-    <Sheet title="Good morning" sub={day?.bridgeSleep ? `${fmtDayLong(today)} · Sleep via Apple Health` : fmtDayLong(today)}>
+    <Sheet title="Good morning" sub={day?.bridgeSleep ? `${fmtDayLong(today)} · Sleep via Apple Health` : fmtDayLong(today)} page={DAWN_AIM}>
       <div className="ml-sheet">
         <DateChip value={today} onChange={onDate} />
         <div className="k-row ml-sleephead">
@@ -169,13 +169,15 @@ function MorningForm({ settings, today, onDate, days, measurements, questions }:
         </div>
         {/* Both ends take any time of day: a sleepless night can mean asleep at 7 am and awake at 2 pm. */}
         <NightDial asleep={asleep} woke={woke} hintAsleep={lastSleep?.asleep ?? 23 * 60} hintWoke={lastSleep?.woke ?? 7 * 60} onAsleep={editAsleep} onWoke={editWoke} />
+        {/* Out all night: the sleep starts in the morning and ends after noon, and still belongs to this day. */}
+        <button type="button" className="lk-btn" onClick={() => { editAsleep(330); editWoke(765); }}>Out late? Start from the morning</button>
         {typeof pledged === 'number' && <span className="k-q tn ml-pledged">Pledged lights out at {clockOf(pledged)}</span>}
 
         <h3 className="k-sect">How rested?</h3>
-        <div className="ml-seg" role="radiogroup" aria-label="How rested">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" role="radio" aria-checked={rested === n} onClick={() => setRested(rested === n ? undefined : n)}>
-              {n}
+        <div className="lk-feel" role="radiogroup" aria-label="How rested">
+          {FEELINGS.map((word, i) => (
+            <button key={word} type="button" role="radio" className="lk-btn" aria-pressed={rested === i + 1} aria-checked={rested === i + 1} onClick={() => setRested(rested === i + 1 ? undefined : i + 1)}>
+              {rested === i + 1 ? '✓ ' : ''}{word}
             </button>
           ))}
         </div>
@@ -193,6 +195,14 @@ function MorningForm({ settings, today, onDate, days, measurements, questions }:
         </div>
         <div style={{ opacity: weight === undefined ? 0.45 : 1 }}>
           <Dial value={weight ?? lastWeight ?? 75} step={0.1} min={35} max={200} major={10} onChange={setWeight} label="Weight in kg" unit="kg" />
+        </div>
+        <div className="lk-pair">
+          <button type="button" className="lk-btn" aria-label="0.1 kg less" onClick={() => setWeight(Math.round(((weight ?? lastWeight ?? 75) - 0.1) * 10) / 10)}>− 0.1</button>
+          <button type="button" className="lk-btn" aria-label="0.1 kg more" onClick={() => setWeight(Math.round(((weight ?? lastWeight ?? 75) + 0.1) * 10) / 10)}>+ 0.1</button>
+        </div>
+        <div className="lk-acts">
+          {lastWeight !== undefined && weight === undefined && <button type="button" className="lk-btn" onClick={() => setWeight(lastWeight)}>Same as last time</button>}
+          {weight !== undefined && day?.weightKg === undefined && <button type="button" className="lk-btn" onClick={() => setWeight(undefined)}>I didn’t weigh today</button>}
         </div>
         {trendNow !== undefined && weight !== undefined && (
           <div className="ml-trend" aria-live="polite">
@@ -276,8 +286,7 @@ function MorningForm({ settings, today, onDate, days, measurements, questions }:
           </>
         )}
 
-        {settings.prefs.confirmSteps && (
-          <label className="flabel ml-steps">
+        <label className="flabel ml-steps">
             <span className="ml-lb">Yesterday's final steps</span>
             <StepsRing steps={steps} goal={stepGoal} />
             <IntField value={steps} onChange={(value) => { setSteps(value); setStepsEdited(true); }} placeholder="From your phone" label="Yesterday's final steps" />
@@ -285,12 +294,12 @@ function MorningForm({ settings, today, onDate, days, measurements, questions }:
               {yesterday?.steps !== undefined && yesterday.stepsAt ? `You logged ${fmtInt(yesterday.steps)} at ${fmtTime(yesterday.stepsAt)}. The final count is ready by now.` : 'The final count is ready by now.'}
             </span>
           </label>
-        )}
+          {yesterday?.steps !== undefined && !yesterday.stepsFinal && <button type="button" className="lk-btn" aria-pressed={stepsEdited} onClick={() => { setSteps(yesterday.steps); setStepsEdited(true); }}>{stepsEdited ? '✓ ' : ''}That’s right</button>}
       </section>
 
 
-        <div className="ml-save">
-          <button type="button" className="k-act wide" onClick={save} disabled={saving}>
+        <div className="lk-foot">
+          <button type="button" className="lk-btn main" style={{ '--c': '#ffdc93' } as React.CSSProperties} onClick={save} disabled={saving}>
             Save the morning
           </button>
         </div>
@@ -299,4 +308,7 @@ function MorningForm({ settings, today, onDate, days, measurements, questions }:
   );
 }
 
+/** How rested, in words: stored as the 1 to 5 the app already keeps. */
+const FEELINGS = ['Worn out', 'Tired', 'All right', 'Good', 'Fresh'];
+const DAWN_AIM = { c: '#ffb066', d: '#c9bfff', at: [0.5, 0.45] as [number, number] };
 const round1 = (n: number | undefined) => (n === undefined ? undefined : Math.round(n * 10) / 10);
