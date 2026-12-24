@@ -68,7 +68,7 @@ export function Field({ name, hue, end, children, id, className }: { name: React
   useEffect(() => {
     const el = mark.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < 1), { threshold: [0, 1] });
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < 1), { threshold: [0, 1], rootMargin: '0px 0px 100000px 0px' });
     io.observe(el);
     return () => io.disconnect();
   }, []);
