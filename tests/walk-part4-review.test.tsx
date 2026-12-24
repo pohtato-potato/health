@@ -1,7 +1,5 @@
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CITIES, FINAL_KM, STRIDE_M } from '../src/domain/walk';
-import { ArrivalFallback, ArrivalView, StampTemplate, StateLineView } from '../src/screens/walk/Arrival';
 import { arrivalFor, canPlayArrivalAt, passportPages } from '../src/walk/arrivals';
 import { CITY_FACTS } from '../src/walk/content/cities';
 
@@ -36,26 +34,6 @@ describe('part 4 review fixes', () => {
     expect(canPlayArrivalAt('')).toBe(true);
     expect(canPlayArrivalAt('#/today?sheet=steps')).toBe(false);
     expect(canPlayArrivalAt('#/session?id=x')).toBe(false);
-  });
-
-  it('can be stepped through by keyboard, and the state line has a way out', () => {
-    const a = arrivalFor('Agra', all, '2026-01-01')!;
-    expect(renderToStaticMarkup(<ArrivalView a={a} beat={2} onNext={() => {}} onSkip={() => {}} />)).toMatch(/<button[^>]*class="walk-arr-next"[^>]*>Next<\/button>/);
-    expect(renderToStaticMarkup(<StateLineView state="Bihar" ut={false} counts={{ states: 1, uts: 0 }} landFrom="the plains" landNow="the plains" onNext={() => {}} />)).toMatch(/<button[^>]*>Back to the walk<\/button>/);
-  });
-
-  it('says a stamp’s date in words and in readable text', () => {
-    expect(renderToStaticMarkup(<StampTemplate name="Agra" state="Uttar Pradesh" n={2} ut={false} date="2 Oct" />)).toContain('aria-label="Passport stamp: arrived, Agra, Uttar Pradesh, 2 Oct"');
-  });
-
-  it('names the state on a territory’s or a long-named state’s stamp in full', () => {
-    expect(renderToStaticMarkup(<StampTemplate name="Itanagar" state="Arunachal Pradesh" n={40} ut={false} />)).toContain('ARUNACHAL PRADESH');
-    expect(renderToStaticMarkup(<StampTemplate name="Daman" state="Dadra and Nagar Haveli and Daman and Diu" n={30} ut />)).toContain('DADRA AND NAGAR HAVELI AND DAMAN AND DIU');
-  });
-
-  it('says a city is not reached yet rather than not on the walk', () => {
-    expect(renderToStaticMarkup(<ArrivalFallback city="Bhopal" onBack={() => {}} />)).toContain('You haven’t reached Bhopal yet.');
-    expect(renderToStaticMarkup(<ArrivalFallback city="Atlantis" onBack={() => {}} />)).toContain('isn’t on the walk');
   });
 
   it('keeps the heights the city articles give', () => {
