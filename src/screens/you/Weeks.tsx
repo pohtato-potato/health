@@ -248,7 +248,7 @@ export function ReportPage({ mode }: { mode: 'week' | 'month' }) {
       )}
       <div className="lk-pad">
         <CorrectionNotes from={from} to={to} list={corrections} />
-        <button type="button" className="lk-btn wide" onClick={() => go('/data')}>Put a number right</button>
+        <button type="button" className="lk-btn wide" onClick={() => go('/reports/corrections')}>Put a number right</button>
       </div>
     </YouPage>
   );
