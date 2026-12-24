@@ -199,3 +199,6 @@
 
 /* Night out: the free meal switch keeps its words off the glowing edge. */
 .lk label.li.no-tube { padding-inline: 12px; }
+
+/* The last small letters on Today and Food. */
+.lk .otd :is(.otd-date, .otd-where, .td-pchip, .fig), .lk .fd-letters span { font-size: 15px; }
