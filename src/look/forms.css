@@ -23,3 +23,11 @@
 .lk.lk-form .lk-body .btn:disabled { background: #333a44; color: #c3cad2; box-shadow: none; }
 .lk.lk-form .lk-body .btn.danger { background: #ffffff0f; color: #ffb3a6; border: 1px solid #ffb3a680; }
 .lk.lk-form .lk-body .link { color: var(--text); text-decoration: underline; text-underline-offset: 4px; font-weight: 700; }
+/* At 340: nothing under 15px or 44px, and long button words wrap inside their button. */
+.lk.lk-form .lk-body .seg button { font-size: 15px; padding-inline: 0; }
+.lk.lk-form .lk-body .btn { padding: 10px 14px; min-width: 0; line-height: 1.2; white-space: normal; flex-wrap: wrap; }
+.lk.lk-form .lk-body .row:has(> .btn) { flex-wrap: wrap; }
+.lk.lk-form .lk-body .btn:disabled { opacity: 1; }
+.lk.lk-form .lk-body :is(.tap44, button.t16) { min-height: 44px; }
+.lk.lk-form .lk-body :is(.chip span, .chip .q, .chip .x, .unit, .x) { font-size: 15px; }
+.lk.lk-form .lk-body .af-pill :is(span, b) { font-size: 16px; }
