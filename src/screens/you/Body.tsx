@@ -13,10 +13,10 @@ import type { Measurement } from '../../domain/types';
 import { bodyChange, sorted, waistKey } from '../../domain/youStats';
 import { Field, HUE } from '../../look/Page';
 import { go, openSheet } from '../../router';
-import { BodyChart } from '../../ui/BodyChart';
 import { useToast } from '../../ui/Toasts';
 import { physioSummary } from '../Physio';
-import { INK, Line, Ln, Loading, YouPage } from './kit';
+import { BodyMap, markOf } from './BodyMap';
+import { INK, Ln, Loading, YouPage } from './kit';
 
 /** The tape readings in one measurement, in words. */
 export const readingWords = (m: Measurement) =>
@@ -30,6 +30,26 @@ export const readingWords = (m: Measurement) =>
     m.hangSeconds !== undefined && `hang ${m.hangSeconds} s`,
     m.chinUps !== undefined && `${m.chinUps} chin-ups`,
   ].filter(Boolean).join(', ');
+
+/** Waist readings placed by date, with the first and latest written on the line. */
+function WaistChart({ readings }: { readings: [string, number][] }) {
+  const [first, last] = [readings[0], readings[readings.length - 1]];
+  const span = Math.max(1, daysBetween(first[0], last[0]));
+  const values = readings.map(([, v]) => v);
+  const hi = Math.max(...values), lo = Math.min(...values), range = Math.max(1, hi - lo);
+  const x = (d: string) => 24 + (daysBetween(first[0], d) / span) * 290;
+  const y = (v: number) => 34 + ((hi - v) / range) * 100;
+  return (
+    <svg className="yo-chart" viewBox="0 0 354 180" role="img" aria-label={`Waist: ${readings.map(([d, v]) => `${fmtDayMonth(d)} ${v} inches`).join(', ')}`}>
+      <polyline points={readings.map(([d, v]) => `${x(d)},${y(v)}`).join(' ')} fill="none" stroke={INK.waist} strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
+      {readings.map(([d, v]) => <circle key={d} cx={x(d)} cy={y(v)} r="5.5" fill="#fff" />)}
+      <text x="6" y={y(first[1]) - 14} fontSize="18" fontWeight="800" fill="#fff">{first[1]}</text>
+      <text x="348" y={y(last[1]) + 30} textAnchor="end" fontSize="18" fontWeight="800" fill="#fff">{last[1]} in</text>
+      <text x="6" y="175" fontSize="17" fill="#cfe3ef">{fmtDayMonth(first[0])}</text>
+      <text x="348" y="175" textAnchor="end" fontSize="17" fill="#cfe3ef">{fmtDayMonth(last[0])}</text>
+    </svg>
+  );
+}
 
 export function BodyPage() {
   const today = useToday();
@@ -64,8 +84,7 @@ export function BodyPage() {
   return (
     <YouPage title="Body" sub="How it feels and how it is changing">
       <div className="lk-pad">
-        <p className="yo-p">Tap where it hurts, then what kind. Nothing tapped means all good.</p>
-        <BodyChart date={today} entries={body} />
+        <BodyMap date={today} entries={body} />
         <h3 className="yo-p">The whole body</h3>
         <div className="yo-chips" role="group" aria-label="Whole body">
           {WHOLE_BODY.map((w) => {
@@ -75,21 +94,26 @@ export function BodyPage() {
         </div>
       </div>
 
-      <Field name="Check-in" hue={HUE.night}>
-        {due <= today ? <h3>Due now</h3> : <h3>Next on {fmtDayMonth(due)}</h3>}
-        <p className="yo-p">{lastCheckIn ? `Last one ${fmtDayMonth(lastCheckIn)}.` : 'None yet.'} Tape, photos, the T-shirt test and one line.</p>
-        <button type="button" className="lk-btn wide" onClick={() => go('/checkin')}>Open the check-in</button>
+      <Field name="Check-in" hue="#8fe6f2">
+        {due <= today ? (
+          <>
+            <h3>Due now: tape and photos</h3>
+            <ul className="yo-due"><li>Tape measure</li><li>Photos, front, side and back</li><li>T-shirt test and one line</li></ul>
+          </>
+        ) : <h3>Next on {fmtDayMonth(due)}</h3>}
+        <p className="yo-p yo-soft">{lastCheckIn ? `Last one ${fmtDayMonth(lastCheckIn)}.` : 'None yet.'}</p>
+        <button type="button" className={`lk-btn wide${due <= today ? ' main' : ''}`} onClick={() => go('/checkin')}>{due <= today ? 'Start the check-in' : 'Open the check-in'}</button>
       </Field>
 
       <Field name="Measurements" hue={INK.waist}>
         {waist ? (
           <>
-            <b className="big lit" style={{ '--c': INK.waist, fontSize: 52 } as React.CSSProperties}>{Math.abs(waist.delta).toFixed(1)} in</b>
+            <b className="big lit" style={{ '--c': INK.waist, fontSize: 60 } as React.CSSProperties}>{Math.abs(waist.delta).toFixed(1)}<span className="yo-unit"> in</span></b>
             <p className="yo-p">{waist.delta < 0 ? 'smaller' : waist.delta > 0 ? 'bigger' : 'level'} at the waist since {fmtDayMonth(waist.fromDate!)}, {waist.from} to {waist.to} in.</p>
-            <Line values={sorted(waistBy).map(([, v]) => v)} span={1} colour={INK.waist} label="Waist readings, oldest first" />
+            <WaistChart readings={sorted(waistBy)} />
           </>
         ) : latest ? <p className="yo-p">Waist {latest[1]} in on {fmtDayMonth(latest[0])}. A second reading shows the change.</p>
-          : <p className="yo-p">No waist reading yet.</p>}
+          : <p className="yo-p">Waist not logged yet.</p>}
         {bench && <p className="yo-p">Waist to height {bench.current.toFixed(2)}, goal {bench.goal.toFixed(2)}.</p>}
         {checkInRows(measurements).map((r) => <Ln key={r.key} name={r.label} sub={r.change} value={r.value} />)}
         <button type="button" className="lk-btn wide" onClick={() => openSheet('waist')}>Log your waist</button>
@@ -103,13 +127,14 @@ export function BodyPage() {
       </Field>
 
       {recent.length > 0 && (
-        <Field name="How it felt" hue={HUE.meal}>
+        <Field name="How it felt" hue="#c9b3ff">
           <p className="yo-p yo-soft">The last two weeks.</p>
           {recent.map((e) => (
             <div key={e.id} className="lk-ln">
+              {e.kind !== 'felt' && <i className="yo-chip" style={{ background: markOf(e.kind).ink }} aria-hidden="true">{markOf(e.kind).letter}</i>}
               <span>
                 {labelFor(e.part)}{e.side && e.side !== 'both' ? ` (${e.side === 'L' ? 'left' : 'right'})` : ''}{e.kind === 'felt' ? '' : `: ${kindOf(e.kind).label.toLowerCase()}`}
-                <small>{fmtDayMonth(e.date)}{e.exercise ? `, during ${e.exercise}${e.setNo ? `, set ${e.setNo}` : ''}` : ''}</small>
+                <small>{fmtDayMonth(e.date)}{e.exercise ? `, during ${e.exercise}${e.setNo ? `, set ${e.setNo}` : ''}` : ''}{e.note ? `. ${e.note}` : ''}</small>
               </span>
               <button type="button" className="lk-btn" aria-label={`Remove ${labelFor(e.part)} on ${fmtDayMonth(e.date)}`} onClick={() => forget('Mark removed', () => deleteBodyEntry(e.id), () => db.body.put(e))}>Remove</button>
             </div>

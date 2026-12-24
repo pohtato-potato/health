@@ -10,7 +10,22 @@ import { go, setParam, useRoute } from '../../router';
 import { useSightings } from '../../db/hooks';
 import { changeWords, ThenAndNow } from './ThenAndNow';
 import { useYou } from './data';
-import { Bars, Figures, INK, Line, Ln, Loading, tint, YouPage } from './kit';
+import { Arrow, Bars, ERA_INKS, Figures, GlowLine, INK, Ln, Loading, Roman, tint, YouPage } from './kit';
+
+/** Every day as a bar in its era's colour, by steps, with a white marker on the chosen one. A day with no steps logged is a small mark. */
+function DayBars({ last, at, values, colour }: { last: number; at: number; values: (i: number) => number | undefined; colour: (i: number) => string }) {
+  const all = Array.from({ length: last + 1 }, (_, i) => values(i));
+  const top = Math.max(1, ...all.map((v) => v ?? 0));
+  const w = all.length * 2;
+  return (
+    <svg viewBox={`0 0 ${w} 56`} preserveAspectRatio="none" aria-hidden="true">
+      {all.map((v, i) => v === undefined
+        ? <rect key={i} x={i * 2} y="53" width="1.2" height="3" fill="#7b8c99" />
+        : <rect key={i} x={i * 2} y={56 - Math.max(4, (v / top) * 54)} width="1.5" height={Math.max(4, (v / top) * 54)} fill={colour(i)} opacity={i <= at ? 1 : 0.32} />)}
+      <rect x={Math.max(0, Math.min(w - w / 70, at * 2 + 1 - w / 140))} width={w / 70} height="56" fill="#fffdf2" />
+    </svg>
+  );
+}
 
 export function DayPage() {
   const you = useYou();
@@ -39,7 +54,8 @@ export function DayPage() {
   const steps = meanBetween(seriesOf('steps', you), addDays(day, -6), day);
   const sleep = meanBetween(seriesOf('sleep', you), addDays(day, -6), day);
   const mom = momentumOn(day, you);
-  const era = eras(you.settings, you.start, you.today).find((e) => day >= e.from && day <= e.to);
+  const list = eras(you.settings, you.start, you.today);
+  const era = list.find((e) => day >= e.from && day <= e.to);
   const week = spanStats(you, weekStart(day), addDays(weekStart(day), 6));
   const happened = [...firsts({ days: you.days, sessions: you.sessions, sets: you.sets, sightings }), ...milestones({ days: you.days, sessions: you.sessions })]
     .filter((x) => x.date <= day).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
@@ -60,10 +76,22 @@ export function DayPage() {
           {cell(sleep === undefined ? undefined : fmtDuration(sleep), 'a night that week', INK.sleep)}
         </div>
       </div>
-      <Field name="Momentum" hue={HUE.mom} end={mom === undefined ? undefined : <b className="yo-val" style={tint(INK.momentum)}>{mom} of 100</b>}>
-        {mom === undefined ? <p className="yo-p">No score yet on this day.</p> : <Line values={momentumSeries(day, you)} h={90} span={20} colour={INK.momentum} label={`Momentum in the four weeks to ${fmtDayShort(day)}`} />}
+      <Field name="Momentum" hue={HUE.mom} end={mom === undefined ? undefined : <b className="yo-mom" style={tint(INK.momentum)}>{mom}<span className="yo-of">of 100</span></b>}>
+        {mom === undefined ? <p className="yo-p">No score yet on this day.</p> : (
+          <>
+            <p className="yo-soft">How steadily you had kept your habits by this day.</p>
+            <GlowLine values={momentumSeries(day, you)} span={20} label={`Momentum in the four weeks to ${fmtDayShort(day)}`} />
+          </>
+        )}
       </Field>
-      {era && <Field name={era.current ? 'Current era' : 'The era you were in'} hue={HUE.era}><Ln name={`${roman(era.n)}. ${era.name}`} sub={`Day ${daysBetween(era.from, day) + 1} of it`} onClick={() => go('/momentum')} /></Field>}
+      {era && (
+        <Field name={era.current ? 'Current era' : 'The era you were in'} hue={HUE.era}>
+          <button type="button" className="yo-era" onClick={() => go('/momentum', { all: '1' })}>
+            <Roman colour={ERA_INKS[(era.n - 1) % ERA_INKS.length]}>{roman(era.n)}</Roman>
+            <span><h3>{era.name}</h3><small>Day {daysBetween(era.from, day) + 1} of it</small></span>
+          </button>
+        </Field>
+      )}
       <ThenAndNow you={you} at={day === you.today ? undefined : day} name={day === you.today ? 'Then and now' : `Day one, and day ${n + 1}`} />
       {happened.length > 0 && (
         <Field name="Just happened" hue={HUE.day}>
@@ -76,9 +104,12 @@ export function DayPage() {
         <button type="button" className="lk-btn wide" onClick={() => go('/reports/week', { w: week.from })}>Open that week’s report</button>
       </Field>
       <div className="yo-dock">
-        <button type="button" className="lk-btn" aria-label="One day back" disabled={n === 0} onClick={() => move(n - 1)}>‹</button>
-        <input type="range" min={0} max={last} value={n} aria-label="Day" aria-valuetext={`Day ${n + 1}, ${fmtDayShort(day)}`} onChange={(e) => { setPlaying(false); move(Number(e.target.value)); }} />
-        <button type="button" className="lk-btn" aria-label="One day on" disabled={n === last} onClick={() => move(n + 1)}>›</button>
+        <button type="button" className="lk-btn" aria-label="One day back" disabled={n === 0} onClick={() => move(n - 1)}><Arrow to="left" /></button>
+        <div className="yo-scrub">
+          <DayBars last={last} at={n} values={(i) => seriesOf('steps', you).get(addDays(you.start, i))} colour={(i) => ERA_INKS[Math.max(0, list.findIndex((e) => addDays(you.start, i) >= e.from && addDays(you.start, i) <= e.to)) % ERA_INKS.length]} />
+          <input type="range" min={0} max={last} value={n} aria-label="Day" aria-valuetext={`Day ${n + 1}, ${fmtDayShort(day)}`} onChange={(e) => { setPlaying(false); move(Number(e.target.value)); }} />
+        </div>
+        <button type="button" className="lk-btn" aria-label="One day on" disabled={n === last} onClick={() => move(n + 1)}><Arrow to="right" /></button>
       </div>
     </YouPage>
   );

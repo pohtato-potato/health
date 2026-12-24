@@ -1,5 +1,4 @@
-import { SetRowHead } from './settings/SetRow';
-import { useEffect, useState, type CSSProperties, type ReactNode, createContext, useContext } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { fmtDayMonth, fmtDuration, fmtInt } from '../domain/format';
 import { DEFAULT_MEAL_TIMES, MEAL_NAMES, MEALS, prefOn, type ChecklistItem, type Place, type PlaceKind, type Settings, type Targets } from '../domain/types';
 import { homePlace } from '../domain/places';
@@ -9,11 +8,11 @@ import { canUseFingerprint, registerFingerprint } from '../checkin/lock';
 import { uid } from '../db/db';
 import { useSettings, useToday } from '../db/hooks';
 import { go, openSheet, useRoute } from '../router';
-import { DecField, IntField, LinkRow, Seg, SwitchRow, TimeTile } from '../ui/controls';
-import type { IconName } from '../ui/Icon';
+import { DecField, IntField, Seg, SwitchRow, TimeTile } from '../ui/controls';
 import { Sheet } from '../ui/Sheet';
 import { useToast } from '../ui/Toasts';
-import { INK, Loading, YOU_AIM, YouPage } from './you/kit';
+import { INK, Ln, Loading, YOU_AIM, YouPage } from './you/kit';
+import { Field } from '../look/Page';
 import '../look/forms';
 import { targetsFor } from '../state/derived';
 import { ThemeSheet, useUnlockedIds } from '../ui/Theme';
@@ -33,13 +32,11 @@ export function SettingsScreen() {
   const [item, setItem] = useState<ChecklistItem | null>(null);
   const unlocked = useUnlockedIds();
 
-  const [open, setOpen] = useState<string | null>(params.get('at'));
   useEffect(() => {
     const at = params.get('at');
     if (at) {
       if (['data', 'backup', 'export', 'storage', 'backups'].includes(at)) return go('/data', undefined, { replace: true });
       const id = at === 'walk' ? 'walking' : at;
-      setOpen(id);
       requestAnimationFrame(() => document.getElementById(`s-${id}`)?.scrollIntoView({ block: 'start' }));
     }
   }, [params, settings === undefined]);
@@ -50,57 +47,69 @@ export function SettingsScreen() {
   const p = settings.prefs;
   const setPref = (k: keyof Settings['prefs'], v: boolean) => patchSettings((s) => ({ prefs: { ...s.prefs, [k]: v } }));
 
-  const meds = settings.checklist.filter((i) => i.active && i.med).length;
-  const summary: Record<string, string> = {
-    you: [settings.name, settings.heightCm ? `${settings.heightCm} cm` : '', settings.goalDate ? `reveal ${fmtDayMonth(settings.goalDate)}` : ''].filter(Boolean).join(' · '),
-    targets: `${fmtInt(t.kcalMin)}–${fmtInt(t.kcalMax)} · ${t.proteinG} g · ${fmtInt(t.steps)}`,
-    walking: `${settings.places?.length ?? 0} places · meal times`,
-    checklist: `${settings.checklist.filter((i) => i.active).length} items${meds ? ` · ${meds} medicine${meds === 1 ? '' : 's'}` : ''}`,
-    'food-categories': `${settings.foodCategories?.length ?? 0} categor${settings.foodCategories?.length === 1 ? 'y' : 'ies'}`,
-    lastfm: settings.lastfm?.key ? `Last.fm connected · ${settings.lastfm.users.length} user${settings.lastfm.users.length === 1 ? '' : 's'}` : 'Last.fm not connected',
-    moments: `Gremlin ${prefOn(p, 'gremlin') ? 'on' : 'off'} · ${themeById(settings.theme)?.name ?? 'Dusk'}`,
-    privacy: `photos ${prefOn(p, 'blurPhotos') ? 'blurred' : 'shown'}${prefOn(p, 'lockPhotos') && settings.photoKey ? ' · locked' : ''}`,
-  };
+  const query = q.trim().toLowerCase();
+  const found = (title: string, words: string, _hue?: string) => !query || `${title} ${words}`.toLowerCase().includes(query);
+  const anyFound = Object.values(GROUPS).some(([title, words]) => found(title, words));
+  const places = (settings.places?.length ? settings.places : settings.homes).map((h) => h.name).join(', ');
+
+  const rings = [
+    ['Calories', `${fmtInt(t.kcalMin)} to ${fmtInt(t.kcalMax)}`, INK.kcal, t.kcalMax / 3000],
+    ['Protein', `${t.proteinG} g`, INK.protein, t.proteinG / 160],
+    ['Steps', fmtInt(t.steps), INK.steps, t.steps / 16000],
+    ['Sleep', fmtDuration(t.sleepMin), INK.sleep, t.sleepMin / 600],
+  ] as const;
 
   return (
-    <YouPage title="Settings">
-      <div className="lk-pad set-k">
-        <div className="yo-gauges">
-          {([['Calories', `${fmtInt(t.kcalMin)} to ${fmtInt(t.kcalMax)}`, INK.kcal], ['Protein', `${t.proteinG} g`, INK.protein], ['Steps', fmtInt(t.steps), INK.steps], ['Sleep', fmtDuration(t.sleepMin), INK.sleep]] as const).map(([name, v, c]) => (
-            <button key={name} type="button" style={{ borderColor: c }} onClick={() => setEditor('targets')} aria-label={`${name} target ${v}. Change targets`}><small>{name}</small><b style={{ color: c }}>{v}</b></button>
+    <YouPage title="Settings" sub="What the app asks of you">
+      <div className="lk-pad">
+        <div className="yo-rings">
+          {rings.map(([name, v, c, f]) => (
+            <button key={name} type="button" onClick={() => setEditor('targets')} aria-label={`${name} target ${v}. Change targets`}>
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <circle cx="32" cy="32" r="27" fill="none" stroke="#24384a" strokeWidth="7" />
+                <circle cx="32" cy="32" r="27" fill="none" stroke={c} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${Math.min(1, f) * 169.6} 170`} transform="rotate(-90 32 32)" />
+              </svg>
+              <b>{v}</b>
+              <small>{name}</small>
+            </button>
           ))}
         </div>
-        <label className="yo-form">
+        <label className="yo-form yo-find">
           <span>Find a setting</span>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" placeholder="Search settings" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <SetupCard settings={settings} />
+        {!anyFound && !found('Backups and data', backupWords(settings, today)) && <p className="yo-p">Nothing matches that word.</p>}
       </div>
 
-      <OpenGroup.Provider value={{ open, toggle: (id) => setOpen(open === id ? null : id), summary, q: q.trim().toLowerCase() }}>
-      <Group id="you" title="About you" icon="sheet" ink="#ffc94d">
-        <LinkRow title="Name" value={settings.name || 'Not set'} onClick={() => setEditor('you')} />
-        <LinkRow title="Height" value={settings.heightCm ? `${settings.heightCm} cm` : 'Not set'} onClick={() => setEditor('you')} />
-        <LinkRow title="Goal date" value={settings.goalDate ? fmtDayMonth(settings.goalDate) + ` ${settings.goalDate.slice(0, 4)}` : 'Not set'} onClick={() => setEditor('you')} />
-        <LinkRow title="Birthday" sub="For a theme on the day" value={settings.birthday ? fmtDayMonth(`2000-${settings.birthday}`) : 'Not set'} onClick={() => setEditor('you')} />
-      </Group>
+      {found(...GROUPS.you) && (
+        <Group id="you">
+          <Ln name="Name" sub={settings.name || 'Not set'} onClick={() => setEditor('you')} />
+          <Ln name="Height" sub={settings.heightCm ? `${settings.heightCm} cm` : 'Not set'} onClick={() => setEditor('you')} />
+          <Ln name="Goal date" sub={settings.goalDate ? fmtDayMonth(settings.goalDate) + ` ${settings.goalDate.slice(0, 4)}` : 'Not set'} onClick={() => setEditor('you')} />
+          <Ln name="Birthday" sub={settings.birthday ? fmtDayMonth(`2000-${settings.birthday}`) : 'Not set. For a theme on the day'} onClick={() => setEditor('you')} />
+        </Group>
+      )}
 
-      <Group id="targets" title="Targets" icon="tree" ink="#ff9a5c">
-        <LinkRow title="Calories" value={`${fmtInt(t.kcalMin)}–${fmtInt(t.kcalMax)} kcal`} onClick={() => setEditor('targets')} />
-        <LinkRow title="Protein" value={`${t.proteinG} g`} onClick={() => setEditor('targets')} />
-        <LinkRow title="Steps" value={fmtInt(t.steps)} onClick={() => setEditor('targets')} />
-        <LinkRow title="Sleep" value={`${fmtDuration(t.sleepMin)} or more`} onClick={() => setEditor('targets')} />
-        <LinkRow title="Training" value={`${t.sessionsPerWeek} sessions a week`} onClick={() => setEditor('targets')} />
-        <SwitchRow
-          title="Free-meal save-up"
-          sub="Landing under your calorie ceiling banks the difference for the week's free meal. Days under the floor never count."
-          checked={prefOn(p, 'freeMealSaveUp')}
-          onChange={(v) => setPref('freeMealSaveUp', v)}
-        />
-        <SwitchRow title="Suggest target changes" sub="Only ever more food or more steps, and only when you tap to accept" checked={prefOn(p, 'suggestTargets')} onChange={(v) => setPref('suggestTargets', v)} />
-      </Group>
+      {found(...GROUPS.targets) && (
+        <Group id="targets">
+          <Ln name="Calories" value={`${fmtInt(t.kcalMin)}–${fmtInt(t.kcalMax)}`} onClick={() => setEditor('targets')} />
+          <Ln name="Protein" value={`${t.proteinG} g`} onClick={() => setEditor('targets')} />
+          <Ln name="Steps" value={fmtInt(t.steps)} onClick={() => setEditor('targets')} />
+          <Ln name="Sleep" sub="or more" value={fmtDuration(t.sleepMin)} onClick={() => setEditor('targets')} />
+          <Ln name="Training" sub="sessions a week" value={t.sessionsPerWeek} onClick={() => setEditor('targets')} />
+          <SwitchRow
+            title="Free-meal save-up"
+            sub="Landing under your calorie ceiling banks the difference for the week's free meal. Days under the floor never count."
+            checked={prefOn(p, 'freeMealSaveUp')}
+            onChange={(v) => setPref('freeMealSaveUp', v)}
+          />
+          <SwitchRow title="Suggest target changes" sub="Only ever more food or more steps, and only when you tap to accept" checked={prefOn(p, 'suggestTargets')} onChange={(v) => setPref('suggestTargets', v)} />
+        </Group>
+      )}
 
-      <Group id="walking" title="Places and the walk" icon="route" ink="#5fe3a1">
+      {found(...GROUPS.walking) && (
+        <Group id="walking">
         <div className="li" style={{ minHeight: 64 }}>
           <span className="s">
             <span>Your loop at home</span>
@@ -119,12 +128,14 @@ export function SettingsScreen() {
             <DecField value={settings.strideM} onChange={(v) => patchSettings({ strideM: v === undefined || (v >= 0.3 && v <= 1.5) ? v : settings.strideM })} placeholder="0.74" label="Stride in metres" className="field sm" />
           </div>
         </div>
-        <SwitchRow title="Confirm yesterday's steps each morning" sub="Samsung Health has the final count by then" checked={p.confirmSteps} onChange={(v) => setPref('confirmSteps', v)} />
-        <LinkRow title="Places and the walk" sub="Each brings its meal times, step goal and the foods shown first" value={(settings.places?.length ? settings.places : settings.homes).map((h) => h.name).join(', ')} onClick={() => setEditor('homes')} />
-      </Group>
+          <SwitchRow title="Confirm yesterday's steps each morning" sub="Samsung Health has the final count by then" checked={p.confirmSteps} onChange={(v) => setPref('confirmSteps', v)} />
+          <Ln name="Places" sub={places ? `${places}. Each brings its meal times, step goal and the foods shown first` : 'Not set'} onClick={() => setEditor('homes')} />
+        </Group>
+      )}
 
-      <Group id="checklist" title="Checklist" icon="pack" ink="#ff6fa8">
-        <LinkRow title="Medicines" sub="Courses, stock, appointments and rewards" onClick={() => go('/medicines')} />
+      {found(...GROUPS.checklist) && (
+        <Group id="checklist">
+          <Ln name="Medicines" sub="Courses, stock, appointments and rewards" onClick={() => go('/medicines')} />
         {settings.checklist.map((i) => (
           <div key={i.id} className="li">
             <button type="button" className="s grow" style={{ textAlign: 'left' }} onClick={() => (setItem(i), setEditor('item'))}>
@@ -146,9 +157,11 @@ export function SettingsScreen() {
         <div className="li" style={{ minHeight: 44 }}>
           <small className="t12 d">No streaks or confetti here. It's a plain record you can show your doctor.</small>
         </div>
-      </Group>
+        </Group>
+      )}
 
-      <Group id="food-categories" title="Food categories" icon="food" ink="#ffd59a">
+      {found(...GROUPS['food-categories']) && (
+        <Group id="food-categories">
         {(settings.foodCategories ?? []).map((c) => (
           <div key={c.id} className="li">
             <input
@@ -176,21 +189,34 @@ export function SettingsScreen() {
         <div className="li" style={{ minHeight: 44 }}>
           <small className="t12 d">Add a food to a category from the food's own page. Categories show as tabs when adding food.</small>
         </div>
-      </Group>
+        </Group>
+      )}
 
-      <Group id="moments" title="Moments and themes" icon="kit" ink="#b9a0ff">
-        <SwitchRow title="The Gremlin" sub="Its lines around the app. Off, the app just gives you the facts." checked={prefOn(p, 'gremlin')} onChange={(v) => { setPref('gremlin', v); void bump('voices', { value: v ? 'on' : 'off' }); }} />
-        <LinkRow title="Theme" value={themeById(settings.theme)?.name ?? 'Dusk'} onClick={() => setEditor('theme')} />
-        <SwitchRow title="Moments" sub="Full-screen celebrations for records, firsts and perfect days" checked={prefOn(p, 'moments')} onChange={(v) => setPref('moments', v)} />
-        <SwitchRow title="Seasonal themes" sub="Diwali, Holi and your birthday take over for the day" checked={prefOn(p, 'seasonal')} onChange={(v) => setPref('seasonal', v)} />
-        <SwitchRow title="Quiet in public" sub="No confetti or buzz from 10 pm to 7 am, or while the app is in the background" checked={prefOn(p, 'quietPublic')} onChange={(v) => setPref('quietPublic', v)} />
-      </Group>
+      {found(...GROUPS.moments) && (
+        <Group id="moments">
+          <SwitchRow title="The Gremlin" sub="Its lines around the app. Off, the app just gives you the facts." checked={prefOn(p, 'gremlin')} onChange={(v) => { setPref('gremlin', v); void bump('voices', { value: v ? 'on' : 'off' }); }} />
+          <Ln name="Theme" sub={themeById(settings.theme)?.name ?? 'Dusk'} onClick={() => setEditor('theme')} />
+          <SwitchRow title="Moments" sub="Full-screen celebrations for records, firsts and perfect days" checked={prefOn(p, 'moments')} onChange={(v) => setPref('moments', v)} />
+          <SwitchRow title="Seasonal themes" sub="Diwali, Holi and your birthday take over for the day" checked={prefOn(p, 'seasonal')} onChange={(v) => setPref('seasonal', v)} />
+          <SwitchRow title="Quiet in public" sub="No confetti or buzz from 10 pm to 7 am, or while the app is in the background" checked={prefOn(p, 'quietPublic')} onChange={(v) => setPref('quietPublic', v)} />
+        </Group>
+      )}
 
-      <NavRow icon="ground" ink="#ff9a76" title="Football" sub="Sound, bedtime and the club's own settings" onClick={() => go('/football/story', { view: 'settings' })} />
-      <NavRow icon="desk" ink="#4fd2ff" title="Session" sub="Plan, plates, band and buzz" onClick={() => openSheet('session-settings')} />
+      {found(...GROUPS.football) && (
+        <Group id="football">
+          <Ln name="Football settings" sub="Sound, bedtime and the club's own settings" onClick={() => go('/football/story', { view: 'settings' })} />
+        </Group>
+      )}
 
-      <Group id="privacy" title="Privacy" icon="deal" ink="#8fd8ff">
-        <SwitchRow title="Blur photos until tapped" checked={prefOn(p, 'blurPhotos')} onChange={(v) => setPref('blurPhotos', v)} />
+      {found(...GROUPS.session) && (
+        <Group id="session">
+          <Ln name="Session settings" sub="Plan, plates, band and buzz" onClick={() => openSheet('session-settings')} />
+        </Group>
+      )}
+
+      {found(...GROUPS.privacy) && (
+        <Group id="privacy">
+          <SwitchRow title="Blur photos until tapped" checked={prefOn(p, 'blurPhotos')} onChange={(v) => setPref('blurPhotos', v)} />
         {canUseFingerprint() && (
           <SwitchRow
             title="Fingerprint to open photos"
@@ -207,13 +233,21 @@ export function SettingsScreen() {
             }}
           />
         )}
-      </Group>
+        </Group>
+      )}
 
-      <Group id="lastfm" title="Connections" icon="link" ink="#4fd2ff">
-        <LastfmFields settings={settings} />
-      </Group>
-      <NavRow icon="save" ink="#5fe3a1" title="Backups and data" sub={backupWords(settings, today)} onClick={() => go('/data')} />
-      </OpenGroup.Provider>
+      {found(...GROUPS.lastfm) && (
+        <Group id="lastfm">
+          <p className="yo-p yo-soft">{settings.lastfm?.key ? 'Last.fm is connected.' : 'Last.fm is not connected.'}</p>
+          <LastfmFields settings={settings} />
+        </Group>
+      )}
+
+      {found('Backups and data', backupWords(settings, today)) && (
+        <Field name="Backups and data" hue="#b5c4ff" id="s-data">
+          <div className="yo-rows"><Ln name="Your data" sub={backupWords(settings, today)} onClick={() => go('/data')} /></div>
+        </Field>
+      )}
 
       <p className="yo-p yo-soft" style={{ textAlign: 'center' }}>
         Health {__APP_VERSION__}, everything stays on this phone
@@ -228,45 +262,27 @@ export function SettingsScreen() {
   );
 }
 
-const OpenGroup = createContext<{ open: string | null; toggle: (id: string) => void; summary: Record<string, string>; q: string }>({ open: null, toggle: () => {}, summary: {}, q: '' });
+/** Each section's name, what it holds (so a search finds it by any of its settings) and its colour. */
+const GROUPS = {
+  you: ['About you', 'name height goal date birthday', '#8fd9ff'],
+  targets: ['Targets', 'calories protein steps sleep training free meal suggest', '#a4f3cd'],
+  walking: ['Places and the walk', 'loop stride places walk meal times yesterday', '#94cdff'],
+  checklist: ['Checklist', 'medicines supplements items', '#c9b3ff'],
+  'food-categories': ['Food categories', 'food categories tabs', '#ffc98a'],
+  moments: ['Moments and themes', 'gremlin theme moments seasonal quiet confetti', '#cdc3ff'],
+  football: ['Football', 'sound bedtime club', '#9fd2ff'],
+  session: ['Sessions and plates', 'session plan plates band rest buzz', '#82efc2'],
+  privacy: ['Privacy', 'photos blur fingerprint lock', '#8fe6f2'],
+  lastfm: ['Connections', 'last.fm music', '#b5c4ff'],
+} as const satisfies Record<string, readonly [string, string, string]>;
 
-/** What each group holds, so a search finds it by any of its settings. */
-const WORDS: Record<string, string> = {
-  you: 'name height goal date birthday',
-  targets: 'calories protein steps sleep training free meal suggest',
-  walking: 'loop stride places walk meal times yesterday',
-  checklist: 'medicines supplements items',
-  'food-categories': 'food categories tabs',
-  moments: 'gremlin theme moments seasonal quiet confetti',
-  privacy: 'photos blur fingerprint lock',
-  lastfm: 'last.fm music connections',
-};
-
-/** A Settings group as a coloured field: its name and summary; tapping it opens the group beneath. */
-function Group({ id, title, icon, ink, children }: { id: string; title: string; icon: IconName; ink: string; children: ReactNode }) {
-  const { open, toggle, summary, q } = useContext(OpenGroup);
-  if (q && !`${title} ${WORDS[id] ?? ''}`.toLowerCase().includes(q)) return null;
-  const isOpen = open === id || (!!q && open !== `shut-${id}`);
+/** A Settings section: its name in its colour, then plain rows with thin lines. */
+function Group({ id, children }: { id: keyof typeof GROUPS; children: ReactNode }) {
+  const [title, , hue] = GROUPS[id];
   return (
-    <section id={`s-${id}`} className="yo-set" style={{ scrollMarginTop: 80, borderColor: ink }}>
-      <button type="button" aria-expanded={isOpen} onClick={() => toggle(id)}>
-        <SetRowHead icon={icon} ink={ink} title={title} sub={summary[id] || undefined} end={isOpen ? 'up' : 'right'} />
-      </button>
-      {isOpen && <div className="list">{children}</div>}
-    </section>
-  );
-}
-
-/** A Settings row that opens somewhere else. */
-function NavRow({ icon, ink, title, sub, onClick }: { icon: IconName; ink: string; title: string; sub: string; onClick: () => void }) {
-  const { q } = useContext(OpenGroup);
-  if (q && !`${title} ${sub}`.toLowerCase().includes(q)) return null;
-  return (
-    <section className="yo-set" style={{ borderColor: ink }}>
-      <button type="button" onClick={onClick}>
-        <SetRowHead icon={icon} ink={ink} title={title} sub={sub} end="right" />
-      </button>
-    </section>
+    <Field name={title} hue={hue} id={`s-${id}`}>
+      <div className="yo-rows">{children}</div>
+    </Field>
   );
 }
 

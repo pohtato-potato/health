@@ -1,9 +1,10 @@
 /** Pieces every page behind You shares (design board 5): the page shell, rows, pickers and charts. */
-import type { CSSProperties, ReactNode } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 import { LookPage, PageTop } from '../../look/Page';
 import type { Aim } from '../../look/Light';
 import { back as goBack } from '../../router';
 import './you.css';
+import './pages.css';
 
 export const YOU_AIM: Aim = { c: '#7fe3f5', d: '#8f7dff', at: [0.3, 0.32], sky: true };
 
@@ -60,19 +61,50 @@ export function Figures({ items }: { items: { v: string | undefined; label: stri
 
 const W = 354;
 
-/** One bar a day. A day with nothing logged is left empty, with a small mark on the floor. */
-export function Bars({ values, h = 110, colour, label, marks, floor }: { values: (number | undefined)[]; h?: number; colour: string; label: string; marks?: number; floor?: number }) {
+/** One bar a day. A day with nothing logged is left empty, with a small mark on the floor; null is a gap. */
+export function Bars({ values, h = 110, colour, colours, label, marks, floor }: { values: (number | undefined | null)[]; h?: number; colour: string; /** A colour for each bar, when the days fall into groups. */ colours?: (i: number) => string; label: string; marks?: number; floor?: number }) {
   const max = Math.max(1, floor ?? 0, ...values.map((v) => v ?? 0));
   const step = W / Math.max(1, values.length);
   return (
     <svg className="yo-chart" viewBox={`0 0 ${W} ${h}`} role="img" aria-label={label}>
-      {values.map((v, i) => v === undefined
+      {values.map((v, i) => v === null ? null : v === undefined
         ? <circle key={i} cx={(i + 0.5) * step} cy={h - 3} r="1.8" fill="#7b8c99" />
-        : <rect key={i} x={i * step + step * 0.14} y={h - Math.max(3, (v / max) * (h - 6))} width={step * 0.72} height={Math.max(3, (v / max) * (h - 6))} rx={Math.min(5, step * 0.3)} fill={marks === i ? '#fffdf2' : colour} />)}
+        : <rect key={i} x={i * step + step * 0.14} y={h - Math.max(3, (v / max) * (h - 6))} width={step * 0.72} height={Math.max(3, (v / max) * (h - 6))} rx={Math.min(5, step * 0.3)} fill={marks === i ? '#fffdf2' : colours ? colours(i) : colour} />)}
       {floor !== undefined && <path d={`M0 ${h - (floor / max) * (h - 6)}H${W}`} stroke="#fffdf2" strokeWidth="2.5" strokeDasharray="7 5" />}
     </svg>
   );
 }
+
+/** The wide glowing line, edge to edge, with a soft fill under it and a marker on the last day that has a value. */
+export function GlowLine({ values, h = 120, colour = INK.momentum, label, span = 0 }: { values: (number | undefined | null)[]; h?: number; colour?: string; label: string; span?: number }) {
+  const id = useId();
+  const pts = values.flatMap((v, i) => (v == null ? [] : [{ i, v }]));
+  if (!pts.length) return null;
+  let lo = Math.min(...pts.map((p) => p.v)), hi = Math.max(...pts.map((p) => p.v));
+  if (hi - lo < span) { const mid = (hi + lo) / 2; lo = mid - span / 2; hi = mid + span / 2; }
+  const w = 390;
+  const x = (i: number) => 4 + (i / Math.max(1, values.length - 1)) * (w - 16);
+  const y = (v: number) => (hi === lo ? h / 2 : 14 + ((hi - v) / (hi - lo)) * (h - 28));
+  const line = pts.map((p) => `${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+  const last = pts[pts.length - 1];
+  return (
+    <svg className="yo-chart yo-glow" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
+      <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={colour} stopOpacity="0.5" /><stop offset="1" stopColor={colour} stopOpacity="0" /></linearGradient></defs>
+      <polygon points={`${x(pts[0].i).toFixed(1)},${h} ${line} ${x(last.i).toFixed(1)},${h}`} fill={`url(#${id})`} />
+      <polyline points={line} fill="none" stroke={colour} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" style={{ filter: `drop-shadow(0 0 7px ${colour}aa)` }} />
+      <path d={`M${x(last.i)} 4V${h}`} stroke="#fffdf2" strokeWidth="2" />
+      <circle cx={x(last.i)} cy={y(last.v)} r="7" fill={colour} stroke="#0c151e" strokeWidth="2.5" />
+    </svg>
+  );
+}
+
+/** A drawn arrow, for steppers: never a text character. */
+export const Arrow = ({ to }: { to: 'left' | 'right' }) => (
+  <svg viewBox="0 0 13 20" width="13" height="20" aria-hidden="true"><path d={to === 'left' ? 'M11 2l-8 8 8 8' : 'M2 2l8 8-8 8'} fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
+
+/** A roman numeral for an era, in Fraunces, lit in its colour. */
+export const Roman = ({ children, colour = INK.era }: { children: string; colour?: string }) => <b className="yo-rom lit" style={tint(colour)}>{children}</b>;
 
 /** A line through the days that have a value, with a dot on each reading when there are few. */
 export function Line({ values, h = 110, colour, label, mark, dashed, span = 0 }: { values: (number | undefined | null)[]; h?: number; colour: string; label: string; mark?: number; dashed?: boolean; /** Smallest spread drawn, so a one-point wobble stays small. */ span?: number }) {
@@ -94,4 +126,7 @@ export function Line({ values, h = 110, colour, label, mark, dashed, span = 0 }:
 export const tint = (c: string) => ({ '--c': c } as CSSProperties);
 
 /** Ink for each kind of number. Weight and waist are aqua, momentum blue: red reads as a downgrade. */
+/** One colour per era, in order, wherever eras are drawn side by side. */
+export const ERA_INKS = ['#8fe0dc', '#f6c891', '#cdc3ff', '#94cdff', '#a4f3cd', '#ffdc93'];
+
 export const INK = { weight: '#7fe3f5', waist: '#7fe3f5', steps: '#a4f3cd', sleep: '#94cdff', protein: '#c0a5ff', kcal: '#ffb066', sets: '#82efc2', momentum: '#7fd8ff', gold: '#ffdc93', era: '#cdc3ff' } as const;

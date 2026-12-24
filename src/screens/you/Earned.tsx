@@ -118,19 +118,19 @@ export function EarnedPage() {
       </div>
 
       {near.length > 0 && (
-        <Field name="Nearly yours" hue={HUE.back}>
+        <Field name="Nearly yours" hue="#8fe6f2">
           {near.map((a) => (
             <div key={a.id} className="yo-near">
               <h3>{a.name}</h3>
               <p>{text(a.desc, ach)}</p>
               <div className="yo-bar" role="img" aria-label={fmtProgress(progressOf(a)!)}><i style={{ width: `${share(a) * 100}%` }} /></div>
-              <p className="yo-soft">{fmtProgress(progressOf(a)!)}</p>
+              <p className="yo-howfar"><b>{fmtProgress(progressOf(a)!)}</b><span>{(Math.round((progressOf(a)![1] - progressOf(a)![0]) * 10) / 10).toLocaleString('en-IN')} to go</span></p>
             </div>
           ))}
         </Field>
       )}
 
-      <Field name={`All ${have.length}`} hue={HUE.meal}>
+      <Field name={`All ${have.length}`} hue={INK.gold}>
         <p className="yo-p yo-soft">Tap a badge to see what it was for.</p>
         {groups.map((g) => {
           const mine = g.all.filter(got);

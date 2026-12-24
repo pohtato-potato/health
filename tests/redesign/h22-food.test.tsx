@@ -1,47 +1,48 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { FoodBar } from '../../src/screens/FoodBar';
+import { FoodJar } from '../../src/screens/FoodBar';
 
 // Invented sample numbers.
 const byMeal = { breakfast: 400, lunch: 600, snacks: 200, dinner: 0 };
-const bar = (fill = 40) =>
-  renderToStaticMarkup(<FoodBar kcal={1200} byMeal={byMeal} aimMin={2000} aimMax={2200} scale={3000} fill={fill} />);
+const jar = () =>
+  renderToStaticMarkup(<FoodJar kcal={1200} byMeal={byMeal} aimMin={2000} aimMax={2200} protein={60} proteinAim={120} />);
+const layers = (html: string) => [...html.matchAll(/<rect class="tlg-layer" data-meal="(\w+)" data-kcal="(\d+)" x="0" y="[\d.]+" width="120" height="([\d.]+)"/g)];
 
-describe('Food: the meal bar (h22-food, f4-bar)', () => {
-  it('builds the fill from one segment per logged meal, sized by its calories', () => {
-    const html = bar();
-    const segs = [...html.matchAll(/<span class="fd-seg m-(\w+)" style="flex:(\d+)/g)].map((m) => [m[1], m[2]]);
-    expect(segs).toEqual([['breakfast', '400'], ['lunch', '600'], ['snacks', '200']]);
-    expect(html).toContain('class="fd-segs" style="width:40%"');
+describe('Food: the jar (h22-food, board 5)', () => {
+  it('builds the fill from one layer per logged meal, sized by its calories', () => {
+    const l = layers(jar());
+    expect(l.map((m) => [m[1], m[2]])).toEqual([['breakfast', '400'], ['lunch', '600'], ['snacks', '200']]);
+    // Lunch and snacks sit on a layer below, so their heights are in proportion to their calories.
+    expect(Number(l[1][3]) / Number(l[2][3])).toBeCloseTo(3, 1);
   });
 
   it('draws the aim as a band', () => {
-    expect(bar()).toMatch(/class="ok" style="left:66\.\d+%;width:6\.\d+%"/);
+    expect(jar()).toMatch(/<rect class="tlg-aim" x="4" y="[\d.]+" width="108" height="[\d.]+"/);
   });
 
-  it('names each meal under the bar with a letter and its calories, a dash when not logged', () => {
-    const letters = [...bar().matchAll(/<span class="m-(\w+)">([^<]+)<\/span>/g)].map((m) => m[2]);
-    expect(letters).toEqual(['B 400', 'L 600', 'S 200', 'D —']);
+  it('marks each layer tall enough with its meal’s letter (a thin one is named in the list below)', () => {
+    expect([...jar().matchAll(/<text[^>]*>([BLSD])<\/text>/g)].map((m) => m[1])).toEqual(['B', 'L']);
   });
 
   it('says it all in words for a screen reader', () => {
-    expect(bar()).toContain('aria-label="1,200 kcal: breakfast 400, lunch 600, snacks 200, dinner not logged. The aim is 2,000 to 2,200."');
+    expect(jar()).toContain('aria-label="1,200 kcal: breakfast 400, lunch 600, snacks 200, dinner not logged. The aim is 2,000 to 2,200. Protein 60 of 120 g."');
   });
 
-  it('writes no "to the aim" words over the bar', () => {
-    expect(bar()).not.toMatch(/to the aim/);
+  it('writes no "to the aim" words on the jar', () => {
+    expect(jar()).not.toMatch(/to the aim/);
   });
 
-  it('renders with no data: no segments, a dash for every meal', () => {
-    const html = renderToStaticMarkup(<FoodBar kcal={0} byMeal={{ breakfast: 0, lunch: 0, snacks: 0, dinner: 0 }} aimMin={2000} aimMax={2200} scale={3000} fill={0} />);
-    expect(html).not.toContain('fd-seg ');
-    expect([...html.matchAll(/<span class="m-\w+">([^<]+)<\/span>/g)].map((m) => m[1])).toEqual(['B —', 'L —', 'S —', 'D —']);
+  it('renders with no data: no layers, every meal not logged', () => {
+    const html = renderToStaticMarkup(<FoodJar kcal={0} byMeal={{ breakfast: 0, lunch: 0, snacks: 0, dinner: 0 }} aimMin={2000} aimMax={2200} protein={0} proteinAim={120} />);
+    expect(html).not.toContain('tlg-layer');
+    expect(html).toContain('breakfast not logged, lunch not logged, snacks not logged, dinner not logged');
   });
 
-  it('keeps the bar still once poured: no looping animation on the fill', () => {
-    const css = readFileSync('src/styles/food.css', 'utf8');
-    const segs = css.slice(css.indexOf('.fd-segs'));
-    expect(segs.slice(0, segs.indexOf('}'))).not.toMatch(/infinite/);
+  it('keeps the fill still once poured: the rise plays once', () => {
+    const css = readFileSync('src/sheets/logs.css', 'utf8');
+    expect(css).toMatch(/\.tlg-lift \{[^}]*animation: tlg-lift[^;}]*both;/);
+    expect(css).not.toMatch(/\.tlg-lift \{[^}]*infinite/);
+    expect(css).not.toMatch(/\.tlg-layer[^{]*\{[^}]*animation/);
   });
 });

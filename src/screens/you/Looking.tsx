@@ -15,19 +15,35 @@ import { dayRings, stepTallyFor, trainingTallyFor } from '../../state/derived';
 import { memoryDates } from '../OnThisDay';
 import { ReviewSheet, reviewDue } from '../Review';
 import { useYou } from './data';
-import { Bars, INK, Ln, Loading, YouPage } from './kit';
+import { ERA_INKS, Ln, Loading, YouPage } from './kit';
 import { YearSquares } from './YearSquares';
 
-const ERA_INKS = ['#cdc3ff', '#94cdff', '#a4f3cd', '#ffdc93'];
-
-function Stretch({ name, when, fact, art, onClick, amber }: { name: string; when: string; fact: ReactNode; art?: ReactNode; onClick: () => void; amber?: boolean }) {
+/** A window of first light (a night skyline over a dusk horizon) with the words under it. */
+function Stretch({ name, when, fact, art, onClick, label }: { name: string; when: string; fact: ReactNode; art?: ReactNode; onClick: () => void; label?: string }) {
   return (
-    <button type="button" className={`yo-stretch${amber ? ' amber' : ''}`} onClick={onClick}>
-      {art}
-      <h2>{name}</h2>
-      <small>{when}</small>
-      <p>{fact}</p>
+    <button type="button" className="yo-stretch" onClick={onClick} aria-label={label}>
+      {art && <span className="yo-window">{art}</span>}
+      <span className="yo-say">
+        <b>{name}</b>
+        <small>{when}</small>
+        <span>{fact}</span>
+      </span>
     </button>
+  );
+}
+
+/** One bar a day, by steps. A day with nothing logged is a small mark, never a zero bar. */
+function Skyline({ values, letters, label }: { values: (number | undefined)[]; letters?: string[]; label: string }) {
+  const top = Math.max(1, ...values.map((v) => v ?? 0));
+  return (
+    <span className={`yo-skyline${letters ? ' seven' : ''}`} role="img" aria-label={label}>
+      {values.map((v, i) => (
+        <span key={i}>
+          <i className={v === undefined ? 'none' : undefined} style={v === undefined ? undefined : { height: Math.max(4, (v / top) * 84) }} />
+          {letters && <em>{letters[i]}</em>}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -42,6 +58,8 @@ export function LookingPage() {
   const month = today.slice(0, 7);
   const soFar = spanStats(you, `${month}-01`, today);
   const film = lastMonth(today);
+  const monthName = monthLabel(month).replace(/ \d{4}$/, '');
+  const filmDays = new Date(Number(film.slice(0, 4)), Number(film.slice(5, 7)), 0).getDate();
   const span = daysBetween(you.start, today) + 1;
   const logged = new Set([...seriesOf('steps', you).keys(), ...you.entries.map((e) => e.date)]);
   const memory = memoryDates(today).find((m) => logged.has(m.date));
@@ -60,17 +78,31 @@ export function LookingPage() {
   const walked = (s: typeof week) => `${s.steps === undefined ? 'Steps not logged' : `${fmtInt(s.steps)} steps`}${s.workouts ? `, ${s.workouts} workout${s.workouts === 1 ? '' : 's'}` : ''}.`;
 
   return (
-    <YouPage title="Looking back" sub="Pick a stretch of time">
+    <YouPage title="Looking back">
       <div className="lk-pad">
-        <Stretch name="Last week" when={`${fmtDayMonth(from)} to ${fmtDayMonth(to)}`} fact={walked(week)} art={<Bars values={week.stepsByDay} h={80} colour={INK.steps} label="Steps each day last week" />} onClick={() => go('/reports/week', { w: from })} />
-        <Stretch name={`${monthLabel(month).replace(/ \d{4}$/, '')} so far`} when={`${fmtDayMonth(`${month}-01`)} to ${fmtDayMonth(today)}`} fact={walked(soFar)} art={<Bars values={soFar.stepsByDay} h={60} colour={INK.steps} label="Steps each day this month" />} onClick={() => go('/reports/month', { m: month })} />
-        {you.start <= `${film}-31` && <Stretch amber name={`${monthLabel(film).replace(/ \d{4}$/, '')}, the film`} when="Last month" fact="Tap to play it." art={<b className="yo-play" aria-hidden="true">▶</b>} onClick={() => go('/film', { m: film })} />}
+        <h1>Pick a stretch of time</h1>
+        <p className="yo-p yo-soft">Newest first. Tap one to open it.</p>
+        <Stretch name="Last week" when={`${fmtDayMonth(from)} to ${fmtDayMonth(to)}`} fact={walked(week)} art={<Skyline values={week.stepsByDay} letters={['M', 'T', 'W', 'T', 'F', 'S', 'S']} label={`Steps each day last week: ${week.stepsByDay.map((v) => (v === undefined ? 'not logged' : fmtInt(v))).join(', ')}`} />} onClick={() => go('/reports/week', { w: from })} />
+        <Stretch name={`${monthName} so far`} when={`${fmtDayMonth(`${month}-01`)} to ${fmtDayMonth(today)}`} fact={walked(soFar)} art={<><Skyline values={soFar.stepsByDay} label="Steps each day this month" /><span className="yo-ends"><em>{fmtDayMonth(`${month}-01`)}</em><em>Steps each day</em><em>Today</em></span></>} onClick={() => go('/reports/month', { m: month })} />
+        {you.start <= `${film}-31` && (
+          <Stretch name={`${monthLabel(film).replace(/ \d{4}$/, '')}, the film`} when="Last month" fact="Tap to play it." onClick={() => go('/film', { m: film })}
+            art={<span className="yo-film" aria-hidden="true"><b>{monthLabel(film).replace(/ \d{4}$/, '')}</b><em>{filmDays}</em><small>{filmDays === 1 ? 'day' : 'days'}</small><i /></span>} />
+        )}
         <Stretch name="Your year so far" when={`${span} day${span === 1 ? '' : 's'}, from ${fmtDayMonth(you.start)}`} fact="Day one, today and the almanac." art={<YearSquares you={you} />} onClick={() => go('/year')} />
         {memory && then && (
-          <Stretch name="On this day" when={`${memory.label.replace(/ today$/, '')}, ${fmtDayShort(memory.date)}`} fact={walked(then)} onClick={() => { void bump('onthisday', { day: today }); go('/day', { d: memory.date }); }} />
+          <Stretch name="On this day" when={`${memory.label.replace(/ today$/, '')}, ${fmtDayShort(memory.date)}`} fact={walked(then)} onClick={() => { void bump('onthisday', { day: today }); go('/day', { d: memory.date }); }}
+            art={<span className="yo-then">{then.steps === undefined ? <b className="none">Steps not logged</b> : <><b>{fmtInt(then.steps)}</b><em>steps that day</em></>}</span>} />
         )}
-        <Stretch name="Eras" when={`Since ${fmtDayMonth(you.start)}`} fact={`${list.length} so far. The latest is ${list[list.length - 1].name}.`} art={<div className="yo-eras" aria-hidden="true">{list.map((e, i) => <i key={e.n} style={{ flex: Math.max(20, daysBetween(e.from, e.to) + 1), background: ERA_INKS[i % 4] }} />)}</div>} onClick={() => go('/momentum')} />
-        <Stretch name="Goal day" when={goal ? (goal > today ? `Opens ${fmtDayMonth(goal)}, in ${fmtInt(daysBetween(today, goal))} days` : `Opened ${fmtDayMonth(goal)}`) : 'No day picked yet'} fact="Sealed until your goal day." onClick={() => go('/reveal')} />
+        <Stretch name="Eras" when={`Since ${fmtDayMonth(you.start)}`} fact={`${list.length} so far. The latest is ${list[list.length - 1].name}.`} onClick={() => go('/momentum', { all: '1' })}
+          art={<><span className="yo-eras" aria-hidden="true">{list.map((e, i) => <i key={e.n} style={{ flex: Math.max(20, daysBetween(e.from, e.to) + 1), background: ERA_INKS[i % ERA_INKS.length] }} />)}</span><span className="yo-key">{list.map((e, i) => <span key={e.n}><i style={{ background: ERA_INKS[i % ERA_INKS.length] }} aria-hidden="true" />{e.name}</span>)}</span></>} />
+        <div className="yo-later">
+          <h2>For later: sealed until your goal day</h2>
+          <p className="yo-p">Pick a day, and what is inside stays shut until then.</p>
+          <button type="button" className="yo-sealed" onClick={() => go('/reveal')}>
+            <b>Goal day</b>
+            <small>{goal ? (goal > today ? `Opens ${fmtDayMonth(goal)}, in ${fmtInt(daysBetween(today, goal))} days` : `Opened ${fmtDayMonth(goal)}`) : 'No day picked yet'}</small>
+          </button>
+        </div>
         <Ln name="All reports" sub="Every week and month" onClick={() => go('/reports')} />
       </div>
 

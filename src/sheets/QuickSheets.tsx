@@ -1,5 +1,5 @@
 import '../look/forms.css';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { addDays, atOn, dayKey, weekStart } from '../domain/dates';
 import { fmtDayMonth, fmtInt, fmtTime, weekdayName } from '../domain/format';
 import { DRINKS, FREE_MEAL_SIZES, mealForTime } from '../domain/foods';
@@ -9,7 +9,7 @@ import { uid } from '../db/db';
 import { isLateTick, slotStatus, slotTime } from '../domain/checklist';
 import { Check } from '../ui/Check';
 import { stepsGoal } from '../domain/rings';
-import { useAllDays, useEntriesBetween, useMeasurements, useSettings, useToday } from '../db/hooks';
+import { useAllDays, useEntries, useEntriesBetween, useMeasurements, useSettings, useToday } from '../db/hooks';
 import { closeSheet, go } from '../router';
 import { TimeTile } from '../ui/controls';
 import { DrinkShelf } from './DrinkShelf';
@@ -19,7 +19,9 @@ import { useToast } from '../ui/Toasts';
 import { dayRings, freeMealSaved } from '../state/derived';
 import { isEased, placeFor } from '../domain/places';
 import { prefOn } from '../domain/types';
-import { MealPicker } from './FoodForms';
+import { Field } from '../look/Page';
+import { Pick, PickMeal } from './logArt';
+import './logs.css';
 import { DateChip, useLogDate } from '../ui/DateChip';
 import { courseOn } from '../domain/medicines';
 import { undoEdit } from '../db/edits';
@@ -243,6 +245,45 @@ const KINDS = [
   { k: 'shoulders', name: 'Shoulders', how: 'Round the widest point.', start: 44 },
 ] as const;
 type Kind = (typeof KINDS)[number]['k'];
+const tenth = (n: number) => Math.round(n * 10) / 10;
+/** Points of the tape's drawing to one inch. */
+const PX = 64;
+
+/** The tape itself: drag it and the reading moves under the mark. */
+function Tape({ value, lo, hi, onChange }: { value: number; lo: number; hi: number; onChange: (v: number) => void }) {
+  const drag = useRef<{ x: number; v: number } | null>(null);
+  return (
+    <div
+      className="tlg-tapewrap"
+      aria-hidden="true"
+      onPointerDown={(e) => { drag.current = { x: e.clientX, v: value }; e.currentTarget.setPointerCapture(e.pointerId); }}
+      onPointerMove={(e) => {
+        if (!drag.current) return;
+        const scale = Math.max(e.currentTarget.clientWidth / 354, 92 / 84) || 1;
+        onChange(Math.min(hi, Math.max(lo, tenth(drag.current.v - (e.clientX - drag.current.x) / (PX * scale)))));
+      }}
+      onPointerUp={() => { drag.current = null; }}
+      onPointerCancel={() => { drag.current = null; }}
+    >
+      <svg className="tlg-tapesvg" viewBox="-177 0 354 84" preserveAspectRatio="xMidYMid slice">
+        <g transform={`translate(${-(value - lo) * PX} 0)`}>
+          <rect x="-200" y="0" width={(hi - lo) * PX + 400} height="76" fill="#d8f8fc" />
+          {Array.from({ length: (hi - lo) * 10 + 1 }, (_, i) => {
+            const x = (i * PX) / 10, big = i % 10 === 0;
+            return (
+              <g key={i}>
+                <path d={`M${x} 0v${big ? 34 : i % 5 === 0 ? 24 : 14}`} stroke="#0d3a43" strokeWidth={big ? 3 : 1.6} />
+                {big && <text x={x} y="62" textAnchor="middle" fontSize="24" fontWeight="800" fill="#0d3a43">{lo + i / 10}</text>}
+              </g>
+            );
+          })}
+        </g>
+        <path d="M0 -4V80" stroke="#0a6c82" strokeWidth="5" />
+        <path d="M-10 0H10L0 14Z" fill="#0a6c82" />
+      </svg>
+    </div>
+  );
+}
 
 export function WaistSheet() {
   const measurements = useMeasurements();
@@ -257,8 +298,9 @@ export function WaistSheet() {
   const last = latest(kind);
   const base = last?.[kind] ?? now.start;
   const value = v[kind];
+  const shown = value ?? base;
   const set = (n: number | undefined) => setV((x) => ({ ...x, [kind]: n }));
-  const step = (by: number) => set(Math.round(((value ?? base) + by) * 10) / 10);
+  const step = (by: number) => set(tenth(shown + by));
   const history = sorted.filter((m) => m[kind] !== undefined).slice(-12);
 
   const save = async () => {
@@ -266,7 +308,7 @@ export function WaistSheet() {
     closeSheet();
     const first = KINDS.find((x) => v[x.k] !== undefined)!;
     const before = latest(first.k);
-    const diff = before ? Math.round((v[first.k]! - before[first.k]!) * 10) / 10 : 0;
+    const diff = before ? tenth(v[first.k]! - before[first.k]!) : 0;
     toast({
       kicker: 'Waist',
       text: `${v[first.k]} in ${first.name.toLowerCase()}`,
@@ -275,47 +317,71 @@ export function WaistSheet() {
     });
   };
 
-  const lo = Math.min(...history.map((m) => m[kind]!)), hi = Math.max(...history.map((m) => m[kind]!));
+  const lo = Math.floor(base - 8), hi = Math.ceil(base + 8);
+  // The loop is drawn smaller as the reading falls. Shoulders are read on the same drawing, shifted down.
+  const loop = (n: number) => Math.max(40, Math.min(160, 60 + ((kind === 'shoulders' ? n - 12 : n) - 30) * 13));
+  const diff = value !== undefined && last ? tenth(value - last[kind]!) : 0;
+  const said = !last
+    ? value === undefined ? 'No earlier reading for this one. Move the tape to set it.' : 'Ready to save.'
+    : value === undefined ? `Last ${last[kind]} in, on ${fmtDayMonth(last.date)}. Pull the tape to today’s.`
+    : diff ? `${Math.abs(diff)} in ${diff < 0 ? 'smaller' : 'bigger'} than ${fmtDayMonth(last.date)}` : `The same as ${fmtDayMonth(last.date)}`;
+  const min = Math.min(...history.map((m) => m[kind]!)), max = Math.max(...history.map((m) => m[kind]!));
+  const at = (i: number, x: number) => [14 + (i * 326) / Math.max(1, history.length - 1), 16 + ((max - x) / (max - min || 1)) * 72] as const;
   return (
-    <Sheet title="Waist" sub="At the navel, same time of day, tape snug" page={WAIST_AIM}>
+    <Sheet title="Waist" sub="At the navel, tape snug, not tight" page={WAIST_AIM} className="tlg">
       <DateChip value={date} onChange={setDate} />
-      <div className="lk-kinds" role="group" aria-label="Which measure">
-        {KINDS.map((x) => <button key={x.k} type="button" className="lk-btn" aria-pressed={kind === x.k} onClick={() => setKind(x.k)}>{v[x.k] !== undefined ? '✓ ' : ''}{x.name}</button>)}
+      <div className="tlg-pad">
+        <Pick label="Which measure" colour="var(--weight)" columns={2} value={kind} onChange={setKind} options={KINDS.map((x) => ({ id: x.k, label: v[x.k] !== undefined ? `${x.name} · ${v[x.k]}` : x.name }))} />
       </div>
-      <p className="lk-center">
-        <b className="big lit" style={{ '--c': '#7fe3f5' } as React.CSSProperties}>{(value ?? base).toFixed(1)} in</b>
-        <small>{value !== undefined ? 'Ready to save' : last ? `Last time, ${fmtDayMonth(last.date)}. Move the tape to change it.` : 'Move the tape to set it.'}</small>
-      </p>
-      <input className="lk-tape" type="range" aria-label={`${now.name} in inches`} min={Math.round(base - 6)} max={Math.round(base + 6)} step="0.1" value={value ?? base} onChange={(e) => set(Number(e.target.value))} />
-      <div className="lk-pair">
-        <button type="button" className="lk-btn" onClick={() => step(-0.1)}>− 0.1</button>
-        <button type="button" className="lk-btn" onClick={() => step(0.1)}>+ 0.1</button>
+      <div className="tlg-pad tlg-center">
+        <svg className="tlg-ch" viewBox="0 0 354 150" aria-hidden="true">
+          {last && <ellipse cx="177" cy="70" rx={loop(base)} ry={loop(base) * 0.36} fill="none" stroke="#b7d5da" strokeWidth="2" strokeDasharray="6 6" />}
+          <ellipse className="tlg-loop tlg-glow" style={{ '--c': '#7fe3f5' } as React.CSSProperties} cx="177" cy="70" rx={loop(shown)} ry={loop(shown) * 0.36} fill="none" stroke="#bff4fb" strokeWidth="10" />
+        </svg>
+        <div className="tlg-wv"><b className="big lit" style={{ '--c': '#7fe3f5' } as React.CSSProperties}>{shown.toFixed(1)}</b> in</div>
+        <p aria-live="polite">{said}</p>
       </div>
-      {value === undefined && last && <button type="button" className="lk-btn" onClick={() => set(base)}>Same as last time</button>}
-      <small>{now.how}</small>
+      <Tape value={shown} lo={lo} hi={hi} onChange={set} />
+      <div className="tlg-pad tlg-stack">
+        <small>Drag the tape, or use the slider.</small>
+        <input className="tlg-slider" type="range" aria-label={`${now.name} in inches`} min={lo} max={hi} step="0.1" value={shown} onChange={(e) => set(Number(e.target.value))} />
+        <div className="tlg-two">
+          <button type="button" className="lk-btn" onClick={() => step(-0.1)}>0.1 less</button>
+          <button type="button" className="lk-btn" onClick={() => step(0.1)}>0.1 more</button>
+        </div>
+        {value === undefined && last && <button type="button" className="lk-btn" onClick={() => set(base)}>Same as last time</button>}
+        <p>{now.how}</p>
+        <button type="button" className="lk-btn main" style={{ '--c': '#7fe3f5' } as React.CSSProperties} disabled={!Object.values(v).some((n) => n !== undefined)} onClick={save}>
+          Save waist
+        </button>
+      </div>
       {history.length > 1 && (
-        <figure className="lk-hist">
-          <svg viewBox="0 0 300 80" role="img" aria-label={`${now.name}, last ${history.length} readings, from ${history[0][kind]} to ${history.at(-1)![kind]} inches`}>
-            <polyline fill="none" stroke="#7fe3f5" strokeWidth="3" strokeLinecap="round" points={history.map((m, i) => `${8 + (i * 284) / (history.length - 1)},${72 - ((m[kind]! - lo) / (hi - lo || 1)) * 64}`).join(' ')} />
+        <Field name={`${now.name} so far`} hue="#7fe3f5" end={<small>inches</small>}>
+          <svg className="tlg-ch tlg-hist" viewBox="0 0 354 120" role="img" aria-label={`${now.name}, last ${history.length} readings, from ${history[0][kind]} on ${fmtDayMonth(history[0].date)} to ${history.at(-1)![kind]} inches on ${fmtDayMonth(history.at(-1)!.date)}`}>
+            <polyline className="tlg-glow" style={{ '--c': '#7fe3f5' } as React.CSSProperties} points={history.map((m, i) => at(i, m[kind]!).join(',')).join(' ')} fill="none" stroke="#7fe3f5" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+            {history.map((m, i) => <circle key={m.id} cx={at(i, m[kind]!)[0]} cy={at(i, m[kind]!)[1]} r="5" fill="#fff" />)}
+            <text x="4" y="117" fontSize="18" fill="#d5e0e8">{history[0][kind]} on {fmtDayMonth(history[0].date)}</text>
+            <text x="350" y="117" textAnchor="end" fontSize="18" fill="#fff" fontWeight="800">{history.at(-1)![kind]} on {fmtDayMonth(history.at(-1)!.date)}</text>
           </svg>
-          <figcaption><small>{fmtDayMonth(history[0].date)}: {history[0][kind]} in. {fmtDayMonth(history.at(-1)!.date)}: {history.at(-1)![kind]} in.</small></figcaption>
-        </figure>
+        </Field>
       )}
-      <button type="button" className="lk-btn main" style={{ '--c': '#7fe3f5' } as React.CSSProperties} disabled={!Object.values(v).some((n) => n !== undefined)} onClick={save}>
-        Save
-      </button>
     </Sheet>
   );
 }
-const WAIST_AIM = { c: '#7fe3f5', d: '#94cdff', at: [0.5, 0.3] as [number, number] };
+const WAIST_AIM = { c: '#7fe3f5', d: '#4f9dff', at: [0.5, 0.3] as [number, number] };
 
 export function DrinkSheet() {
   const [date, setDate] = useLogDate();
+  const today = useToday();
+  const days = useAllDays();
+  const entries = useEntries(date);
   const toast = useToast();
   const [meal, setMeal] = useState<Meal>(mealForTime());
   const [counts, setCounts] = useState<Record<string, number>>({});
   const total = DRINKS.reduce((s, d) => s + (counts[d.id] ?? 0) * d.kcal, 0);
   const n = Object.values(counts).reduce((a, b) => a + b, 0);
+  const logged = (entries ?? []).filter((e) => e.kind === 'drink').reduce((t, e) => t + (e.drink?.count ?? 1), 0);
+  const dry = !!days?.find((d) => d.date === date)?.noDrinks;
 
   const save = async () => {
     const ids: string[] = [];
@@ -325,20 +391,61 @@ export function DrinkSheet() {
       const e = await addEntry({ date, meal, at: Date.now(), kind: 'drink', name: d.name, portion: `${c} × ${d.measure}`, kcal: c * d.kcal, protein: 0, drink: { type: d.id, count: c } });
       ids.push(e.id);
     }
+    if (dry) await patchDay(date, { noDrinks: false });
     closeSheet();
     toast({ text: `${n} drink${n === 1 ? '' : 's'} logged · ${fmtInt(total)} kcal`, sub: 'Logged quietly.', action: { label: 'Undo', run: () => ids.forEach((id) => deleteEntry(id)) } });
   };
 
   return (
-    <Sheet title="Drinks" sub="Cheers. Tap a bottle to pour." page={{ c: '#ff6fd8', d: '#22c4ff', at: [0.5, 0.35] }}>
+    <Sheet title="Drinks" sub={date === today ? 'Tonight' : fmtDayMonth(date)} page={{ c: '#e89a3c', d: '#a02a52', at: [0.5, 0.35] }} className="tlg tlg-barpg">
+      <p className="tlg-sign tlg-flick" role="status">{['What are you having?', 'One down', 'Two on the bar'][n] ?? 'A proper evening'}</p>
       <DateChip value={date} onChange={setDate} />
-      <p className="lk-neon" role="status">{n ? `${n} poured, about ${fmtInt(total)} kcal` : 'Nothing tonight'}</p>
       <DrinkShelf counts={counts} onChange={setCounts} />
-      <MealPicker meal={meal} onChange={setMeal} />
-      <button type="button" className="lk-btn main" style={{ '--c': '#ffd36b' } as React.CSSProperties} disabled={!n} onClick={save}>
-        {n ? `Log ${n}, ${fmtInt(total)} kcal` : 'Pour a drink first'}
-      </button>
+      <div className="tlg-pad tlg-stack">
+        {logged > 0 && <p className="tlg-kline">{logged} already logged {date === today ? 'today' : 'that day'}.</p>}
+        {n > 0 && <p className="tlg-kline">About {fmtInt(total)} kcal</p>}
+        <PickMeal meal={meal} onChange={setMeal} label="Meal it goes with" />
+        <button type="button" className="lk-btn main" style={{ '--c': '#ffd36b' } as React.CSSProperties} disabled={!n} onClick={save}>
+          {n ? `Log ${n}, ${fmtInt(total)} kcal` : 'Pour a drink first'}
+        </button>
+        {!n && !logged && (
+          <button type="button" className="lk-btn tlg-dry" aria-pressed={dry} onClick={() => void patchDay(date, { noDrinks: !dry })}>
+            {dry ? '✓ Nothing tonight. Enjoy the evening.' : 'Nothing tonight'}
+          </button>
+        )}
+      </div>
     </Sheet>
+  );
+}
+
+/** How many of the thali's seven bowls each size fills. */
+const BOWLS: Record<string, number> = { small: 2, big: 4, feast: 7 };
+const BOWL_C = ['#ffc178', '#f7dc7c', '#ff9f4d', '#ffe3b8'];
+
+/** The thali: it fills by size, and a feast gets rays. */
+function Thali({ size, name }: { size: string; name: string }) {
+  const full = BOWLS[size] ?? 0;
+  return (
+    <svg className="tlg-thali" viewBox="0 0 300 260" role="img" aria-label={`A thali with ${full} bowls filled, for a ${name.toLowerCase()} meal`}>
+      {size === 'feast' && Array.from({ length: 24 }, (_, i) => {
+        const a = (i * Math.PI) / 12;
+        return <path key={i} className="tlg-blink" d={`M${150 + 128 * Math.cos(a)} ${130 + 122 * Math.sin(a)}L${150 + 142 * Math.cos(a)} ${130 + 134 * Math.sin(a)}`} stroke="#ffd98a" strokeWidth="3" strokeLinecap="round" />;
+      })}
+      <circle cx="150" cy="130" r="122" fill="#232d36" stroke="#e8f2f8" strokeWidth="4" />
+      <circle cx="150" cy="130" r="112" fill="none" stroke="#8fa3b3" strokeWidth="1.5" />
+      {Array.from({ length: 7 }, (_, i) => {
+        const a = (i / 7) * 2 * Math.PI - Math.PI / 2;
+        const x = +(150 + 80 * Math.cos(a)).toFixed(1), y = +(130 + 80 * Math.sin(a)).toFixed(1);
+        return (
+          <g key={i}>
+            <circle cx={x} cy={y} r="26" fill="#141c24" stroke="#c4d3df" strokeWidth="2.5" />
+            {i < full && <circle className="tlg-land tlg-glow" style={{ '--c': BOWL_C[i % 4] } as React.CSSProperties} cx={x} cy={y} r="20" fill={BOWL_C[i % 4]} />}
+            {i < full && <circle cx={x - 7} cy={y - 7} r="5" fill="#fff" opacity=".5" />}
+          </g>
+        );
+      })}
+      <path d="M118 136q8-30 34-28t30 26q-6 22-32 22t-32-20Z" fill="#fff1dd" />
+    </svg>
   );
 }
 
@@ -368,30 +475,23 @@ export function FreeMealSheet() {
   };
 
   return (
-    <Sheet title="Free meal" sub="One a week. The calorie ceiling lifts for today." page={{ c: '#ffdc93', d: '#ffb066', at: [0.5, 0.35] }}>
+    <Sheet title="Free meal" sub="One a week. The calorie ceiling lifts for today." page={{ c: '#ffc24a', d: '#ff9a5c', at: [0.5, 0.35] }} className="tlg">
       <DateChip value={date} onChange={setDate} />
-      {used && <p><b>This week's free meal was on {weekdayName(used.date)}.</b><small>You can still log another. It just won't be free.</small></p>}
-      {saved > 0 && !used && <p><b>You've saved {fmtInt(saved)} kcal this week.</b><small>Spend it here.</small></p>}
-      <div className="lk-thalis" role="group" aria-label="How big">
-        {FREE_MEAL_SIZES.map((f, i) => (
-          <button key={f.id} type="button" aria-pressed={size === f.id} onClick={() => setSize(f.id)}>
-            <svg viewBox="0 0 80 80" width={56 + i * 12} height={56 + i * 12} aria-hidden="true">
-              <circle cx="40" cy="40" r="37" fill="none" stroke="#ffdc93" strokeWidth="4" />
-              <circle cx="40" cy="44" r="14" fill="#ffb066" />
-              {[[22, 28], [40, 20], [58, 28]].slice(0, i + 1).map(([x, y]) => <circle key={x} cx={x} cy={y} r="8" fill="#a4f3cd" />)}
-            </svg>
-            <span><b>{size === f.id ? '✓ ' : ''}{f.name}, about {fmtInt(f.kcal)} kcal</b><small>{f.hint}</small></span>
-          </button>
-        ))}
+      <div className="tlg-pad tlg-stack">
+        {used && <p><b>This week's free meal was on {weekdayName(used.date)}.</b><small>You can still log another. It just won't be free.</small></p>}
+        {saved > 0 && !used && <p><b>You've saved {fmtInt(saved)} kcal this week.</b><small>Spend it here.</small></p>}
+        <Thali size={size} name={pick.name} />
+        <div className="tlg-center tlg-kcal"><b className="big lit" style={{ '--c': '#ffb066' } as React.CSSProperties}>{fmtInt(pick.kcal)}</b> kcal<small>{pick.hint}</small></div>
+        <Pick label="How big" value={size} onChange={setSize} options={FREE_MEAL_SIZES.map((f) => ({ id: f.id, label: <>{f.name}<br />{fmtInt(f.kcal)}</> }))} />
+        <label className="tlg-label">
+          What was it? Optional
+          <input className="tlg-in" value={name} onChange={(e) => setName(e.target.value)} placeholder="Biryani with friends" autoComplete="off" />
+        </label>
+        <PickMeal meal={meal} onChange={setMeal} />
+        <button type="button" className="lk-btn main" style={{ '--c': '#ffb066' } as React.CSSProperties} onClick={save}>
+          {used ? 'Log the meal' : 'Log free meal'}
+        </button>
       </div>
-      <label className="lk-field">
-        <span>What was it? Optional</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Biryani with friends" />
-      </label>
-      <MealPicker meal={meal} onChange={setMeal} />
-      <button type="button" className="lk-btn main" style={{ '--c': '#ffdc93' } as React.CSSProperties} onClick={save}>
-        Log free meal
-      </button>
     </Sheet>
   );
 }

@@ -5,10 +5,9 @@ import { addDays, dayRange, weekday, type DayKey } from '../../domain/dates';
 import { fmtDayShort } from '../../domain/format';
 import { monthLabel } from '../../domain/goTo';
 import { drinksAnswer } from '../../domain/trackRules';
-import { Field } from '../../look/Page';
 import { openSheet } from '../../router';
 import { useYou } from './data';
-import { Ln, Loading, YouPage } from './kit';
+import { Arrow, Figures, Loading, YouPage } from './kit';
 
 const shift = (month: string, by: number) => {
   const [y, m] = month.split('-').map(Number);
@@ -33,28 +32,31 @@ export function DrinksPage() {
 
   return (
     <YouPage title="Drinks calendar" sub="Logged quietly, no rings">
-      <Field name={monthLabel(month)} hue="#ffdc93">
-        <div className="lk-acts">
-          <button type="button" className="lk-btn" disabled={`${month}-01` <= first} onClick={() => setBack(back + 1)}>Earlier month</button>
-          <button type="button" className="lk-btn" disabled={back === 0} onClick={() => setBack(back - 1)}>Later month</button>
+      <div className="lk-pad">
+        <div className="yo-month">
+          <button type="button" className="lk-btn" aria-label="Earlier month" disabled={`${month}-01` <= first} onClick={() => setBack(back + 1)}><Arrow to="left" /></button>
+          <h2>{monthLabel(month)}</h2>
+          <button type="button" className="lk-btn" aria-label="Later month" disabled={back === 0} onClick={() => setBack(back - 1)}><Arrow to="right" /></button>
         </div>
         <div className="yo-cal">
-          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w, i) => <small key={i} aria-hidden="true">{w}</small>)}
+          {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((w) => <small key={w} aria-hidden="true">{w}</small>)}
           {Array.from({ length: weekday(days[0]) }, (_, i) => <span key={`p${i}`} />)}
           {days.map((d) => {
             const x = answer(d);
             return (
-              <button key={d} type="button" disabled={d > you.today} aria-pressed={d === at} className={typeof x === 'number' ? 'has' : undefined} aria-label={`${fmtDayShort(d)}: ${typeof x === 'number' ? `${x} drink${x === 1 ? '' : 's'}` : x === 'none' ? 'none' : 'not logged'}`} onClick={() => setSel(d)}>
+              <button key={d} type="button" disabled={d > you.today} aria-pressed={d === at} aria-label={`${fmtDayShort(d)}: ${typeof x === 'number' ? `${x} drink${x === 1 ? '' : 's'}` : x === 'none' ? 'none' : 'not logged'}`} onClick={() => setSel(d)}>
                 <span>{Number(d.slice(8))}</span>
-                <b>{typeof x === 'number' ? x : x === 'none' ? '0' : ''}</b>
+                {(typeof x === 'number' || x === 'none') && <b className={x === 'none' || x === 0 ? 'zero' : undefined}>{x === 'none' ? '0' : x}</b>}
               </button>
             );
           })}
         </div>
-        <Ln name="Days with drinks" value={withDrinks} />
-        <Ln name="Days logged as none" value={none} />
+        <Figures items={[
+          { v: String(withDrinks), label: withDrinks === 1 ? 'day with drinks' : 'days with drinks', c: '#dcd2ff' },
+          { v: String(none), label: none === 1 ? 'day logged as none' : 'days logged as none', c: '#dcd2ff' },
+        ]} />
         <p className="yo-p yo-soft">Blank days are not logged. They are never counted as none.</p>
-      </Field>
+      </div>
       <div className="lk-pad">
         <h3>{fmtDayShort(at)}: {typeof a === 'number' ? `${a} drink${a === 1 ? '' : 's'}` : a === 'none' ? 'none' : 'not logged'}</h3>
         <button type="button" className="lk-btn main wide" onClick={() => openSheet('drink', at === you.today ? {} : { d: at })}>Add drinks</button>

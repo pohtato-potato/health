@@ -1,8 +1,8 @@
 import { useToast } from '../ui/Toasts';
-import { useState } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { headlineFor, newMedicine } from '../domain/trackRules';
 import { addDays, dayKey, dayRange, daysBetween } from '../domain/dates';
-import { fmtDayShort, fmtTime } from '../domain/format';
+import { fmtDayMonth, fmtDayShort, fmtTime } from '../domain/format';
 import { courseOn, dayDoses, dayTone, DEFAULT_MED_REWARDS, keptCount, refillBy } from '../domain/medicines';
 import { slotTime, tickFor } from '../domain/checklist';
 import type { Appointment, ChecklistItem, MedRewards } from '../domain/types';
@@ -12,7 +12,8 @@ import { openSheet } from '../router';
 import { Field, HUE } from '../look/Page';
 import { Loading, YouPage } from './you/kit';
 import { IntField, SwitchRow, TimeTile } from '../ui/controls';
-import { ApptLeaf, DoseGrid, MedHero, StockBar } from './meds/MedParts';
+import { Bottle, DayArc } from './meds/DayArc';
+import { DoseGrid } from './meds/MedParts';
 
 const REWARD_ROWS: { id: keyof MedRewards; title: string; sub: string }[] = [
   { id: 'keptWeek', title: 'A kept week', sub: 'A moment when every dose of the week was on time' },
@@ -43,25 +44,36 @@ export function MedicinesPage() {
 
   // One row for every dose due today: its key is the checklist's own.
   const todayDay = byDate.get(today);
-  const doses = meds.flatMap((m) => courseOn(today, m).map((slot, n) => ({ m, slot, key: `${m.id}:${n}`, taken: todayDay?.ticks?.[`${m.id}:${n}`] })));
+  const doses = meds.flatMap((m) => courseOn(today, m).map((slot, n) => ({ m, slot, key: `${m.id}:${n}`, at: slotTime(slot, settings, todayDay), taken: todayDay?.ticks?.[`${m.id}:${n}`] })));
   const left = doses.filter((d) => d.taken === undefined).length;
   const tick = (key: string, slot: string, on: boolean) => {
     const { at, recordedLate } = tickFor(today, slot, settings, todayDay, on, Date.now());
     void setTick(today, key, on, at, recordedLate);
   };
+  const byTime = [...meds].sort((a, b) => firstTime(a) - firstTime(b));
+  function firstTime(m: ChecklistItem) {
+    const own = doses.filter((d) => d.m.id === m.id).map((d) => d.at);
+    return own.length ? Math.min(...own) : Number.MAX_SAFE_INTEGER;
+  }
 
   return (
-    <YouPage title="Medicines">
+    <YouPage title="Medicines" sub="and supplements">
       <div className="lk-pad">
-        <h1>{meds.length === 0 ? 'No medicines yet' : left === 0 ? 'All taken for today' : `${left} left for today`}</h1>
+        <h1>{meds.length === 0 ? 'No medicines yet' : doses.length === 0 ? 'Nothing due today' : left === 0 ? 'All taken for today' : `${left} left for today`}</h1>
         {head.next && <p className="yo-p">{head.next}</p>}
-        {doses.map((d) => (
-          <div key={d.key} className="lk-ln">
-            <span>{d.m.name}<small>{d.taken === undefined ? `Due ${minutesLabel(slotTime(d.slot, settings, todayDay))}` : `Taken ${fmtTime(d.taken)}`}</small></span>
-            {d.taken === undefined
-              ? <button type="button" className="lk-btn main" aria-label={`Mark ${d.m.name} taken`} onClick={() => tick(d.key, d.slot, true)}>Mark taken</button>
-              : <button type="button" className="lk-btn" aria-label={`Undo ${d.m.name}`} onClick={() => tick(d.key, d.slot, false)}>Undo</button>}
-          </div>
+        {doses.length > 0 && <DayArc doses={doses.map((d) => ({ key: d.key, name: d.m.name, at: d.at, taken: d.taken !== undefined }))} />}
+      </div>
+
+      <div className="lk-pad">
+        {byTime.map((m) => (
+          <MedCard key={m.id} item={m} today={today} days={days} settings={settings} showKept={rewards.keptCount}>
+            {doses.filter((d) => d.m.id === m.id).map((d, _, own) => {
+              const which = own.length > 1 ? `${minutesLabel(d.at)} ` : '';
+              return d.taken === undefined
+                ? <button key={d.key} type="button" className="lk-btn yo-take" aria-label={`Mark ${which}${m.name} taken`} onClick={() => tick(d.key, d.slot, true)}>Mark {which}taken</button>
+                : <button key={d.key} type="button" className="lk-btn yo-taken" aria-label={`${which}${m.name} taken at ${fmtTime(d.taken)}. Undo`} onClick={() => tick(d.key, d.slot, false)}>{which}Taken ✓<small>Tap to undo</small></button>;
+            })}
+          </MedCard>
         ))}
         <button type="button" className="lk-btn wide" onClick={() => setAdding(true)}>+ Add a medicine or supplement</button>
         {adding && (
@@ -87,19 +99,17 @@ export function MedicinesPage() {
         )}
       </div>
 
-      {meds.length > 0 && (
-        <Field name="Your medicines" hue={HUE.prog}>
-          {meds.map((m) => <MedCard key={m.id} item={m} today={today} days={days} settings={settings} showKept={rewards.keptCount} />)}
-        </Field>
-      )}
-
-      <Field name="Appointments" hue={HUE.night}>
+      <Field name="Appointments" hue="#c9b3ff">
         <Appointments appts={appts} today={today} />
       </Field>
 
       {meds.length > 0 && (
-        <Field name="Last 7 days" hue={HUE.back}>
-          <MedHero taken={month.onTime} planned={month.planned} late={month.late} missed={month.missed} />
+        <Field name="Last 7 days" hue="#8fe6f2">
+          <p className="yo-p">
+            {month.planned
+              ? `${month.onTime} of ${month.planned} doses on time this month. ${month.late + month.missed ? `${month.late} late and ${month.missed} missed.` : 'None late or missed.'}`
+              : 'Nothing due this month.'}
+          </p>
           <DoseGrid days={week} rows={meds.map((m) => ({ name: m.name, tones: week.map((date) => dayTone(dayDoses([m], dayOf(date), settings))) }))} />
         </Field>
       )}
@@ -107,7 +117,7 @@ export function MedicinesPage() {
       <OtherItems items={settings.checklist.filter((i) => i.active && !i.med)} />
 
       <Field name="What an on-time dose gives you" hue={HUE.meal}>
-        <div className="list">
+        <div className="yo-rows">
           {REWARD_ROWS.map((r) => (
             <SwitchRow key={r.id} title={r.title} sub={r.sub} checked={rewards[r.id]} onChange={(v) => void patchSettings({ medRewards: { ...rewards, [r.id]: v } })} />
           ))}
@@ -118,42 +128,40 @@ export function MedicinesPage() {
   );
 }
 
-function MedCard({ item, today, days, settings, showKept }: { item: ChecklistItem; today: string; days: NonNullable<ReturnType<typeof useAllDays>>; settings: NonNullable<ReturnType<typeof useSettings>>; showKept: boolean }) {
+/** One medicine: a drawn bottle whose level is the stock, what and when, its dose buttons, restock and edit. */
+function MedCard({ item, today, days, settings, showKept, children }: { item: ChecklistItem; today: string; days: NonNullable<ReturnType<typeof useAllDays>>; settings: NonNullable<ReturnType<typeof useSettings>>; showKept: boolean; children?: ReactNode }) {
   const med = item.med!;
   const slots = courseOn(today, item);
   const next = (med.courses ?? []).filter((c) => c.from > today).sort((a, b) => a.from.localeCompare(b.from))[0];
   const kept = keptCount(item, days, settings, today);
   const refill = med.stock ? refillBy(med.stock, item, today) : undefined;
+  const covers = refill ? daysBetween(today, refill) : undefined;
   const save = (patch: Partial<typeof med>) => patchSettings((s) => ({ checklist: s.checklist.map((i) => (i.id === item.id ? { ...i, med: { ...med, ...patch } } : i)) }));
   const times = (list: string[]) => list.map((x) => minutesLabel(slotTime(x, settings, undefined))).join(', ');
 
   const [edit, setEdit] = useState(false);
   if (edit) return <MedEditor item={item} settings={settings} today={today} onDone={() => setEdit(false)} />;
   return (
-    <div className="card md-card">
-      <div className="row top">
-        <span className="col gap2">
-          <span className="md-name">{item.name}</span>
-          <span className="t14 q">{[med.kind === 'supplement' ? 'Supplement' : 'Medicine', med.form, med.dose].filter(Boolean).join(' · ')}</span>
-        </span>
-        {showKept && kept.count > 0 && (
-          <span className={`kept-pill${kept.paused ? ' paused' : ''}`} title={kept.paused ? 'Paused by a miss; the next on-time dose starts it again' : undefined}>
-            {kept.count} kept{kept.paused ? ' · paused' : ''}
-          </span>
-        )}
+    <div className="yo-med">
+      {/* The level is how many days the stock covers; a month or more fills it. */}
+      <Bottle level={med.stock ? Math.min(1, (covers ?? 30) / 30) : undefined} />
+      <div className="yo-med-say">
+        <h3>{item.name}</h3>
+        <small>{[med.kind === 'supplement' ? 'Supplement' : 'Medicine', med.form, med.dose].filter(Boolean).join(', ')}</small>
+        <small>{slots.length ? times(slots) : 'Course ended'}{med.stock ? `, ${med.stock.perDose} at a time` : ''}</small>
+        {med.stock
+          ? <b className={covers !== undefined && covers <= 7 ? 'low' : undefined}>{med.stock.left} left{covers === undefined ? '' : `, ${covers} ${covers === 1 ? 'day' : 'days'}`}</b>
+          : <b className="none">Stock not logged</b>}
+        {refill && <small>{covers !== undefined && covers <= 7 ? 'Running low. ' : ''}Refill by {refill === today ? 'today' : fmtDayMonth(refill)}</small>}
+        {next && <small>From {fmtDayShort(next.from)}: {next.slots.length ? times(next.slots) : 'stops'}</small>}
+        {showKept && kept.count > 0 && <small title={kept.paused ? 'Paused by a miss; the next on-time dose starts it again' : undefined}>{kept.count} kept{kept.paused ? ', paused' : ''}</small>}
       </div>
-      <div className="md-tms">{slots.length ? slots.map((x) => <span key={x}>{minutesLabel(slotTime(x, settings, undefined))}</span>) : <em>Course ended</em>}</div>
-      {next && (
-        <div className="t14 q">
-          From {fmtDayShort(next.from)}: {next.slots.length ? times(next.slots) : 'stops'}
+      <div className="yo-med-act">
+        {children}
+        <div className="lk-acts">
+          <StockEditor left={med.stock?.left} onSave={(left) => void save({ stock: left === undefined ? undefined : { left, perDose: med.stock?.perDose ?? 1 } })} />
+          <button type="button" className="lk-btn" aria-label={`Edit ${item.name}`} onClick={() => setEdit(true)}>Edit</button>
         </div>
-      )}
-      {med.stock && refill && <StockBar left={med.stock.left} daysLeft={daysBetween(today, refill)} refill={refill} today={today} />}
-      <div className="row" style={{ gap: 8, justifyContent: 'flex-start' }}>
-        <StockEditor left={med.stock?.left} onSave={(left) => void save({ stock: left === undefined ? undefined : { left, perDose: med.stock?.perDose ?? 1 } })} />
-        <button type="button" className="lk-btn" onClick={() => setEdit(true)}>
-          Edit
-        </button>
       </div>
     </div>
   );
@@ -348,36 +356,43 @@ function Appointments({ appts, today }: { appts: Appointment[]; today: string })
   return (
     <>
       {appts.length === 0 && <p className="yo-p">Nothing booked.</p>}
-      {appts.map((a) => (
-        <div key={a.id} className="card">
-          <ApptLeaf date={a.date} title={a.title} when={`${fmtDayShort(a.date)}${a.time !== undefined ? `, ${minutesLabel(a.time)}` : ''}`} />
-          {a.notes.length > 0 && (
-            <ul className="t14 q lh" style={{ margin: 0, paddingLeft: 18 }}>
-              {a.notes.map((n, i) => (
-                <li key={i}>{n}</li>
-              ))}
-            </ul>
-          )}
-          <div className="row" style={{ gap: 8 }}>
-            <input className="field" value={note} placeholder="A note to take along" onChange={(e) => setNote(e.target.value)} spellCheck autoCapitalize="sentences" />
-            <button
-              type="button"
-              className="lk-btn"
-              disabled={!note.trim()}
-              onClick={() => {
-                void save(appts.map((x) => (x.id === a.id ? { ...x, notes: [...x.notes, note.trim()] } : x)));
-                setNote('');
-              }}
-            >
-              Add
+      {appts.map((a) => {
+        const away = daysBetween(today, a.date);
+        return (
+          <div key={a.id} className="yo-appt">
+            <div className="lk-ln">
+              <span>{a.title}<small>{fmtDayShort(a.date)}{a.time !== undefined ? `, ${minutesLabel(a.time)}` : ''}</small></span>
+              <b className="yo-val" style={{ '--c': '#dcd2ff' } as CSSProperties}>{away === 0 ? 'today' : `in ${away} ${away === 1 ? 'day' : 'days'}`}</b>
+            </div>
+            {a.notes.length > 0 && (
+              <ul>
+                {a.notes.map((n, i) => (
+                  <li key={i}>{n}</li>
+                ))}
+              </ul>
+            )}
+            <div className="row" style={{ gap: 8 }}>
+              <input className="field" value={note} placeholder="A note to take along" aria-label={`A note for ${a.title}`} onChange={(e) => setNote(e.target.value)} spellCheck autoCapitalize="sentences" />
+              <button
+                type="button"
+                className="lk-btn"
+                disabled={!note.trim()}
+                onClick={() => {
+                  void save(appts.map((x) => (x.id === a.id ? { ...x, notes: [...x.notes, note.trim()] } : x)));
+                  setNote('');
+                }}
+              >
+                Add
+              </button>
+            </div>
+            <button type="button" className="lk-btn wide" onClick={() => void remove(a)}>
+              Done, remove it
             </button>
           </div>
-          <button type="button" className="lk-btn" style={{ alignSelf: 'flex-start' }} onClick={() => void remove(a)}>
-            Done, remove it
-          </button>
-        </div>
-      ))}
-      <div className="row md-add" style={{ gap: 8 }}>
+        );
+      })}
+      <div className="yo-form md-add">
+        <h3>New appointment</h3>
         <input className="field" value={title} placeholder="Eye check" aria-label="Appointment" onChange={(e) => setTitle(e.target.value)} spellCheck autoCapitalize="sentences" />
         <input className="field" type="date" aria-label="Appointment date" value={date} min={dayKey()} onChange={(e) => setDate(e.target.value)} />
         <button

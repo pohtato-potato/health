@@ -3,27 +3,31 @@ import { readFileSync } from 'node:fs';
 
 // MoreSheet reads the database through hooks, so its rows are pinned in the source and the stylesheet.
 const src = readFileSync('src/sheets/LogSheet.tsx', 'utf8');
-const css = readFileSync('src/styles/components.css', 'utf8');
+const css = readFileSync('src/sheets/logs.css', 'utf8');
 
-describe('The + sheet (h12-more)', () => {
-  it('gives every entry an icon badge and a label', () => {
-    expect(src).toMatch(/<span className="mr-ic" aria-hidden="true"><Icon name=\{icon\} size=\{24\} \/><\/span>\s*<span className="mr-tx"><b>\{title\}<\/b>/);
-    for (const [k, label] of [['drk', 'Drinks'], ['nit', 'Night out'], ['fre', 'Free meal'], ['wst', 'Waist'], ['chk', 'Check-in']]) expect(src).toMatch(new RegExp(`row\\('${k}', '[a-z]+', '${label}'`));
-    expect(src).toMatch(/className="mr-row mr-sta"[\s\S]*<Icon name="sun" size=\{24\} \/>[\s\S]*>Status</);
+describe('The + sheet (h12-more, board 5)', () => {
+  it('gives every entry a drawing and a label', () => {
+    expect(src).toMatch(/<svg viewBox="0 0 96 96" aria-hidden="true">\{children\}<\/svg>\s*<b>\{name\}<\/b>/);
+    expect(src).toMatch(/<svg viewBox="0 0 44 44" aria-hidden="true">\{children\}<\/svg>\s*<span><b>\{name\}<\/b>/);
+    for (const label of ['Night out', 'Drinks', 'Free meal']) expect(src).toContain(`<Coin name="${label}"`);
+    for (const label of ['Check-in', 'Waist', 'Weight', 'Morning log']) expect(src).toContain(`<Row name="${label}"`);
+    expect(src).toMatch(/How the day is[\s\S]*LANTERN\[s\.id\]/);
   });
 
-  it('carries each theme on the row’s border', () => {
-    for (const k of ['drk', 'nit', 'fre', 'wst', 'chk', 'sta']) expect(css).toMatch(new RegExp(`\\.mr-${k} \\{[^}]*(--bd|box-shadow)`));
+  it('gives each of the three places its own look', () => {
+    for (const k of ['eat', 'body', 'day']) expect(css).toMatch(new RegExp(`\\.tlg-grp\\.${k} \\{[^}]*(border|background)`));
   });
 
-  it('keeps every row at least 44 px, with no reduced-motion variant', () => {
-    expect(css).toMatch(/\.mr-row \{[^}]*min-height: 68px/);
-    expect(css).not.toContain('prefers-reduced-motion'); // no reduced-motion variants (PRODUCT.md)
+  it('keeps every row at least 44 px, and rests the lanterns under reduced motion', () => {
+    expect(css).toMatch(/\.tlg-brow \{[^}]*min-height: 62px/);
+    expect(css).toMatch(/\.tlg-lanterns button \{[^}]*min-height: 96px/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*\.tlg-sway/);
   });
 
   it('renders with no data: each row still has words when nothing is logged', () => {
-    expect(src).toContain("'None today. Logged quietly.'");
-    expect(src).toContain("'Due now'");
+    expect(src).toContain("'None today'");
+    expect(src).toContain('>Due</em>');
+    expect(src).toContain("'Not logged'");
     expect(src).toContain("'Relaxed, tucked, slouched, shoulders'");
   });
 });

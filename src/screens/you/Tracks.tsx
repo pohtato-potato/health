@@ -80,16 +80,17 @@ function WorthKnowing({ you }: { you: You }) {
   const one = found[at % Math.max(1, found.length)];
   const steps = seriesOf('steps', you);
   const evidence = one?.evidence
-    ? [...dayRange(you.start, addDays(you.start, SPAN - 1)), ...dayRange(addDays(you.today, -SPAN), addDays(you.today, -1))].map((d) => steps.get(d))
+    // The two stretches, with a gap of two bars between them.
+    ? [...dayRange(you.start, addDays(you.start, SPAN - 1)).map((d) => steps.get(d)), null, null, ...dayRange(addDays(you.today, -SPAN), addDays(you.today, -1)).map((d) => steps.get(d))]
     : undefined;
   return (
     <Field name="Worth knowing" hue="#c9b3ff">
       {one ? (
         <>
-          <h3 style={{ fontSize: 24 }}>{one.head}</h3>
+          <h3 style={{ fontSize: 27 }}>{one.head}</h3>
           {evidence && (
             <>
-              <Bars values={evidence} colour={INK.steps} label="Steps each day, first 30 days then last 30" floor={Math.max(...evidence.slice(0, SPAN).map((v) => v ?? 0))} />
+              <Bars values={evidence} colour={INK.steps} colours={(i) => (i < SPAN ? '#4f8f92' : INK.steps)} label="Steps each day, first 30 days then last 30" floor={Math.max(...evidence.slice(0, SPAN).map((v) => v ?? 0))} />
               <div className="yo-ends"><small>First 30 days</small><small>Last 30 days</small></div>
             </>
           )}

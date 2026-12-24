@@ -1,6 +1,6 @@
 /** Your data: the daily copies, backup and restore, the check-up, edit history, corrections and exports. */
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useRef, useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { patchSettings } from '../../db/actions';
 import { backupWords, saveBackup, summarise, type FileCheck } from '../../db/backup';
 import { db } from '../../db/db';
@@ -9,7 +9,7 @@ import { useSettings, useToday } from '../../db/hooks';
 import { listSnapshots, restoreSnapshot } from '../../db/snapshots';
 import { dayKey } from '../../domain/dates';
 import { parseFoodFixes, type FoodFix } from '../../domain/foodFixes';
-import { fmtDayMonth } from '../../domain/format';
+import { fmtDayMonth, fmtDayShort } from '../../domain/format';
 import { spokenLine } from '../../domain/voice';
 import { saveAuditPack } from '../../export/saveAuditPack';
 import { saveWorkbook } from '../../export/saveWorkbook';
@@ -22,7 +22,6 @@ import { askConfirm } from '../../ui/Confirm';
 import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toasts';
 import { PROJECT_INSTRUCTIONS, ReviewSheet } from '../Review';
-import { SnapTiles } from '../settings/DataParts';
 import '../../look/forms';
 import { Ln, Loading, YOU_AIM, YouPage } from './kit';
 
@@ -79,10 +78,27 @@ export function DataPage() {
   return (
     <YouPage title="Your data" sub="Everything stays on this phone" parent="/settings">
       <div className="lk-pad">
-        <h2>{backupWords(settings, today)}</h2>
+        <h1>{snaps.length >= 7 ? 'Seven copies of your numbers' : 'Copies of your numbers'}</h1>
+        <p className="yo-p">One a day, kept on this phone, plus one from before the last big change. Tap one to go back to it. Photos are not included, so keep a backup too.</p>
+        {snaps.length === 0 ? <p className="yo-p">The first copy is taken today.</p> : (
+          <div className="yo-strata">
+            {snaps.map((x, i) => {
+              const when = fmtDayMonth(x.day);
+              const before = x.kind === 'before';
+              const isToday = !before && x.day === today;
+              return (
+                <button key={x.id} type="button" style={{ '--i': Math.min(i, 8) } as CSSProperties}
+                  aria-label={`Go back to ${when}${isToday ? ', today' : ''}${before ? `, ${x.reason ?? 'before a big change'}` : ''}`} onClick={() => void restoreCopy(x.id, when)}>
+                  {before ? <>{x.reason ?? 'Before the last big change'}<small>{when}</small></> : isToday ? `Today, ${when}` : fmtDayShort(x.day)}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <button type="button" className="lk-btn main wide" onClick={() => void saveBackup().then((r) => { handed(r, 'Backup'); if (r !== 'cancelled') setSavedLine(spokenLine(settings, today, 'backup', String(Date.now()))); }).catch(fail)}>Back up now</button>
+        <h3 className="yo-p">{backupWords(settings, today)}</h3>
         <p className="yo-p">A quick backup holds every number you have logged, in one small file. A full backup adds your photos and form clips.
           {settings.backup.lastFull ? ` Last full backup: ${fmtDayMonth(dayKey(new Date(settings.backup.lastFull)))}${settings.backup.lastFullBytes ? `, ${(settings.backup.lastFullBytes / 1e6).toFixed(1)} MB` : ''}.` : ''}</p>
-        <button type="button" className="lk-btn main wide" onClick={() => void saveBackup().then((r) => { handed(r, 'Backup'); if (r !== 'cancelled') setSavedLine(spokenLine(settings, today, 'backup', String(Date.now()))); }).catch(fail)}>Back up now</button>
         <button type="button" className="lk-btn wide" disabled={busy} onClick={() => { setBusy(true); void saveFullBackup().then((r) => handed(r, 'Full backup')).catch(fail).finally(() => setBusy(false)); }}>Full backup, with photos</button>
         {savedLine && <p className="yo-p" role="status">{savedLine}</p>}
         <Ln name="Check a backup file" sub="Looks inside without restoring" onClick={() => checkInput.current?.click()} />
@@ -99,11 +115,6 @@ export function DataPage() {
           </select>
         </label>
       </div>
-
-      <Field name="Daily copies" hue={HUE.night}>
-        <p className="yo-p">Your numbers, copied each day. Seven are kept, plus one from before the last big change. Tap one to go back to it. Photos are not in them, so keep a backup too.</p>
-        {snaps.length === 0 ? <p className="yo-p">The first copy is taken today.</p> : <SnapTiles snaps={snaps} today={today} onPick={(x, when) => void restoreCopy(x.id, when)} />}
-      </Field>
 
       <Field name="Putting things right" hue={HUE.prog}>
         <Ln name="Data check-up" sub="Slips in your data, each with a fix" onClick={() => go('/checkup')} />

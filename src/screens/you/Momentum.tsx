@@ -6,7 +6,9 @@ import { eras, meanBetween, roman, seriesOf } from '../../domain/youStats';
 import { Field, HUE } from '../../look/Page';
 import { useYou } from './data';
 import { EraForm } from './EraForm';
-import { INK, Line, Ln, Loading, YouPage } from './kit';
+import { GlowLine, INK, Ln, Loading, Roman, YouPage } from './kit';
+import { daysBetween } from '../../domain/dates';
+import { useRoute } from '../../router';
 
 const AREA = { steps: 'Steps', protein: 'Protein', sleep: 'Sleep', training: 'Training' } as const;
 const AREA_INK = { steps: INK.steps, protein: INK.protein, sleep: INK.sleep, training: INK.sets } as const;
@@ -23,35 +25,53 @@ export function MomentumPage() {
   }), [you]);
   /** The era being started ('new') or changed (its id). */
   const [editing, setEditing] = useState<string>();
+  const { params } = useRoute();
+  const [all, setAll] = useState(params.get('all') === '1');
   if (!you || !m) return <Loading />;
   const steps = seriesOf('steps', you);
   const list = eras(you.settings, you.start, you.today).reverse();
   const mine = you.settings.myEras ?? [];
   const ahead = mine.filter((e) => e.from > you.today);
+  const now = list.find((e) => e.current) ?? list[0];
+  const worked = (from: string, to: string) => you.sessions.filter((s) => s.status === 'done' && s.date >= from && s.date <= to).length;
+  const nowSteps = meanBetween(steps, now.from, now.to);
   return (
-    <YouPage title="Momentum and eras">
+    <YouPage title="Momentum and era">
       <Field name="Momentum" hue={HUE.mom}>
         {m.score === undefined ? (
           <p className="yo-p">{m.needs} more logged day{m.needs === 1 ? '' : 's'} and it starts, from food, steps, sleep and training.</p>
         ) : (
           <>
-            <b className="big lit" style={{ '--c': INK.momentum, fontSize: 84 } as React.CSSProperties}>{m.score}</b>
-            <p className="yo-p">Out of 100: how steadily you have kept your habits. Higher is steadier.{m.change === undefined ? '' : m.change === 0 ? ' Level over four weeks.' : ` ${m.change > 0 ? 'Up' : 'Down'} ${Math.abs(m.change)} in four weeks.`}</p>
-            <Line values={m.series} span={20} colour={INK.momentum} label={`Momentum over the last four weeks, now ${m.score}`} />
+            <div className="yo-score">
+              <b className="big lit" style={{ '--c': INK.momentum } as React.CSSProperties}>{m.score}<span className="yo-of">of 100</span></b>
+              <p>A score for how steadily you have kept your habits. Higher is steadier.{m.change === undefined ? '' : m.change === 0 ? ' Level over four weeks.' : ` ${m.change > 0 ? 'Up' : 'Down'} ${Math.abs(m.change)} in four weeks.`}</p>
+            </div>
+            <GlowLine values={m.series} span={20} label={`Momentum over the last four weeks, now ${m.score}`} />
           </>
         )}
         {m.reasons.map((r) => <Ln key={r.area} name={<span className="yo-soft">{r.line}</span>} value={r.points === undefined ? undefined : <span style={{ color: AREA_INK[r.area] }}>{r.points > 0 ? '+' : '−'}{Math.abs(r.points)}</span>} />)}
         {m.trends.map((r) => <Ln key={r.area} name={AREA[r.area]} sub={`${r.now}${r.was === undefined ? '' : `, was ${r.was}`}`} value={<span style={{ color: AREA_INK[r.area] }}>{r.word}</span>} />)}
         <p className="yo-p yo-soft">Weight and calories never enter it.</p>
       </Field>
-      <Field name="Eras" hue={HUE.era}>
+      <Field name="Current era" hue={HUE.era} end={<button type="button" className="lk-btn" aria-expanded={all} onClick={() => setAll(!all)}>All eras</button>}>
+        <div className="yo-era">
+          <Roman>{roman(now.n)}</Roman>
+          <span><h3>{now.name}</h3><small>{fmtDayMonth(now.from)} to now</small></span>
+        </div>
+        <div className="yo-trio">
+          <div><b className={nowSteps === undefined ? 'none' : undefined}>{nowSteps === undefined ? 'Not logged' : fmtInt(Math.round(nowSteps))}</b>steps a day</div>
+          <div><b>{daysBetween(now.from, you.today) + 1}</b>{daysBetween(now.from, you.today) === 0 ? 'day' : 'days'}</div>
+          <div><b>{worked(now.from, you.today)}</b>{worked(now.from, you.today) === 1 ? 'workout' : 'workouts'}</div>
+        </div>
+      </Field>
+      {all && <Field name="All eras" hue={HUE.era}>
         <p className="yo-p yo-soft">A new era starts when your targets change, or when you start one.</p>
         {list.map((e) => {
           const avg = meanBetween(steps, e.from, e.to);
-          const workouts = you.sessions.filter((s) => s.status === 'done' && s.date >= e.from && s.date <= e.to).length;
+          const workouts = worked(e.from, e.to);
           return (
             <div key={e.n} className="lk-ln">
-              <b className="yo-val" style={{ '--c': INK.era, fontSize: 40, textAlign: 'left', width: 56, flex: '0 0 56px' } as React.CSSProperties}>{roman(e.n)}</b>
+              <b className="yo-rom sm" style={{ '--c': INK.era } as React.CSSProperties}>{roman(e.n)}</b>
               <span style={{ flex: 1, minWidth: 0 }}>
                 {e.name}
                 <small>{fmtDayMonth(e.from)} to {e.current ? 'now' : fmtDayMonth(e.to)}</small>
@@ -65,7 +85,7 @@ export function MomentumPage() {
         {editing
           ? <EraForm key={editing} era={mine.find((e) => e.id === editing)} today={you.today} onDone={() => setEditing(undefined)} />
           : <button type="button" className="lk-btn wide" onClick={() => setEditing('new')}>Start a new era</button>}
-      </Field>
+      </Field>}
     </YouPage>
   );
 }
