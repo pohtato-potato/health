@@ -1,3 +1,4 @@
+import { FOOD_AIM } from '../look/forms';
 import { useEffect, useRef, useState } from 'react';
 import { barcodeSupported, lookupBarcode, scanBarcode, type ScannedFood } from '../sources/barcode';
 import { fmtInt, fmtTime } from '../domain/format';
@@ -131,7 +132,7 @@ function FoodFormInner({ existing, initialName, homes, meal, categories }: { exi
   };
 
   return (
-    <Sheet title={existing ? 'Edit food' : 'Create a food'} tall>
+    <Sheet title={existing ? 'Edit food' : 'Create a food'} page={FOOD_AIM} className="lk-form">
       {!existing && barcodeSupported() && (
         <BarcodeScan
           onFound={(f) => {
@@ -364,7 +365,7 @@ export function QuickKcal() {
   };
 
   return (
-    <Sheet title="Quick kcal" sub="Just the numbers">
+    <Sheet title="Quick kcal" sub="Just the numbers" page={FOOD_AIM} className="lk-form">
       <DateChip value={date} onChange={setDate} />
       <MealPicker meal={meal} onChange={setMeal} />
       <QuickKcalForm onAdd={(q) => void add(q)} autoFocus />
@@ -502,7 +503,7 @@ export function EntryInner({ entry, food, onDone }: { entry: FoodEntry; food?: F
     </>
   );
   if (onDone) return <div className="lk-edit">{form}</div>;
-  return <Sheet title={entry.name} sub={entry.kind === 'free' ? 'Free meal' : entry.kind === 'drink' ? 'Drink' : entry.portion}>{form}</Sheet>;
+  return <Sheet title={entry.name} sub={entry.kind === 'free' ? 'Free meal' : entry.kind === 'drink' ? 'Drink' : entry.portion} page={FOOD_AIM} className="lk-form">{form}</Sheet>;
 }
 
 /** Scan a packet's barcode and fill the form from Open Food Facts. Offered only online. */

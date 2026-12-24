@@ -1,3 +1,4 @@
+import '../look/forms.css';
 import { useEffect, useState } from 'react';
 import { addDays, atOn, dayKey, weekStart } from '../domain/dates';
 import { fmtDayMonth, fmtInt, fmtTime, weekdayName } from '../domain/format';
@@ -152,7 +153,7 @@ export function ChecklistSheet() {
 
 
   return (
-    <Sheet title="Checklist" sub={date === today ? 'Today' : fmtDayMonth(date)}>
+    <Sheet title="Checklist" sub={date === today ? 'Today' : fmtDayMonth(date)} page={{ c: '#93f0c8', d: '#6c8cff', at: [0.4, 0.2] }} className="lk-form">
       <DateChip value={date} onChange={setDate} />
       {items.length === 0 && <div className="t14 q lh">Nothing on your checklist yet. Add a supplement or medicine below.</div>}
       {items.map((item) => {

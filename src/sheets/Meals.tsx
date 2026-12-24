@@ -1,3 +1,4 @@
+import { FOOD_AIM } from '../look/forms';
 import { useState } from 'react';
 import { fmtInt } from '../domain/format';
 import { portionFor, valuesFor } from '../domain/foods';
@@ -61,7 +62,7 @@ export function SaveMealSheet() {
   };
 
   return (
-    <Sheet title="Save as a meal" sub={`${items.length} foods · ${fmtInt(kcal)} kcal · ${Math.round(protein)} g protein`}>
+    <Sheet title="Save as a meal" sub={`${items.length} foods · ${fmtInt(kcal)} kcal · ${Math.round(protein)} g protein`} page={FOOD_AIM} className="lk-form">
       <div className="list">
         {items.map((e) => (
           <div key={e.id} className="li">

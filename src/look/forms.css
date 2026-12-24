@@ -1,0 +1,25 @@
+/* The food forms and the checklist, drawn as pages in the new look. Their controls are the app's shared ones,
+   so only what they look like changes here: DM Sans, 15px or bigger, 44px or bigger, glass on the night. */
+.lk.lk-form {
+  --serif: 'DM Sans Variable', system-ui, sans-serif; --sans: var(--serif); --mono: var(--serif);
+  --text: #f7f6ec; --quiet: #d5e0e8; --dim: #c3cad2; --faint: #c3cad2;
+  --raised: #132330; --surface: #101d28; --btn-border: #ffffff4d; --divider: #ffffff2b; --hairline: #ffffff2b;
+  --kcal: #ffb066; --apricot: #ffb066; --protein: #c0a5ff; --lavender: #c0a5ff;
+}
+.lk.lk-form * { font-family: 'DM Sans Variable', system-ui, sans-serif; letter-spacing: 0; }
+.lk.lk-form .lk-body :is(.t12, .t13, .t14, .t15, .lbl, .k, .k-q, .q, .chip, .link, .flabel, small, .seg button, .btn.sm) { font-size: 16px; }
+.lk.lk-form .lk-body :is(.t16, .t17) { font-size: 18px; }
+.lk.lk-form .lk-body :is(.lbl, .k-sect) { text-transform: none; font-weight: 700; }
+.lk.lk-form .lk-body .k-title { font-size: 28px; font-weight: 800; }
+.lk.lk-form .lk-body :is(.panel, .k-panel, .card, .picked, .plate, .notice) { background: #0b141dd0; border: 1px solid #ffffff2b; border-radius: 20px; }
+.lk.lk-form .lk-body :is(input.field, .field, .search, input[type='text'], input[type='number'], input[type='time'], input:not([type])) { min-height: 52px; font-size: 18px; font-weight: 650; background: #ffffff14; border: 1px solid #ffffff4d; border-radius: 14px; color: #f7f6ec; }
+.lk.lk-form .lk-body .search input { background: none; border: 0; }
+.lk.lk-form .lk-body ::placeholder { color: #c3cad2; }
+.lk.lk-form .lk-body :is(.chip, .btn, .seg button, .link, .icon-btn) { min-height: 44px; }
+.lk.lk-form .lk-body .chip { border: 1px solid #ffffff4d; background: #ffffff0f; font-weight: 700; }
+.lk.lk-form .lk-body :is(.chip.on, .chip[aria-pressed='true'], .seg button.on, .seg button[aria-pressed='true'], .seg button[aria-checked='true']) { background: #f7f6ec; color: #13161c; border-color: #f7f6ec; }
+.lk.lk-form .lk-body .btn { height: auto; min-height: 52px; border-radius: 14px; font-size: 18px; font-weight: 800; background: #ffffff1f; color: #f7f6ec; border: 0; }
+.lk.lk-form .lk-body .btn.lg.block { min-height: 62px; font-size: 21px; background: var(--kcal); color: #13161c; box-shadow: 0 0 34px color-mix(in srgb, var(--kcal) 55%, transparent); }
+.lk.lk-form .lk-body .btn:disabled { background: #333a44; color: #c3cad2; box-shadow: none; }
+.lk.lk-form .lk-body .btn.danger { background: #ffffff0f; color: #ffb3a6; border: 1px solid #ffb3a680; }
+.lk.lk-form .lk-body .link { color: var(--text); text-decoration: underline; text-underline-offset: 4px; font-weight: 700; }

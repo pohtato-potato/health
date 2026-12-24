@@ -1,3 +1,4 @@
+import { FOOD_AIM } from '../look/forms';
 import { useState } from 'react';
 import { fmtInt } from '../domain/format';
 import { mealForTime } from '../domain/foods';
@@ -45,7 +46,7 @@ export function LabelForm() {
 
   const per = basis === 'per100' ? 'per 100 g' : 'per serving';
   return (
-    <Sheet title="From the label" sub="Copy what the pack says; the app does the sum" tall>
+    <Sheet title="From the label" sub="Copy what the pack says; the app does the sum" page={FOOD_AIM} className="lk-form">
       <DateChip value={date} onChange={setDate} />
       <MealPicker meal={meal} onChange={setMeal} />
       <label className="flabel">
