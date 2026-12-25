@@ -51,8 +51,8 @@ Built for exactly one life: Indian food in katoris and pieces, home dumbbells, o
 ## Accessibility & Inclusion
 The owner has about 40% vision loss and poor depth perception, and reads the phone with the **Android magnifier**. Design for how he actually reads, and ask him before changing sizes:
 
-- **Type.** Don't simply make everything bigger: with the magnifier on, oversized type means more panning and slows him down. Keep the app's standard type scale as the default; "Larger text" (Settings › Feel) is an option, off by default. What helps is clear hierarchy, steady positions (things stay where he expects them, so the magnifier finds them), and strong contrast.
-- **Contrast.** WCAG AA is the minimum. A high-contrast option (Settings › Feel) brings quiet and dim text close to full brightness; new colours must stay legible with it on.
-- **Aim.** Anything tapped mid-set must be reachable without fine aim: 44 px targets at the least, set fields and the done dot bigger with larger text, and an option to enter every set with the big dial and chips.
+- **Type.** Don't simply make everything bigger: with the magnifier on, oversized type means more panning and slows him down. Keep the app's standard type scale as the default. There is no larger-text setting: it was removed on 5 Nov 2026, and on 25 Dec 2026 the owner chose not to bring it back. What helps is clear hierarchy, steady positions (things stay where he expects them, so the magnifier finds them), and strong contrast.
+- **Contrast.** WCAG AA is the minimum. There is no high-contrast setting (removed 5 Nov 2026, not wanted back on 25 Dec 2026), so quiet and dim text must be easy to read as it is.
+- **Aim.** Anything tapped mid-set must be reachable without fine aim: 44 px targets at the least, and an option to enter every set with the big dial and chips.
 - **Depth.** Don't rely on shadows, blur or overlap to show what is on top or tappable; use borders, position and labels.
 - Motion stays as designed, with no battery-saver version. The new look slows down only when the phone itself asks for less motion (owner, 25 Dec 2026, replacing the 25 Oct 2026 rule for these pages).
