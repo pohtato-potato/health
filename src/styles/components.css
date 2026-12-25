@@ -329,12 +329,14 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.datechip-pick {
+.datechip-pick,
+.daypick {
   position: relative;
   gap: 6px;
   overflow: hidden;
 }
-.datechip-pick input {
+.datechip-pick input,
+.daypick input {
   position: absolute;
   inset: -1px;
   opacity: 0;

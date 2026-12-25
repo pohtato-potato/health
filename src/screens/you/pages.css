@@ -111,6 +111,8 @@
 .lk.yo .yo-strata small { display: inline; margin-left: 8px; font-size: 15px; }
 
 /* Any day */
+.lk.yo .yo-dayh .lk-btn { max-width: 100%; min-height: 52px; margin-top: 6px; font-size: 22px; font-weight: 800; }
+.lk.yo .yo-dayh .daypick:has(:focus-visible) { outline: 3px solid #ffd98a; outline-offset: 2px; }
 .lk.yo .yo-dock { background: #111c26; grid-template-columns: 50px minmax(0, 1fr) 50px; }
 .lk.yo .yo-dock .lk-btn { min-width: 0; min-height: 52px; }
 .lk.yo .yo-scrub { position: relative; height: 56px; min-width: 0; }

@@ -46,10 +46,14 @@
 .lk.tlg .datechip-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 
 /* ---------- food: day header, jar, one logging box, today ---------- */
-.lk.tlg .tlg-dayhd { display: grid; grid-template-columns: 52px 52px minmax(0, 1fr) 52px; gap: 6px; align-items: center; padding: calc(10px + var(--safe-top, 0px)) 14px 12px; position: sticky; top: 0; z-index: 6; background: linear-gradient(#0a121bfa 82%, #0a121b00); }
+.lk.tlg .tlg-dayhd { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 6px; align-items: center; padding: calc(10px + var(--safe-top, 0px)) 14px 12px; position: sticky; top: 0; z-index: 6; background: linear-gradient(#0a121bfa 82%, #0a121b00); }
 .lk.tlg .tlg-dayhd h1 { font-size: 21px; text-align: center; }
 .lk.tlg .tlg-dayhd .lk-btn { width: 52px; min-width: 52px; padding: 0; font-size: 28px; background: #ffffff1f; }
-.lk.tlg .tlg-dayhd .lk-btn:disabled { color: #8d99a4; background: #ffffff0d; }
+.lk.tlg .tlg-dayrow { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 6px; align-items: center; padding: 0 14px 10px; }
+.lk.tlg .tlg-dayrow .lk-btn { min-width: 0; background: #ffffff1f; }
+.lk.tlg .tlg-dayrow .tlg-step { padding: 0; font-size: 28px; }
+.lk.tlg .tlg-dayrow .tlg-step:disabled { color: #8d99a4; background: #ffffff0d; }
+.lk.tlg .tlg-dayrow .daypick:has(:focus-visible) { outline: 3px solid #ffd98a; outline-offset: 2px; }
 .lk.tlg .tlg-hero { display: flex; gap: 14px; align-items: center; padding: 4px 16px 12px; }
 .lk.tlg .tlg-jar { width: 154px; height: 200px; flex: none; overflow: visible; }
 .lk.tlg .tlg-hero > div { flex: 1; min-width: 0; display: grid; gap: 10px; }

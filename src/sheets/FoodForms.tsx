@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { barcodeSupported, lookupBarcode, scanBarcode, type ScannedFood } from '../sources/barcode';
 import { fmtInt, fmtTime } from '../domain/format';
 import { atOn, minutesSinceMidnight } from '../domain/dates';
-import { mealForTime, numbersPatch, per100FromTotal, portionFor, stepFor, unitLabel, valuesFor } from '../domain/foods';
+import { mealForTime, numbersPatch, per100FromTotal, portionFor, stepFor, swapChoices, swapPatch, unitLabel, valuesFor } from '../domain/foods';
 import { impossibleDensity, isWeighedMeat, lightDishWarning, portionWarning, similarFood } from '../domain/foodChecks';
 import { MEAL_NAMES, MEALS, type Food, type FoodEntry, type FoodUnit, type Meal, type Settings } from '../domain/types';
 import { addEntry, archiveFood, deleteEntry, mergeFoods, patchSettings, saveFood, updateEntry } from '../db/actions';
@@ -19,6 +19,7 @@ import { Sheet } from '../ui/Sheet';
 import { QuickKcalForm, type QuickKcal as QuickKcalValues } from './QuickKcalForm';
 import { useToast } from '../ui/Toasts';
 import { DateChip, useLogDate } from '../ui/DateChip';
+import { undoEdit } from '../db/edits';
 
 /** Create a food, or edit one with ?id=. */
 export function FoodForm() {
@@ -413,16 +414,55 @@ export function EntryInner({ entry, food, onDone }: { entry: FoodEntry; food?: F
   const [kcal, setKcal] = useState<number | undefined>(entry.kcal);
   const [protein, setProtein] = useState<number | undefined>(entry.proteinUnknown ? undefined : entry.protein);
   const [numbersEdited, setNumbersEdited] = useState(false);
-  const scalable = !!food && entry.kind === 'food';
+  // "It was something else": the food picked in its place. Nothing is written until Save.
+  const [swapped, setSwapped] = useState<Food>();
+  const [swapping, setSwapping] = useState(false);
+  const [swapQuery, setSwapQuery] = useState('');
+  const [swapClosed, setSwapClosed] = useState(false);
+  const foods = useFoods();
+  const shown = swapped ?? food;
+  const scalable = !!swapped || (!!food && entry.kind === 'food');
+  const nameable = !!entry.bridgeMealId || entry.kind === 'food' || entry.kind === 'quick' || entry.kind === 'free';
+  const swappable = !entry.bridgeMealId && (entry.kind === 'food' || entry.kind === 'quick');
+  const shownName = swapped?.name ?? entry.name;
   // Own numbers: this entry's kcal and protein typed by hand; the saved food stays as it is.
   const [own, setOwn] = useState(scalable && !!entry.own);
-  const v = scalable && !own ? valuesFor(food!, amount) : { kcal: kcal ?? 0, protein: protein ?? 0 };
+  const v = scalable && !own ? valuesFor(shown!, amount) : { kcal: kcal ?? 0, protein: protein ?? 0 };
+
+  const closeSwap = () => {
+    setSwapping(false);
+    setSwapQuery('');
+    setSwapClosed(true);
+  };
+  const choose = (f: Food) => {
+    // Picking the food it was logged as puts the entry back as it opened.
+    const back = f.id === entry.foodId;
+    setSwapped(back ? undefined : f);
+    setName(back ? entry.name : f.name);
+    setAmount(back ? entry.amount ?? 1 : f.defaultAmount);
+    setKcal(back ? entry.kcal : valuesFor(f, f.defaultAmount).kcal);
+    setProtein(back ? (entry.proteinUnknown ? undefined : entry.protein) : valuesFor(f, f.defaultAmount).protein);
+    setOwn(back && entry.kind === 'food' && !!entry.own);
+    closeSwap();
+  };
 
   const save = async () => {
+    if (swapped) {
+      const patch = swapPatch(swapped, amount, name);
+      const edit = await updateEntry(entry.id, { meal, ...patch, ...(own ? numbersPatch(kcal ?? 0, protein ?? 0, true) : {}) });
+      done();
+      if (edit !== undefined) {
+        const undo = async () => {
+          if (!(await undoEdit(edit))) toast({ text: 'Not undone. The entry has changed since.' });
+        };
+        toast({ text: `Changed to ${patch.name}`, action: { label: 'Undo', run: () => void undo() } });
+      }
+      return;
+    }
     await updateEntry(entry.id, {
       meal,
+      ...(nameable ? { name: name.trim() || entry.name } : {}),
       ...(entry.bridgeMealId ? {
-        name: name.trim() || entry.name,
         eatenAt: eaten ? atOn(entry.date, Number(eaten.slice(0, 2)) * 60 + Number(eaten.slice(3))) : undefined,
       } : {}),
       ...(scalable ? { amount, portion: portionFor(food!, amount) } : {}),
@@ -455,24 +495,48 @@ export function EntryInner({ entry, food, onDone }: { entry: FoodEntry; food?: F
 
   const form = (
     <>
-      {entry.bridgeMealId && <>
+      {nameable && <>
         <label className="flabel"><span className="lbl">Name</span><input className="field" value={name} onChange={(e) => setName(e.target.value)} /></label>
+        {scalable && !own && !entry.bridgeMealId && name.trim() !== '' && name.trim() !== shownName && (
+          <span className="t14 q lh">Only this entry changes. {shown!.name} in your foods stays as it is.</span>
+        )}
+      </>}
+      {swappable && (swapping ? (
+        <div className="ff-swap">
+          <input className="field" type="search" value={swapQuery} onChange={(e) => setSwapQuery(e.target.value)} placeholder="Search your foods" aria-label="Search your foods" autoComplete="off" autoFocus />
+          {swapChoices(foods ?? [], swapQuery, swapped?.id ?? entry.foodId).map((f) => (
+            <button key={f.id} type="button" className="btn ghost block ff-swaprow" onClick={() => choose(f)}>
+              <span>{f.name}<small>{portionFor(f, f.defaultAmount)}</small></span>
+              <b>{fmtInt(valuesFor(f, f.defaultAmount).kcal)} kcal</b>
+            </button>
+          ))}
+          {foods && !swapChoices(foods, swapQuery, swapped?.id ?? entry.foodId).length && <span className="t14 q lh">No saved food to show.</span>}
+          <button type="button" className="link" style={{ alignSelf: 'center', minHeight: 44 }} onClick={closeSwap}>
+            Keep {shownName}
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="btn ghost block" autoFocus={swapClosed} onClick={() => setSwapping(true)}>
+          It was something else
+        </button>
+      ))}
+      {entry.bridgeMealId && (
         <label className="flabel">
           <span className="lbl">Eaten time (optional)</span>
           <input className="field" type="time" value={eaten} onChange={(e) => setEaten(e.target.value)} />
           <span className="t13 q">Logged in Bevel at {fmtTime(entry.at)}</span>
         </label>
-      </>}
+      )}
       <MealPicker meal={meal} onChange={setMeal} />
       {scalable ? (
         <>
-          <Stepper value={amount} onChange={setAmount} step={stepFor(food!)} min={0} max={5000} decimals={food!.unit === 'serving' ? 1 : 0} unit={unitLabel(food!, amount)} size={30} label="Amount" />
+          <Stepper value={amount} onChange={setAmount} step={stepFor(shown!)} min={0} max={5000} decimals={shown!.unit === 'serving' ? 1 : 0} unit={unitLabel(shown!, amount)} size={30} label="Amount" />
           {own ? (
             <>
               {numbers}
-              <span className="t14 q lh">Only this entry changes. {food!.name} in your foods stays as it is.</span>
+              <span className="t14 q lh">Only this entry changes. {shown!.name} in your foods stays as it is.</span>
               <button type="button" className="link" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => setOwn(false)}>
-                Use {food!.name}’s numbers again
+                Use {shown!.name}’s numbers again
               </button>
             </>
           ) : (
@@ -504,15 +568,15 @@ export function EntryInner({ entry, food, onDone }: { entry: FoodEntry; food?: F
       <button type="button" className="btn danger block" onClick={remove}>
         Remove entry
       </button>
-      {food && (
-        <button type="button" className="link" style={{ alignSelf: 'center' }} onClick={() => replaceSheet('food-new', { id: food.id })}>
-          Edit {food.name} in my foods
+      {shown && (
+        <button type="button" className="link" style={{ alignSelf: 'center' }} onClick={() => replaceSheet('food-new', { id: shown.id })}>
+          Edit {shown.name} in my foods
         </button>
       )}
     </>
   );
   if (onDone) return <div className="lk-edit">{form}</div>;
-  return <Sheet title={entry.name} sub={entry.kind === 'free' ? 'Free meal' : entry.kind === 'drink' ? 'Drink' : entry.portion} page={FOOD_AIM} className="lk-form">{form}</Sheet>;
+  return <Sheet title={shownName} sub={swapped ? portionFor(swapped, amount) : entry.kind === 'free' ? 'Free meal' : entry.kind === 'drink' ? 'Drink' : entry.portion} page={FOOD_AIM} className="lk-form">{form}</Sheet>;
 }
 
 /** Scan a packet's barcode and fill the form from Open Food Facts. Offered only online. */

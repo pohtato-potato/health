@@ -8,6 +8,8 @@ import { bodyChange, eras, meanBetween, roman, seriesOf, spanStats } from '../..
 import { Field, HUE } from '../../look/Page';
 import { go, setParam, useRoute } from '../../router';
 import { useSightings } from '../../db/hooks';
+import { DayPick } from '../../ui/DateChip';
+import { Icon } from '../../ui/Icon';
 import { changeWords, ThenAndNow } from './ThenAndNow';
 import { useYou } from './data';
 import { Arrow, Bars, ERA_INKS, Figures, GlowLine, INK, Ln, Loading, Roman, tint, YouPage } from './kit';
@@ -71,7 +73,12 @@ export function DayPage() {
       <div className="lk-pad" style={tint(INK.era)}>
         <small>You, on day</small>
         <b className="big lit" style={{ fontSize: 76 }}>{n + 1}</b>
-        <h2>{fmtDayShort(day)}{day === you.today ? ', today' : ''}</h2>
+        <h2 className="yo-dayh">
+          <DayPick className="lk-btn daypick" value={day} min={you.start} max={you.today} onChange={(d) => { setPlaying(false); setParam('d', d); }} label={`Pick a day, showing ${fmtDayShort(day)}`}>
+            <Icon name="calendar" size={22} stroke={1.8} />
+            <span>{fmtDayShort(day)}{day === you.today ? ', today' : ''}</span>
+          </DayPick>
+        </h2>
         <div className="yo-anyn">
           {w ? read(w, 'kg', 'weighed', weight ? changeWords(weight.delta, { body: true, unit: 'kg', less: 'lighter', more: 'heavier' }) : '') : cell(undefined, 'weight', INK.weight)}
           {t ? read(t, 'in', 'measured', waist ? changeWords(waist.delta, { body: true, unit: 'in', less: 'smaller', more: 'bigger' }) : '') : cell(undefined, 'waist', INK.waist)}
