@@ -5,22 +5,17 @@ import { applyFix } from '../db/checkup';
 import { db } from '../db/db';
 import { undoEdit } from '../db/edits';
 import { useAllDays, useAllEntries, useSessions, useSettings, useToday } from '../db/hooks';
-import { listSnapshots, restoreSnapshot } from '../db/snapshots';
 import { dataCheckup, type CheckupFinding } from '../domain/checkup';
 import { dayKey } from '../domain/dates';
 import { fmtInt, fmtTime } from '../domain/format';
-import { back } from '../router';
-import { askConfirm } from '../ui/Confirm';
-import { Icon } from '../ui/Icon';
 import { useToast } from '../ui/Toasts';
-import { AllClear, EditDay, SnapTiles } from './settings/DataParts';
+import { AllClear, EditDay } from './settings/DataParts';
+import { Loading, YouPage } from './you/kit';
 
 const Frame = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <div className="page bare yu-page yu-stack">
-    <button type="button" className="backlink" onClick={() => back('/settings')}><Icon name="left" size={20} stroke={1.8} />Settings</button>
-    <h1>{title}</h1>
-    {children}
-  </div>
+  <YouPage title={title} parent="/data" className="yu-page">
+    <div className="lk-pad">{children}</div>
+  </YouPage>
 );
 
 /** Things in the data that look like slips, each with a fix you can undo. */
@@ -31,7 +26,7 @@ export function Checkup() {
   const entries = useAllEntries();
   const sessions = useSessions();
   const toast = useToast();
-  if (!settings || !days || !entries || !sessions) return <div className="page bare" />;
+  if (!settings || !days || !entries || !sessions) return <Loading />;
   const list = dataCheckup({ today, settings, days, entries, sessions });
   const fix = async (f: CheckupFinding) => {
     try {
@@ -69,7 +64,7 @@ export function EditHistory() {
   const undo = async (id: number) => {
     if (!(await undoEdit(id))) toast({ text: 'That was changed again since, so it stays as it is.' });
   };
-  if (!edits) return <div className="page bare" />;
+  if (!edits) return <Loading />;
   const shown = all ? edits : edits.slice(0, SHOWN_AT_FIRST);
   const byDay = new Map<string, typeof edits>();
   for (const e of shown) {
@@ -88,31 +83,7 @@ export function EditHistory() {
           return [{ id: x.id, table: x.table, verb, what: r?.name ?? r?.exercise ?? (x.table === 'days' ? 'the day' : x.table), when: fmtTime(x.at), for: r?.date && r.date !== day ? r.date : undefined }];
         })} />
       ))}
-      {!all && edits.length > SHOWN_AT_FIRST && <button type="button" className="btn ghost" onClick={() => setAll(true)}>Show all {edits.length}</button>}
-    </Frame>
-  );
-}
-
-/** The copies this phone keeps of itself. */
-export function Snapshots() {
-  const list = useLiveQuery(listSnapshots, []);
-  const today = useToday();
-  const toast = useToast();
-  if (!list) return <div className="page bare" />;
-  const restore = async (id: string, when: string) => {
-    if (!(await askConfirm({ title: `Go back to ${when}?`, body: "Your numbers return to how they were then. A snapshot of today is taken first, so you can come back.", yes: 'Go back' }))) return;
-    try {
-      await restoreSnapshot(id);
-      toast({ text: `Back to ${when}`, tone: 'sage' });
-    } catch (e) {
-      toast({ text: (e as Error).message });
-    }
-  };
-  return (
-    <Frame title="Snapshots">
-      <p className="dc-sub">Your numbers, copied each day. Seven are kept, plus one from before the last big change. Tap one to go back to it. They live on this phone, so they don't replace a backup. Photos aren't included.</p>
-      {!list.length && <div className="yu-card"><span className="yu-q">The first snapshot is taken today.</span></div>}
-      {list.length > 0 && <SnapTiles snaps={list} today={today} onPick={(x, when) => void restore(x.id, when)} />}
+      {!all && edits.length > SHOWN_AT_FIRST && <button type="button" className="lk-btn wide" onClick={() => setAll(true)}>Show all {edits.length}</button>}
     </Frame>
   );
 }

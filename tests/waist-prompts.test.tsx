@@ -39,10 +39,10 @@ import { readFileSync } from 'node:fs';
 describe('the prompts are wired into the screens', () => {
   const today = readFileSync('src/screens/Today.tsx', 'utf8');
   const morning = readFileSync('src/sheets/MorningLog.tsx', 'utf8');
-  it('Today feeds the check-in rule to the Next card, opens /checkin, and mounts the waist row', () => {
-    expect(today).toContain('checkInDue: checkInDue(');
-    expect(today).toContain("openCheckIn: () => go('/checkin')");
-    expect(today).toContain('<WaistRow');
+  it('Today puts the check-in and the waist in Due now', () => {
+    expect(today).toContain('dueItems(');
+    expect(today).toContain('waistToCome(');
+    expect(today).toContain("openSheet('waist')");
   });
   it('the morning log mounts the waist block on due days and saves it', () => {
     expect(morning).toContain('waistDue(');

@@ -1,11 +1,10 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { fmtDuration } from '../domain/format';
 import { sleepMinutes } from '../domain/rings';
 
 const DAY = 1440;
-const SIZE = 260;
+const SIZE = 300;
 const C = SIZE / 2;
-const R = 100;
+const R = 104;
 
 /** Degrees round the dial for a time of day, midnight at the top, clockwise. */
 export const dialAngle = (m: number) => (((m % DAY) + DAY) % DAY) / DAY * 360;
@@ -22,30 +21,58 @@ export function clock(m: number): string {
   return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
 
-const at = (m: number, r = R) => {
+type End = 'asleep' | 'woke';
+
+const hm = (m: number) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+const xy = (m: number, r = R) => {
   const t = (dialAngle(m) * Math.PI) / 180;
   return { x: C + r * Math.sin(t), y: C - r * Math.cos(t) };
 };
-
-type End = 'asleep' | 'woke';
+/** The arc clockwise from one time of day to another. */
+const arc = (a: number, b: number) => {
+  const from = xy(a), to = xy(b);
+  return `M${from.x.toFixed(1)} ${from.y.toFixed(1)}A${R} ${R} 0 ${sleepMinutes(a, b) > DAY / 2 ? 1 : 0} 1 ${to.x.toFixed(1)} ${to.y.toFixed(1)}`;
+};
+/** How tonight sits against the usual night, in words. */
+export function compareSleep(len: number, usual: number | undefined): string {
+  if (usual === undefined) return 'Your first night here';
+  const d = len - usual;
+  if (Math.abs(d) < 8) return 'About your usual';
+  const n = Math.abs(d);
+  return `${n >= 60 ? hm(n) : `${n} min`} ${d > 0 ? 'more' : 'less'} than usual`;
+}
 
 /**
- * The night dial (board 5 `s5-a`): a 24-hour dial, the moon handle at lights out and the sun handle at waking,
- * the arc between them and the hours asleep in the middle; −10 / +10 under each time. An unset end sits greyed
- * at last night's time until it is touched: nothing is saved unless it is set.
+ * The night (board 5 morning): the whole day on a ring, the moon where sleep began and the sun where it ended.
+ * Drag either, or drag the night itself to slide it. An unset night sits faint at last night's times until it is
+ * touched or called right: nothing is saved unless it is set.
  */
-export function NightDial({ asleep, woke, hintAsleep, hintWoke, onAsleep, onWoke }: { asleep?: number; woke?: number; hintAsleep: number; hintWoke: number; onAsleep: (m: number) => void; onWoke: (m: number) => void }) {
+export function NightDial({ asleep, woke, hintAsleep, hintWoke, usual, onAsleep, onWoke }: { asleep?: number; woke?: number; hintAsleep: number; hintWoke: number; usual?: number; onAsleep: (m: number) => void; onWoke: (m: number) => void }) {
   const svg = useRef<SVGSVGElement>(null);
-  const [drag, setDrag] = useState<End | null>(null);
+  const [drag, setDrag] = useState<End | 'both' | null>(null);
+  const grab = useRef(0);
   const shown = { asleep: asleep ?? hintAsleep, woke: woke ?? hintWoke };
   const set = { asleep: onAsleep, woke: onWoke };
   const len = sleepMinutes(shown.asleep, shown.woke);
   const both = asleep !== undefined && woke !== undefined;
 
-  const move = (e: PointerEvent<SVGSVGElement>) => {
+  const under = (e: PointerEvent) => {
+    const r = svg.current!.getBoundingClientRect();
+    return minutesAt(((e.clientX - r.left) * SIZE) / r.width, ((e.clientY - r.top) * SIZE) / r.height, C, C);
+  };
+  const take = (what: End | 'both') => (e: PointerEvent) => {
+    if (!svg.current) return;
+    svg.current.setPointerCapture(e.pointerId);
+    grab.current = nudge(under(e), -shown.asleep);
+    setDrag(what);
+  };
+  const move = (e: PointerEvent) => {
     if (!drag || !svg.current) return;
-    const r = svg.current.getBoundingClientRect();
-    set[drag](minutesAt(((e.clientX - r.left) * SIZE) / r.width, ((e.clientY - r.top) * SIZE) / r.height, C, C));
+    if (drag !== 'both') return set[drag](under(e));
+    const from = nudge(under(e), -grab.current);
+    if (from === shown.asleep) return;
+    onAsleep(from);
+    onWoke(nudge(from, len));
   };
   const key = (end: End) => (e: KeyboardEvent) => {
     const by = { ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5, PageUp: 60, PageDown: -60 }[e.key];
@@ -55,7 +82,7 @@ export function NightDial({ asleep, woke, hintAsleep, hintWoke, onAsleep, onWoke
   };
 
   const handle = (end: End, label: string, value: number | undefined) => {
-    const p = at(shown[end]);
+    const p = xy(shown[end]);
     return (
       <g
         className={`nd-h nd-${end}${value === undefined ? ' unset' : ''}`}
@@ -67,26 +94,17 @@ export function NightDial({ asleep, woke, hintAsleep, hintWoke, onAsleep, onWoke
         aria-valuenow={shown[end]}
         aria-valuetext={value === undefined ? 'not set' : clock(value)}
         onKeyDown={key(end)}
-        onPointerDown={(e) => {
-          svg.current?.setPointerCapture(e.pointerId);
-          setDrag(end);
-        }}
+        onPointerDown={take(end)}
       >
-        <circle cx={p.x} cy={p.y} r={22} className="nd-hbg" />
-        {end === 'asleep' ? (
-          <>
-            <circle cx={p.x} cy={p.y} r={10} className="nd-cut" />
-            <circle cx={p.x + 4.5} cy={p.y - 3.5} r={9} className="nd-hbg-fill" />
-          </>
-        ) : (
-          <>
-            <circle cx={p.x} cy={p.y} r={6} className="nd-cut" />
-            {[0, 45, 90, 135, 180, 225, 270, 315].map((d) => {
-              const t = (d * Math.PI) / 180;
-              return <line key={d} x1={p.x + 9 * Math.sin(t)} y1={p.y - 9 * Math.cos(t)} x2={p.x + 13 * Math.sin(t)} y2={p.y - 13 * Math.cos(t)} className="nd-ray" />;
-            })}
-          </>
-        )}
+        <circle cx={p.x} cy={p.y} r={26} className="nd-hbg" />
+        <g transform={`translate(${p.x - 13} ${p.y - 13}) scale(1.3)`} className="nd-icon">
+          {end === 'asleep' ? <path d="M15.5 13.5A7 7 0 118 4a5.6 5.6 0 007.5 9.5z" /> : (
+            <>
+              <circle cx="10" cy="10" r="3.8" />
+              <path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6L16 16M16 4l-1.4 1.4M5.4 14.6L4 16" fill="none" />
+            </>
+          )}
+        </g>
       </g>
     );
   };
@@ -94,35 +112,40 @@ export function NightDial({ asleep, woke, hintAsleep, hintWoke, onAsleep, onWoke
   const time = (end: End, label: string, value: number | undefined) => (
     <div className={`nd-time nd-t-${end}`}>
       <span className="nd-tl">{label}</span><b className="tn">{value === undefined ? '—' : clock(value)}</b>
-      <span className="nd-nudge">
-        <button type="button" aria-label={`${label} 10 minutes earlier`} onClick={() => set[end](nudge(shown[end], -10))}>−10</button>
-        <button type="button" aria-label={`${label} 10 minutes later`} onClick={() => set[end](nudge(shown[end], 10))}>+10</button>
-      </span>
+      <button type="button" aria-label={`${label} 5 minutes earlier`} onClick={() => set[end](nudge(shown[end], -5))}>−</button>
+      <button type="button" aria-label={`${label} 5 minutes later`} onClick={() => set[end](nudge(shown[end], 5))}>+</button>
     </div>
   );
 
   return (
     <div className="nd">
-      <svg ref={svg} className={`nd-dial${drag ? ' dragging' : ''}`} viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} onPointerMove={move} onPointerUp={() => setDrag(null)} onPointerCancel={() => setDrag(null)}>
-        <circle cx={C} cy={C} r={R} className="nd-track" />
-        {Array.from({ length: 24 }, (_, h) => {
-          const a = at(h * 60, R - 15);
-          const b = at(h * 60, R - (h % 6 ? 11 : 9));
-          return <line key={h} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="nd-tick" aria-hidden="true" />;
-        })}
-        {([[0, '12 am', 'middle'], [360, '6 am', 'end'], [720, '12 pm', 'middle'], [1080, '6 pm', 'start']] as const).map(([m, l, anchor]) => {
-          const p = at(m, anchor === 'middle' ? R - 32 : R - 20);
-          return <text key={m} x={p.x} y={p.y} className="nd-hr" textAnchor={anchor} dominantBaseline="central" aria-hidden="true">{l}</text>;
-        })}
-        <circle cx={C} cy={C} r={R} pathLength={DAY} className={`nd-arc${both ? '' : ' unset'}`} strokeDasharray={`${len} ${DAY}`} transform={`rotate(${dialAngle(shown.asleep) - 90} ${C} ${C})`} style={{ '--len': len } as React.CSSProperties} aria-hidden="true" />
-        {handle('asleep', 'Lights out', asleep)}
-        {handle('woke', 'Woke', woke)}
-        <text x={C} y={C - 8} className="nd-len" textAnchor="middle" dominantBaseline="central">{both ? fmtDuration(len).replace(/ m$/, '') : '—'}</text>
-        <text x={C} y={C + 20} className="nd-lenl" textAnchor="middle" dominantBaseline="central">asleep</text>
-      </svg>
+      <div className="nd-ring">
+        <svg ref={svg} className={`nd-dial${drag ? ' dragging' : ''}`} viewBox={`0 0 ${SIZE} ${SIZE}`} onPointerMove={move} onPointerUp={() => setDrag(null)} onPointerCancel={() => setDrag(null)}>
+          <defs>
+            <linearGradient id="nd-g" gradientUnits="userSpaceOnUse" x1="40" y1="60" x2="250" y2="250">
+              <stop offset="0" stopColor="#8fa2ff" /><stop offset=".55" stopColor="#94cdff" /><stop offset="1" stopColor="#ffd59a" />
+            </linearGradient>
+          </defs>
+          {Array.from({ length: 24 }, (_, h) => {
+            const a = xy(h * 60, 86), b = xy(h * 60, h % 6 ? 80 : 74);
+            return <line key={h} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={h % 6 ? 'nd-tick' : 'nd-tick major'} aria-hidden="true" />;
+          })}
+          {([['12 am', 150, 14], ['6 am', 295, 156], ['12 pm', 150, 298], ['6 pm', 5, 156]] as const).map(([t, x, y]) => <text key={t} x={x} y={y} className="nd-hr" textAnchor="middle" aria-hidden="true">{t}</text>)}
+          <path d={arc(1080, 360)} className="nd-night" aria-hidden="true" />
+          <path d={arc(360, 1080)} className="nd-day" aria-hidden="true" />
+          <path d={arc(shown.asleep, shown.woke)} className={`nd-halo${both ? '' : ' unset'}`} aria-hidden="true" />
+          <path d={arc(shown.asleep, shown.woke)} className={`nd-arc${both ? '' : ' unset'}`} onPointerDown={take('both')} aria-hidden="true" />
+          {handle('asleep', 'Asleep', asleep)}
+          {handle('woke', 'Awake', woke)}
+        </svg>
+        <div className="nd-mid">
+          <b className="nd-len">{both ? hm(len) : '—'}</b>
+          <span className="nd-lenl">{both ? compareSleep(len, usual) : 'asleep'}</span>
+        </div>
+      </div>
       <div className="nd-times">
-        {time('asleep', 'Lights out', asleep)}
-        {time('woke', 'Woke', woke)}
+        {time('asleep', 'Asleep', asleep)}
+        {time('woke', 'Awake', woke)}
       </div>
     </div>
   );

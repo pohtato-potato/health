@@ -153,6 +153,9 @@ export interface MorningInput {
   energy?: number;
   stomach?: boolean;
   soreness?: Day['soreness'];
+  /** Given only when changed: false, or an empty object, takes it off the day. */
+  restDay?: boolean;
+  watch?: Day['watch'];
 }
 
 /** Saves the morning log. Only what was given is written; nothing is carried over silently. */
@@ -162,7 +165,7 @@ export async function saveMorningLog(date: DayKey, input: MorningInput, yesterda
   await db.transaction('rw', db.days, async () => {
     const now = Date.now();
     const cur = (await db.days.get(date)) ?? { date };
-    await db.days.put({
+    const next: Day = {
       ...cur,
       date,
       ...(input.weightKg !== undefined ? { weightKg: input.weightKg, weighedAt: now } : {}),
@@ -178,7 +181,16 @@ export async function saveMorningLog(date: DayKey, input: MorningInput, yesterda
       ...(input.soreness ? { soreness: input.soreness } : {}),
       answers: { ...cur.answers, ...input.answers },
       morning: { at: cur.morning?.at ?? now },
-    });
+    };
+    if (input.restDay !== undefined) {
+      if (input.restDay) next.restDay = true;
+      else delete next.restDay;
+    }
+    if (input.watch) {
+      if (input.watch.sleep !== undefined || input.watch.readiness !== undefined) next.watch = input.watch;
+      else delete next.watch;
+    }
+    await db.days.put(next);
     if (input.yesterdaySteps !== undefined) {
       const y = (await db.days.get(yesterday)) ?? { date: yesterday };
       await db.days.put({ ...y, date: yesterday, steps: keptSteps(y.steps, input.yesterdaySteps, !!y.bridgeSteps), ...(y.bridgeSteps ? { bridgeSteps: false as const } : {}), stepsFinal: true, stepsAt: now });

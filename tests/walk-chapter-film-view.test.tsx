@@ -1,7 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { ART } from '../src/art/manifest';
-import { StateLineView } from '../src/screens/walk/Arrival';
 import { ChapterFilmView, countText, replayState } from '../src/screens/walk/ChapterFilm';
 import type { ChapterFilm } from '../src/walk/chapterFilm';
 
@@ -60,15 +58,5 @@ describe('the painted chapter film', () => {
     expect(countText('19.4 km', 1)).toBe('19.4 km');
     expect(countText('19.4 km', 0.5)).toBe('17.0 km');
     expect(countText('32', 0.5)).toBe('28');
-  });
-});
-
-describe('the painted state line', () => {
-  const html = renderToStaticMarkup(<StateLineView state="Bihar" ut={false} counts={{ states: 1, uts: 0 }} landFrom="the plains" landNow="the plains" onNext={() => {}} />);
-  it('paints behind the title and keeps the state shape', () => {
-    expect(ART['walk-state-line']).toBeDefined();
-    expect(html).toContain('walk-state-line.webp');
-    expect(html).toContain('walk-line-state');
-    expect(html.indexOf('walk-state-line.webp')).toBeLessThan(html.indexOf('Into Bihar'));
   });
 });

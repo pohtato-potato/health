@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAllDays, useAllSets, useEntries, useSessions, useSettings, useToday } from '../db/hooks';
 import { addDays } from '../domain/dates';
-import { fmt1, fmtClock, fmtDuration, fmtInt } from '../domain/format';
+import { fmt1, fmtClock, fmtInt } from '../domain/format';
 import { findSession } from '../domain/plan';
 import { regionAt } from '../domain/regions';
 import { sleepMinutes, stepsGoal } from '../domain/rings';
@@ -47,50 +47,34 @@ export function DawnPage() {
     if (!ready || !settings || !days || !sessions || !sets || !entries) return [];
     const day = days.find((d) => d.date === today);
     const out: DawnCard[] = [];
-    const min = day?.sleep ? sleepMinutes(day.sleep.asleep, day.sleep.woke) : 0;
+    const min = day?.sleep ? sleepMinutes(day.sleep.asleep, day.sleep.woke) : undefined;
+    const feel = day?.sleep?.rested ? ` You feel ${['worn out', 'tired', 'all right', 'good', 'fresh'][day.sleep.rested - 1]}.` : '';
     out.push({
       id: 'night',
       body: (
         <>
-          <span className="dawn-lab">Last night</span>
-          <p className="dawn-big tn">{fmtDuration(min)}</p>
-          <p className="dawn-note">{nightLine(min)}{day?.sleep ? ` ${fmtClock(day.sleep.asleep)} to ${fmtClock(day.sleep.woke)}${day.sleep.rested ? `, rested ${day.sleep.rested} of 5` : ''}.` : ''}</p>
+          <p className="dawn-lab">Last night</p>
+          <p className="dawn-big tn">{min === undefined ? 'Not logged' : `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m`}</p>
+          <p className="dawn-note">{day?.sleep ? `${fmtClock(day.sleep.asleep)} to ${fmtClock(day.sleep.woke)}.${feel}` : 'It can go in later.'}</p>
         </>
       ),
     });
     const y = days.find((d) => d.date === yesterdayKey);
-    if (y?.steps !== undefined) {
-      const km = kmFromSteps(y.steps);
-      const total = kmFromSteps(days.reduce((n, d) => n + (d.steps ?? 0), 0));
-      const pos = positionAt(total);
-      out.push({
-        id: 'walk',
-        body: (
-          <>
-            <span className="dawn-lab">The walk</span>
-            <p className="dawn-big tn">{fmt1(km)} km</p>
-            <p className="dawn-note">Yesterday’s steps carried you that far. You’re past {pos.from.name}.</p>
-          </>
-        ),
-      });
-    }
     const { totals, rings, targets } = dayRings(settings, yesterdayKey, y, entries);
+    const goal = stepsGoal(targets, totals.eased);
+    const walked = kmFromSteps(days.reduce((n, d) => n + (d.steps ?? 0), 0));
     out.push({
-      id: 'rings',
+      id: 'yesterday',
       body: (
         <>
-          <span className="dawn-lab">Yesterday’s rings</span>
-          <div className="dawn-rows">
-            <div className="dawn-row"><span>Calories</span><b className="tn">{fmtInt(totals.kcal)}</b></div>
-            <div className="dawn-row"><span>Protein</span><b className="tn">{Math.round(totals.protein)} g</b></div>
-            <div className="dawn-row"><span>Steps</span><b className="tn">{fmtInt(totals.steps)}</b></div>
-          </div>
-          <p className="dawn-note">{rings.closed} of {rings.of} closed. The steps goal was {fmtInt(stepsGoal(targets, totals.eased))}.</p>
+          <p className="dawn-lab">Yesterday</p>
+          <p className="dawn-big tn">{y?.steps === undefined ? 'No steps' : <>{fmtInt(y.steps)} <small>steps</small></>}</p>
+          <p className="dawn-note">{y?.steps !== undefined && y.steps >= goal ? `Past your ${fmtInt(goal)}.` : 'A day on the board.'}{entries.length ? ` ${fmtInt(totals.kcal)} kcal, ${Math.round(totals.protein)} g protein.` : ''} {rings.closed} of {rings.of} closed.</p>
+          {y?.steps !== undefined && <p className="dawn-note">{fmt1(kmFromSteps(y.steps))} km of walk. You’re past {positionAt(walked).from.name}.</p>}
         </>
       ),
     });
-    const km = kmFromSteps(days.reduce((n, d) => n + (d.steps ?? 0), 0));
-    const calendarOn = (d: string) => themeDayOn(d, regionAt(km), { birthday: settings.birthday });
+    const calendarOn = (d: string) => themeDayOn(d, regionAt(walked), { birthday: settings.birthday });
     const theme = calendarOn(today);
     const up = nextUp(settings, sessions, sets, days);
     const session = up && settings.plan ? findSession(settings.plan, up.sessionId)?.name : undefined;
@@ -98,8 +82,8 @@ export function DawnPage() {
       id: 'ahead',
       body: (
         <>
-          <span className="dawn-lab">The day ahead</span>
-          <h2 className="dawn-name">{theme ? theme.name : session ?? 'An open day'}</h2>
+          <p className="dawn-lab">The day ahead</p>
+          <h2 className="dawn-big dawn-name">{theme ? theme.name : session ?? 'An open day'}</h2>
           <p className="dawn-note">{theme ? theme.why : session ? 'Next up on the plan.' : 'Nothing on the plan to get to.'}</p>
         </>
       ),
@@ -116,11 +100,23 @@ export function DawnPage() {
   return <DawnView cards={cards} i={i} onNext={() => setI(i + 1)} onLeave={leave} />;
 }
 
-/** The sky behind the cards: a dawn gradient and a sun that rises once. Decoration only. */
-function DawnSky() {
+/** The sky behind the cards: hills and a sun that stands higher on each one. Decoration only. */
+function DawnSky({ at = 0 }: { at?: number }) {
   return (
     <div className="dawn-sky" aria-hidden="true">
-      <span className="dawn-sun" />
+      <svg viewBox="0 0 390 420" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <radialGradient id="dawn-air"><stop offset="0" stopColor="#ffdca6" /><stop offset=".3" stopColor="#ffb866" stopOpacity=".62" /><stop offset=".6" stopColor="#ff9a4a" stopOpacity=".2" /><stop offset="1" stopColor="#ff9a4a" stopOpacity="0" /></radialGradient>
+        </defs>
+        <g className="dawn-sun" key={at}>
+          <g transform={`translate(195 ${[296, 250, 206][Math.min(at, 2)]})`}>
+            <circle r="230" fill="url(#dawn-air)" />
+            <circle r="68" fill="#ffe2b0" />
+          </g>
+        </g>
+        <path d="M0 318q80-46 170-14t220-28V420H0Z" fill="#17314a" />
+        <path d="M0 356q110-40 210-6t180-18V420H0Z" fill="#0d1c2c" />
+      </svg>
     </div>
   );
 }
@@ -136,19 +132,17 @@ export function DawnView({ cards, i, onNext, onLeave }: { cards: DawnCard[]; i: 
   const last = at >= cards.length - 1;
   return (
     <div className="dawn" role="dialog" aria-label="The morning reveal" onClick={() => !last && onNext()}>
-      <DawnSky />
-      <div className="dawn-bar">
-        <span className="dawn-pips" aria-hidden="true">
-          {cards.map((c, k) => <i key={c.id} className={k === at ? 'on' : k < at ? 'seen' : ''} />)}
-        </span>
-        <span className="sr-only">Card {at + 1} of {cards.length}</span>
-      </div>
+      <DawnSky at={at} />
       <div className="dawn-card" key={card.id} aria-live="polite">
         <div className="dawn-panel">{card.body}</div>
       </div>
       <div className="dawn-foot">
+        <span className="dawn-pips" aria-hidden="true">
+          {cards.map((c, k) => <i key={c.id} className={k === at ? 'on' : ''} />)}
+        </span>
+        <span className="sr-only">Card {at + 1} of {cards.length}</span>
         {last ? (
-          <button type="button" className="btn lg block dawn-done" onClick={onLeave}>
+          <button type="button" className="dawn-next dawn-done" onClick={onLeave}>
             To today
           </button>
         ) : (

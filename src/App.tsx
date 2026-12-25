@@ -7,14 +7,12 @@ import { SceneCheck } from './screens/proto/SceneCheck';
 import { ArtCheck } from './screens/dev/ArtCheck';
 import { Suspense, lazy, useEffect, useRef, type ComponentType, type ReactNode } from 'react';
 import { RegionRoot } from './ui/live/RegionFrame';
-import { findSession } from './domain/plan';
-import { useActiveSession, useNow, useSettings, useToday } from './db/hooks';
-import { go, useRoute, type Route } from './router';
+import { useSettings, useToday } from './db/hooks';
+import { useRoute, type Route } from './router';
 import { visitsFor } from './domain/visits';
 import { logUsage } from './db/usage';
 import { TabBar } from './ui/TabBar';
 import { RouteBoundary } from './ui/ErrorBoundary';
-import { ShelfPage } from './screens/walk/ShelfPage';
 import { RouteScreen } from './screens/walk/RouteScreen';
 import { JoinPage } from './screens/walk/JoinPage';
 import { FinishPage } from './screens/walk/FinishPage';
@@ -28,24 +26,29 @@ import { bump, patchSettings } from './db/actions';
 import { DEFAULT_EQUIPMENT, DEFAULT_PLAN } from './domain/defaultPlan';
 import { Today } from './screens/Today';
 import { Train } from './screens/Train';
-import { Tracks, TrackPage } from './screens/Tracks';
-import { Journey } from './screens/Journey';
+import { LogScreen } from './screens/train/Log';
+import { Receipt } from './screens/train/Receipt';
+import { SavedWorkoutPage } from './screens/train/Saved';
+import { HistoryPage } from './screens/train/History';
+import { LiftsPage } from './screens/train/Lifts';
+import { OldPastSheet, OldReplay, OldSession } from './screens/train/Redirects';
+import { TracksPage, TrackPage } from './screens/you/Tracks';
+import { MomentumPage } from './screens/you/Momentum';
+import { ComparePage } from './screens/you/Compare';
+import { DayPage } from './screens/you/Day';
+import { DataPage } from './screens/you/DataPage';
+import { LookingPage } from './screens/you/Looking';
+import { EarnedPage } from './screens/you/Earned';
+import { BodyPage } from './screens/you/Body';
+import { DrinksPage } from './screens/you/Drinks';
+import { WeeksPage, ReportsPage, ReportPage } from './screens/you/Weeks';
 import { You } from './screens/You';
-import { Insights } from './screens/Insights';
-import { Earned } from './screens/Earned';
 import { Setup } from './screens/Setup';
 import { FoodToday } from './screens/FoodToday';
-import { SessionScreen } from './screens/Session';
-import { SessionDone } from './screens/SessionDone';
-import { clock } from './screens/NextUpCard';
-import { QuietSession } from './screens/QuietSession';
-import { sessionClock } from './domain/quietSession';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from './db/db';
 import { MoreSheet } from './sheets/LogSheet';
 import { SessionSettingsSheet } from './sheets/SessionSettings';
 import { dailySnapshot } from './db/snapshots';
-import { Checkup, EditHistory, Snapshots } from './screens/DataPages';
+import { Checkup, EditHistory } from './screens/DataPages';
 import { MorningLog } from './sheets/MorningLog';
 import { AddFood } from './sheets/AddFood';
 import { EntrySheet, FoodForm, QuickKcal } from './sheets/FoodForms';
@@ -56,11 +59,9 @@ import { SaveMealSheet } from './sheets/Meals';
 import { CloseDay } from './screens/CloseDay';
 import { PlanEditor } from './screens/PlanEditor';
 import { RecordsWall } from './screens/RecordsWall';
-import { MuscleMapPage } from './screens/MuscleMap';
 import { ShortSessionSheet } from './sheets/ShortSession';
 import { AddExerciseSheet } from './sheets/AddExerciseSheet';
 import { CardioSheet } from './sheets/CardioSheet';
-import { PastWorkoutSheet } from './sheets/PastWorkoutSheet';
 import { WalkTab } from './screens/WalkTab';
 import { MedicinesPage } from './screens/Medicines';
 import { ExerciseGuidePage } from './screens/ExerciseGuide';
@@ -77,29 +78,22 @@ function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, n
 }
 
 // Pages opened now and then load on demand; the tabs, sessions and sheets stay in the main bundle.
-const AchievementsPage = page(() => import('./screens/AchievementsPage'), 'AchievementsPage');
 const Football = page(() => import('./screens/football/Football'), 'Football');
-const BodyLogPage = page(() => import('./screens/BodyLog'), 'BodyLogPage');
 const CheckInScreen = page(() => import('./screens/CheckIn'), 'CheckInScreen');
 const PhotosPage = page(() => import('./screens/Photos'), 'PhotosPage');
 const MapPage = page(() => import('./screens/MapPage'), 'MapPage');
-const PostcardPage = page(() => import('./screens/Postcard'), 'PostcardPage');
+const WalksPage = page(() => import('./screens/walk/map/WalksPage'), 'WalksPage');
 const StretchPage = page(() => import('./screens/walk/RoadPages'), 'StretchPage');
-const StopPage = page(() => import('./screens/walk/RoadPages'), 'StopPage');
-const ArrivalPage = page(() => import('./screens/walk/ArrivalPage'), 'ArrivalPage');
+const PlacePage = page(() => import('./screens/walk/map/PlacePage'), 'PlacePage');
+const PlacesPage = page(() => import('./screens/walk/map/PlacesPage'), 'PlacesPage');
+const ReachingPage = page(() => import('./screens/walk/map/ReachingPage'), 'ReachingPage');
 const ChapterFilmPage = page(() => import('./screens/walk/ChapterFilm'), 'ChapterFilmPage');
 const RoadSoFarPage = page(() => import('./screens/walk/RoadSoFar'), 'RoadSoFarPage');
-const ArrivalRedirect = page(() => import('./screens/Postcard'), 'ArrivalRedirect');
-const CharacterPage = page(() => import('./screens/Character'), 'CharacterPage');
+const ArrivalRedirect = page(() => import('./screens/walk/map/Redirects'), 'ArrivalRedirect');
+const PostcardRedirect = page(() => import('./screens/walk/map/Redirects'), 'PostcardRedirect');
 const PhysioPage = page(() => import('./screens/Physio'), 'PhysioPage');
 const RevealPage = page(() => import('./screens/Reveal'), 'RevealPage');
-const SessionView = page(() => import('./screens/SessionView'), 'SessionView');
-const Replay = page(() => import('./screens/live/Replay'), 'Replay');
 const SettingsScreen = page(() => import('./screens/Settings'), 'SettingsScreen');
-const ReportsHome = page(() => import('./screens/reports/ReportsHome'), 'ReportsHome');
-const WeeklyStory = page(() => import('./screens/reports/WeeklyStory'), 'WeeklyStory');
-const MonthPage = page(() => import('./screens/reports/MonthPage'), 'MonthPage');
-const Archive = page(() => import('./screens/reports/Archive'), 'Archive');
 const Corrections = page(() => import('./screens/reports/Corrections'), 'Corrections');
 const DawnPage = page(() => import('./screens/Dawn'), 'DawnPage');
 const WrappedPage = page(() => import('./screens/Reports'), 'WrappedPage');
@@ -122,15 +116,16 @@ const SHEETS: Record<string, () => ReactNode> = {
   short: () => <ShortSessionSheet />,
   'add-ex': () => <AddExerciseSheet />,
   cardio: () => <CardioSheet />,
-  'past-workout': () => <PastWorkoutSheet />,
+  'past-workout': () => <OldPastSheet />,
   savemeal: () => <SaveMealSheet />,
 };
 
 const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/today': { el: () => <Today />, tab: 'today' },
   '/train': { el: () => <Train />, tab: 'train' },
-  '/tracks': { el: () => <Tracks />, tab: 'you' },
-  '/journey': { el: () => <Journey /> },
+  '/tracks': { el: () => <TracksPage />, tab: 'you' },
+  '/compare': { el: () => <ComparePage />, tab: 'you' },
+  '/journey': { el: () => <Moved to="/looking" /> },
   '/walk': { el: () => <WalkTab />, tab: 'walk' },
   '/football': { el: () => <Football />, tab: 'football' },
   '/football/club': { el: () => <Football />, tab: 'football' },
@@ -198,7 +193,7 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/year': { el: () => <Suspense fallback={null}><YearPage /></Suspense>, tab: 'you' },
   '/checkup': { el: () => <Checkup /> },
   '/history': { el: () => <EditHistory /> },
-  '/snapshots': { el: () => <Snapshots /> },
+  '/snapshots': { el: () => <Moved to="/data" /> },
   '/experiments': { el: () => <Moved to="/track" params={EXPERIMENTS_MOVED} /> },
   '/track': { el: () => <TrackPage /> },
   '/food': { el: () => <FoodToday /> },
@@ -206,45 +201,55 @@ const PAGES: Record<string, { el: () => ReactNode; tab?: string }> = {
   '/plan': { el: () => <PlanEditor /> },
   '/hevy': { el: () => <Suspense fallback={null}><HevyImport /></Suspense> },
   '/records': { el: () => <RecordsWall /> },
-  '/muscles': { el: () => <MuscleMapPage /> },
+  '/muscles': { el: () => <Moved to="/train" /> },
   '/you': { el: () => <You />, tab: 'you' },
-  '/insights': { el: () => <Insights />, tab: 'you' },
-  '/earned': { el: () => <Earned /> },
+  '/momentum': { el: () => <MomentumPage />, tab: 'you' },
+  '/weeks': { el: () => <WeeksPage />, tab: 'you' },
+  '/day': { el: () => <DayPage />, tab: 'you' },
+  '/looking': { el: () => <LookingPage />, tab: 'you' },
+  '/data': { el: () => <DataPage />, tab: 'you' },
+  '/insights': { el: () => <Moved to="/tracks" />, tab: 'you' },
+  '/earned': { el: () => <EarnedPage />, tab: 'you' },
   '/review': { el: () => <Moved to="/reports/week" /> },
   '/settings': { el: () => <SettingsScreen /> },
-  '/session': { el: () => <SessionScreen /> },
-  '/session/done': { el: () => <SessionDone /> },
-  '/session/view': { el: () => <SessionView /> },
-  '/session/replay': { el: () => <Replay /> },
-  '/achievements': { el: () => <AchievementsPage /> },
+  '/session': { el: () => <OldSession /> },
+  '/session/log': { el: () => <LogScreen /> },
+  '/session/done': { el: () => <Receipt /> },
+  '/session/view': { el: () => <SavedWorkoutPage /> },
+  '/train/history': { el: () => <HistoryPage /> },
+  '/train/lifts': { el: () => <LiftsPage /> },
+  '/session/replay': { el: () => <OldReplay /> },
+  '/achievements': { el: () => <Moved to="/earned" /> },
   // Readiness is retired (R3 x-ready); its stored answers stay. The body log takes its place.
   '/readiness': { el: () => <Moved to="/body" /> },
-  '/body': { el: () => <BodyLogPage /> },
+  '/body': { el: () => <BodyPage />, tab: 'you' },
+  '/drinks': { el: () => <DrinksPage />, tab: 'you' },
   '/checkin': { el: () => <CheckInScreen /> },
   '/photos': { el: () => <PhotosPage /> },
-  '/reports': { el: () => <ReportsHome />, tab: 'you' },
-  '/reports/week': { el: () => <WeeklyStory />, tab: 'you' },
-  '/reports/month': { el: () => <MonthPage />, tab: 'you' },
-  '/reports/archive': { el: () => <Archive />, tab: 'you' },
+  '/reports': { el: () => <ReportsPage />, tab: 'you' },
+  '/reports/week': { el: () => <ReportPage key="week" mode="week" />, tab: 'you' },
+  '/reports/month': { el: () => <ReportPage key="month" mode="month" />, tab: 'you' },
+  '/reports/archive': { el: () => <Moved to="/reports" />, tab: 'you' },
   '/reports/corrections': { el: () => <Corrections />, tab: 'you' },
   '/week': { el: () => <Moved to="/reports/week" /> },
   '/receipt': { el: () => <Moved to="/reports/week" /> },
   '/map': { el: () => <MapPage /> },
-  '/postcard': { el: () => <PostcardPage /> },
+  '/postcard': { el: () => <PostcardRedirect /> },
   '/stretch': { el: () => <StretchPage /> },
-  '/stop': { el: () => <StopPage /> },
-  '/arrive': { el: () => <ArrivalPage /> },
+  '/stop': { el: () => <PlacePage /> },
+  '/places': { el: () => <PlacesPage /> },
+  '/arrive': { el: () => <ReachingPage /> },
   '/chapter': { el: () => <ChapterFilmPage /> },
   '/road': { el: () => <RoadSoFarPage /> },
   '/passport': { el: () => <Moved to="/walk" /> },
-  '/routes': { el: () => <ShelfPage /> },
+  '/routes': { el: () => <WalksPage /> },
   '/route': { el: () => <RouteScreen /> },
   '/join': { el: () => <JoinPage /> },
   '/finish': { el: () => <FinishPage /> },
   '/diary': { el: () => <Moved to="/reports" /> },
   '/climate': { el: () => <Moved to="/reports/month" /> },
   '/wrapped': { el: () => <WrappedPage /> },
-  '/character': { el: () => <CharacterPage /> },
+  '/character': { el: () => <Moved to="/earned" /> },
   '/physio': { el: () => <PhysioPage /> },
   '/reveal': { el: () => <RevealPage /> },
   '/dawn': { el: () => <DawnPage /> },
@@ -289,8 +294,6 @@ export function App() {
       {/* O42 slip 20: while a page's code loads, its name shows rather than a blank page. */}
       <Suspense fallback={<div className="page"><p className="k-q page-loading" role="status">Opening {(route.path.split('/').filter(Boolean).pop() ?? 'today').replace(/-/g, ' ')}…</p></div>}><RouteBoundary path={route.path} params={route.params}>{page.el()}</RouteBoundary></Suspense>
       {page.tab && <TabBar active={page.tab} />}
-      {/* Train shows its own "Back to the session" panel, so the floating pill would only cover it. */}
-      {page.tab && route.path !== '/train' && <ResumePill />}
       {sheet && SHEETS[sheet]?.()}
       <CelebrationWatcher />
       <AchievementWatcher />
@@ -300,7 +303,6 @@ export function App() {
       <MaintenanceWatcher />
       <ChallengeWatcher />
       <CardViewerHost />
-      {!route.path.startsWith('/session') && <QuietSession />}
     </div>
   );
 }
@@ -340,20 +342,4 @@ function OpenCounters() {
     if (settings.birthday && today.slice(5) === settings.birthday) void bump('birthday', { day: today });
   }, [settings?.setupDone, settings?.birthday, today]);
   return null;
-}
-
-function ResumePill() {
-  const active = useActiveSession();
-  const settings = useSettings();
-  const now = useNow(1000);
-  const sets = useLiveQuery(async () => (active ? await db.sets.where('sessionId').equals(active.id).toArray() : []), [active?.id]);
-  if (!active || !settings) return null;
-  const name = settings.plan ? findSession(settings.plan, active.session)?.name : undefined;
-  return (
-    <button type="button" className="resume" onClick={() => go('/session')}>
-      <span className="dot" />
-      {name ?? `Session ${active.session}`} · {clock(sessionClock(active, sets ?? [], now))}
-      <span className="q">Resume</span>
-    </button>
-  );
 }

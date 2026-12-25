@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import '../look/forms.css';
+import { useEffect, useRef, useState } from 'react';
 import { addDays, atOn, dayKey, weekStart } from '../domain/dates';
 import { fmtDayMonth, fmtInt, fmtTime, weekdayName } from '../domain/format';
 import { DRINKS, FREE_MEAL_SIZES, mealForTime } from '../domain/foods';
@@ -8,15 +9,19 @@ import { uid } from '../db/db';
 import { isLateTick, slotStatus, slotTime } from '../domain/checklist';
 import { Check } from '../ui/Check';
 import { stepsGoal } from '../domain/rings';
-import { useAllDays, useEntriesBetween, useMeasurements, useSettings, useToday } from '../db/hooks';
+import { useAllDays, useEntries, useEntriesBetween, useMeasurements, useSettings, useToday } from '../db/hooks';
 import { closeSheet, go } from '../router';
-import { DecField, IntField, TimeTile } from '../ui/controls';
+import { TimeTile } from '../ui/controls';
+import { DrinkShelf } from './DrinkShelf';
+import { Dial } from '../look/Dial';
 import { Sheet } from '../ui/Sheet';
 import { useToast } from '../ui/Toasts';
 import { dayRings, freeMealSaved } from '../state/derived';
 import { isEased, placeFor } from '../domain/places';
 import { prefOn } from '../domain/types';
-import { MealPicker } from './FoodForms';
+import { Field } from '../look/Page';
+import { Pick, PickMeal } from './logArt';
+import './logs.css';
 import { DateChip, useLogDate } from '../ui/DateChip';
 import { courseOn } from '../domain/medicines';
 import { undoEdit } from '../db/edits';
@@ -31,67 +36,94 @@ export function StepsSheet() {
   return <StepsForm key={date} date={date} today={today} initial={day?.steps} treadmill={day?.cardioSteps} imported={!!day?.bridgeSteps} at={day?.stepsAt} target={stepsGoal(dayRings(settings, date, day, []).targets, isEased(day, placeFor(day, settings)))} loop={settings.loopSteps} outdoors={!!day?.outdoors} onDate={setDate} />;
 }
 
+const STEPS_AIM = { c: '#a4f3cd', d: '#94cdff', at: [0.5, 0.45] as [number, number] };
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'del'];
+
+/** Steps: the ring opens, and a keypad under it takes the total so far, or an amount to add to it. */
 function StepsForm({ date, today, initial, treadmill, imported, at, target, loop, outdoors: wasOutdoors, onDate }: { date: string; today: string; initial?: number; treadmill?: number; imported?: boolean; at?: number; target: number; loop?: number; outdoors: boolean; onDate: (d: string) => void }) {
   const toast = useToast();
-  const [steps, setStepsV] = useState<number | undefined>(initial);
+  const [raw, setRaw] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [more, setMore] = useState(false);
   const [estimate, setEstimate] = useState<boolean | undefined>(undefined);
-  // A number exactly at the target, or a round thousand, is usually typed from memory.
-  const looksTyped = steps !== undefined && steps > 0 && (steps === target || steps % 1000 === 0);
-  const estimated = estimate ?? looksTyped;
   const [outdoors, setOutdoors] = useState(wasOutdoors);
   const [correct, setCorrect] = useState(false);
+  const steps = raw === '' ? undefined : Number(raw) + (adding ? initial ?? 0 : 0);
+  const shown = steps ?? initial ?? 0;
+  // A number exactly at the target, or a round thousand, is usually typed from memory.
+  const looksTyped = !adding && steps !== undefined && steps > 0 && (steps === target || steps % 1000 === 0);
+  const estimated = estimate ?? looksTyped;
   // A running total: a lower number keeps the earlier count unless it was a mistake (G g-steps).
   const lower = !imported && steps !== undefined && initial !== undefined && steps < initial;
+  const tooMany = steps !== undefined && steps > 100000;
+  const press = (k: string) => setRaw((r) => (k === 'del' ? r.slice(0, -1) : (r + k).replace(/^0+(?=\d)/, '').slice(0, 6)));
+  const changed = outdoors !== wasOutdoors;
   const save = async () => {
-    if (steps === undefined) return;
+    if (tooMany) return;
+    if (steps === undefined) {
+      if (!changed) return;
+      await patchDay(date, { outdoors });
+      closeSheet();
+      return;
+    }
     const editId = await setSteps(date, steps, date < today, estimated, lower && correct);
-    if (outdoors !== wasOutdoors) await patchDay(date, { outdoors });
+    if (changed) await patchDay(date, { outdoors });
     closeSheet();
     const left = target - steps;
     const undo = { label: 'Undo', run: () => void undoEdit(editId) };
     const kept = lower && !correct ? initial! : steps;
     if (kept !== steps) {
-      toast({ text: `Kept ${fmtInt(kept)} steps`, sub: 'The higher count stays. Tick “was a mistake” to lower it.', action: undo });
+      toast({ text: `Kept ${fmtInt(kept)} steps`, sub: 'The higher count stays. Say it was a mistake to lower it.', action: undo });
       return;
     }
-    toast(left <= 0 ? { kicker: 'Steps ring closed', text: `${fmtInt(steps)} steps`, tone: 'sage', action: undo } : { text: `Steps changed to ${fmtInt(steps)} · ${fmtInt(left)} to go`, action: undo });
+    toast(left <= 0 ? { kicker: 'Steps ring closed', text: `${fmtInt(steps)} steps`, tone: 'sage', action: undo } : { text: `Steps saved: ${fmtInt(steps)}, ${fmtInt(left)} to go`, action: undo });
   };
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (/^\d$/.test(e.key)) press(e.key);
+      else if (e.key === 'Backspace') press('del');
+      else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) void save();
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  });
+  const say = tooMany ? 'That is more than 100,000. Check the number.' : lower && !correct ? `Lower than ${fmtInt(initial!)}. The higher count stays.` : shown >= target ? 'Closes your steps ring' : `${fmtInt(target - shown)} to go`;
   return (
-    <Sheet title="Steps" sub={imported ? 'Apple Health · via Health Bridge' : date === today ? 'Today, from Samsung Health' : fmtDayMonth(date)}>
+    <Sheet title="Steps" sub={imported ? 'Apple Health, by Health Bridge' : date === today ? 'Today, from Samsung Health' : fmtDayMonth(date)} page={STEPS_AIM}>
       <DateChip value={date} onChange={onDate} />
-      <label className="flabel">
-        <span className="lbl sage">{date === today ? 'Steps so far' : 'Final steps'}</span>
-        <IntField value={steps} onChange={setStepsV} placeholder="0" autoFocus label="Steps" />
-        <span className="t13 q lh">
-          {initial !== undefined && at ? `Last logged ${fmtInt(initial)} at ${fmtTime(at)}. ` : ''}
-          {steps !== undefined && loop ? `That's about ${fmtInt(Math.round(steps / loop))} laps of your loop. ` : ''}
+      <div className="lk-ringlog">
+        <Dial solo={2} rings={['Calories', 'Protein', 'Steps', 'Sleep'].map((label, i) => ({ label, progress: i === 2 ? shown / target : 0, closed: i === 2 && shown >= target, colour: '#a4f3cd', text: i === 2 ? fmtInt(shown) : '' }))} />
+        <div className="mid"><span>Steps</span><b className="big lit">{fmtInt(shown)}</b></div>
+      </div>
+      <p className="lk-center" role="status">{say}</p>
+      <div className="lk-padbox">
+        {initial !== undefined && !more && (
+          <div className="lk-pair" role="group" aria-label="How to count">
+            <button type="button" className="lk-btn" aria-pressed={!adding} onClick={() => setAdding(false)}>Total so far</button>
+            <button type="button" className="lk-btn" aria-pressed={adding} onClick={() => setAdding(true)}>Add to {fmtInt(initial)}</button>
+          </div>
+        )}
+        {more && (
+          <div className="lk-pair" role="group" aria-label="Details">
+            <button type="button" className="lk-btn" aria-pressed={estimated} onClick={() => setEstimate(!estimated)}>{estimated ? '✓ ' : ''}An estimate</button>
+            <button type="button" className="lk-btn" aria-pressed={outdoors} onClick={() => setOutdoors(!outdoors)}>{outdoors ? '✓ ' : ''}Some outdoors</button>
+          </div>
+        )}
+        {lower && <button type="button" className="lk-btn" aria-pressed={correct} onClick={() => setCorrect(!correct)}>{correct ? '✓ ' : ''}The {fmtInt(initial!)} was a mistake</button>}
+        <div className="lk-keys">
+          {KEYS.map((k) => <button key={k} type="button" className="lk-btn" aria-label={k === 'del' ? 'Delete the last digit' : k} onClick={() => press(k)}>{k === 'del' ? '⌫' : k}</button>)}
+        </div>
+        <div className="lk-padfoot lk-foot">
+          <button type="button" className="lk-btn" aria-expanded={more} onClick={() => setMore(!more)}>Details</button>
+          <button type="button" className="lk-btn main" disabled={tooMany || (steps === undefined && !changed)} onClick={() => void save()}>{steps === undefined ? (changed ? 'Save' : adding ? 'Type the steps to add' : 'Type your steps') : `Save ${fmtInt(steps)} steps`}</button>
+        </div>
+        <small>
+          {initial !== undefined && at ? `Last saved ${fmtInt(initial)} at ${fmtTime(at)}. ` : ''}
+          {loop && shown ? `About ${fmtInt(Math.round(shown / loop))} laps of your loop. ` : ''}
           {treadmill ? `Includes ${fmtInt(treadmill)} from the treadmill. ` : ''}
           Aim: {fmtInt(target)}.
-        </span>
-      </label>
-      {lower && (
-        <label className="row" style={{ minHeight: 48 }}>
-          <span className="col gap2">
-            <span className="t15">The {fmtInt(initial!)} was a mistake</span>
-            <span className="t13 q">Otherwise the app keeps the higher count: steps only add up through the day.</span>
-          </span>
-          <input type="checkbox" className="sw" checked={correct} onChange={(e) => setCorrect(e.target.checked)} />
-        </label>
-      )}
-      <label className="row" style={{ minHeight: 48 }}>
-        <span className="col gap2">
-          <span className="t15">An estimate</span>
-          <span className="t12 q">Not read off the phone. Averages leave estimates out.</span>
-        </span>
-        <input type="checkbox" className="sw" checked={estimated} onChange={(e) => setEstimate(e.target.checked)} />
-      </label>
-      <label className="row" style={{ minHeight: 48 }}>
-        <span className="t15">Some of it outdoors</span>
-        <input type="checkbox" className="sw" checked={outdoors} onChange={(e) => setOutdoors(e.target.checked)} />
-      </label>
-      <button type="button" className="btn lg block" disabled={steps === undefined} onClick={save}>
-        Save
-      </button>
+        </small>
+      </div>
     </Sheet>
   );
 }
@@ -123,7 +155,7 @@ export function ChecklistSheet() {
 
 
   return (
-    <Sheet title="Checklist" sub={date === today ? 'Today' : fmtDayMonth(date)}>
+    <Sheet title="Checklist" sub={date === today ? 'Today' : fmtDayMonth(date)} page={{ c: '#93f0c8', d: '#6c8cff', at: [0.4, 0.2] }} className="lk-form">
       <DateChip value={date} onChange={setDate} />
       {items.length === 0 && <div className="t14 q lh">Nothing on your checklist yet. Add a supplement or medicine below.</div>}
       {items.map((item) => {
@@ -149,7 +181,7 @@ export function ChecklistSheet() {
                   }}
                 />
               ) : (
-                <button type="button" className="t16 tap44" style={{ textAlign: 'left', minHeight: 36 }} onClick={() => setEditing(item.id)} aria-label={`Rename ${item.name}`}>
+                <button type="button" className="t16 tap44" style={{ textAlign: 'left', minHeight: 44 }} onClick={() => setEditing(item.id)} aria-label={`Rename ${item.name}`}>
                   {item.name}
                 </button>
               )}
@@ -206,78 +238,150 @@ export function ChecklistSheet() {
   );
 }
 
+const KINDS = [
+  { k: 'waistRelaxed', name: 'Relaxed', how: 'Stand normally, breathe out and let the stomach go. Waist-to-height uses this one.', start: 34 },
+  { k: 'waistStanding', name: 'Tucked', how: 'Stomach tucked in. Keeps the older trend line going.', start: 32 },
+  { k: 'waistSlouched', name: 'Slouched', how: 'Sit back and slouch.', start: 36 },
+  { k: 'shoulders', name: 'Shoulders', how: 'Round the widest point.', start: 44 },
+] as const;
+type Kind = (typeof KINDS)[number]['k'];
+const tenth = (n: number) => Math.round(n * 10) / 10;
+/** Points of the tape's drawing to one inch. */
+const PX = 64;
+
+/** The tape itself: drag it and the reading moves under the mark. */
+function Tape({ value, lo, hi, onChange }: { value: number; lo: number; hi: number; onChange: (v: number) => void }) {
+  const drag = useRef<{ x: number; v: number } | null>(null);
+  return (
+    <div
+      className="tlg-tapewrap"
+      aria-hidden="true"
+      onPointerDown={(e) => { drag.current = { x: e.clientX, v: value }; e.currentTarget.setPointerCapture(e.pointerId); }}
+      onPointerMove={(e) => {
+        if (!drag.current) return;
+        const scale = Math.max(e.currentTarget.clientWidth / 354, 92 / 84) || 1;
+        onChange(Math.min(hi, Math.max(lo, tenth(drag.current.v - (e.clientX - drag.current.x) / (PX * scale)))));
+      }}
+      onPointerUp={() => { drag.current = null; }}
+      onPointerCancel={() => { drag.current = null; }}
+    >
+      <svg className="tlg-tapesvg" viewBox="-177 0 354 84" preserveAspectRatio="xMidYMid slice">
+        <g transform={`translate(${-(value - lo) * PX} 0)`}>
+          <rect x="-200" y="0" width={(hi - lo) * PX + 400} height="76" fill="#d8f8fc" />
+          {Array.from({ length: (hi - lo) * 10 + 1 }, (_, i) => {
+            const x = (i * PX) / 10, big = i % 10 === 0;
+            return (
+              <g key={i}>
+                <path d={`M${x} 0v${big ? 34 : i % 5 === 0 ? 24 : 14}`} stroke="#0d3a43" strokeWidth={big ? 3 : 1.6} />
+                {big && <text x={x} y="62" textAnchor="middle" fontSize="24" fontWeight="800" fill="#0d3a43">{lo + i / 10}</text>}
+              </g>
+            );
+          })}
+        </g>
+        <path d="M0 -4V80" stroke="#0a6c82" strokeWidth="5" />
+        <path d="M-10 0H10L0 14Z" fill="#0a6c82" />
+      </svg>
+    </div>
+  );
+}
+
 export function WaistSheet() {
   const measurements = useMeasurements();
   const [date, setDate] = useLogDate();
   const toast = useToast();
-  const [relaxed, setRelaxed] = useState<number | undefined>();
-  const [tucked, setTucked] = useState<number | undefined>();
-  const [slouched, setSlouched] = useState<number | undefined>();
-  const [shoulders, setShoulders] = useState<number | undefined>();
-  const [more, setMore] = useState(false);
-  if (!measurements) return <Sheet title="Waist">{null}</Sheet>;
-  const latest = (k: 'waistRelaxed' | 'waistStanding' | 'waistSlouched' | 'shoulders') => [...measurements].sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at).reverse().find((m) => m[k] !== undefined);
-  const lastRelaxed = latest('waistRelaxed');
-  const lastTucked = latest('waistStanding');
-  const lastSlouched = latest('waistSlouched');
-  const lastShoulders = latest('shoulders');
+  const [kind, setKind] = useState<Kind>('waistRelaxed');
+  const [v, setV] = useState<Partial<Record<Kind, number>>>({});
+  if (!measurements) return <Sheet title="Waist" page={WAIST_AIM}>{null}</Sheet>;
+  const sorted = [...measurements].sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
+  const latest = (k: Kind) => [...sorted].reverse().find((m) => m[k] !== undefined);
+  const now = KINDS.find((x) => x.k === kind)!;
+  const last = latest(kind);
+  const base = last?.[kind] ?? now.start;
+  const value = v[kind];
+  const shown = value ?? base;
+  const set = (n: number | undefined) => setV((x) => ({ ...x, [kind]: n }));
+  const step = (by: number) => set(tenth(shown + by));
+  const history = sorted.filter((m) => m[kind] !== undefined).slice(-12);
 
   const save = async () => {
-    const m = await saveMeasurement({ date, waistRelaxed: relaxed, waistStanding: tucked, waistSlouched: slouched, shoulders });
+    const m = await saveMeasurement({ date, ...v });
     closeSheet();
-    const diff = relaxed !== undefined && lastRelaxed?.waistRelaxed !== undefined ? relaxed - lastRelaxed.waistRelaxed : tucked !== undefined && lastTucked?.waistStanding !== undefined ? tucked - lastTucked.waistStanding : undefined;
-    const since = relaxed !== undefined && lastRelaxed ? lastRelaxed : lastTucked;
+    const first = KINDS.find((x) => v[x.k] !== undefined)!;
+    const before = latest(first.k);
+    const diff = before ? tenth(v[first.k]! - before[first.k]!) : 0;
     toast({
       kicker: 'Waist',
-      text: relaxed !== undefined ? `${relaxed} in relaxed` : tucked !== undefined ? `${tucked} in tucked` : 'Measurement saved',
-      sub: diff !== undefined && diff !== 0 && since ? `${diff > 0 ? '+' : '−'}${Math.abs(Math.round(diff * 10) / 10)} in since ${fmtDayMonth(since.date)}` : undefined,
+      text: `${v[first.k]} in ${first.name.toLowerCase()}`,
+      sub: diff && before ? `${diff > 0 ? '+' : '−'}${Math.abs(diff)} in since ${fmtDayMonth(before.date)}` : undefined,
       action: { label: 'Undo', run: () => deleteMeasurement(m.id) },
     });
   };
 
+  const lo = Math.floor(base - 8), hi = Math.ceil(base + 8);
+  // The loop is drawn smaller as the reading falls. Shoulders are read on the same drawing, shifted down.
+  const loop = (n: number) => Math.max(40, Math.min(160, 60 + ((kind === 'shoulders' ? n - 12 : n) - 30) * 13));
+  const diff = value !== undefined && last ? tenth(value - last[kind]!) : 0;
+  const said = !last
+    ? value === undefined ? 'No earlier reading for this one. Move the tape to set it.' : 'Ready to save.'
+    : value === undefined ? `Last ${last[kind]} in, on ${fmtDayMonth(last.date)}. Pull the tape to today’s.`
+    : diff ? `${Math.abs(diff)} in ${diff < 0 ? 'smaller' : 'bigger'} than ${fmtDayMonth(last.date)}` : `The same as ${fmtDayMonth(last.date)}`;
+  const min = Math.min(...history.map((m) => m[kind]!)), max = Math.max(...history.map((m) => m[kind]!));
+  const at = (i: number, x: number) => [14 + (i * 326) / Math.max(1, history.length - 1), 16 + ((max - x) / (max - min || 1)) * 72] as const;
   return (
-    <Sheet title="Waist" sub="At the navel, same time of day, tape snug not tight">
+    <Sheet title="Waist" sub="At the navel, tape snug, not tight" page={WAIST_AIM} className="tlg">
       <DateChip value={date} onChange={setDate} />
-      <label className="flabel">
-        <span className="lbl pearl">Waist, relaxed</span>
-        <DecField value={relaxed} onChange={setRelaxed} placeholder={lastRelaxed?.waistRelaxed ? String(lastRelaxed.waistRelaxed) : 'inches'} autoFocus />
-        <span className="t13 q lh">Stand normally, breathe out, and let the stomach go: don’t pull it in. Waist-to-height uses this one.</span>
-      </label>
-      <label className="flabel">
-        <span className="lbl">Stomach tucked, optional</span>
-        <DecField value={tucked} onChange={setTucked} placeholder={lastTucked?.waistStanding ? String(lastTucked.waistStanding) : 'inches'} />
-        <span className="t13 q lh">Keeps the older trend line going.{lastTucked ? ` Last ${lastTucked.waistStanding} in, ${fmtDayMonth(lastTucked.date)}.` : ''}</span>
-      </label>
-      {more ? (
-        <div className="grid2">
-          <label className="flabel">
-            <span className="lbl">Slouched</span>
-            <DecField value={slouched} onChange={setSlouched} placeholder={lastSlouched?.waistSlouched ? String(lastSlouched.waistSlouched) : 'inches'} />
-          </label>
-          <label className="flabel">
-            <span className="lbl">Shoulders, widest point</span>
-            <DecField value={shoulders} onChange={setShoulders} placeholder={lastShoulders?.shoulders ? String(lastShoulders.shoulders) : 'inches'} />
-          </label>
+      <div className="tlg-pad">
+        <Pick label="Which measure" colour="var(--weight)" columns={2} value={kind} onChange={setKind} options={KINDS.map((x) => ({ id: x.k, label: v[x.k] !== undefined ? `${x.name} · ${v[x.k]}` : x.name }))} />
+      </div>
+      <div className="tlg-pad tlg-center">
+        <svg className="tlg-ch" viewBox="0 0 354 150" aria-hidden="true">
+          {last && <ellipse cx="177" cy="70" rx={loop(base)} ry={loop(base) * 0.36} fill="none" stroke="#b7d5da" strokeWidth="2" strokeDasharray="6 6" />}
+          <ellipse className="tlg-loop tlg-glow" style={{ '--c': '#7fe3f5' } as React.CSSProperties} cx="177" cy="70" rx={loop(shown)} ry={loop(shown) * 0.36} fill="none" stroke="#bff4fb" strokeWidth="10" />
+        </svg>
+        <div className="tlg-wv"><b className="big lit" style={{ '--c': '#7fe3f5' } as React.CSSProperties}>{shown.toFixed(1)}</b> in</div>
+        <p aria-live="polite">{said}</p>
+      </div>
+      <Tape value={shown} lo={lo} hi={hi} onChange={set} />
+      <div className="tlg-pad tlg-stack">
+        <small>Drag the tape, or use the slider.</small>
+        <input className="tlg-slider" type="range" aria-label={`${now.name} in inches`} min={lo} max={hi} step="0.1" value={shown} onChange={(e) => set(Number(e.target.value))} />
+        <div className="tlg-two">
+          <button type="button" className="lk-btn" onClick={() => step(-0.1)}>0.1 less</button>
+          <button type="button" className="lk-btn" onClick={() => step(0.1)}>0.1 more</button>
         </div>
-      ) : (
-        <button type="button" className="link" onClick={() => setMore(true)}>
-          + Slouched and shoulders
+        {value === undefined && last && <button type="button" className="lk-btn" onClick={() => set(base)}>Same as last time</button>}
+        <p>{now.how}</p>
+        <button type="button" className="lk-btn main" style={{ '--c': '#7fe3f5' } as React.CSSProperties} disabled={!Object.values(v).some((n) => n !== undefined)} onClick={save}>
+          Save waist
         </button>
+      </div>
+      {history.length > 1 && (
+        <Field name={`${now.name} so far`} hue="#7fe3f5" end={<small>inches</small>}>
+          <svg className="tlg-ch tlg-hist" viewBox="0 0 354 120" role="img" aria-label={`${now.name}, last ${history.length} readings, from ${history[0][kind]} on ${fmtDayMonth(history[0].date)} to ${history.at(-1)![kind]} inches on ${fmtDayMonth(history.at(-1)!.date)}`}>
+            <polyline className="tlg-glow" style={{ '--c': '#7fe3f5' } as React.CSSProperties} points={history.map((m, i) => at(i, m[kind]!).join(',')).join(' ')} fill="none" stroke="#7fe3f5" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+            {history.map((m, i) => <circle key={m.id} cx={at(i, m[kind]!)[0]} cy={at(i, m[kind]!)[1]} r="5" fill="#fff" />)}
+            <text x="4" y="117" fontSize="18" fill="#d5e0e8">{history[0][kind]} on {fmtDayMonth(history[0].date)}</text>
+            <text x="350" y="117" textAnchor="end" fontSize="18" fill="#fff" fontWeight="800">{history.at(-1)![kind]} on {fmtDayMonth(history.at(-1)!.date)}</text>
+          </svg>
+        </Field>
       )}
-      <button type="button" className="btn lg block" disabled={relaxed === undefined && tucked === undefined && slouched === undefined && shoulders === undefined} onClick={save}>
-        Save
-      </button>
     </Sheet>
   );
 }
+const WAIST_AIM = { c: '#7fe3f5', d: '#4f9dff', at: [0.5, 0.3] as [number, number] };
 
 export function DrinkSheet() {
   const [date, setDate] = useLogDate();
+  const today = useToday();
+  const days = useAllDays();
+  const entries = useEntries(date);
   const toast = useToast();
   const [meal, setMeal] = useState<Meal>(mealForTime());
   const [counts, setCounts] = useState<Record<string, number>>({});
   const total = DRINKS.reduce((s, d) => s + (counts[d.id] ?? 0) * d.kcal, 0);
   const n = Object.values(counts).reduce((a, b) => a + b, 0);
+  const logged = (entries ?? []).filter((e) => e.kind === 'drink').reduce((t, e) => t + (e.drink?.count ?? 1), 0);
+  const dry = !!days?.find((d) => d.date === date)?.noDrinks;
 
   const save = async () => {
     const ids: string[] = [];
@@ -287,44 +391,61 @@ export function DrinkSheet() {
       const e = await addEntry({ date, meal, at: Date.now(), kind: 'drink', name: d.name, portion: `${c} × ${d.measure}`, kcal: c * d.kcal, protein: 0, drink: { type: d.id, count: c } });
       ids.push(e.id);
     }
+    if (dry) await patchDay(date, { noDrinks: false });
     closeSheet();
     toast({ text: `${n} drink${n === 1 ? '' : 's'} logged · ${fmtInt(total)} kcal`, sub: 'Logged quietly.', action: { label: 'Undo', run: () => ids.forEach((id) => deleteEntry(id)) } });
   };
 
   return (
-    <Sheet title="Drinks" sub="Rough calories, in the measures they come in">
+    <Sheet title="Drinks" sub={date === today ? 'Tonight' : fmtDayMonth(date)} page={{ c: '#e89a3c', d: '#a02a52', at: [0.5, 0.35] }} className="tlg tlg-barpg">
+      <p className="tlg-sign tlg-flick" role="status">{['What are you having?', 'One down', 'Two on the bar'][n] ?? 'A proper evening'}</p>
       <DateChip value={date} onChange={setDate} />
-      <MealPicker meal={meal} onChange={setMeal} />
-      <div className="list">
-        {DRINKS.map((d) => {
-          const c = counts[d.id] ?? 0;
-          return (
-            <div key={d.id} className="li">
-              <span className="s">
-                <span>{d.name}</span>
-                <small>
-                  {d.measure} · about {d.kcal} kcal
-                </small>
-              </span>
-              <span className="row" style={{ gap: 10 }}>
-                <button type="button" className="round sm" aria-label={`One less ${d.name}`} disabled={!c} onClick={() => setCounts((cs) => ({ ...cs, [d.id]: Math.max(0, (cs[d.id] ?? 0) - 1) }))}>
-                  −
-                </button>
-                <span className="t16 tn" style={{ width: 16, textAlign: 'center' }}>
-                  {c}
-                </span>
-                <button type="button" className="round sm" aria-label={`One more ${d.name}`} onClick={() => setCounts((cs) => ({ ...cs, [d.id]: (cs[d.id] ?? 0) + 1 }))}>
-                  +
-                </button>
-              </span>
-            </div>
-          );
-        })}
+      <DrinkShelf counts={counts} onChange={setCounts} />
+      <div className="tlg-pad tlg-stack">
+        {logged > 0 && <p className="tlg-kline">{logged} already logged {date === today ? 'today' : 'that day'}.</p>}
+        {n > 0 && <p className="tlg-kline">About {fmtInt(total)} kcal</p>}
+        <PickMeal meal={meal} onChange={setMeal} label="Meal it goes with" />
+        <button type="button" className="lk-btn main" style={{ '--c': '#ffd36b' } as React.CSSProperties} disabled={!n} onClick={save}>
+          {n ? `Log ${n}, ${fmtInt(total)} kcal` : 'Pour a drink first'}
+        </button>
+        {!n && !logged && (
+          <button type="button" className="lk-btn tlg-dry" aria-pressed={dry} onClick={() => void patchDay(date, { noDrinks: !dry })}>
+            {dry ? '✓ Nothing tonight. Enjoy the evening.' : 'Nothing tonight'}
+          </button>
+        )}
       </div>
-      <button type="button" className="btn lg block" disabled={!n} onClick={save}>
-        {n ? `Log ${n} · ${fmtInt(total)} kcal` : 'Log drinks'}
-      </button>
     </Sheet>
+  );
+}
+
+/** How many of the thali's seven bowls each size fills. */
+const BOWLS: Record<string, number> = { small: 2, big: 4, feast: 7 };
+const BOWL_C = ['#ffc178', '#f7dc7c', '#ff9f4d', '#ffe3b8'];
+
+/** The thali: it fills by size, and a feast gets rays. */
+function Thali({ size, name }: { size: string; name: string }) {
+  const full = BOWLS[size] ?? 0;
+  return (
+    <svg className="tlg-thali" viewBox="0 0 300 260" role="img" aria-label={`A thali with ${full} bowls filled, for a ${name.toLowerCase()} meal`}>
+      {size === 'feast' && Array.from({ length: 24 }, (_, i) => {
+        const a = (i * Math.PI) / 12;
+        return <path key={i} className="tlg-blink" d={`M${150 + 128 * Math.cos(a)} ${130 + 122 * Math.sin(a)}L${150 + 142 * Math.cos(a)} ${130 + 134 * Math.sin(a)}`} stroke="#ffd98a" strokeWidth="3" strokeLinecap="round" />;
+      })}
+      <circle cx="150" cy="130" r="122" fill="#232d36" stroke="#e8f2f8" strokeWidth="4" />
+      <circle cx="150" cy="130" r="112" fill="none" stroke="#8fa3b3" strokeWidth="1.5" />
+      {Array.from({ length: 7 }, (_, i) => {
+        const a = (i / 7) * 2 * Math.PI - Math.PI / 2;
+        const x = +(150 + 80 * Math.cos(a)).toFixed(1), y = +(130 + 80 * Math.sin(a)).toFixed(1);
+        return (
+          <g key={i}>
+            <circle cx={x} cy={y} r="26" fill="#141c24" stroke="#c4d3df" strokeWidth="2.5" />
+            {i < full && <circle className="tlg-land tlg-glow" style={{ '--c': BOWL_C[i % 4] } as React.CSSProperties} cx={x} cy={y} r="20" fill={BOWL_C[i % 4]} />}
+            {i < full && <circle cx={x - 7} cy={y - 7} r="5" fill="#fff" opacity=".5" />}
+          </g>
+        );
+      })}
+      <path d="M118 136q8-30 34-28t30 26q-6 22-32 22t-32-20Z" fill="#fff1dd" />
+    </svg>
   );
 }
 
@@ -354,33 +475,23 @@ export function FreeMealSheet() {
   };
 
   return (
-    <Sheet title="Free meal" sub="One a week. The calorie ceiling lifts for today.">
+    <Sheet title="Free meal" sub="One a week. The calorie ceiling lifts for today." page={{ c: '#ffc24a', d: '#ff9a5c', at: [0.5, 0.35] }} className="tlg">
       <DateChip value={date} onChange={setDate} />
-      {used && <div className="banner">This week's free meal was on {weekdayName(used.date)}. You can still log another; it just won't be free.</div>}
-      {saved > 0 && !used && (
-        <div className="banner" style={{ borderColor: 'var(--gold-border)', background: 'var(--gold-bg)' }}>
-          You've saved {fmtInt(saved)} kcal this week by landing under your ceiling. Spend it here.
-        </div>
-      )}
-      <MealPicker meal={meal} onChange={setMeal} />
-      <div className="grid3">
-        {FREE_MEAL_SIZES.map((s) => (
-          <button key={s.id} type="button" className={`card sm${size === s.id ? ' gold' : ''}`} onClick={() => setSize(s.id)} style={{ minHeight: 104 }}>
-            <div className="t15">{s.name}</div>
-            <div className="num" style={{ fontSize: 22 }}>
-              {fmtInt(s.kcal)}
-            </div>
-            <div className="t11 q">{s.hint}</div>
-          </button>
-        ))}
+      <div className="tlg-pad tlg-stack">
+        {used && <p><b>This week's free meal was on {weekdayName(used.date)}.</b><small>You can still log another. It just won't be free.</small></p>}
+        {saved > 0 && !used && <p><b>You've saved {fmtInt(saved)} kcal this week.</b><small>Spend it here.</small></p>}
+        <Thali size={size} name={pick.name} />
+        <div className="tlg-center tlg-kcal"><b className="big lit" style={{ '--c': '#ffb066' } as React.CSSProperties}>{fmtInt(pick.kcal)}</b> kcal<small>{pick.hint}</small></div>
+        <Pick label="How big" value={size} onChange={setSize} options={FREE_MEAL_SIZES.map((f) => ({ id: f.id, label: <>{f.name}<br />{fmtInt(f.kcal)}</> }))} />
+        <label className="tlg-label">
+          What was it? Optional
+          <input className="tlg-in" value={name} onChange={(e) => setName(e.target.value)} placeholder="Biryani with friends" autoComplete="off" />
+        </label>
+        <PickMeal meal={meal} onChange={setMeal} />
+        <button type="button" className="lk-btn main" style={{ '--c': '#ffb066' } as React.CSSProperties} onClick={save}>
+          {used ? 'Log the meal' : 'Log free meal'}
+        </button>
       </div>
-      <label className="flabel">
-        <span className="lbl">What was it? Optional</span>
-        <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Biryani with friends" />
-      </label>
-      <button type="button" className="btn lg block" onClick={save}>
-        Log free meal
-      </button>
     </Sheet>
   );
 }

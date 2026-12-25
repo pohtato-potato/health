@@ -14,6 +14,7 @@ import { RoutePoster } from '../../walk/ui/RoutePoster';
 import { endsOf } from './JoinMoment';
 import { TAKEN } from './Shelf';
 import { ThenLine } from './RouteNumbers';
+import { Empty } from './map/Bits';
 import { Sources } from './Sources';
 import { WalkFrame } from './WalkFrame';
 import { auroraFor, auroraForInk } from '../../walk/page';
@@ -37,9 +38,7 @@ const KIND = { challenge: 'Challenge', expedition: 'Expedition' };
 export function NotOnShelf({ onShelf }: { onShelf: () => void }) {
   return (
     <WalkFrame as="main" tint={auroraFor('plains')}>
-      <h1 className="walk-title">This route isn’t on the shelf</h1>
-      <p className="walk-para">It may still be being written, or the link is old.</p>
-      <Action onClick={onShelf}>See the routes</Action>
+      <Empty title="This route isn’t on the shelf" line="It may still be being written, or the link is old." kind="strange" action="See the routes" onAction={onShelf} />
     </WalkFrame>
   );
 }

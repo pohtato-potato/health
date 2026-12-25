@@ -1,33 +1,32 @@
 import { MaintenanceRead } from './today/MaintenanceRead';
 import { FoodPledge } from './Pledge';
-import { addDays, weekStart } from '../domain/dates';
-import { fmtDayShort, fmtInt } from '../domain/format';
-import { MEAL_NAMES, MEALS, type Meal } from '../domain/types';
-import { FoodBar } from './FoodBar';
-import { useAllDays, useEntries, useEntriesBetween, useSettings, useToday } from '../db/hooks';
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { addDays, parseDay, weekStart } from '../domain/dates';
+import { Field, HUE, LookPage } from '../look/Page';
+import { EntryInner } from '../sheets/FoodForms';
+import { useToast } from '../ui/Toasts';
+import { sameAsYesterday, usualFoods } from '../domain/usual';
+import { mealForTime, portionFor, recentFoodIds, valuesFor } from '../domain/foods';
+import { usualsFor } from '../domain/usuals';
+import { placeFor } from '../domain/places';
+import { fmtDayMonth, fmtDayShort, fmtInt } from '../domain/format';
+import { MEAL_NAMES, MEALS, type FoodEntry, type Food as FoodItem, type Meal } from '../domain/types';
+import { FoodJar } from './FoodBar';
+import { QuickKcalForm, type QuickKcal } from '../sheets/QuickKcalForm';
+import { Chevron, MEAL_COLOUR, PickMeal } from '../sheets/logArt';
+import { useAllDays, useEntries, useEntriesBetween, useFoods, useSettings, useToday } from '../db/hooks';
 import { back, go, openSheet, useRoute } from '../router';
-import { Icon } from '../ui/Icon';
-import { SwitchRow } from '../ui/controls';
 import { lateHeavy, proteinSpread, weekBudget } from '../domain/budgets';
-import { patchDay } from '../db/actions';
+import { addEntries, addEntry, deleteEntry, patchDay } from '../db/actions';
 import { dayRings, freeMealsThisWeek } from '../state/derived';
 import { phaseLine } from '../domain/phase';
-import { Panel, PageHead, Sect, type HowThisWorks } from '../ui/kit/Kit';
+import { okToAdd } from '../ui/doubleTap';
 import '../styles/food.css';
-import { pourAt, useChange, useTween } from '../ui/motion/motion';
-import { Roll } from '../ui/motion/Roll';
+import '../look/forms.css';
+import '../sheets/logs.css';
 
-const HOW: HowThisWorks = {
-  title: 'Food',
-  steps: [
-    { icon: 'food', ink: 'var(--kcal)', head: 'Log as you go', line: 'Add food opens on the meal for the time; your usuals are one tap. Each meal is its own part of the bar, named by its letter underneath.' },
-    { icon: 'check', ink: '#8fc9b0', head: 'Land in the green', line: 'The green part of the bar is the aim for today. Anywhere in it counts.' },
-    { icon: 'bolt', ink: 'var(--protein)', head: 'Protein to the line', line: 'The lavender bar fills to the day’s protein.' },
-    { icon: 'night', ink: 'var(--sleep)', head: 'Day complete', line: 'Mark it once everything eaten is in. Averages use complete days.' },
-  ],
-};
 
-/** Food (board four, "Food, in the maintenance weeks"): the phase, the day's calories as the lead, protein, the meals, Add food. */
+/** Food (board 5, "Food today"): the jar that fills with the day's meals, one box to log from, then the day by meal. */
 export function FoodToday() {
   const { params } = useRoute();
   const today = useToday();
@@ -37,161 +36,232 @@ export function FoodToday() {
   const entries = useEntries(date);
   const ws = weekStart(date);
   const week = useEntriesBetween(ws, addDays(ws, 6));
-  if (!settings || !days || !entries || !week) return <div className="page k-page k-light today fd-page" />;
-  return <FoodDay date={date} today={today} settings={settings} days={days} entries={entries} week={week} />;
+  const history = useEntriesBetween(addDays(date, -60), date);
+  const foods = useFoods();
+  if (!settings || !days || !entries || !week || !history || !foods) return <LookPage>{null}</LookPage>;
+  // Opened on one meal (from Today): bring it into view.
+  return <FoodDay key={date} date={date} today={today} settings={settings} days={days} entries={entries} week={week} history={history} foods={foods} at={params.get('meal')} />;
 }
 
-/** The day itself, once everything is loaded (so the bars can remember where they were: O44, Food pours). */
-function FoodDay({ date, today, settings, days, entries, week }: { date: string; today: string; settings: NonNullable<ReturnType<typeof useSettings>>; days: NonNullable<ReturnType<typeof useAllDays>>; entries: NonNullable<ReturnType<typeof useEntries>>; week: NonNullable<ReturnType<typeof useEntriesBetween>> }) {
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** The day itself, once everything is loaded. */
+function FoodDay({ date, today, settings, days, entries, week, history, foods, at }: { history: FoodEntry[]; foods: FoodItem[]; at: string | null; date: string; today: string; settings: NonNullable<ReturnType<typeof useSettings>>; days: NonNullable<ReturnType<typeof useAllDays>>; entries: NonNullable<ReturnType<typeof useEntries>>; week: NonNullable<ReturnType<typeof useEntriesBetween>> }) {
   const ws = weekStart(date);
 
+  const [editing, setEditing] = useState<string | null>(null);
+  const [meal, setMeal] = useState<Meal>(MEALS.includes(at as Meal) ? (at as Meal) : mealForTime());
+  const [query, setQuery] = useState('');
+  const [panel, setPanel] = useState<'num' | 'new' | null>(null);
+  const [all, setAll] = useState(false);
+  const box = useRef<HTMLElement>(null);
+  const toast = useToast();
+  useEffect(() => {
+    if (at) document.getElementById(`meal-${at}`)?.scrollIntoView();
+  }, [at]);
   const day = days.find((d) => d.date === date);
-  const { totals, targets, rings } = dayRings(settings, date, day, entries);
+  const { totals, targets } = dayRings(settings, date, day, entries);
   const home = settings.homes.find((h) => h.id === day?.home);
   const freeUsed = freeMealsThisWeek(week, date) > 0;
-  // The bar runs to a quarter past the top of the aim, rounded up to a thousand; the green part is the aim.
-  const scale = Math.max(1000, Math.ceil((targets.kcalMax * 1.25) / 500) * 500);
-  const kcalPct = Math.min(totals.kcal / scale, 1) * 100;
   const byMeal = Object.fromEntries(MEALS.map((m) => [m, entries.filter((e) => e.meal === m).reduce((t, e) => t + e.kcal, 0)])) as Record<Meal, number>;
   const proteinLeft = Math.max(0, Math.round(targets.proteinG - totals.protein));
-  // Adding food pours the bars past the new mark and they slosh back (motion board two, Food take two).
-  const pour = useChange(`food:${date}`, [kcalPct, rings.protein.progress * 100]);
-  const pp = useTween(pour.n, 1500);
-  const poured = (i: number, to: number) => Math.max(0, Math.min(100, pour.n && pour.from ? pourAt(pour.from[i], to, pp) : to));
   const setDate = (d: string) => go('/food', d === today ? {} : { d }, { replace: true });
   const budget = weekBudget(targets, new Map(days.map((x) => [x.date, x])), week, ws, date);
   const spread = proteinSpread(entries);
   const phase = date === today ? phaseLine(settings.targets, date) : undefined;
   const dParam: Record<string, string> = date !== today ? { d: date } : {};
+  const mealName = MEAL_NAMES[meal].toLowerCase();
+
+  // The list in the box: what this meal usually is, then what was eaten lately, then the rest of your foods.
+  const live = foods.filter((f) => !f.archived);
+  const amounts = new Map(usualFoods(history, foods, meal, date).map((u) => [u.food.id, u.amount]));
+  const dayMap = new Map(days.map((d) => [d.date, d]));
+  const usuals = usualsFor(meal, placeFor(day, settings).id, parseDay(date).getDay(), history, live, dayMap, date);
+  const recent = recentFoodIds(history, 15).map((id) => live.find((f) => f.id === id)).filter((f): f is FoodItem => !!f);
+  const ordered = [...new Set([...usuals, ...recent, ...[...live].sort((a, b) => a.name.localeCompare(b.name))])];
+  const q = query.trim().toLowerCase();
+  const matches = q ? ordered.filter((f) => f.name.toLowerCase().includes(q)) : ordered;
+  const shown = q || all ? matches : matches.slice(0, 5);
+  const noteOf = (f: FoodItem) => (usuals.includes(f) ? ', a usual' : recent.includes(f) ? ', recent' : '');
+  const amountOf = (f: FoodItem) => amounts.get(f.id) ?? f.defaultAmount;
+
+  const addFood = async (f: FoodItem) => {
+    if (!(await okToAdd({ date, foodId: f.id, name: f.name }))) return;
+    const a = amountOf(f);
+    const v = valuesFor(f, a);
+    const e = await addEntry({ date, meal, at: Date.now(), kind: 'food', foodId: f.id, name: f.name, amount: a, portion: portionFor(f, a), kcal: v.kcal, protein: v.protein });
+    setQuery('');
+    toast({ text: `${f.name} added to ${mealName}`, action: { label: 'Undo', run: () => void deleteEntry(e.id) } });
+  };
+  const quickAdd = async (n: QuickKcal) => {
+    if (!(await okToAdd({ date, name: n.name }))) return;
+    const unknown = n.protein === 'unknown';
+    const e = await addEntry({ date, meal, at: Date.now(), kind: 'quick', name: n.name, portion: 'Estimate', kcal: n.kcal, protein: unknown ? 0 : (n.protein as number), ...(unknown ? { proteinUnknown: true } : {}) });
+    setPanel(null);
+    toast({ text: `${e.name} · ${fmtInt(e.kcal)} kcal`, sub: `Added to ${mealName}`, action: { label: 'Undo', run: () => void deleteEntry(e.id) } });
+  };
+  const yesterday = sameAsYesterday(history, meal, date, 0);
+  const repeat = async () => {
+    const added = await addEntries(sameAsYesterday(history, meal, date, Date.now()));
+    toast({ text: `${MEAL_NAMES[meal]}: same as yesterday`, action: { label: 'Undo', run: () => added.forEach((e) => void deleteEntry(e.id)) } });
+  };
+  const addTo = (m: Meal) => {
+    setMeal(m);
+    setQuery('');
+    setPanel(null);
+    box.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    box.current?.querySelector<HTMLInputElement>('.tlg-q')?.focus({ preventScroll: true });
+  };
+
+  // The week as bars: what each day holds, and a dashed outline at the aim where there is nothing yet.
+  const bars = WEEKDAYS.map((name, i) => {
+    const d = addDays(ws, i);
+    const es = week.filter((e) => e.date === d);
+    return { d, name, kcal: es.length ? es.reduce((n, e) => n + e.kcal, 0) : undefined };
+  });
+  const tallest = Math.max(targets.kcalMax * 1.18, ...bars.map((b) => b.kcal ?? 0));
+  const barH = (v: number) => (v / tallest) * 92;
 
   return (
-    <>
-      <div className="page k-page k-light today fd-page">
-        <PageHead back="Today" onBack={() => back('/today')} title="Food" help={HOW} family="food" />
-        <div className="fd-date">
-          <button type="button" className="fd-dbtn" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}>
-            <Icon name="left" size={20} stroke={2} />
-          </button>
-          <span>{date === today ? 'Today' : fmtDayShort(date)}</span>
-          <button type="button" className="fd-dbtn" aria-label="Next day" disabled={date >= today} onClick={() => setDate(addDays(date, 1))}>
-            <Icon name="right" size={20} stroke={2} />
-          </button>
-        </div>
+    <LookPage className="lk-form tlg tlg-foodpg" aim={{ c: '#ffb066', d: '#c0a5ff', at: [0.3, 0.3] }}>
+      <header className="tlg-dayhd">
+        <button type="button" className="lk-btn" aria-label="Back" onClick={() => back('/today')}>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+        <button type="button" className="lk-btn" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}>‹</button>
+        <h1>{date === today ? 'Food today' : fmtDayShort(date)}</h1>
+        <button type="button" className="lk-btn" aria-label="Next day" disabled={date >= today} onClick={() => setDate(addDays(date, 1))}>›</button>
+      </header>
 
-        {phase && (
-          <Panel ink="var(--k-pearl)">
-            <b>{phase.title}</b>
-            <span className="k-q">{phase.line}</span>
-          </Panel>
-        )}
-
-        <div className="k-row end fd-lead">
-          <span className="k-hero-row">
-            <span className="k-hero fd-kcal" style={{ '--ink': 'var(--kcal)' } as React.CSSProperties}><Roll value={totals.kcal} format={fmtInt} step={10} id={`food:kcal:${date}`} /></span>
-            <b>kcal</b>
-          </span>
-          <span className="tn fd-aim">aim {fmtInt(targets.kcalMin)}–{fmtInt(targets.kcalMax)}{totals.freeMeal ? ' · free meal' : ''}</span>
-        </div>
-        <FoodBar kcal={totals.kcal} byMeal={byMeal} aimMin={targets.kcalMin} aimMax={targets.kcalMax} scale={scale} fill={poured(0, kcalPct)} />
-        <div className="k-row end fd-prow">
-          <span className="k-hero-row">
-            <b className="k-num" style={{ color: 'var(--protein)' }}><Roll value={Math.round(totals.protein)} id={`food:protein:${date}`} /></b>
-            <span className="k-q">of {fmtInt(targets.proteinG)} g protein</span>
-          </span>
-          <span className="k-q tn">{proteinLeft > 0 ? `${fmtInt(proteinLeft)} g to go` : 'Protein closed'}</span>
-        </div>
-        <div className={`fd-pro${rings.protein.closed ? ' closed' : ''}`} role="img" aria-label={`Protein ${Math.round(totals.protein)} of ${targets.proteinG} g`}>
-          <i style={{ width: `${poured(1, rings.protein.progress * 100)}%` }} />
-        </div>
-
-        <div className="fd-acts">
-          <button type="button" className="k-act fd-add" onClick={() => openSheet('addfood', dParam)}>
-            Add food
-          </button>
-          <button type="button" className="k-act quiet fd-night" onClick={() => openSheet('nightout', dParam)}>
-            Night out
-          </button>
-        </div>
-
-        {date === today && <MaintenanceRead />}
-        {date === today && <FoodPledge date={today} />}
-
-        {MEALS.map((meal) => {
-          const es = entries.filter((e) => e.meal === meal);
-          const kcal = es.reduce((s, e) => s + e.kcal, 0);
-          const protein = es.reduce((s, e) => s + e.protein, 0);
-          if (!es.length) {
-            return (
-              <Panel key={meal} flat onClick={() => openSheet('addfood', { meal, ...dParam })} label={`Add ${MEAL_NAMES[meal].toLowerCase()}`} className="fd-meal empty">
-                <span className="k-lb fd-mname">{MEAL_NAMES[meal]}</span>
-                <span className="k-q">Not logged yet · add</span>
-              </Panel>
-            );
-          }
-          return (
-            <section key={meal} className="k-panel fd-meal" aria-label={MEAL_NAMES[meal]}>
-              <div className="k-row">
-                <span className="k-lb fd-mname">{MEAL_NAMES[meal]}</span>
-                <b className="tn">{fmtInt(kcal)} · {Math.round(protein)} g</b>
-              </div>
-              {es.map((e) => (
-                <button key={e.id} type="button" className="fd-row" onClick={() => openSheet('entry', { id: e.id })}>
-                  <span className="k-col"><span>{e.name}</span><span className="k-q fd-portion">{e.portion}</span></span>
-                  <span className="k-col k-r tn"><b>{fmtInt(e.kcal)}</b><span className="fd-p">{Math.round(e.protein)} g</span></span>
-                </button>
-              ))}
-              <div className="fd-mfoot">
-                <button type="button" className="fd-link" onClick={() => openSheet('addfood', { meal, ...dParam })}>Add to {MEAL_NAMES[meal].toLowerCase()}</button>
-                {es.filter((e) => e.kind === 'food' && e.foodId).length >= 2 && (
-                  <button type="button" className="fd-link" onClick={() => openSheet('savemeal', { meal, ...dParam })}>Save as a meal</button>
-                )}
-              </div>
-            </section>
-          );
-        })}
-
-        <Sect>This week</Sect>
-        <Panel ink="var(--sleep)">
-          <div className="fd-week">
-            <span className="k-col">
-              <span className="k-q">Calories left</span>
-              <b className="k-num" style={{ color: 'var(--kcal)' }}>{fmtInt(budget.kcal.left)}</b>
-              <span className="k-q">about {fmtInt(Math.max(0, budget.kcal.perDayLeft))} a day for the rest of the week</span>
-            </span>
-            <span className="k-col">
-              <span className="k-q">Protein to go</span>
-              <b className="k-num" style={{ color: 'var(--protein)' }}>{fmtInt(Math.max(0, budget.protein.left))} g</b>
-              <span className="k-q">{budget.protein.left <= 0 ? 'the week is covered' : `about ${fmtInt(budget.protein.perDayLeft)} g a day`}</span>
-            </span>
+      <div className="tlg-hero">
+        <FoodJar kcal={totals.kcal} byMeal={byMeal} aimMin={targets.kcalMin} aimMax={targets.kcalMax} protein={totals.protein} proteinAim={targets.proteinG} />
+        <div>
+          <div className="tlg-n">
+            <b className="big lit" style={{ '--c': '#ffb066' } as CSSProperties}>{fmtInt(totals.kcal)}</b> kcal
+            <p>{totals.kcal < targets.kcalMin ? `${fmtInt(targets.kcalMin - totals.kcal)} kcal to the aim` : totals.kcal <= targets.kcalMax ? 'Inside the aim' : `${fmtInt(totals.kcal - targets.kcalMax)} kcal over the aim`}</p>
+            <small>Aim {fmtInt(targets.kcalMin)} to {fmtInt(targets.kcalMax)}{totals.freeMeal ? ', free meal' : ''}</small>
           </div>
-          <span className="k-q">{home ? `${home.name}${date === today ? ' today' : ''} · ` : ''}Free meal: {freeUsed ? 'used this week' : 'unused this week'}</span>
-        </Panel>
-        {totals.protein > 0 && (
-          <Panel ink="var(--protein)">
-            <b>Protein by meal</b>
-            <ul className="fd-meals" aria-label="Protein by meal">
-              {MEALS.map((m) => (
-                <li key={m}>
-                  <span>{MEAL_NAMES[m]}</span>
-                  <span className="fd-mbar" aria-hidden="true"><i style={{ width: `${Math.min(100, (spread[m] / Math.max(1, totals.protein)) * 100)}%` }} /></span>
-                  <b className="tn">{Math.round(spread[m])} g</b>
-                </li>
-              ))}
-            </ul>
-            {lateHeavy(entries) && <span className="k-q">Most of today's protein landed after 9 pm. Some of it earlier in the day helps it count for more.</span>}
-          </Panel>
-        )}
-
-        <div className="k-panel fd-done" style={{ '--ink': 'var(--k-pearl)' } as React.CSSProperties}>
-          <SwitchRow
-            title="Day complete"
-            sub={day?.foodDone ? 'Everything eaten is logged. Averages use complete days.' : 'Mark it once everything eaten is in.'}
-            checked={!!day?.foodDone}
-            onChange={(v) => void patchDay(date, { foodDone: v })}
-          />
+          <div className="tlg-n pro">
+            <b className="big lit" style={{ '--c': '#c0a5ff' } as CSSProperties}>{Math.round(totals.protein)}</b> g protein
+            <p>{proteinLeft > 0 ? `${fmtInt(proteinLeft)} g protein to go` : 'Protein closed'}</p>
+          </div>
         </div>
       </div>
 
-    </>
+      <section className="tlg-box" ref={box} aria-label="Log food">
+        <PickMeal meal={meal} onChange={setMeal} />
+        <input className="tlg-in tlg-q" type="search" value={query} onChange={(e) => { setQuery(e.target.value); setPanel(null); }} placeholder="Search your foods" aria-label={`Search your foods, to log to ${mealName}`} autoComplete="off" />
+        <div className="tlg-ways">
+          <button type="button" className="lk-btn" aria-pressed={panel === 'num'} onClick={() => setPanel(panel === 'num' ? null : 'num')}>Just numbers</button>
+          <button type="button" className="lk-btn" disabled={!yesterday.length} onClick={() => void repeat()}>Same as yesterday</button>
+          <button type="button" className="lk-btn" aria-pressed={panel === 'new'} onClick={() => setPanel(panel === 'new' ? null : 'new')}>New food</button>
+        </div>
+        {panel === 'num' && <QuickKcalForm onAdd={(n) => void quickAdd(n)} autoFocus />}
+        {panel === 'new' && (
+          <div className="tlg-panel">
+            <button type="button" className="lk-btn tlg-wide" onClick={() => openSheet('food-new', { meal, ...(query.trim() ? { name: query.trim() } : {}), ...dParam })}>Create a food</button>
+            <button type="button" className="lk-btn tlg-wide" onClick={() => openSheet('label', { meal, ...dParam })}>From a label</button>
+          </div>
+        )}
+        {!panel && (
+          <div className="tlg-res">
+            {shown.map((f) => {
+              const a = amountOf(f);
+              const v = valuesFor(f, a);
+              return (
+                <div key={f.id} className="tlg-food">
+                  <button type="button" className="tlg-plus" aria-label={`Add ${f.name} to ${mealName}`} onClick={() => void addFood(f)}><i aria-hidden="true">+</i></button>
+                  <button type="button" className="tlg-fname" aria-label={`Change the amount of ${f.name} before adding`} onClick={() => openSheet('addfood', { meal, food: f.id, ...dParam })}>
+                    <span>{f.name}<small>{portionFor(f, a)}{q ? '' : noteOf(f)}</small></span>
+                    <span className="tlg-num">{fmtInt(v.kcal)}<small>{Math.round(v.protein)} g protein</small></span>
+                  </button>
+                </div>
+              );
+            })}
+            {!matches.length && <p className="tlg-none">{q ? `No saved food called “${query.trim()}”. Use New food or Just numbers.` : 'No saved foods yet. Use New food or Just numbers.'}</p>}
+          </div>
+        )}
+        {!panel && !q && matches.length > 5 && <button type="button" className="lk-btn tlg-more" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Fewer foods' : 'More of your foods'}</button>}
+        <button type="button" className="lk-btn tlg-more" onClick={() => openSheet('addfood', { meal, ...dParam })}>Plates, saved meals and more</button>
+      </section>
+
+      {date === today && <div className="tlg-pad"><MaintenanceRead /><FoodPledge date={today} /></div>}
+      {phase && <p className="tlg-pad"><b>{phase.title}</b><small>{phase.line}</small></p>}
+
+      <Field name={date === today ? 'Today so far' : 'That day'} hue={HUE.meal}>
+        {MEALS.map((m) => {
+          const es = entries.filter((e) => e.meal === m);
+          const kcal = es.reduce((n, e) => n + e.kcal, 0);
+          const protein = es.reduce((n, e) => n + e.protein, 0);
+          return (
+            <div key={m} id={`meal-${m}`}>
+              {!es.length ? (
+                <div className="tlg-mh empty">
+                  <h3 style={{ color: MEAL_COLOUR[m] }}>{MEAL_NAMES[m]}</h3>
+                  <span>Not logged</span>
+                  <button type="button" className="lk-btn" aria-label={`Add to ${MEAL_NAMES[m].toLowerCase()}`} onClick={() => addTo(m)}>Add</button>
+                </div>
+              ) : (
+                <div className="tlg-mh">
+                  <h3 style={{ color: MEAL_COLOUR[m] }}>{MEAL_NAMES[m]}</h3>
+                  <b>{fmtInt(kcal)} kcal · {Math.round(protein)} g</b>
+                </div>
+              )}
+              {es.map((e) => (
+                <Fragment key={e.id}>
+                  <button type="button" className="lk-ln" aria-expanded={editing === e.id} onClick={() => setEditing(editing === e.id ? null : e.id)}>
+                    <span>{e.name}<small>{e.portion}{e.kind === 'free' ? ', free meal' : ''}</small></span>
+                    <span className="tlg-num">{fmtInt(e.kcal)} kcal<small>{e.proteinUnknown ? 'protein not known' : `${Math.round(e.protein)} g protein`}</small></span>
+                    <span className="tlg-chev"><Chevron /></span>
+                  </button>
+                  {editing === e.id && <div className="lk-body tlg-edit"><EntryInner entry={e} food={e.foodId ? foods.find((f) => f.id === e.foodId) : undefined} onDone={() => setEditing(null)} /></div>}
+                </Fragment>
+              ))}
+              {es.filter((e) => e.kind === 'food' && e.foodId).length >= 2 && <button type="button" className="lk-btn tlg-wide" onClick={() => openSheet('savemeal', { meal: m, ...dParam })}>Save {MEAL_NAMES[m].toLowerCase()} as a meal</button>}
+            </div>
+          );
+        })}
+      </Field>
+
+      <Field name="This week" hue={HUE.night} end={<small>{fmtDayMonth(ws)} to {fmtDayMonth(addDays(ws, 6))}</small>}>
+        <svg className="tlg-ch tlg-bars" viewBox="0 0 354 124" role="img" aria-label={`Calories by day this week: ${bars.map((b) => `${b.name} ${b.kcal === undefined ? 'nothing logged' : fmtInt(b.kcal)}`).join(', ')}`}>
+          {bars.map((b, i) => (
+            <g key={b.d}>
+              {b.kcal !== undefined
+                ? <rect x={i * 50 + 8} y={96 - barH(b.kcal)} width="34" height={barH(b.kcal)} rx="8" fill={b.d === date ? '#ffd9ae' : '#d98d45'} />
+                : <rect x={i * 50 + 9} y={96 - barH(targets.kcalMin)} width="32" height={barH(targets.kcalMin)} rx="8" fill="none" stroke="#d9b48e" strokeWidth="2" strokeDasharray="5 5" />}
+              <text x={i * 50 + 25} y="119" textAnchor="middle" fill={b.d === date ? '#fff' : '#d5e0e8'} fontSize="19" fontWeight={b.d === date ? 800 : 600}>{b.name}</text>
+            </g>
+          ))}
+        </svg>
+        <p className="lk-gap"><b>{fmtInt(budget.kcal.left)} kcal left</b><small>About {fmtInt(Math.max(0, budget.kcal.perDayLeft))} a day for the rest of the week</small></p>
+        <p className="lk-gap"><b>{fmtInt(Math.max(0, budget.protein.left))} g protein to go</b><small>{budget.protein.left <= 0 ? 'The week is covered' : `About ${fmtInt(budget.protein.perDayLeft)} g a day`}</small></p>
+        <small className="lk-gap">{home ? `${home.name}${date === today ? ' today' : ''}. ` : ''}Free meal: {freeUsed ? 'used this week' : 'unused this week'}</small>
+        {totals.protein > 0 && (
+          <ul className="tlg-meals" aria-label="Protein by meal">
+            {MEALS.map((m) => (
+              <li key={m}>
+                <span>{MEAL_NAMES[m]}</span>
+                <span aria-hidden="true"><i style={{ width: `${Math.min(100, (spread[m] / Math.max(1, totals.protein)) * 100)}%` }} /></span>
+                <b>{entries.some((e) => e.meal === m) ? `${Math.round(spread[m])} g` : 'Not logged'}</b>
+              </li>
+            ))}
+          </ul>
+        )}
+        {totals.protein > 0 && lateHeavy(entries) && <small>Most of today's protein landed after 9 pm. Some of it earlier in the day helps it count for more.</small>}
+      </Field>
+
+      <div className="tlg-pad tlg-two">
+        <button type="button" className="lk-btn" onClick={() => openSheet('nightout', dParam)}>Night out</button>
+        <button type="button" className="lk-btn" onClick={() => openSheet('free', dParam)}>{freeUsed ? 'Free meal, used' : 'Free meal, unused'}</button>
+      </div>
+
+      <div className="tlg-pad">
+        <button type="button" className="lk-btn main" style={{ '--c': '#a4f3cd' } as CSSProperties} aria-pressed={!!day?.foodDone} onClick={() => void patchDay(date, { foodDone: !day?.foodDone })}>
+          {day?.foodDone ? '✓ Day complete' : 'Mark the day complete'}
+        </button>
+        <small className="lk-gap">{day?.foodDone ? 'Averages use complete days. Press again to undo.' : 'Mark it once everything eaten is in.'}</small>
+      </div>
+    </LookPage>
   );
 }

@@ -67,6 +67,8 @@ export interface ChecklistItem {
 
 export interface MedInfo {
   kind: 'medicine' | 'supplement';
+  /** The day it was added: no dose is expected before it. Medicines from before this was kept have none. */
+  since?: DayKey;
   form?: 'drops' | 'tablet' | 'capsule' | 'powder' | 'liquid' | 'other';
   /** "1 drop, both eyes", "5 g". */
   dose?: string;
@@ -208,6 +210,9 @@ export interface CustomTrack {
   createdAt: number;
 }
 
+/** An era you started yourself, on top of the ones a change of targets makes. */
+export interface OwnEra { id: string; name: string; from: DayKey; to?: DayKey }
+
 export interface Settings {
   id: 'app';
   setupDone: boolean;
@@ -216,6 +221,9 @@ export interface Settings {
   goalDate?: DayKey;
   voice: VoiceId;
   targets: TargetsRecord[];
+  myEras?: OwnEra[];
+  /** Your line about a week ('2026-12-14') or a month ('2026-12'). */
+  lines?: Record<string, string>;
   checklist: ChecklistItem[];
   /** v2: doctor appointments, with notes to take along. */
   appointments?: Appointment[];
@@ -234,6 +242,8 @@ export interface Settings {
   backup: { lastQuick?: number; lastFull?: number; lastFullBytes?: number; nudgeDays: number };
   bridgeDriveSync?: { lastSync: string; importedAt: number; failed: number };
   plan?: PlanDef;
+  /** Plans the owner chose to keep from the plan page, newest first. Older backups have none. */
+  planVersions?: { at: number; plan: PlanDef }[];
   /** Up to three question ids kept on the You page. */
   youQuestions?: string[];
   /** Questions kept on Insights. They answer afresh each time. */
@@ -356,6 +366,10 @@ export interface Day {
   nightOut?: boolean;
   /** The day after a night out: a gentler step goal, and no shield spent if it's missed. */
   eased?: boolean;
+  /** A planned rest day, set in the morning log. Only Today reads it; training and match numbers don't. */
+  restDay?: boolean;
+  /** Scores copied from a watch, 0 to 100. Kept as typed; nothing is worked out from them. */
+  watch?: { sleep?: number; readiness?: number };
   /** Answered "No drinks" for this day. Blank stays not logged. */
   noDrinks?: boolean;
   /** Custom track values live in trackValues; notes for the day live here. */

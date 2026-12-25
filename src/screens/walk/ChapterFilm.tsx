@@ -3,10 +3,13 @@ import { useAllDays } from '../../db/hooks';
 import { back, go, useRoute } from '../../router';
 import { Icon } from '../../ui/Icon';
 import { Painting } from '../../ui/Painting';
+import { fmtInt } from '../../domain/format';
+import { CHAPTERS, kmFromSteps } from '../../domain/walk';
 import { CHAPTER_SLIDE_MS, chapterFilm, type ChapterFilm } from '../../walk/chapterFilm';
 import { auroraFor } from '../../walk/page';
 import { stepsByDay } from '../../walk/runs';
 import { TrailDrawing } from '../../walk/ui/TrailDrawing';
+import { Bar, Empty } from './map/Bits';
 import { WalkFrame } from './WalkFrame';
 
 /** A finished chapter's film at #/chapter?n=: about fifteen seconds of frames that move on by themselves; a tap moves on, Skip leaves. */
@@ -25,16 +28,19 @@ export function ChapterFilmPage() {
   }, [film?.n, i, last]);
   const leave = () => back('/road');
   if (!days) return <div className="page bare" />;
-  if (!film)
+  if (!film) {
+    const km = kmFromSteps([...stepsByDay(days).values()].reduce((x, y) => x + y, 0));
+    const c = CHAPTERS.find((x) => x.n === n) ?? CHAPTERS[0];
+    const done = Math.max(0, Math.min(1, (km - c.start) / (c.end - c.start)));
     return (
       <WalkFrame as="main" tint={auroraFor('plains')}>
-        <h1 className="walk-title">This chapter isn’t walked yet</h1>
-        <p className="walk-para">Its film plays when you reach the chapter’s end.</p>
-        <button type="button" className="walk-primary" onClick={() => go('/road', {}, { replace: true })}>
-          The road so far
-        </button>
+        <Empty title="This chapter isn’t walked yet" line={`${c.name}: its film plays when you reach the end.`} kind="fort" action="The road so far" onAction={() => go('/road', {}, { replace: true })}>
+          <Bar done={done} />
+          <p>{fmtInt(Math.max(1, c.end - km))} km to go.</p>
+        </Empty>
       </WalkFrame>
     );
+  }
   return <ChapterFilmView key={run} film={film} i={i} frames={frames} onTap={() => (last ? undefined : setI(i + 1))} onLeave={leave} onAgain={() => {
         const a = replayState(run);
         setI(a.i);
@@ -99,7 +105,7 @@ export function ChapterFilmView({ film, i, frames, onTap, onLeave, onAgain }: { 
   const s = film.slides[i];
   const end = i >= film.slides.length - 1;
   return (
-    <div className="film chapter-film" onClick={onTap}>
+    <div className="film chapter-film wk-film" onClick={onTap}>
       <div className={end ? 'cam end' : 'cam'} aria-hidden="true">
         <div className="kbw k1">
           <Painting id="walk-chapter-open" className="kb" eager />

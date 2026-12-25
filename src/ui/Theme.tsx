@@ -11,6 +11,7 @@ import { patchSettings } from '../db/actions';
 import { db } from '../db/db';
 import { Confetti } from './Confetti';
 import { Icon } from './Icon';
+import '../look/forms';
 import { Sheet } from './Sheet';
 
 export function useUnlockedIds(): Set<string> | undefined {
@@ -150,7 +151,7 @@ export function ThemeSheet({ settings, unlocked, today, onClose }: { settings: S
   const picked = settings.theme ?? 'dusk';
   const seasonalNow = prefOn(settings.prefs, 'seasonal') ? seasonalThemeOn(today, settings.birthday) : undefined;
   return (
-    <Sheet title="Themes" sub="Each with its own light, rings and sky" onClose={onClose} tall>
+    <Sheet title="Themes" sub="Each with its own light, rings and sky" onClose={onClose} page={{ c: '#7fd8ff', d: '#8f7dff', at: [0.3, 0.25] }} className="lk-form yo-edit">
       {seasonalNow && (
         <div className="t14 gold lh">
           {themeById(seasonalNow)?.name} is on today, so it takes over. Your pick comes back tomorrow.

@@ -72,4 +72,19 @@ describe('medicines', () => {
     expect(dosesAllowPerfect({ ...s, medRewards: { ...s.medRewards, perfectDay: false } }, late)).toBe(true);
     expect(dosesAllowPerfect({ ...s, checklist: [] }, late)).toBe(true);
   });
+
+  it('a medicine counts from the day it was added, and that day never starts with misses', () => {
+    const added: ChecklistItem = { ...tablet, med: { ...tablet.med!, since: '2026-10-14' } };
+    const evening = atOn('2026-10-14', 15 * 60);
+    expect(dayDoses([added], { date: '2026-10-13' }, settings, evening).planned).toBe(0);
+    expect(dayDoses([added], { date: '2026-10-14' }, settings, evening)).toEqual({ planned: 1, onTime: 0, late: 0, missed: 0 });
+    expect(dayDoses([added], { date: '2026-10-15' }, settings, atOn('2026-10-16', 600)).missed).toBe(2);
+    // The week before it began is not a kept week, and days before it can still be perfect.
+    expect(keptWeek([added], [], settings, '2026-10-05')).toBe(false);
+    const perfect = { places: [], checklist: [added], medRewards: { keptWeek: true, perfectDay: true, keptCount: true } };
+    expect(dosesAllowPerfect(perfect, { date: '2026-10-13' })).toBe(true);
+    expect(dosesAllowPerfect(perfect, { date: '2026-10-15' })).toBe(false);
+    // One from before this was kept behaves as it did.
+    expect(dayDoses([tablet], { date: '2026-10-13' }, settings, evening).missed).toBe(2);
+  });
 });

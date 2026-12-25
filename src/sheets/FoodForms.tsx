@@ -1,3 +1,4 @@
+import { FOOD_AIM } from '../look/forms';
 import { useEffect, useRef, useState } from 'react';
 import { barcodeSupported, lookupBarcode, scanBarcode, type ScannedFood } from '../sources/barcode';
 import { fmtInt, fmtTime } from '../domain/format';
@@ -131,7 +132,7 @@ function FoodFormInner({ existing, initialName, homes, meal, categories }: { exi
   };
 
   return (
-    <Sheet title={existing ? 'Edit food' : 'Create a food'} tall>
+    <Sheet title={existing ? 'Edit food' : 'Create a food'} page={FOOD_AIM} className="lk-form">
       {!existing && barcodeSupported() && (
         <BarcodeScan
           onFound={(f) => {
@@ -364,7 +365,7 @@ export function QuickKcal() {
   };
 
   return (
-    <Sheet title="Quick kcal" sub="Just the numbers">
+    <Sheet title="Quick kcal" sub="Just the numbers" page={FOOD_AIM} className="lk-form">
       <DateChip value={date} onChange={setDate} />
       <MealPicker meal={meal} onChange={setMeal} />
       <QuickKcalForm onAdd={(q) => void add(q)} autoFocus />
@@ -388,7 +389,9 @@ export function EntrySheet() {
   return <EntryInner key={entry.id} entry={entry} food={food} />;
 }
 
-function EntryInner({ entry, food }: { entry: FoodEntry; food?: Food }) {
+/** One entry's corrections: in its sheet, or in place under its row on Food (`onDone`). */
+export function EntryInner({ entry, food, onDone }: { entry: FoodEntry; food?: Food; onDone?: () => void }) {
+  const done = onDone ?? closeSheet;
   const toast = useToast();
   const [meal, setMeal] = useState<Meal>(entry.meal);
   const [name, setName] = useState(entry.name);
@@ -421,11 +424,11 @@ function EntryInner({ entry, food }: { entry: FoodEntry; food?: Food }) {
           ? { kcal: Math.round(kcal ?? 0) }
           : numbersPatch(kcal ?? 0, protein ?? 0, scalable)),
     });
-    closeSheet();
+    done();
   };
   const remove = async () => {
     const gone = await deleteEntry(entry.id);
-    closeSheet();
+    done();
     if (gone) toast({ text: `${gone.name} removed`, action: { label: 'Undo', run: () => addEntry(gone) } });
   };
   const numbers = (
@@ -441,8 +444,8 @@ function EntryInner({ entry, food }: { entry: FoodEntry; food?: Food }) {
     </div>
   );
 
-  return (
-    <Sheet title={entry.name} sub={entry.kind === 'free' ? 'Free meal' : entry.kind === 'drink' ? 'Drink' : entry.portion}>
+  const form = (
+    <>
       {entry.bridgeMealId && <>
         <label className="flabel"><span className="lbl">Name</span><input className="field" value={name} onChange={(e) => setName(e.target.value)} /></label>
         <label className="flabel">
@@ -497,8 +500,10 @@ function EntryInner({ entry, food }: { entry: FoodEntry; food?: Food }) {
           Edit {food.name} in my foods
         </button>
       )}
-    </Sheet>
+    </>
   );
+  if (onDone) return <div className="lk-edit">{form}</div>;
+  return <Sheet title={entry.name} sub={entry.kind === 'free' ? 'Free meal' : entry.kind === 'drink' ? 'Drink' : entry.portion} page={FOOD_AIM} className="lk-form">{form}</Sheet>;
 }
 
 /** Scan a packet's barcode and fill the form from Open Food Facts. Offered only online. */

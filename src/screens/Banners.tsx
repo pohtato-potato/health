@@ -32,7 +32,7 @@ function readDismissed(): { date: string; ids: string[] } | null {
 type Banner = BannerCandidate & { icon: ReactNode; title: string; sub?: string; actions: BannerAction[]; node?: ReactNode };
 
 /** One quiet banner on Today, always in the same slot: a new version, a dose, the morning log, a backup, the week, a check-in, an occasion, installing. Never notifications. */
-export function Banners({ noMorning = false }: { noMorning?: boolean } = {}) {
+export function Banners({ inDue = false }: { /** Today's Due now strip already holds the dose, backup and weekly story, and Sleep opens the morning log. */ inDue?: boolean } = {}) {
   const pwa = usePwa();
   const settings = useSettings();
   const days = useAllDays();
@@ -80,7 +80,7 @@ export function Banners({ noMorning = false }: { noMorning?: boolean } = {}) {
   }
 
   const morning = morningLogBanner(!!todayDay?.morning, logMinutes(Date.now()));
-  if (morning && !noMorning)
+  if (morning)
     candidates.push({ id: 'morning-log', priority: morning.priority, anytime: true, icon: <Icon name="sun" size={20} color="var(--apricot)" />, title: morning.text, sub: 'Sleep and the checklist now; the weigh-in can follow', actions: [{ label: 'Log', run: () => openSheet('morning') }] });
 
   if (nudge)
@@ -127,7 +127,7 @@ export function Banners({ noMorning = false }: { noMorning?: boolean } = {}) {
     candidates.push({ id: 'install', priority: BANNER_PRIORITY.install, icon: <Icon name="phone" size={20} color="var(--pearl)" />, title: 'Install Health on your home screen.', sub: 'It opens full-screen.', actions: [{ label: 'Install', run: () => promptInstall() }] });
 
   // One banner at a time, near the hour you usually log; a dismissed one stays away for the day.
-  const open = notDismissed(candidates, dismissed, today);
+  const open = notDismissed(candidates, dismissed, today).filter((c) => !inDue || !/^(next-dose|morning-log|backup|recap)/.test(c.id));
   const shown = holdBanner(held.current, pickBanner(open, usage, Date.now()), open);
   if (held.current === undefined) held.current = shown?.id ?? null;
   if (!shown) return null;

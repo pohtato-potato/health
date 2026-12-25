@@ -90,7 +90,7 @@ export function AchievementWatcher() {
           if (a.tier === 'g' || a.tier === 'p') {
             show({ kind: 'achievement', key: `ach:${a.id}`, id: a.id, tier: a.tier, name: a.name, desc, reward: a.reward, icon: iconFor(a) });
           } else if (a.cat === 'secret') {
-            toast({ kicker: 'Secret found', text: a.name, sub: desc, dot: { color: 'var(--lavender)', dashed: true }, tone: 'lavender', ms: 6000, onTap: () => go('/achievements') });
+            toast({ kicker: 'Secret found', text: a.name, sub: desc, dot: { color: '#7fe3f5', dashed: true }, tone: 'lavender', ms: 6000, onTap: () => go('/achievements') });
           } else {
             toast({ kicker: `${TIER_NAME[a.tier]} · achievement`, text: a.name, sub: desc, dot: { color: TIER_COLOR[a.tier] }, ms: 5000, onTap: () => go('/achievements') });
           }

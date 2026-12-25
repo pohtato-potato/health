@@ -1,3 +1,4 @@
+import { FOOD_AIM } from '../look/forms';
 import { useMemo, useRef, useState } from 'react';
 import { addDays, atOn, parseDay } from '../domain/dates';
 import { fmtInt, fmtTime } from '../domain/format';
@@ -141,7 +142,8 @@ export function AddFood() {
 
   return (
     <Sheet
-      tall
+      page={FOOD_AIM}
+      className="lk-form"
       head={
         <div className="col af-head" style={{ gap: 10 }}>
           <div className="k-row">

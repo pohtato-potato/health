@@ -6,24 +6,24 @@ const noop = () => {};
 // Invented times: lights out 0:50, woke 8:10.
 const dial = (asleep?: number, woke?: number) => renderToStaticMarkup(<NightDial asleep={asleep} woke={woke} hintAsleep={23 * 60} hintWoke={7 * 60} onAsleep={noop} onWoke={noop} />);
 
-describe('Sleep: the night dial (s5-a)', () => {
+describe('Sleep: the night ring (board 5 morning)', () => {
   it('makes both handles labelled controls that say their time as text', () => {
     const html = dial(50, 490);
-    expect(html).toMatch(/role="slider"[^>]*aria-label="Lights out"[^>]*aria-valuetext="12:50 am"/);
-    expect(html).toMatch(/role="slider"[^>]*aria-label="Woke"[^>]*aria-valuetext="8:10 am"/);
+    expect(html).toMatch(/role="slider"[^>]*aria-label="Asleep"[^>]*aria-valuetext="12:50 am"/);
+    expect(html).toMatch(/role="slider"[^>]*aria-label="Awake"[^>]*aria-valuetext="8:10 am"/);
   });
 
   it('writes the hours asleep in the middle, and each time under the dial', () => {
     const html = dial(50, 490);
-    expect(html).toContain('7 h 20');
-    expect(html).toContain('asleep');
-    expect(html).toMatch(/Lights out<\/span><b[^>]*>12:50 am<\/b>/);
-    expect(html).toMatch(/Woke<\/span><b[^>]*>8:10 am<\/b>/);
+    expect(html).toContain('7h 20m');
+    expect(html).toContain('Your first night here');
+    expect(html).toMatch(/Asleep<\/span><b[^>]*>12:50 am<\/b>/);
+    expect(html).toMatch(/Awake<\/span><b[^>]*>8:10 am<\/b>/);
   });
 
-  it('nudges each time by ten minutes with labelled buttons', () => {
+  it('nudges each time by five minutes with labelled buttons', () => {
     const html = dial(50, 490);
-    for (const l of ['Lights out 10 minutes earlier', 'Lights out 10 minutes later', 'Woke 10 minutes earlier', 'Woke 10 minutes later']) expect(html).toContain(`aria-label="${l}"`);
+    for (const l of ['Asleep 5 minutes earlier', 'Asleep 5 minutes later', 'Awake 5 minutes earlier', 'Awake 5 minutes later']) expect(html).toContain(`aria-label="${l}"`);
     expect(nudge(5, -10)).toBe(1435);
     expect(nudge(1435, 10)).toBe(5);
   });
@@ -38,8 +38,8 @@ describe('Sleep: the night dial (s5-a)', () => {
 
   it('renders with no data: a dash in the middle and for each time, handles at last night', () => {
     const html = dial();
-    expect(html).not.toContain(' h ');
-    expect(html).toMatch(/Lights out<\/span><b[^>]*>—<\/b>/);
-    expect(html).toMatch(/aria-label="Lights out"[^>]*aria-valuetext="not set"/);
+    expect(html).not.toMatch(/\dh \d/);
+    expect(html).toMatch(/Asleep<\/span><b[^>]*>—<\/b>/);
+    expect(html).toMatch(/aria-label="Asleep"[^>]*aria-valuetext="not set"/);
   });
 });

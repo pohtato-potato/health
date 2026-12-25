@@ -56,13 +56,13 @@ describe('the aurora’s colours', () => {
 });
 
 describe('the Walk frame', () => {
-  it('puts the kit’s Walk light, tinted, behind any Walk page', () => {
+  it('gives any Walk page the map’s ground with the region’s light on it', () => {
     const html = renderToStaticMarkup(
       <WalkFrame tint={auroraFor('coast')} className="x">
         <h1>Hi</h1>
       </WalkFrame>,
     );
-    expect(html).toMatch(/class="page walk3 k-light walk k-page x"/);
+    expect(html).toMatch(/class="page wkp walk3 walk x"/);
     expect(html).toContain('--walk-glow:#263d63');
     expect(html).toContain('<h1>Hi</h1>');
   });

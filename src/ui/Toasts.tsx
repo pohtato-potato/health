@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 export interface ToastInput {
   kicker?: string;
@@ -31,7 +31,10 @@ export function useToast() {
   return useContext(Ctx);
 }
 
-/** Small moments slide in at the top for four seconds. */
+/** Which waiting pop-up is up: the newest one offering an action (Undo can't wait), else the oldest. */
+export const upNext = <T extends { action?: unknown }>(items: T[]): T | undefined => [...items].reverse().find((t) => t.action) ?? items[0];
+
+/** Small moments slide in at the top, one at a time, each for four seconds from when it shows. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const next = useRef(1);
@@ -41,17 +44,24 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback(
     (t: ToastInput) => {
       const id = next.current++;
-      setItems((xs) => [...xs.slice(-2), { ...t, id, born: Date.now() }]);
-      window.setTimeout(() => dismiss(id), t.ms ?? (t.action ? 6000 : 4000));
+      setItems((xs) => [...xs.slice(-5), { ...t, id, born: Date.now() }]);
     },
-    [dismiss],
+    [],
   );
+
+  const up = upNext(items);
+  const upMs = up && (up.ms ?? (up.action ? 6000 : 4000));
+  useEffect(() => {
+    if (up?.id === undefined) return;
+    const timer = window.setTimeout(() => dismiss(up.id), upMs);
+    return () => window.clearTimeout(timer);
+  }, [up?.id, upMs, dismiss]);
 
   return (
     <Ctx.Provider value={show}>
       {children}
       <div className="toasts" aria-live="polite">
-        {items.map((t) => (
+        {(up ? [up] : []).map((t) => (
           <div
             key={t.id}
             className={`toast${t.tone && t.tone !== 'plain' ? ` ${t.tone}` : ''}`}

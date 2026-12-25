@@ -8,9 +8,10 @@ import { prefOn, type Pose } from '../domain/types';
 import { bump } from '../db/actions';
 import { db } from '../db/db';
 import { useSettings } from '../db/hooks';
-import { back, go } from '../router';
+import { go } from '../router';
 import { Seg } from '../ui/controls';
 import { Icon } from '../ui/Icon';
+import { Loading, YouPage } from './you/kit';
 
 type Mode = 'side' | 'slider' | 'overlay';
 const POSES: { id: Pose; label: string }[] = [
@@ -39,27 +40,19 @@ export function PhotosPage() {
     if (a && b && a.id !== b.id && Math.abs(daysBetween(a.date, b.date)) >= 90 && revealed) void bump('compare-3mo');
   }, [a, b, revealed]);
 
-  if (!settings || !checkins) return <div className="page bare" />;
+  if (!settings || !checkins) return <Loading />;
   const locked = prefOn(settings.prefs, 'lockPhotos') && !!settings.photoKey && !unlocked;
   const blur = prefOn(settings.prefs, 'blurPhotos') && !revealed;
   const due = checkInDueDate([...checkins].map((c) => c.date).sort().pop(), settings.createdAt);
 
   if (locked) {
     return (
-      <div className="page bare" style={{ alignItems: 'center', textAlign: 'center', gap: 18 }}>
-        <button type="button" className="backlink" onClick={() => back('/tracks')} style={{ alignSelf: 'flex-start' }}>
-          <Icon name="left" size={20} stroke={1.8} />
-          Tracks
-        </button>
-        <Icon name="lock" size={44} color="var(--pearl)" />
-        <div className="sf" style={{ fontSize: 26 }}>
-          Photos are locked
+      <YouPage title="Photos are locked" parent="/body">
+        <div className="lk-pad">
+          <p className="yo-p">Use your fingerprint or screen lock to open them.</p>
+          <button type="button" className="lk-btn main wide" onClick={() => settings.photoKey && void unlockWithFingerprint(settings.photoKey)}>Unlock</button>
         </div>
-        <div className="t15 q lh">Use your fingerprint or screen lock to open them.</div>
-        <button type="button" className="btn lg" onClick={() => settings.photoKey && void unlockWithFingerprint(settings.photoKey)}>
-          Unlock
-        </button>
-      </div>
+      </YouPage>
     );
   }
 
@@ -70,22 +63,13 @@ export function PhotosPage() {
   };
 
   return (
-    <div className="page bare">
-      <button type="button" className="backlink" onClick={() => back('/tracks')}>
-        <Icon name="left" size={20} stroke={1.8} />
-        Tracks
-      </button>
-      <div className="col gap6">
-        <h1 className="h1" style={{ color: 'var(--pearl)' }}>
-          Photos
-        </h1>
-        <div className="t14 q lh">Only on this phone, never in the Claude export.{prefOn(settings.prefs, 'blurPhotos') ? ' Blurred until you tap.' : ''}</div>
-      </div>
+    <YouPage title="Photos" sub={`Only on this phone, never in the Claude export.${prefOn(settings.prefs, 'blurPhotos') ? ' Blurred until you tap.' : ''}`} parent="/body">
+      <div className="lk-pad">
 
       {withPhotos.length === 0 ? (
-        <div className="card">
-          <div className="t15 lh">No photos yet. The check-in, every four weeks, takes front, side and back, with the last one's outline to line up with.</div>
-          <button type="button" className="btn" onClick={() => go('/checkin')}>
+        <div>
+          <p className="yo-p">No photos yet. The check-in, every four weeks, takes front, side and back, with the last one’s outline to line up with.</p>
+          <button type="button" className="lk-btn wide" onClick={() => go('/checkin')}>
             Start a check-in
           </button>
         </div>
@@ -137,15 +121,16 @@ export function PhotosPage() {
         </>
       )}
 
-      <button type="button" className="btn block" onClick={() => go('/checkin')}>
+      <button type="button" className="lk-btn wide" onClick={() => go('/checkin')}>
         {due > dayKey() ? `Next check-in: ${fmtDayMonth(due)}` : 'Take this check-in’s photos'}
       </button>
       {!prefOn(settings.prefs, 'lockPhotos') && canUseFingerprint() && (
-        <button type="button" className="link" style={{ alignSelf: 'center' }} onClick={() => go('/settings', { at: 'privacy' })}>
+        <button type="button" className="lk-btn wide" onClick={() => go('/settings', { at: 'privacy' })}>
           Lock photos behind your fingerprint
         </button>
       )}
-    </div>
+      </div>
+    </YouPage>
   );
 }
 
