@@ -24,6 +24,34 @@ export function numbersPatch(kcal: number, protein: number, own: boolean): Pick<
   return { kcal: Math.round(kcal), protein: r1(protein), own: own || undefined, proteinUnknown: undefined };
 }
 
+/**
+ * A logged entry turned into another saved food ("It was something else"). The meal, day and times are not in here,
+ * so they stay. What described the old food alone (own numbers, "not sure", a night-out range, a label) is cleared.
+ */
+export function swapPatch(food: Food, amount: number, name: string): Partial<FoodEntry> {
+  return {
+    kind: 'food',
+    foodId: food.id,
+    name: name.trim() || food.name,
+    amount,
+    portion: portionFor(food, amount),
+    ...valuesFor(food, amount),
+    own: undefined,
+    proteinUnknown: undefined,
+    range: undefined,
+    label: undefined,
+  };
+}
+
+/** The foods offered in place of a wrong one: not archived, not the one shown now, the first six that match. */
+export function swapChoices(foods: Food[], query: string, currentId?: string): Food[] {
+  const q = query.trim().toLowerCase();
+  return foods
+    .filter((f) => !f.archived && f.id !== currentId && f.name.toLowerCase().includes(q))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .slice(0, 6);
+}
+
 const num = (n: number) => (Number.isInteger(n) ? fmtInt(n) : String(Math.round(n * 100) / 100));
 
 /** "125 g, cooked", "2 pieces", "2 roti, 1 katori dal", "1.5 × (1 scoop, 1 glass milk)". */

@@ -269,7 +269,7 @@ export async function addEntries(batch: (Omit<FoodEntry, 'id'> & { id?: string }
   return out;
 }
 
-/** Updates an entry. Moving it to another meal moves its eaten-at time to that meal's time. */
+/** Updates an entry. Moving it to another meal moves its eaten-at time to that meal's time. Gives the edit's id, for Undo. */
 export async function updateEntry(id: string, patch: Partial<FoodEntry>) {
   const before = await db.entries.get(id);
   const full = { ...patch };
@@ -278,7 +278,7 @@ export async function updateEntry(id: string, patch: Partial<FoodEntry>) {
   }
   if (before?.bridgeMealId && (('kcal' in full && full.kcal !== before.kcal) || ('protein' in full && full.protein !== before.protein) || ('proteinUnknown' in full && !!full.proteinUnknown !== !!before.proteinUnknown))) full.own = true;
   await db.entries.update(id, full);
-  if (before) await recordEdit('entries', id, before, { ...before, ...full });
+  if (before) return recordEdit('entries', id, before, { ...before, ...full });
 }
 
 export async function deleteEntry(id: string): Promise<FoodEntry | undefined> {

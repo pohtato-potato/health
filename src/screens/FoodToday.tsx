@@ -5,6 +5,8 @@ import { addDays, parseDay, weekStart } from '../domain/dates';
 import { Field, HUE, LookPage } from '../look/Page';
 import { EntryInner } from '../sheets/FoodForms';
 import { useToast } from '../ui/Toasts';
+import { DayPick } from '../ui/DateChip';
+import { Icon } from '../ui/Icon';
 import { sameAsYesterday, usualFoods } from '../domain/usual';
 import { mealForTime, portionFor, recentFoodIds, valuesFor } from '../domain/foods';
 import { usualsFor } from '../domain/usuals';
@@ -128,10 +130,16 @@ function FoodDay({ date, today, settings, days, entries, week, history, foods, a
         <button type="button" className="lk-btn" aria-label="Back" onClick={() => back('/today')}>
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
-        <button type="button" className="lk-btn" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}>‹</button>
-        <h1>{date === today ? 'Food today' : fmtDayShort(date)}</h1>
-        <button type="button" className="lk-btn" aria-label="Next day" disabled={date >= today} onClick={() => setDate(addDays(date, 1))}>›</button>
+        <h1>Food</h1>
       </header>
+      <div className="tlg-dayrow">
+        <button type="button" className="lk-btn tlg-step" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}>‹</button>
+        <DayPick className="lk-btn daypick" value={date} max={today} onChange={setDate} label={`Pick a day, showing ${date === today ? 'today' : fmtDayShort(date)}`}>
+          <Icon name="calendar" size={20} stroke={1.8} />
+          <span>{date === today ? 'Today' : fmtDayShort(date)}</span>
+        </DayPick>
+        <button type="button" className="lk-btn tlg-step" aria-label="Next day" disabled={date >= today} onClick={() => setDate(addDays(date, 1))}>›</button>
+      </div>
 
       <div className="tlg-hero">
         <FoodJar kcal={totals.kcal} byMeal={byMeal} aimMin={targets.kcalMin} aimMax={targets.kcalMax} protein={totals.protein} proteinAim={targets.proteinG} />

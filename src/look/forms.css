@@ -33,3 +33,9 @@
 .lk.lk-form .lk-body :is(.chip span, .chip .q, .chip .x, .unit, .x) { font-size: 15px; }
 .lk.lk-form .lk-body .af-pill :is(span, b) { font-size: 16px; }
 .lk.lk-form .lk-body .grid2 { align-items: end; }
+
+/* "It was something else" on a logged entry: a search box, then one food to a row. */
+.lk.lk-form .lk-body .ff-swap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.lk.lk-form .lk-body .btn.ff-swaprow { flex-wrap: nowrap; justify-content: space-between; gap: 12px; text-align: left; font-weight: 700; }
+.lk.lk-form .lk-body .ff-swaprow > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lk.lk-form .lk-body .ff-swaprow > b { flex: none; }
