@@ -1,5 +1,5 @@
 import { mealTiming } from './foods';
-import { addDays, dayRange, parseDay, type DayKey } from './dates';
+import { addDays, dayOfLogging, dayRange, parseDay, type DayKey } from './dates';
 import { fmtDayMonth, fmtDuration, fmtInt } from './format';
 import { e1rm } from './insights';
 import { dayDoses, refillBy } from './medicines';
@@ -365,5 +365,5 @@ export function shapeCone(trend: { date: DayKey; trend: number }[], today: DayKe
 export function newMedicine(name: string, slot: string, now: number): ChecklistItem | undefined {
   const clean = name.trim();
   if (!clean) return undefined;
-  return { id: `m${now}`, name: clean, slots: [slot], active: true, med: { kind: 'medicine' } };
+  return { id: `m${now}`, name: clean, slots: [slot], active: true, med: { kind: 'medicine', since: dayOfLogging(now) } };
 }

@@ -1,7 +1,7 @@
 import { useToast } from '../ui/Toasts';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { headlineFor, newMedicine } from '../domain/trackRules';
-import { addDays, dayKey, dayRange, daysBetween } from '../domain/dates';
+import { dayOfLogging, addDays, dayKey, dayRange, daysBetween } from '../domain/dates';
 import { fmtDayMonth, fmtDayShort, fmtTime } from '../domain/format';
 import { courseOn, dayDoses, dayTone, DEFAULT_MED_REWARDS, keptCount, refillBy } from '../domain/medicines';
 import { slotTime, tickFor } from '../domain/checklist';
@@ -220,6 +220,7 @@ function MedEditor({ item, settings, today, onDone }: { item: ChecklistItem; set
               slots,
               med: {
                 kind,
+                since: item.med?.since,
                 form,
                 dose: dose.trim() || undefined,
                 courses: changes ? [{ from, slots: later }] : undefined,
@@ -316,7 +317,7 @@ function StockEditor({ left, onSave }: { left?: number; onSave: (left?: number) 
 /** Checklist items not yet marked as a medicine. */
 function OtherItems({ items }: { items: ChecklistItem[] }) {
   if (!items.length) return null;
-  const mark = (i: ChecklistItem, kind: 'medicine' | 'supplement') => patchSettings((s) => ({ checklist: s.checklist.map((x) => (x.id === i.id ? { ...x, med: { kind } } : x)) }));
+  const mark = (i: ChecklistItem, kind: 'medicine' | 'supplement') => patchSettings((s) => ({ checklist: s.checklist.map((x) => (x.id === i.id ? { ...x, med: { kind, since: dayOfLogging(Date.now()) } } : x)) }));
   return (
     <Field name="On the checklist" hue={HUE.list}>
       {items.map((i) => (

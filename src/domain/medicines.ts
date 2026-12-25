@@ -65,11 +65,15 @@ export function refillBy(stock: { left: number; perDose: number }, item: Checkli
 type Verdict = 'on-time' | 'late' | 'missed' | 'pending';
 
 function verdicts(item: ChecklistItem, day: DayLike, settings: Pick<Settings, 'places'>, now: number): Verdict[] {
-  return doseSchedule([item], day.date, settings, day).map((d) => {
+  const since = item.med?.since;
+  if (since && day.date < since) return [];
+  return doseSchedule([item], day.date, settings, day).flatMap((d): Verdict[] => {
     const t = day.ticks?.[d.key];
-    if (t !== undefined) return onTime(t, d.at) ? 'on-time' : 'late';
-    if (day.missed?.[d.key] || d.at + ON_TIME_MIN * 60_000 < now) return 'missed';
-    return 'pending';
+    if (t !== undefined) return [onTime(t, d.at) ? 'on-time' : 'late'];
+    if (day.missed?.[d.key]) return ['missed'];
+    // Doses already gone by on the day it was added were never due.
+    if (d.at + ON_TIME_MIN * 60_000 < now) return day.date === since ? [] : ['missed'];
+    return ['pending'];
   });
 }
 
@@ -96,7 +100,7 @@ export function keptCount(item: ChecklistItem, days: DayLike[], settings: Pick<S
 
 /** Every dose of the seven days from weekStart was on time. */
 export function keptWeek(items: ChecklistItem[], days: DayLike[], settings: Pick<Settings, 'places'>, weekStart: DayKey): boolean {
-  const meds = items.filter((i) => i.active && i.med);
+  const meds = items.filter((i) => i.active && i.med && !(i.med.since && i.med.since > addDays(weekStart, 6)));
   if (!meds.length) return false;
   for (let i = 0; i < 7; i++) {
     const date = addDays(weekStart, i);
@@ -126,6 +130,6 @@ export function allOnTime(items: ChecklistItem[], day: DayLike, settings: Pick<S
 /** With the perfect-day reward on, a perfect day also needs every dose on time. */
 export function dosesAllowPerfect(settings: Pick<Settings, 'places' | 'checklist' | 'medRewards'>, day: DayLike): boolean {
   if (!(settings.medRewards ?? DEFAULT_MED_REWARDS).perfectDay) return true;
-  if (!settings.checklist.some((i) => i.active && i.med)) return true;
+  if (!settings.checklist.some((i) => i.active && i.med && !(i.med.since && i.med.since >= day.date))) return true;
   return allOnTime(settings.checklist, day, settings);
 }

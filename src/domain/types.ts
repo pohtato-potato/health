@@ -67,6 +67,8 @@ export interface ChecklistItem {
 
 export interface MedInfo {
   kind: 'medicine' | 'supplement';
+  /** The day it was added: no dose is expected before it. Medicines from before this was kept have none. */
+  since?: DayKey;
   form?: 'drops' | 'tablet' | 'capsule' | 'powder' | 'liquid' | 'other';
   /** "1 drop, both eyes", "5 g". */
   dose?: string;
