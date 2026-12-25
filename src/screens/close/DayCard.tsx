@@ -1,10 +1,11 @@
 import '../../styles/food.css';
 import type { CSSProperties } from 'react';
 
-export type DayTierName = 'Closed' | 'First light' | 'Clean' | 'Even' | 'Plated';
+export type DayTierName = 'Partial' | 'Closed' | 'First light' | 'Clean' | 'Even' | 'Plated';
 export interface DayTier { name: DayTierName; ink: string }
 
 const TIER_INK: Record<DayTierName, string> = {
+  Partial: 'var(--dc-closed)',
   Closed: 'var(--dc-closed)',
   'First light': 'var(--dc-first)',
   Clean: 'var(--dc-clean)',
@@ -20,6 +21,9 @@ export function dayTier(closed: number, of: number): DayTier {
   const name: DayTierName = closed <= 0 ? 'Closed' : closed >= of ? 'Plated' : (['First light', 'Clean', 'Even'] as const)[Math.min(closed, 3) - 1];
   return { name, ink: TIER_INK[name] };
 }
+
+/** A day closed with food missing: it keeps what was logged and isn't graded by its rings. */
+export const PARTIAL: DayTier = { name: 'Partial', ink: TIER_INK.Partial };
 
 type RingKey = 'kcal' | 'protein' | 'steps' | 'sleep';
 const RING_ORDER: RingKey[] = ['kcal', 'protein', 'steps', 'sleep'];

@@ -46,10 +46,10 @@ export type Uniforms = Record<string, number | number[]>;
 /** Lengths of the float arrays in RINGS; every other list is a vector. */
 const FLOAT_ARRAYS = new Set(['V', 'W', 'Z', 'A']);
 
-/** A full-canvas painter for one fragment shader; null where WebGL is missing. */
+/** A full-canvas painter for one fragment shader; null where WebGL is missing or taken away. */
 export function painter(cv: HTMLCanvasElement, frag: string, alpha: boolean): ((scale: number, u: Uniforms) => void) | null {
   const gl = cv.getContext('webgl', { alpha, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
-  if (!gl) return null;
+  if (!gl || gl.isContextLost()) return null;
   const program = gl.createProgram()!;
   for (const [type, source] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, frag]] as const) {
     const shader = gl.createShader(type)!;

@@ -72,6 +72,14 @@ function FoodFormInner({ existing, initialName, homes, meal, categories }: { exi
   const meat = isWeighedMeat(draft);
   const ok = name.trim() && kcalV !== undefined && kcalV >= 0 && (proteinV ?? 0) >= 0 && (usualV ?? 0) > 0 && !impossible && (!meat || !!weighed);
 
+  // What Save is waiting for, in the form's order.
+  const needs = [
+    !name.trim() && 'a name',
+    kcalV === undefined && (totals ? 'the amount and its calories' : 'the calories'),
+    !((usualV ?? 0) > 0) && 'your usual amount',
+    meat && !weighed && 'raw or cooked',
+  ].filter((x): x is string => !!x);
+
   /** Turns a large gram or piece portion into one serving of the same calories. */
   const makeOneServing = () => {
     if (!large) return;
@@ -339,6 +347,7 @@ function FoodFormInner({ existing, initialName, homes, meal, categories }: { exi
         </div>
       )}
 
+      {needs.length > 0 && <p className="t15" role="status">Still needed: {needs.length > 1 ? `${needs.slice(0, -1).join(', ')} and ${needs.at(-1)}` : needs[0]}.</p>}
       <button type="button" className="btn lg block" disabled={!ok} onClick={save}>
         {existing ? 'Save changes' : 'Save food'}
       </button>

@@ -215,6 +215,7 @@
 .wm.full .wm-num { padding-bottom: 40px; }
 .wm-num b { display: block; line-height: 1; font-size: 36px; font-weight: 850; color: #ffd39b; text-shadow: 0 0 22px #ffb06680; }
 .wm-num b.big { font-size: 60px; letter-spacing: -0.04em; color: #b5f8d8; text-shadow: 0 0 26px #58c79a99; }
+.wm-num b.none { font-size: 24px; line-height: 36px; }
 .wm-num span { font-size: 16px; font-weight: 650; color: #e6ecfb; }
 .wm.picked .wm-num { visibility: hidden; }
 

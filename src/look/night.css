@@ -27,4 +27,5 @@
 @keyframes nt-born { from { transform: scale(0); } 60% { transform: scale(1.6); } }
 .nt-tot { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 18px; margin-top: 12px; font-weight: 700; }
 .lk .nt-tot b { display: block; font-size: 34px; line-height: 1.1; color: var(--c); text-shadow: 0 0 14px color-mix(in srgb, var(--c) 55%, transparent); }
+.lk .nt-tot b.none { font-size: 22px; line-height: 37px; }
 .lk .dayclosed .dc-acts .k-act:not(.quiet) { background: #d8cfff; color: #1c1740; box-shadow: 0 0 30px #9a8fdb66; }

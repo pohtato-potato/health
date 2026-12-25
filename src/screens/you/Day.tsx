@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { addDays, daysBetween, weekStart, type DayKey } from '../../domain/dates';
 import { firsts, milestones } from '../../domain/earned';
-import { fmtDayShort, fmtDuration, fmtInt } from '../../domain/format';
+import { fmtDayMonth, fmtDayShort, fmtDuration, fmtInt } from '../../domain/format';
 import { momentumOn, momentumSeries } from '../../domain/momentum';
 import { bodyChange, eras, meanBetween, roman, seriesOf, spanStats } from '../../domain/youStats';
 import { Field, HUE } from '../../look/Page';
@@ -48,7 +48,7 @@ export function DayPage() {
   const upTo = (m: Map<DayKey, number>) => new Map([...m].filter(([d]) => d <= day));
   const weight = bodyChange(upTo(seriesOf('weight', you)));
   const waist = bodyChange(upTo(seriesOf('waist', you)));
-  const lastOfMap = (m: Map<DayKey, number>) => [...upTo(m)].sort((a, b) => a[0].localeCompare(b[0])).pop()?.[1];
+  const lastOfMap = (m: Map<DayKey, number>) => [...upTo(m)].sort((a, b) => a[0].localeCompare(b[0])).pop();
   const w = lastOfMap(seriesOf('weight', you));
   const t = lastOfMap(seriesOf('waist', you));
   const steps = meanBetween(seriesOf('steps', you), addDays(day, -6), day);
@@ -59,6 +59,9 @@ export function DayPage() {
   const week = spanStats(you, weekStart(day), addDays(weekStart(day), 6));
   const happened = [...firsts({ days: you.days, sessions: you.sessions, sets: you.sets, sightings }), ...milestones({ days: you.days, sessions: you.sessions })]
     .filter((x) => x.date <= day).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
+  // A reading from an earlier day says which day it was taken on.
+  const read = (r: [DayKey, number], unit: string, verb: string, change: string) =>
+    cell(`${r[1].toFixed(1)} ${unit}`, r[0] !== day ? `${verb} ${fmtDayMonth(r[0])}${change ? `, ${change.toLowerCase()}` : ''}` : change || verb, unit === 'kg' ? INK.weight : INK.waist);
   const cell = (v: string | undefined, sub: string, colour: string) => (
     <div style={tint(colour)}><b className={v === undefined ? 'none' : undefined}>{v ?? 'Not logged'}</b><small>{sub}</small></div>
   );
@@ -70,8 +73,8 @@ export function DayPage() {
         <b className="big lit" style={{ fontSize: 76 }}>{n + 1}</b>
         <h2>{fmtDayShort(day)}{day === you.today ? ', today' : ''}</h2>
         <div className="yo-anyn">
-          {cell(w === undefined ? undefined : `${w.toFixed(1)} kg`, weight ? changeWords(weight.delta, { body: true, unit: 'kg', less: 'lighter', more: 'heavier' }) : 'weight', INK.weight)}
-          {cell(t === undefined ? undefined : `${t.toFixed(1)} in`, waist ? changeWords(waist.delta, { body: true, unit: 'in', less: 'smaller', more: 'bigger' }) : 'waist', INK.waist)}
+          {w ? read(w, 'kg', 'weighed', weight ? changeWords(weight.delta, { body: true, unit: 'kg', less: 'lighter', more: 'heavier' }) : '') : cell(undefined, 'weight', INK.weight)}
+          {t ? read(t, 'in', 'measured', waist ? changeWords(waist.delta, { body: true, unit: 'in', less: 'smaller', more: 'bigger' }) : '') : cell(undefined, 'waist', INK.waist)}
           {cell(steps === undefined ? undefined : fmtInt(Math.round(steps)), 'steps a day that week', INK.steps)}
           {cell(sleep === undefined ? undefined : fmtDuration(sleep), 'a night that week', INK.sleep)}
         </div>

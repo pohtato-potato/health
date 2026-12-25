@@ -10,9 +10,10 @@ import { isLateTick, slotStatus, slotTime } from '../domain/checklist';
 import { Check } from '../ui/Check';
 import { stepsGoal } from '../domain/rings';
 import { useAllDays, useEntries, useEntriesBetween, useMeasurements, useSettings, useToday } from '../db/hooks';
-import { closeSheet, go } from '../router';
+import { closeSheet, go, useRoute } from '../router';
 import { TimeTile } from '../ui/controls';
 import { DrinkShelf } from './DrinkShelf';
+import { keep, loadKept } from './kept';
 import { Dial } from '../look/Dial';
 import { Sheet } from '../ui/Sheet';
 import { useToast } from '../ui/Toasts';
@@ -377,11 +378,19 @@ export function DrinkSheet() {
   const entries = useEntries(date);
   const toast = useToast();
   const [meal, setMeal] = useState<Meal>(mealForTime());
-  const [counts, setCounts] = useState<Record<string, number>>({});
+  const { params } = useRoute();
+  // Poured but never logged: Back leaves them on the bar until the day is over.
+  const [kept] = useState(() => loadKept<{ date: string; counts: Record<string, number> }>('drinks', today, params.get('d')));
+  const [counts, setCounts] = useState<Record<string, number>>(kept?.counts ?? {});
   const total = DRINKS.reduce((s, d) => s + (counts[d.id] ?? 0) * d.kcal, 0);
   const n = Object.values(counts).reduce((a, b) => a + b, 0);
   const logged = (entries ?? []).filter((e) => e.kind === 'drink').reduce((t, e) => t + (e.drink?.count ?? 1), 0);
   const dry = !!days?.find((d) => d.date === date)?.noDrinks;
+
+  useEffect(() => {
+    if (kept && kept.date !== date) setDate(kept.date);
+  }, []);
+  useEffect(() => keep('drinks', today, n ? { date, counts } : undefined), [today, date, counts]);
 
   const save = async () => {
     const ids: string[] = [];
@@ -392,6 +401,7 @@ export function DrinkSheet() {
       ids.push(e.id);
     }
     if (dry) await patchDay(date, { noDrinks: false });
+    keep('drinks', today);
     closeSheet();
     toast({ text: `${n} drink${n === 1 ? '' : 's'} logged · ${fmtInt(total)} kcal`, sub: 'Logged quietly.', action: { label: 'Undo', run: () => ids.forEach((id) => deleteEntry(id)) } });
   };
@@ -400,19 +410,26 @@ export function DrinkSheet() {
     <Sheet title="Drinks" sub={date === today ? 'Tonight' : fmtDayMonth(date)} page={{ c: '#e89a3c', d: '#a02a52', at: [0.5, 0.35] }} className="tlg tlg-barpg">
       <p className="tlg-sign tlg-flick" role="status">{['What are you having?', 'One down', 'Two on the bar'][n] ?? 'A proper evening'}</p>
       <DateChip value={date} onChange={setDate} />
+      {kept && n > 0 && (
+        <div className="tlg-pad tlg-kept">
+          <p role="status">Still on the bar from before. Not logged yet.</p>
+          <button type="button" className="lk-btn" onClick={() => setCounts({})}>Clear the bar</button>
+        </div>
+      )}
       <DrinkShelf counts={counts} onChange={setCounts} />
       <div className="tlg-pad tlg-stack">
         {logged > 0 && <p className="tlg-kline">{logged} already logged {date === today ? 'today' : 'that day'}.</p>}
-        {n > 0 && <p className="tlg-kline">About {fmtInt(total)} kcal</p>}
         <PickMeal meal={meal} onChange={setMeal} label="Meal it goes with" />
-        <button type="button" className="lk-btn main" style={{ '--c': '#ffd36b' } as React.CSSProperties} disabled={!n} onClick={save}>
-          {n ? `Log ${n}, ${fmtInt(total)} kcal` : 'Pour a drink first'}
-        </button>
         {!n && !logged && (
           <button type="button" className="lk-btn tlg-dry" aria-pressed={dry} onClick={() => void patchDay(date, { noDrinks: !dry })}>
             {dry ? '✓ Nothing tonight. Enjoy the evening.' : 'Nothing tonight'}
           </button>
         )}
+      </div>
+      <div className="lk-foot">
+        <button type="button" className="lk-btn main" style={{ '--c': '#ffd36b' } as React.CSSProperties} disabled={!n} onClick={save}>
+          {n ? `Log ${n}, ${fmtInt(total)} kcal` : 'Pour a drink first'}
+        </button>
       </div>
     </Sheet>
   );

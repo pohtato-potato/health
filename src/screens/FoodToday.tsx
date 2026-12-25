@@ -39,7 +39,6 @@ export function FoodToday() {
   const history = useEntriesBetween(addDays(date, -60), date);
   const foods = useFoods();
   if (!settings || !days || !entries || !week || !history || !foods) return <LookPage>{null}</LookPage>;
-  // Opened on one meal (from Today): bring it into view.
   return <FoodDay key={date} date={date} today={today} settings={settings} days={days} entries={entries} week={week} history={history} foods={foods} at={params.get('meal')} />;
 }
 
@@ -57,7 +56,8 @@ function FoodDay({ date, today, settings, days, entries, week, history, foods, a
   const box = useRef<HTMLElement>(null);
   const toast = useToast();
   useEffect(() => {
-    if (at) document.getElementById(`meal-${at}`)?.scrollIntoView();
+    // From Today: a meal with food opens at that food; "Add" on an empty one opens at the box, with the meal chosen.
+    if (at) (entries.some((e) => e.meal === at) ? document.getElementById(`meal-${at}`) : box.current)?.scrollIntoView();
   }, [at]);
   const day = days.find((d) => d.date === date);
   const { totals, targets } = dayRings(settings, date, day, entries);

@@ -2,6 +2,7 @@
 // there is no WebGL, and with reduced motion the light is drawn once and holds still.
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { loop, painter, flashColour } from '../../look/shader';
+import { useRedraw } from '../../look/useRedraw';
 import type { MuscleId } from '../../domain/types';
 import { SHAPES } from './atlas';
 
@@ -95,6 +96,7 @@ export function BodyFigure({ sets, total, label }: { sets: MuscleSets; total: nu
   const [touched, setTouched] = useState<string | null>(null);
   const light = useRef<[number, number] | null>(null);
   const key = JSON.stringify(sets);
+  const redraw = useRedraw(cv);
   useEffect(() => {
     const el = cv.current;
     if (!el || typeof Path2D === 'undefined') return;
@@ -116,7 +118,7 @@ export function BodyFigure({ sets, total, label }: { sets: MuscleSets; total: nu
       setLit(true);
     });
     return () => { run.stop(); setLit(false); };
-  }, [key]);
+  }, [key, redraw]);
   const under = (e: PointerEvent) => {
     const box = svg.current!.getBoundingClientRect();
     light.current = [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height];

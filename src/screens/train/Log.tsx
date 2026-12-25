@@ -1,5 +1,5 @@
 // Logging after the workout (board 5): one set at a time, last time beside it.
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { patchSession, patchSettings } from '../../db/actions';
 import { db } from '../../db/db';
 import { saveImportedWorkout } from '../../db/pastWorkout';
@@ -275,16 +275,18 @@ function Logger({ t, plan, sid }: { t: Data; plan: PlanDef; sid: string }) {
 }
 
 export function Stepper({ label, less, more, value, mode, onBump, onType, error }: { label: string; less: string; more: string; value: string; mode: 'decimal' | 'numeric'; onBump: (d: -1 | 1) => void; onType: (v: string) => void; error?: string }) {
+  // The words point at the number box alone: wrapped round the buttons too, a tap on them pressed "less".
+  const id = useId();
   return (
     <div>
-      <label className="tl-lab">
-        {label}
+      <div className="tl-lab">
+        <label htmlFor={id}>{label}</label>
         <span className="tl-step">
           <button type="button" className="lk-btn" aria-label={less} onClick={() => onBump(-1)}>−</button>
-          <input inputMode={mode} autoComplete="off" placeholder="0" value={value} onChange={(e) => onType(e.target.value.replace(',', '.').trim())} />
+          <input id={id} inputMode={mode} autoComplete="off" placeholder="0" value={value} onChange={(e) => onType(e.target.value.replace(',', '.').trim())} />
           <button type="button" className="lk-btn" aria-label={more} onClick={() => onBump(1)}>+</button>
         </span>
-      </label>
+      </div>
       {error && <p className="tl-err" role="alert">{error}</p>}
     </div>
   );

@@ -16,7 +16,7 @@ import { LookPage } from '../look/Page';
 import { Stars, nearness } from './close/Stars';
 import '../look/night.css';
 import { storyWeek, weekNumber } from '../domain/weekly';
-import { DayCard, breakout, dayTier, tierLine, type DayStat } from './close/DayCard';
+import { DayCard, PARTIAL, breakout, dayTier, tierLine, type DayStat } from './close/DayCard';
 import { MonthBinder, type BinderDay } from './close/MonthBinder';
 import { WeekCard } from './close/WeekCard';
 import { nextStopLine } from '../walk/lines';
@@ -65,6 +65,8 @@ export function DayClosed({ date, summary: s, onDone, opp }: { date: string; sum
   if (!settings || !days || !sessions || !sets || !entries) return <div className="page dayclosed" />;
   const day = days.find((d) => d.date === date);
   const { rings, targets } = dayRings(settings, date, day, entries);
+  // Part of the food is missing, so nothing here says how close the day came.
+  const partial = !!day?.partial;
   const done = sessions.filter((x) => x.status === 'done' && x.date === date);
   const rec = realSets(sets)
     .filter((x) => x.date === date && x.mark === '!!')
@@ -82,7 +84,7 @@ export function DayClosed({ date, summary: s, onDone, opp }: { date: string; sum
   const up = nextUp(settings, sessions, sets, days);
   const upName = up && settings.plan ? findSession(settings.plan, up.sessionId)?.name : undefined;
   const bed = tonightTarget(usualWake(days, tomorrowPlace.id, date) ?? 450, targetsFor(settings, date).sleepMin);
-  const line = spokenLine(settings, date, rings.perfect ? 'perfect' : done.length ? 'trained' : 'evening', date);
+  const line = spokenLine(settings, date, rings.perfect && !partial ? 'perfect' : done.length ? 'trained' : 'evening', date);
   // Finding 19 (O42): a day closed after it has passed speaks in the past tense; "tomorrow" is then today.
   const now = dayOfLogging(Date.now());
   const past = date < now;
@@ -98,6 +100,7 @@ export function DayClosed({ date, summary: s, onDone, opp }: { date: string; sum
   );
   const recCount = realSets(sets).filter((x) => x.date === date && x.mark === '!!').length;
   const sessionName = done.length ? findSession(settings.plan!, done[0].session)?.name ?? `Session ${done[0].session}` : undefined;
+  const tier = partial ? PARTIAL : dayTier(rings.closed, rings.of);
   const ringList = [rings.kcal.progress, rings.protein.progress, rings.steps.progress, rings.sleep.progress].slice(0, rings.of);
   const where = place.kind === 'home' ? 'at home' : place.kind === 'office' ? 'at the office' : `at ${place.name}`;
   const prevDay = days.find((d) => d.date === addDays(date, -1));
@@ -108,8 +111,8 @@ export function DayClosed({ date, summary: s, onDone, opp }: { date: string; sum
     status: day?.status,
   });
   const stats: DayStat[] = [
-    { name: 'Calories', value: fmtInt(s.kcal), ink: 'var(--kcal)' },
-    { name: 'Protein', value: `${s.protein} g`, ink: 'var(--protein)' },
+    { name: 'Calories', value: s.kcal ? fmtInt(s.kcal) : '—', ink: 'var(--kcal)' },
+    { name: 'Protein', value: s.protein ? `${s.protein} g` : '—', ink: 'var(--protein)' },
     { name: 'Steps', value: s.steps === undefined ? '—' : fmtInt(s.steps), ink: 'var(--steps)' },
     ...(sessionName ? [{ name: sessionName, value: recCount ? `${recCount} record${recCount === 1 ? '' : 's'}` : 'done', ink: 'var(--dc-train)' }] : []),
   ];
@@ -125,10 +128,10 @@ export function DayClosed({ date, summary: s, onDone, opp }: { date: string; sum
     const r = dayRings(settings, k, dd, byDate.get(k) ?? []).rings;
     const prev = days.find((x) => x.date === addDays(k, -1));
     const b = breakout({ debut: sessions.some((x) => x.status === 'done' && x.date === k) && !sessions.some((x) => x.status === 'done' && x.date < k), records: [], prevOpen: !!prev && !(prev.foodDone || prev.partial), status: dd.status });
-    return { tier: dayTier(r.closed, r.of), rings: [r.kcal.progress, r.protein.progress, r.steps.progress, r.sleep.progress].slice(0, r.of), ribbon: b, tot: totalsOf(byDate.get(k) ?? []), steps: dd.steps, place: placeFor(dd, settings) };
+    return { tier: dd.partial ? PARTIAL : dayTier(r.closed, r.of), rings: [r.kcal.progress, r.protein.progress, r.steps.progress, r.sleep.progress].slice(0, r.of), ribbon: b, tot: totalsOf(byDate.get(k) ?? []), steps: dd.steps, place: placeFor(dd, settings) };
   };
   const cellOf = (k: string): BinderDay => {
-    const c = k === date ? { tier: dayTier(rings.closed, rings.of), rings: ringList, ribbon: brk } : cardOf(k);
+    const c = k === date ? { tier, rings: ringList, ribbon: brk } : cardOf(k);
     return c ? { date: k, tier: c.tier, rings: c.rings, ribbon: c.ribbon?.ink } : { date: k };
   };
   const monthCells = Array.from({ length: monthDays }, (_, i) => cellOf(dayKey(new Date(d0.getFullYear(), d0.getMonth(), i + 1))));
@@ -144,6 +147,7 @@ export function DayClosed({ date, summary: s, onDone, opp }: { date: string; sum
   const near = Array.from({ length: 14 }, (_, i) => {
     const k = addDays(date, i - 13);
     const dd = days.find((x) => x.date === k);
+    if (dd?.partial) return undefined;
     if (k !== date && !dd && !byDate.has(k)) return 0;
     const r = k === date ? rings : dayRings(settings, k, dd, byDate.get(k) ?? []).rings;
     return nearness([r.kcal, r.protein, r.steps, r.sleep].slice(0, r.of));
@@ -157,26 +161,27 @@ export function DayClosed({ date, summary: s, onDone, opp }: { date: string; sum
   const closedNames = all.filter((x) => x.r.closed).map((x) => x.name.toLowerCase());
   const join = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0]);
   const short = all.filter((x) => !x.r.closed).map((x) => (!x.value ? `${x.name} not logged` : x.short ?? `${x.name} ${Math.min(99, Math.floor(x.r.progress * 100))}% there`));
-  const said = closedNames.length === all.length ? `You closed all ${all.length === 4 ? 'four' : all.length} rings.` : [closedNames.length ? `You closed ${join(closedNames)}.` : '', ...short.map((x) => `${x}.`)].filter(Boolean).join(' ');
+  const kept = all.filter((x) => x.value).map((x) => x.name.toLowerCase());
+  const said = partial ? `A partial day, kept as it is.${kept.length ? ` Logged: ${join(kept)}.` : ''} Its food stays out of your averages.` : closedNames.length === all.length ? `You closed all ${all.length === 4 ? 'four' : all.length} rings.` : [closedNames.length ? `You closed ${join(closedNames)}.` : '', ...short.map((x) => `${x}.`)].filter(Boolean).join(' ');
   const tot = [
-    { u: 'kcal', v: s.kcal ? fmtInt(s.kcal) : 'None', c: 'var(--lk-kcal, #ffb066)' },
-    { u: 'g protein', v: s.protein ? String(s.protein) : 'None', c: '#c0a5ff' },
-    { u: 'steps', v: s.steps === undefined ? 'None' : fmtInt(s.steps), c: '#a4f3cd' },
-    { u: 'asleep', v: rings.sleep.value ? `${Math.floor(rings.sleep.value / 60)}h ${String(rings.sleep.value % 60).padStart(2, '0')}m` : 'None', c: '#94cdff' },
+    { u: 'kcal', none: 'food', v: s.kcal ? fmtInt(s.kcal) : undefined, c: 'var(--lk-kcal, #ffb066)' },
+    { u: 'g protein', none: 'protein', v: s.protein ? String(s.protein) : undefined, c: '#c0a5ff' },
+    { u: 'steps', none: 'steps', v: s.steps === undefined ? undefined : fmtInt(s.steps), c: '#a4f3cd' },
+    { u: 'asleep', none: 'sleep', v: rings.sleep.value ? `${Math.floor(rings.sleep.value / 60)}h ${String(rings.sleep.value % 60).padStart(2, '0')}m` : undefined, c: '#94cdff' },
   ];
 
   return (
     <LookPage aim={NIGHT_AIM}>
     <div className="page dayclosed closed-sky">
       <h1 className="nt-h1">{dayName}, closed</h1>
-      <p className="nt-said">{said}{day?.partial ? ' Food left as partial.' : ''}</p>
+      <p className="nt-said">{said}</p>
       <Stars near={near} from={addDays(date, -13)} />
-      <p className="nt-key">Your last 14 days. Higher and brighter means closer to your rings.</p>
+      <p className="nt-key">Your last 14 days. Higher and brighter means closer to your rings.{partial ? ' A partial day has no star.' : ''}</p>
       <div className="nt-tot">
-        {tot.map((t) => <div key={t.u}><b className="tn" style={{ '--c': t.c } as React.CSSProperties}>{t.v}</b>{t.u}</div>)}
+        {tot.map((t) => <div key={t.u}><b className={t.v ? 'tn' : 'none'} style={{ '--c': t.c } as React.CSSProperties}>{t.v ?? 'Not logged'}</b>{t.v ? t.u : t.none}</div>)}
       </div>
       {records.map((r) => <RecordMoment key={r.kind} r={r} />)}
-      {rings.perfect && <p className="nt-said">A perfect day. Its star is in {month}’s sky.</p>}
+      {rings.perfect && !partial && <p className="nt-said">A perfect day. Its star is in {month}’s sky.</p>}
       <h2 className="nt-good">Good night</h2>
       <div className="dc-acts">
         <button type="button" className="k-act quiet" onClick={() => go('/reports/week', { w: storyWeek(date) })}>
@@ -205,7 +210,7 @@ export function DayClosed({ date, summary: s, onDone, opp }: { date: string; sum
         </div>
       )}
       <MonthBinder month={month} days={monthCells} total={monthDays} today={now} onOpen={(k) => setOpenDay(k === date ? null : k)} />
-      <DayCard tier={dayTier(rings.closed, rings.of)} dateLabel={`${parseDay(date).getDate()} ${month.slice(0, 3)}`} title={`${dayName} ${where}`} rings={ringList} stats={stats} ribbon={brk} foot={brk ? brk.foot : opp ? `Shape sealed for ${opp}` : tierLine({ kcal: rings.kcal.closed, protein: rings.protein.closed, steps: rings.steps.closed, sleep: rings.sleep.closed }, rings.of, { kcal: rings.kcal.state, proteinG: targets.proteinG - s.protein, steps: s.stepsLeft ?? targets.steps, sleepMin: targets.sleepMin - rings.sleep.value })} />
+      <DayCard tier={tier} dateLabel={`${parseDay(date).getDate()} ${month.slice(0, 3)}`} title={`${dayName} ${where}`} rings={ringList} stats={stats} ribbon={brk} foot={brk ? brk.foot : partial ? 'Kept as it was logged' : opp ? `Shape sealed for ${opp}` : tierLine({ kcal: rings.kcal.closed, protein: rings.protein.closed, steps: rings.steps.closed, sleep: rings.sleep.closed }, rings.of, { kcal: rings.kcal.state, proteinG: targets.proteinG - s.protein, steps: s.stepsLeft ?? targets.steps, sleepMin: targets.sleepMin - rings.sleep.value })} />
       <div className="card" style={{ gap: 0, padding: '4px 16px' }}>
         {done.length > 0 && row(findSession(settings.plan!, done[0].session)?.name ?? `Session ${done[0].session}`, rec ? `${rec.exercise.toLowerCase()} record, ${rec.reps ?? rec.seconds}` : 'done')}
         {s.checklist.total > 0 && row('Checklist', `${s.checklist.done} of ${s.checklist.total}${meds.length ? ` · ${doses.onTime} on time` : ''}`)}
