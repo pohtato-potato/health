@@ -126,8 +126,8 @@ export function WalkMap({ walk, usualKm, full = false, start = 'near', head, aut
             <span>km from Delhi</span>
           </div>
           <div>
-            <b>{fmt1(walk.dayKm[i])}</b>
-            <span>{shown === null ? 'km today' : 'km that day'}</span>
+            {walk.logged[i] ? <b>{fmt1(walk.dayKm[i])}</b> : <b className="none">No steps</b>}
+            <span>{walk.logged[i] ? 'km' : 'logged'} {shown === null ? 'today' : 'that day'}</span>
           </div>
         </div>
         {card && (

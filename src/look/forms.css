@@ -20,7 +20,8 @@
 .lk.lk-form .lk-body :is(.chip.on, .chip[aria-pressed='true'], .seg button.on, .seg button[aria-pressed='true'], .seg button[aria-checked='true']) { background: #f7f6ec; color: #13161c; border-color: #f7f6ec; }
 .lk.lk-form .lk-body .btn { height: auto; min-height: 52px; border-radius: 14px; font-size: 18px; font-weight: 800; background: #ffffff1f; color: #f7f6ec; border: 0; }
 .lk.lk-form .lk-body .btn.lg.block { min-height: 62px; font-size: 21px; background: var(--kcal); color: #13161c; box-shadow: 0 0 34px color-mix(in srgb, var(--kcal) 55%, transparent); }
-.lk.lk-form .lk-body .btn:disabled { background: #333a44; color: #c3cad2; box-shadow: none; }
+/* As specific as the big button's own colour, or a button that can't be pressed stays bright. */
+.lk.lk-form .lk-body :is(.btn, .btn.lg.block):disabled { background: #333a44; color: #c3cad2; box-shadow: none; }
 .lk.lk-form .lk-body .btn.danger { background: #ffffff0f; color: #ffb3a6; border: 1px solid #ffb3a680; }
 .lk.lk-form .lk-body .link { color: var(--text); text-decoration: underline; text-underline-offset: 4px; font-weight: 700; }
 /* At 340: nothing under 15px or 44px, and long button words wrap inside their button. */

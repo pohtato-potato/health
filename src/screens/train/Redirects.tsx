@@ -7,7 +7,8 @@ export function OldSession() {
   const { params } = useRoute();
   useEffect(() => {
     const start = params.get('start');
-    go(start ? '/session/log' : '/train', start ? { s: start } : undefined, { replace: true });
+    // "next" (the home-screen shortcut) isn't a workout: the logger works out which one is due.
+    go(start ? '/session/log' : '/train', start && start !== 'next' ? { s: start } : undefined, { replace: true });
   }, [params]);
   return null;
 }

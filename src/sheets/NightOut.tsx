@@ -1,12 +1,12 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { addDays, dayKey, weekStart } from '../domain/dates';
 import { fmt1, fmtDayMonth, fmtInt, weekdayName } from '../domain/format';
 import { DRINKS, mealForTime } from '../domain/foods';
 import { OUT_ORDER, OUT_SIZES, dayRange, outItem, type OutSize } from '../domain/nightOut';
 import { prefOn } from '../domain/types';
 import { addEntry, bump, deleteEntry, patchDay } from '../db/actions';
-import { useEntriesBetween, useSettings } from '../db/hooks';
-import { closeSheet } from '../router';
+import { useEntriesBetween, useSettings, useToday } from '../db/hooks';
+import { closeSheet, useRoute } from '../router';
 import { Sheet } from '../ui/Sheet';
 import { useToast } from '../ui/Toasts';
 import { freeMealSaved, targetsFor } from '../state/derived';
@@ -14,6 +14,7 @@ import { stepsGoal } from '../domain/rings';
 import { DateChip, useLogDate } from '../ui/DateChip';
 import { DrinkShelf } from './DrinkShelf';
 import { Field } from '../look/Page';
+import { keep, loadKept } from './kept';
 import { Tick } from './logArt';
 import './logs.css';
 
@@ -70,11 +71,19 @@ export function NightOutSheet() {
   const toast = useToast();
   const ws = weekStart(today);
   const week = useEntriesBetween(ws, addDays(ws, 6));
-  const [items, setItems] = useState<{ name: string; size: OutSize }[]>([]);
+  const { params } = useRoute();
+  const now = useToday();
+  // Left with Back, the evening stays here until the day is over.
+  const [kept] = useState(() => loadKept<{ date: string; items: { name: string; size: OutSize }[]; counts: Record<string, number>; who: string }>('nightout', now, params.get('d')));
+  const [items, setItems] = useState(kept?.items ?? []);
   const [draft, setDraft] = useState('');
   const [asFree, setAsFree] = useState<boolean | null>(null);
-  const [counts, setCounts] = useState<Record<string, number>>({});
-  const [who, setWho] = useState('');
+  const [counts, setCounts] = useState<Record<string, number>>(kept?.counts ?? {});
+  const [who, setWho] = useState(kept?.who ?? '');
+  useEffect(() => {
+    if (kept && kept.date !== today) setDate(kept.date);
+  }, []);
+  useEffect(() => keep('nightout', now, items.length || Object.values(counts).some(Boolean) ? { date: today, items, counts, who } : undefined), [now, today, items, counts, who]);
   if (!settings || !week) return <Sheet title="Night out">{null}</Sheet>;
 
   const freeUsed = week.find((e) => e.kind === 'free');
@@ -109,6 +118,7 @@ export function NightOutSheet() {
     }
     await patchDay(today, { nightOut: true });
     await patchDay(tomorrow, { eased: true });
+    keep('nightout', now);
     closeSheet();
     toast({
       kicker: 'Night out',
@@ -132,6 +142,12 @@ export function NightOutSheet() {
     <Sheet title="Night out" sub={<>{today === dayKey() ? 'Tonight' : fmtDayMonth(today)}<br />Have a good one.</>} page={{ c: '#ff4fd8', d: '#22c4ff', at: [0.5, 0.25] }} className="tlg tlg-outpg">
       <Street n={items.length + drinks} />
       <DateChip value={today} onChange={setDate} />
+      {kept && (items.length > 0 || drinks > 0) && (
+        <div className="tlg-pad tlg-kept">
+          <p role="status">Still here from before. Not logged yet.</p>
+          <button type="button" className="lk-btn" onClick={() => { setItems([]); setCounts({}); setWho(''); }}>Start again</button>
+        </div>
+      )}
       <div className="tlg-pad">
         <label className="tlg-label">
           With who, or where? Optional

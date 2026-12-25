@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ease, loop, painter, RINGS, ringColour } from './shader';
+import { useRedraw } from './useRedraw';
 
 const RADII = [100, 81, 62, 43];
 
@@ -16,7 +17,7 @@ export interface DialRing {
 
 /**
  * Four rings drawn in light (outer first). `solo` opens one ring to full size and lets the others go.
- * The flat drawing underneath is what shows where WebGL is missing; a tick on a closed ring means closed
+ * The flat drawing underneath is what shows where WebGL is missing or taken away; a tick on a closed ring means closed
  * without relying on colour.
  */
 export function Dial({ rings, solo = -1, className }: { rings: DialRing[]; solo?: number; className?: string }) {
@@ -25,6 +26,7 @@ export function Dial({ rings, solo = -1, className }: { rings: DialRing[]; solo?
   const want = useRef({ rings, solo, wake: (_: number) => {} });
   want.current.rings = rings;
   want.current.solo = solo;
+  const redraw = useRedraw(ref);
   useEffect(() => {
     const paint = ref.current && painter(ref.current, RINGS, true);
     if (!paint) return;
@@ -44,8 +46,8 @@ export function Dial({ rings, solo = -1, className }: { rings: DialRing[]; solo?
       paint(Math.min(2, devicePixelRatio || 1), { T: time, V: now.v, W: now.w, Z: now.z, A: [0, 0, 0, 0], L: [-0.4, 0.6], Q: want.current.rings.flatMap((r) => ringColour(r.colour)) });
     });
     want.current.wake = run.wake;
-    return run.stop;
-  }, []);
+    return () => { run.stop(); setLit(false); };
+  }, [redraw]);
   useEffect(() => want.current.wake(3), [rings.map((r) => r.progress).join(), solo]);
   return (
     <div className={`lk-dial${lit ? ' lit-gl' : ''}${className ? ` ${className}` : ''}`}>

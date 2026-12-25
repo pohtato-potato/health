@@ -131,6 +131,10 @@
 /* ---------- the bar: wood, brass, lit bottles ---------- */
 .lk.tlg.tlg-barpg .lk-in { background: radial-gradient(90% 420px at 50% 230px, #8a3d14e6, transparent), linear-gradient(#2a0d14f2, #2b140af2 45%, #1c0c06f2); }
 .lk.tlg.tlg-barpg .lk-stick { background: linear-gradient(#24100ffa 80%, #24100f00); }
+.lk.tlg.tlg-barpg .lk-foot { background: linear-gradient(#1c0c0600, #1c0c06fa 24%); }
+.lk.tlg .tlg-kept { display: flex; align-items: center; gap: 12px; padding-block: 10px; font-weight: 700; }
+.lk.tlg .tlg-kept p { flex: 1; }
+.lk.tlg.tlg-barpg .tlg-kept .lk-btn { background: #5a2c14; }
 .lk.tlg.tlg-barpg .lk-hd h1 { font-size: 20px; }
 .lk.tlg.tlg-barpg .lk-back { background: #5a2c14; }
 .lk.tlg .tlg-sign { text-align: center; font-size: 31px; font-weight: 800; line-height: 1.15; padding: 8px 14px 4px; color: #fff1e0; text-shadow: 0 0 6px #ff9a4d, 0 0 18px #ff5f3d, 0 0 40px #d9306a; }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { DAWN_SKY, deep, ease, flashColour, GLOW, loop, painter } from './shader';
+import { useRedraw } from './useRedraw';
 
 export interface Aim {
   /** Two hex colours: the light and its second pool. */
@@ -20,6 +21,7 @@ export function Light({ aim = HOME_AIM, flash, follow }: { aim?: Aim; flash?: { 
   const ref = useRef<HTMLCanvasElement>(null);
   const state = useRef({ aim, f: 0, fc: [1, 0.8, 0.4], wake: (_: number) => {} });
   state.current.aim = aim;
+  const redraw = useRedraw(ref);
   useEffect(() => {
     const paint = ref.current && painter(ref.current, state.current.aim.sky ? DAWN_SKY : GLOW, false);
     if (!paint) return;
@@ -40,7 +42,7 @@ export function Light({ aim = HOME_AIM, flash, follow }: { aim?: Aim; flash?: { 
     state.current.wake = run.wake;
     if (follow) follow.current.wake = run.wake;
     return run.stop;
-  }, []);
+  }, [redraw]);
   const key = `${aim.c}${aim.d}${aim.at}${aim.power}`;
   useEffect(() => state.current.wake(1.6), [key]);
   useEffect(() => {

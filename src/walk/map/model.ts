@@ -17,6 +17,8 @@ export interface WalkDays {
   dates: DayKey[];
   /** Km walked on each of those days. */
   dayKm: number[];
+  /** Whether any steps were logged on each of those days: without them, 0 km isn't a fact. */
+  logged: boolean[];
   /** Km from Delhi at the end of each of those days. */
   total: number[];
   /** Km from Delhi now. */
@@ -29,12 +31,13 @@ export function walkDays(days: Pick<Day, 'date' | 'steps'>[], start: DayKey, tod
   const first = [...steps.keys(), start, today].reduce((a, b) => (b < a ? b : a));
   const dates = dayRange(first, today);
   const dayKm = dates.map((d) => kmFromSteps(steps.get(d) ?? 0));
+  const logged = dates.map((d) => steps.has(d));
   // Steps saved for a later day (a clock set back) still count, on today's piece.
-  for (const [d, s] of steps) if (d > today) dayKm[dayKm.length - 1] += kmFromSteps(s);
+  for (const [d, s] of steps) if (d > today) { dayKm[dayKm.length - 1] += kmFromSteps(s); logged[logged.length - 1] = true; }
   let run = 0;
   const total = dayKm.map((k) => (run += k));
   total[total.length - 1] = km;
-  return { today, dates, dayKm, total, km };
+  return { today, dates, dayKm, logged, total, km };
 }
 
 /** The day a km was passed, or undefined if it hasn't been. */
